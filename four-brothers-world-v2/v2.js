@@ -576,7 +576,7 @@
   const tankSprites = () => tankCache.s || (tankCache.s = [0, 1].map((fr) => { const b = mk(52, 30); tankBody(b.ctx, 2, 6, fr); A.outline(b, '#2a2438'); const h = mk(22, 12); tankHorn(h.ctx, 1, 6); A.outline(h, '#14121e'); return { body: [b, A.flip(b)], horn: [h, A.flip(h)] }; }));
 
   D.lutut = function () {
-    // the Lütut from its model (js/flake/lutut_pixels.js): two walking frames; the old drawing if that didn't load
+    // the Lütut from its model (js/lib/lutut_pixels.js): two walking frames; the old drawing if that didn't load
     if (window.FLAKE_LUTUT_PX) return ['walk0', 'walk1'].map((n) => window.FLAKE_LUTUT_PX.paint(n, mk));
     const frames = [];
     for (let f = 0; f < 2; f++) {

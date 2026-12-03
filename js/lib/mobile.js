@@ -1,6 +1,6 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 /* ============================================================
-   FLAKE GAMES — js/flake/mobile.js
+   js/lib/mobile.js
    Small things that make every page kinder on a phone or tablet.
    Does nothing at all with a mouse (a fine pointer), so a computer
    is exactly as it was.
@@ -14,7 +14,7 @@
        while the page is open and in front (a film, a fight), and
        lets go when you leave it. Only where the browser can.
 
-   Include it on any page:  <script src="js/flake/mobile.js"></script>
+   Include it on any page:  <script src="js/lib/mobile.js"></script>
    ============================================================ */
 (function () {
   'use strict';
