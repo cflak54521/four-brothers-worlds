@@ -498,3 +498,6 @@
     });
   };
 })();
+
+/* This site: no sign-in here, so the games never send you away to sign in */
+if (window.FLAKE) window.FLAKE.gate = function () { return Promise.resolve(window.FLAKE.session ? window.FLAKE.session() : null); };
