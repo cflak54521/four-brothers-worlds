@@ -24,4 +24,11 @@ JS
 for v in four-brothers-world four-brothers-world-v2 four-brothers-world-v3 four-brothers-world-v4; do
   mkdir -p "$v"; (cd "$SRC/$v" && tar --exclude=./art-wip --exclude=./CLAUDE.md -cf - .) | (cd "$v" && tar -xf -)
 done
+# fresh copies: version tags on the site's own files and on the Play links, so browsers never use an old copy
+ha=$(sha256sum js/flake/account.js | cut -c1-10); hc=$(sha256sum js/config.js | cut -c1-10)
+for v in four-brothers-world four-brothers-world-v2 four-brothers-world-v3 four-brothers-world-v4; do
+  sed -i -E "s#\.\./js/config\.js(\?v=[0-9a-f]+)?\"#../js/config.js?v=$hc\"#; s#\.\./js/flake/account\.js(\?v=[0-9a-f]+)?\"#../js/flake/account.js?v=$ha\"#" "$v/index.html"
+done
+stamp=$(date +%s)
+sed -i -E "s#(href=\"four-brothers-world(-v[0-9])?/index\.html)(\?s=[0-9]+)?\"#\1?s=$stamp\"#g" index.html
 echo "synced from $SRC"
