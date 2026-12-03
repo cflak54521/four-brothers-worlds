@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 4 Brothers Worlds</title>
+<meta name="description" content="The 4 Brothers Worlds: a pixel-art adventure where you play as a fuzzy, a rock, an acorn or a ghost. Dig, build, swim and fight giant bosses. Play V1, V2, V3 or the newest, V4, free in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0e0c14; --panel: #1a1622; --edge: #3a3048; --ink: #efe6d6; --dim: #a89cb4; --gold: #ffd84a; --moss: #7ac04a; --blue: #4fa8f0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'VT323', monospace; font-size: 22px; line-height: 1.25; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  header { position: relative; overflow: hidden; border-bottom: 4px solid var(--edge);
+    background: linear-gradient(180deg, rgba(14,12,20,.2), rgba(14,12,20,.95)), url(img/v4.png) center/cover; image-rendering: pixelated; }
+  header .wrap { padding: 72px 16px 56px; }
+  h1 { font-family: 'Press Start 2P', monospace; font-size: clamp(22px, 5vw, 44px); line-height: 1.3; margin: 0 0 12px; color: #fff; text-shadow: 4px 4px 0 #000; }
+  h1 small { display: block; font-size: .42em; color: var(--gold); margin-bottom: 14px; letter-spacing: 2px; }
+  .lead { max-width: 640px; font-size: 26px; color: #f4ecdc; text-shadow: 2px 2px 0 #000; }
+  .btn { display: inline-block; font-family: 'Press Start 2P', monospace; font-size: 14px; text-decoration: none; color: #1a1206; background: var(--gold);
+    padding: 14px 18px; border: 0; box-shadow: 0 4px 0 #a88a10, 4px 4px 0 4px #000; margin: 10px 12px 0 0; }
+  .btn:hover { background: #ffe680; transform: translateY(-1px); }
+  .btn.alt { background: #cfc4dc; box-shadow: 0 4px 0 #8a7e98, 4px 4px 0 4px #000; }
+  section { padding: 44px 0; }
+  h2 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--gold); margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 4px solid var(--edge); display: flex; flex-direction: column; box-shadow: 6px 6px 0 #000; }
+  .card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; image-rendering: pixelated; border-bottom: 4px solid var(--edge); display: block; }
+  .card .b { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { font-family: 'Press Start 2P', monospace; font-size: 13px; margin: 0; color: #fff; }
+  .card p { margin: 0; color: var(--dim); flex: 1; }
+  .card .btn { font-size: 11px; padding: 10px 12px; margin: 8px 0 0; align-self: flex-start; }
+  .tag { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #1a1206; background: var(--moss); padding: 4px 6px; align-self: flex-start; }
+  .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .feat { background: var(--panel); border-left: 6px solid var(--moss); padding: 10px 14px; }
+  .feat b { color: #fff; font-weight: normal; font-size: 24px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 18px; }
+  .shots img { width: 100%; image-rendering: pixelated; border: 4px solid var(--edge); display: block; }
+  .chars { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chars span { background: var(--panel); border: 3px solid var(--edge); padding: 6px 12px; }
+  footer { border-top: 4px solid var(--edge); padding: 22px 0 40px; color: var(--dim); font-size: 18px; }
+  footer .copyright { font-size: 14px; }
+  @media (max-width: 520px) { html, body { font-size: 20px; } header .wrap { padding: 48px 16px 40px; } .lead { font-size: 22px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><small>McKay's pixel adventure</small>The 4 Brothers Worlds</h1>
+    <p class="lead">Four worlds joined by the Duat. Play as a fuzzy, a rock, an acorn or a ghost. Dig, build, swim deep under the sea of rock and face giant bosses, alone or with friends.</p>
+    <a class="btn" href="four-brothers-world-v4/index.html">Play V4 (newest)</a>
+    <a class="btn alt" href="#versions">All versions</a>
+  </div>
+</header>
+
+<main>
+  <section id="versions">
+    <div class="wrap">
+      <h2>Pick a version</h2>
+      <div class="grid">
+        <div class="card"><img src="img/v4.png" alt="A mossy cave in V4, made of small blocks"><div class="b"><span class="tag">NEW</span><h3>V4</h3><p>Small blocks you mine one at a time, flowing water, hammers that shape blocks into slopes, thin platforms and stairs, mossy caves and new cave types.</p><a class="btn" href="four-brothers-world-v4/index.html">Play V4</a></div></div>
+        <div class="card"><img src="img/v3.png" alt="A rock exploring a dark cave in V3"><div class="b"><h3>V3</h3><p>A vast Rock World that's different every time, layers of deep caves, ring bosses and the massive Leviathan.</p><a class="btn" href="four-brothers-world-v3/index.html">Play V3</a></div></div>
+        <div class="card"><img src="img/v2.png" alt="The V2 village"><div class="b"><h3>V2</h3><p>Hero magic, legendary chests, weather, a cloud land and a much bigger Fuzzy World.</p><a class="btn" href="four-brothers-world-v2/index.html">Play V2</a></div></div>
+        <div class="card"><img src="img/v1.png" alt="The first 4 Brothers World"><div class="b"><h3>V1</h3><p>The first 4 Brothers World: the village, the forest, the caves and the Duat.</p><a class="btn" href="four-brothers-world/index.html">Play V1</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What's new in V4</h2>
+      <div class="feats">
+        <div class="feat"><b>Small blocks</b><br>Every block is split 3x3. Caves have ragged edges, small slopes and blobby patches of stone.</div>
+        <div class="feat"><b>Water that flows</b><br>Dig into a lake and it pours out, fills the gaps and levels flat.</div>
+        <div class="feat"><b>Hammers</b><br>Shape blocks into slopes, halves, quarters and notches. Hammer a platform for stairs.</div>
+        <div class="feat"><b>Living caves</b><br>Moss in every layer's colour, swaying tufts, roots, mushrooms, shells and crystals.</div>
+        <div class="feat"><b>Cave types</b><br>Huge halls, crystal geodes, flooded grottos, mushroom groves, chasms, root tangles and lava pockets.</div>
+        <div class="feat"><b>Pixel look</b><br>Every pixel a crisp square, and a smart cursor that finds the block you mean.</div>
+      </div>
+      <div class="shots">
+        <img src="img/v4-geode.png" alt="A crystal geode">
+        <img src="img/v4-roots.png" alt="A root tangle">
+        <img src="img/v4-lava.png" alt="A lava pocket">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Who you can be</h2>
+      <div class="chars"><span>Fuzzy</span><span>Rock</span><span>Acorn</span><span>Ghost</span></div>
+      <p style="color:var(--dim);margin-top:14px">Saves stay in your browser. To play together, one of you hosts a room and the others join with its code.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>The 4 Brothers Worlds, made by McKay with Flake Games.</p>
+    <p class="copyright">© 2026 Isaac Flake. All Rights Reserved.</p>
+  </div>
+</footer>
+</body>
+</html>
