@@ -47,6 +47,8 @@ Ask Caleb lots of questions about each first, and send previews.
 - Then (Caleb 2026-12-04): the thin light lines looked like electricity -> soft wobbly light patches. Waterfalls: one
   continuous column with streaks sliding down (gaps between falling chunks filled), thin trickles drip, white churn +
   splash drops + mist where it lands, soft rushing sound within 25 blocks. Done; preview sent.
+- Then: light wider and more majestic (bigger soft patches, broad swaying light shafts, reaching deeper); waterfall
+  faster streaks, softer see-through edges, more foam and mist; rushing sound louder, heard within 40 blocks.
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)

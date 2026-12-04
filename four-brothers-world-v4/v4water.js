@@ -22,7 +22,7 @@
       // soft wobbly patches of light (no sharp lines): smooth blobs that drift and change shape
       const a = Math.sin(u * 2 + Math.sin(v * 2 + t) * 0.9 + t) * Math.sin(v * 2 + Math.sin(u * 2 - t) * 0.8 - t * 0.5) + Math.sin((u + v) * 1 + t) * 0.35;
       const q = (y * N + x) * 4, k = Math.max(0, a - 0.15) / 0.85;
-      if (k > 0) { D[q] = 175; D[q + 1] = 228; D[q + 2] = 250; D[q + 3] = Math.round(Math.min(1, k * 1.3) ** 1.6 * 70); }
+      if (k > 0) { D[q] = 175; D[q + 1] = 228; D[q + 2] = 250; D[q + 3] = Math.round(Math.min(1, k * 1.3) ** 1.4 * 115); }
     }
     g.putImageData(img, 0, 0); return c;
   }
@@ -40,12 +40,12 @@
   let wet = new Uint8Array(1), dep = new Uint8Array(1), MW = 0, MH = 0, cx0 = 0, cy0 = 0;
   const WETBIT = 1 << 18;
   const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [], mist = [];
-  // a soft rushing sound, louder the closer the nearest waterfall's foot is (quiet past 25 blocks)
+  // a rushing sound, louder the closer the nearest waterfall's foot is (heard within 40 blocks)
   let rush = null;
   function fallSound(dist) { const A = RW.audio; if (!A || !A.ctx || !A.master) return; const ctx = A.ctx;
     if (!rush) { const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.6; const gn = ctx.createGain(); gn.gain.value = 0; src.connect(bp); bp.connect(gn); gn.connect(A.master); src.start(); rush = gn; }
-    const want = A.muted || !RW.game.playing ? 0 : Math.max(0, 1 - dist / (25 * TS)) * 0.05; rush.gain.setTargetAtTime(want, ctx.currentTime, 0.3); }
+    const want = A.muted || !RW.game.playing ? 0 : Math.max(0, 1 - dist / (40 * TS)) * 0.09; rush.gain.setTargetAtTime(want, ctx.currentTime, 0.3); }
   // each layer tints its water (Caleb): sea/top blue, Coral pink, Kelp green, Scald murky orange, Bone milky, Void purple; [r, g, b, base alpha]
   const TINT = [[2, 26, 44, 25], [140, 40, 96, 95], [24, 110, 50, 90], [150, 80, 24, 100], [176, 176, 156, 85], [70, 26, 130, 95]];
   const layerAt = (cy, C) => { const ty = cy * C / TS, T0 = (RW.v3ringsLib && RW.v3ringsLib.TOP) || []; let j = 0; for (let k = 0; k < T0.length - 1; k++) if (ty >= T0[k]) j = k + 1; return Math.min(5, j); };
@@ -79,7 +79,7 @@
       let any = false;
       for (let k = 0; k < MW * MH; k++) { if (!wet[k]) continue; any = true; const d = dep[k], q = k * 4;
         const f = Math.min(1, d / 45), tc = TINT[layerAt(((k / MW) | 0) + cy0, C)]; DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = Math.round(tc[3] + f * 150);
-        const l = Math.max(0, 1 - d / 16); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
+        const l = Math.max(0, 1 - d / 26); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
       if (!any) return r;
       dg.putImageData(di, 0, 0); lg.putImageData(li, 0, 0);
       g.save(); g.imageSmoothingEnabled = false;
@@ -105,11 +105,13 @@
       // 3) rippling light and light rays near the top, faded by how deep each small block is
       eg.clearRect(0, 0, ew, eh);
       // two layers of rippling light at different sizes and drifts, so no grid shows
-      [[2, 0, 1, 0.8], [2.9, 7, -0.6, 0.5]].forEach(([sc, fo, drift, al]) => {
+      [[3.2, 0, 1, 0.85], [4.6, 7, -0.6, 0.55]].forEach(([sc, fo, drift, al]) => {
         const cf = caus[(Math.floor(t * 3) + fo) % FR], cp = eg.createPattern(cf, 'repeat'), P = N * sc;
         eg.save(); eg.globalAlpha = al; eg.translate((((-cam.x * 0.95 + t * 5 * drift) / half) % P) - P, (((-cam.y) / half) % P) - P); eg.scale(sc, sc); eg.fillStyle = cp; eg.fillRect(0, 0, (ew + P * 2) / sc, (eh + P * 2) / sc); eg.restore(); });
-      eg.fillStyle = 'rgba(170,225,255,0.10)';
-      for (let k = 0; k < 7; k++) { const x0 = (((k * 173 - cam.x * 0.7 + Math.sin(t * 0.3 + k) * 30) / half) % (ew + 120) + ew + 120) % (ew + 120) - 60; eg.beginPath(); eg.moveTo(x0, 0); eg.lineTo(x0 + 10, 0); eg.lineTo(x0 + 40, eh); eg.lineTo(x0 + 22, eh); eg.fill(); }
+      // broad, slowly swaying shafts of light from the surface (wide ones and thin ones together)
+      for (let k = 0; k < 9; k++) { const wide = k % 3 === 0, span = ew + 240, x0 = (((k * 151 - cam.x * 0.7 + Math.sin(t * 0.22 + k * 1.7) * 40) / half) % span + span) % span - 120, w0 = wide ? 34 : 12, w1 = wide ? 70 : 26, lean = wide ? 60 : 40;
+        const a = (wide ? 0.24 : 0.13) * (0.75 + 0.25 * Math.sin(t * 0.6 + k * 2.1)), gr = eg.createLinearGradient(0, 0, 0, eh); gr.addColorStop(0, 'rgba(185,232,255,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(185,232,255,0)');
+        eg.fillStyle = gr; eg.beginPath(); eg.moveTo(x0, 0); eg.lineTo(x0 + w0, 0); eg.lineTo(x0 + w0 + lean + w1 - w0, eh); eg.lineTo(x0 + lean, eh); eg.fill(); }
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(lightC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 4) the surface: sparkles riding it; foam where a falling stream lands
@@ -139,7 +141,10 @@
         last = my; } }
       for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) if (fallC[my * MW + mx]) { const X = Math.round(mx * C + ox), Y = Math.round(my * C + oy), wx = (mx + cx0) * C, wy = (my + cy0) * C;
         g.fillStyle = 'rgba(48,120,170,0.62)'; g.fillRect(X, Y, Math.ceil(C), Math.ceil(C) + 1);
-        for (let i = 0; i < Math.ceil(C); i++) { const ph = ((wy + t * 85 + hs(Math.floor(wx + i), 0, 6) * 40) % 11); if (ph < 3) { g.fillStyle = 'rgba(225,245,255,0.4)'; g.fillRect(X + i, Y, 1, Math.ceil(C)); } } }
+        // softer, wider edges: a see-through fringe either side where the column has no neighbour
+        if (!fallC[my * MW + mx - 1]) { g.fillStyle = 'rgba(120,190,230,0.28)'; g.fillRect(X - 2, Y, 2, Math.ceil(C)); g.fillStyle = 'rgba(120,190,230,0.12)'; g.fillRect(X - 3, Y, 1, Math.ceil(C)); }
+        if (!fallC[my * MW + mx + 1]) { g.fillStyle = 'rgba(120,190,230,0.28)'; g.fillRect(X + Math.ceil(C), Y, 2, Math.ceil(C)); g.fillStyle = 'rgba(120,190,230,0.12)'; g.fillRect(X + Math.ceil(C) + 2, Y, 1, Math.ceil(C)); }
+        for (let i = 0; i < Math.ceil(C); i++) { const ph = ((wy + t * 140 + hs(Math.floor(wx + i), 0, 6) * 40) % 11); if (ph < 3) { g.fillStyle = 'rgba(225,245,255,0.4)'; g.fillRect(X + i, Y, 1, Math.ceil(C)); } } }
       let nearFall = 1e9; const pc = RW.player.center ? RW.player.center() : { x: RW.player.x, y: RW.player.y };
       for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) {
         const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue;
@@ -148,20 +153,20 @@
         if (trickle) {   // a thin trickle: a few drops sliding down
           const ph = (t * 3 + hs(mx + cx0, 0, 5) * 7) % 1; g.fillStyle = 'rgba(200,235,255,0.75)'; g.fillRect(Math.round(X + C / 2), Math.round(Y + ph * C), 1, 2);
         } else {         // a stream: light and dark streaks sliding down
-          for (let i = 0; i < Math.ceil(C); i++) { const col = wx + i, ph = ((wy + t * 85 + hs(Math.floor(col), 0, 6) * 40) % 11);
+          for (let i = 0; i < Math.ceil(C); i++) { const col = wx + i, ph = ((wy + t * 140 + hs(Math.floor(col), 0, 6) * 40) % 11);
             g.fillStyle = ph < 3 ? 'rgba(225,245,255,0.42)' : ph < 7 ? 'rgba(120,190,225,0.12)' : 'rgba(5,30,50,0.16)'; g.fillRect(Math.round(X + i), Math.round(Y), 1, Math.ceil(C)); }
         }
         // where it lands: in a wider pool below, or on rock
         const land = !W2(mx, my + 1) ? !openC(mx, my + 1) : runW[k + MW] > 6;
         if (land) { const d = Math.hypot(wx - pc.x, wy - pc.y); if (!trickle && d < nearFall) nearFall = d;
           const big = !trickle, lx = wx + Math.random() * C, ly = (my + cy0 + 1) * C;
-          if (big) { g.fillStyle = 'rgba(240,250,255,0.55)'; for (let k2 = 0; k2 < 3; k2++) g.fillRect(Math.round(lx - cam.x + (Math.random() - 0.5) * C * 2), Math.round(ly - cam.y - Math.random() * 3), 2, 1); }   // churning white
-          if (foam.length < 160 && Math.random() < (big ? 0.6 : 0.12)) foam.push({ x: lx, y: ly - 1, vx: (Math.random() - 0.5) * (big ? 70 : 30), vy: -20 - Math.random() * (big ? 50 : 20), life: 0.4 + Math.random() * 0.4 });   // splash drops
-          if (big && mist.length < 60 && Math.random() < 0.25) mist.push({ x: lx, y: ly - 2, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 1.4 + Math.random(), z: 2 });                   // mist
+          if (big) { g.fillStyle = 'rgba(240,250,255,0.55)'; for (let k2 = 0; k2 < 7; k2++) g.fillRect(Math.round(lx - cam.x + (Math.random() - 0.5) * C * 3.5), Math.round(ly - cam.y - Math.random() * 4), 2 + (k2 & 1), 1 + (k2 % 3 === 0)); }   // churning white
+          if (foam.length < 260 && Math.random() < (big ? 0.95 : 0.12)) foam.push({ x: lx, y: ly - 1, vx: (Math.random() - 0.5) * (big ? 70 : 30), vy: -20 - Math.random() * (big ? 50 : 20), life: 0.4 + Math.random() * 0.4 });   // splash drops
+          if (big && mist.length < 140 && Math.random() < 0.6) mist.push({ x: lx + (Math.random() - 0.5) * C * 2, y: ly - 2, vx: (Math.random() - 0.5) * 26, vy: -8 - Math.random() * 12, life: 1.6 + Math.random() * 1.2, z: 2 });                   // mist
         }
       }
       for (let k = mist.length - 1; k >= 0; k--) { const q = mist[k]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += dt * 3; if (q.life <= 0) { mist.splice(k, 1); continue; }
-        const z = Math.round(q.z); g.fillStyle = 'rgba(230,242,250,' + Math.min(0.22, q.life * 0.15).toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x - z / 2), Math.round(q.y - cam.y - z / 2), z, z); }
+        const z = Math.round(q.z); g.fillStyle = 'rgba(230,242,250,' + Math.min(0.26, q.life * 0.16).toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x - z / 2), Math.round(q.y - cam.y - z / 2), z, z); }
       fallSound(nearFall);
       // bubbles rise from deep water and pop at the top
       if (bubbles.length < 90 && Math.random() < 0.9) { for (let k = 0; k < 6; k++) { const mx = (Math.random() * MW) | 0, my = 61 + ((Math.random() * (MH - 61)) | 0); if (W2(mx, my) && dep[my * MW + mx] > 6) { bubbles.push({ x: (mx + cx0 + Math.random()) * C, y: (my + cy0 + 1) * C, w: Math.random() * 6, s: 1 + (Math.random() < 0.3 ? 1 : 0), v: 18 + Math.random() * 22 }); break; } } }
