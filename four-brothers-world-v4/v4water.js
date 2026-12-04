@@ -19,10 +19,10 @@
     const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N), D = img.data, t = f / FR * Math.PI * 2;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const u = x / N * Math.PI * 2, v = y / N * Math.PI * 2;   // whole periods across the tile, so it repeats without seams
-      const a = Math.sin(u * 3 + Math.sin(v * 2 + t) * 1.3 + t) + Math.sin(v * 3 + Math.sin(u * 2 - t) * 1.2 - t) * 0.9 + Math.sin((u - v) * 2 + t * 2) * 0.6 + Math.sin((u + 2 * v) * 1 - t) * 0.4;
-      const b = Math.abs(a); const q = (y * N + x) * 4;
-      if (b < 0.09) { D[q] = 200; D[q + 1] = 244; D[q + 2] = 255; D[q + 3] = 140; }       // the thin bright web lines
-      else if (b < 0.2) { D[q] = 120; D[q + 1] = 200; D[q + 2] = 235; D[q + 3] = 45; }
+      // soft wobbly patches of light (no sharp lines): smooth blobs that drift and change shape
+      const a = Math.sin(u * 2 + Math.sin(v * 2 + t) * 0.9 + t) * Math.sin(v * 2 + Math.sin(u * 2 - t) * 0.8 - t * 0.5) + Math.sin((u + v) * 1 + t) * 0.35;
+      const q = (y * N + x) * 4, k = Math.max(0, a - 0.15) / 0.85;
+      if (k > 0) { D[q] = 175; D[q + 1] = 228; D[q + 2] = 250; D[q + 3] = Math.round(Math.min(1, k * 1.3) ** 1.6 * 70); }
     }
     g.putImageData(img, 0, 0); return c;
   }
@@ -39,7 +39,13 @@
   const maskC = mk(), depthC = mk(), lightC = mk(), fx = mk();
   let wet = new Uint8Array(1), dep = new Uint8Array(1), MW = 0, MH = 0, cx0 = 0, cy0 = 0;
   const WETBIT = 1 << 18;
-  const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [];
+  const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [], mist = [];
+  // a soft rushing sound, louder the closer the nearest waterfall's foot is (quiet past 25 blocks)
+  let rush = null;
+  function fallSound(dist) { const A = RW.audio; if (!A || !A.ctx || !A.master) return; const ctx = A.ctx;
+    if (!rush) { const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.6; const gn = ctx.createGain(); gn.gain.value = 0; src.connect(bp); bp.connect(gn); gn.connect(A.master); src.start(); rush = gn; }
+    const want = A.muted || !RW.game.playing ? 0 : Math.max(0, 1 - dist / (25 * TS)) * 0.05; rush.gain.setTargetAtTime(want, ctx.currentTime, 0.3); }
   // each layer tints its water (Caleb): sea/top blue, Coral pink, Kelp green, Scald murky orange, Bone milky, Void purple; [r, g, b, base alpha]
   const TINT = [[2, 26, 44, 25], [140, 40, 96, 95], [24, 110, 50, 90], [150, 80, 24, 100], [176, 176, 156, 85], [70, 26, 130, 95]];
   const layerAt = (cy, C) => { const ty = cy * C / TS, T0 = (RW.v3ringsLib && RW.v3ringsLib.TOP) || []; let j = 0; for (let k = 0; k < T0.length - 1; k++) if (ty >= T0[k]) j = k + 1; return Math.min(5, j); };
@@ -99,8 +105,8 @@
       // 3) rippling light and light rays near the top, faded by how deep each small block is
       eg.clearRect(0, 0, ew, eh);
       // two layers of rippling light at different sizes and drifts, so no grid shows
-      [[1, 0, 1, 1], [1.43, 7, -0.6, 0.75]].forEach(([sc, fo, drift, al]) => {
-        const cf = caus[(Math.floor(t * 6) + fo) % FR], cp = eg.createPattern(cf, 'repeat'), P = N * sc;
+      [[2, 0, 1, 0.8], [2.9, 7, -0.6, 0.5]].forEach(([sc, fo, drift, al]) => {
+        const cf = caus[(Math.floor(t * 3) + fo) % FR], cp = eg.createPattern(cf, 'repeat'), P = N * sc;
         eg.save(); eg.globalAlpha = al; eg.translate((((-cam.x * 0.95 + t * 5 * drift) / half) % P) - P, (((-cam.y) / half) % P) - P); eg.scale(sc, sc); eg.fillStyle = cp; eg.fillRect(0, 0, (ew + P * 2) / sc, (eh + P * 2) / sc); eg.restore(); });
       eg.fillStyle = 'rgba(170,225,255,0.10)';
       for (let k = 0; k < 7; k++) { const x0 = (((k * 173 - cam.x * 0.7 + Math.sin(t * 0.3 + k) * 30) / half) % (ew + 120) + ew + 120) % (ew + 120) - 60; eg.beginPath(); eg.moveTo(x0, 0); eg.lineTo(x0 + 10, 0); eg.lineTo(x0 + 40, eh); eg.lineTo(x0 + 22, eh); eg.fill(); }
@@ -117,13 +123,48 @@
         if (top && (F() && F().on ? F().cellAt(wx, wy - 1) === -1 : true)) {
           const s = hs(wx, 0, 7), on = ((t * 1.3 + s * 7) % 3) < 0.35; if (on) { g.fillStyle = 'rgba(240,252,255,0.85)'; g.fillRect(Math.round(mx * C + ox + (s * C) % (C - 1)), Math.round(my * C + oy), 1, 1); }
         }
-        // a narrow column of water (a stream) meeting wider water below: foam
-        if (!top && W2(mx, my - 1) && !W2(mx - 1, my - 1) && !W2(mx + 1, my - 1) && (W2(mx - 1, my) || W2(mx + 1, my)) && foam.length < 90 && Math.random() < 0.25)
-          foam.push({ x: (mx + cx0) * C + Math.random() * C, y: (my + cy0) * C, vx: (Math.random() - 0.5) * 30, vy: -10 - Math.random() * 25, life: 0.5 + Math.random() * 0.4 });
       }
+      const dt = 1 / 60;
+      // ---- waterfalls: narrow columns of falling water ----
+      // a falling cell is water in a narrow run (6 small blocks or less across) with water above it or open air below
+      const runW = new Uint8Array(MW * MH);
+      for (let my = 61; my < MH; my++) { let st = -1; for (let mx = 0; mx <= MW; mx++) { const w = mx < MW && wet[my * MW + mx]; if (w && st < 0) st = mx; if (!w && st >= 0) { const L = mx - st; for (let q = st; q < mx; q++) runW[my * MW + q] = Math.min(255, L); st = -1; } } }
+      const openC = (mx, my) => { const f = F(); if (!(f && f.on)) return false; return f.cellAt(mx + cx0, my + cy0) === -1 && !W2(mx, my); };
+      // join the falling pieces into one continuous column: in each narrow column, gaps of up to 6 small blocks between
+      // bits of falling water are filled with stream (the game moves falling water in chunks)
+      const anyW = new Uint8Array(MW * MH); for (let k = 0; k < MW * MH; k++) if (wet[k]) anyW[k] = 1; for (let k = 0; k < part.length; k += 3) anyW[part[k + 1] * MW + part[k]] = 2;
+      const fallC = new Uint8Array(MW * MH);
+      for (let mx = 0; mx < MW; mx++) { let last = -1; for (let my = 61; my < MH; my++) { const k = my * MW + mx; if (!anyW[k]) continue; if (anyW[k] === 1 && runW[k] > 6) { last = -1; continue; }
+        if (last >= 0 && my - last > 1 && my - last <= 7) { let free = true; for (let q = last + 1; q < my; q++) if (!openC(mx, q)) free = false; if (free) for (let q = last; q <= my; q++) fallC[q * MW + mx] = 1; }
+        last = my; } }
+      for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) if (fallC[my * MW + mx]) { const X = Math.round(mx * C + ox), Y = Math.round(my * C + oy), wx = (mx + cx0) * C, wy = (my + cy0) * C;
+        g.fillStyle = 'rgba(48,120,170,0.62)'; g.fillRect(X, Y, Math.ceil(C), Math.ceil(C) + 1);
+        for (let i = 0; i < Math.ceil(C); i++) { const ph = ((wy + t * 85 + hs(Math.floor(wx + i), 0, 6) * 40) % 11); if (ph < 3) { g.fillStyle = 'rgba(225,245,255,0.4)'; g.fillRect(X + i, Y, 1, Math.ceil(C)); } } }
+      let nearFall = 1e9; const pc = RW.player.center ? RW.player.center() : { x: RW.player.x, y: RW.player.y };
+      for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) {
+        const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue;
+        const above = W2(mx, my - 1) && runW[k - MW] <= 6, below = openC(mx, my + 1); if (!above && !below) continue;
+        const X = mx * C + ox, Y = my * C + oy, trickle = w <= 2, wx = (mx + cx0) * C, wy = (my + cy0) * C;
+        if (trickle) {   // a thin trickle: a few drops sliding down
+          const ph = (t * 3 + hs(mx + cx0, 0, 5) * 7) % 1; g.fillStyle = 'rgba(200,235,255,0.75)'; g.fillRect(Math.round(X + C / 2), Math.round(Y + ph * C), 1, 2);
+        } else {         // a stream: light and dark streaks sliding down
+          for (let i = 0; i < Math.ceil(C); i++) { const col = wx + i, ph = ((wy + t * 85 + hs(Math.floor(col), 0, 6) * 40) % 11);
+            g.fillStyle = ph < 3 ? 'rgba(225,245,255,0.42)' : ph < 7 ? 'rgba(120,190,225,0.12)' : 'rgba(5,30,50,0.16)'; g.fillRect(Math.round(X + i), Math.round(Y), 1, Math.ceil(C)); }
+        }
+        // where it lands: in a wider pool below, or on rock
+        const land = !W2(mx, my + 1) ? !openC(mx, my + 1) : runW[k + MW] > 6;
+        if (land) { const d = Math.hypot(wx - pc.x, wy - pc.y); if (!trickle && d < nearFall) nearFall = d;
+          const big = !trickle, lx = wx + Math.random() * C, ly = (my + cy0 + 1) * C;
+          if (big) { g.fillStyle = 'rgba(240,250,255,0.55)'; for (let k2 = 0; k2 < 3; k2++) g.fillRect(Math.round(lx - cam.x + (Math.random() - 0.5) * C * 2), Math.round(ly - cam.y - Math.random() * 3), 2, 1); }   // churning white
+          if (foam.length < 160 && Math.random() < (big ? 0.6 : 0.12)) foam.push({ x: lx, y: ly - 1, vx: (Math.random() - 0.5) * (big ? 70 : 30), vy: -20 - Math.random() * (big ? 50 : 20), life: 0.4 + Math.random() * 0.4 });   // splash drops
+          if (big && mist.length < 60 && Math.random() < 0.25) mist.push({ x: lx, y: ly - 2, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 8, life: 1.4 + Math.random(), z: 2 });                   // mist
+        }
+      }
+      for (let k = mist.length - 1; k >= 0; k--) { const q = mist[k]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += dt * 3; if (q.life <= 0) { mist.splice(k, 1); continue; }
+        const z = Math.round(q.z); g.fillStyle = 'rgba(230,242,250,' + Math.min(0.22, q.life * 0.15).toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x - z / 2), Math.round(q.y - cam.y - z / 2), z, z); }
+      fallSound(nearFall);
       // bubbles rise from deep water and pop at the top
       if (bubbles.length < 90 && Math.random() < 0.9) { for (let k = 0; k < 6; k++) { const mx = (Math.random() * MW) | 0, my = 61 + ((Math.random() * (MH - 61)) | 0); if (W2(mx, my) && dep[my * MW + mx] > 6) { bubbles.push({ x: (mx + cx0 + Math.random()) * C, y: (my + cy0 + 1) * C, w: Math.random() * 6, s: 1 + (Math.random() < 0.3 ? 1 : 0), v: 18 + Math.random() * 22 }); break; } } }
-      const dt = 1 / 60;
       for (let k = bubbles.length - 1; k >= 0; k--) { const b = bubbles[k]; b.y -= b.v * dt; const bx = b.x + Math.sin(t * 3 + b.w) * 1.5, mx = Math.floor(bx / C) - cx0, my = Math.floor(b.y / C) - cy0;
         if (!W2(mx, my)) { bubbles.splice(k, 1); continue; } g.fillStyle = 'rgba(200,240,255,0.55)'; g.fillRect(Math.round(bx - cam.x), Math.round(b.y - cam.y), b.s, b.s); if (b.s > 1) { g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(Math.round(bx - cam.x), Math.round(b.y - cam.y), 1, 1); } }
       // specks: tiny bits floating in the water, drifting slowly, catching the light now and then

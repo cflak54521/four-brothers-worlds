@@ -44,6 +44,9 @@ Ask Caleb lots of questions about each first, and send previews.
 - Then (Caleb): tint as is; thin edges tinted too (also blocks that are part rock, part water); faint purple glow on Void
   water (drawn over the darkness); steam wisps off Scald water. Done. A few small blue squares remain where plants or
   falling streams sit in water.
+- Then (Caleb 2026-12-04): the thin light lines looked like electricity -> soft wobbly light patches. Waterfalls: one
+  continuous column with streaks sliding down (gaps between falling chunks filled), thin trickles drip, white churn +
+  splash drops + mist where it lands, soft rushing sound within 25 blocks. Done; preview sent.
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)
