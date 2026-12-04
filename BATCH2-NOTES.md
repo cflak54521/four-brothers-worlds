@@ -29,6 +29,20 @@ Saved 2026-12-03. The list is the doc "V3 Quality of Life & Progression List" (I
 - Chest names: click the chest window's title, type, Enter; shown when you hover the chest.
 - Main menu world pictures: a little map of what you've explored.
 
+## FIRST THING next session (Caleb 2026-12-03 18:11, before anything else)
+1. Towns made of one small block thick (walls, floors and roofs of the hanging houses), not three (a whole big block).
+2. A more compact inventory with more accessory (trinket) slots.
+3. Redesign the armour.
+Ask Caleb lots of questions about each first, and send previews.
+
+## Part 2b (crafting): Caleb's answers (2026-12-03)
+- Bag-only sort; quick-stack and "Put everything in" skip the hotbar; pressing F1 on set 1 saves it (as built).
+- All of batch 2 goes live together, not part by part.
+- Recipe book: only recipes you've discovered (once you've held any of its parts); the rest show as '???'.
+- Where to get a missing part: the layer it comes from, and only for things you've seen (unknown sources '???').
+- Pinned recipes beside the hotbar: up to 3.
+- Craft time with Craft 5 / max: cheap things faster (blocks about 0.15 s each, tools and armour about 1 s each).
+
 ## Later (Caleb's order after batch 2)
 - New creatures: 5 random ones per layer.
 - More towns: one in each deep layer, more in the top layer, a floating one in the sea, abandoned ones to explore.
