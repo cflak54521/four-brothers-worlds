@@ -120,7 +120,7 @@
     const SP = RWx.SPECIES, TY = RWx.TYPES, rockSp = {}; Object.entries(SP).forEach(([k, v]) => { if (v.world === 'rock') rockSp[k] = v; });
     const ty = {}; Object.entries(TY).forEach(([k, v]) => { if (Object.values(rockSp).some((q) => q.type === k)) ty[k] = v; });
     if (!ty[U.guideType]) U.guideType = Object.keys(ty)[0] || U.guideType;
-    RWx.SPECIES = rockSp; RWx.TYPES = ty; try { return bRG.apply(this, arguments); } finally { RWx.SPECIES = SP; RWx.TYPES = TY; } }; }
+    RWx.SPECIES = rockSp; RWx.TYPES = ty; try { return bRG.apply(this, arguments); } finally { RWx.SPECIES = SP; RWx.TYPES = TY; const gb = document.getElementById('gblurb'); if (gb) gb.textContent = gb.textContent.replace(/\s*Created by:[^.]*\.?\s*$/, ''); } }; }
   const RDEF = RWx && RWx.WORLDS && RWx.WORLDS.rock;
   if (RDEF && RDEF.generate) { const bG = RDEF.generate; RDEF.generate = function () {
     const w = bG.apply(this, arguments), T = RWx.T;

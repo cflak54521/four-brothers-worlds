@@ -248,6 +248,16 @@
     'Waystones take you across the world once you have woken them.',
     'Press B to mine 3 by 3.',
     'Ores glitter in the dark.',
+    // lore: quiet, old, and from the townsfolk
+    'The deeper you dig, the quieter the stone gets.',
+    'Some nights the sea above goes still, and the caves hold their breath.',
+    'Nobody has come back from the Void with the same shadow.',
+    'The first rocks hung their homes on chains so the floods could pass beneath.',
+    'The runes in the walls were old before Stalagmere was built.',
+    'They say the sea was once the sky, and the sky was once stone.',
+    'Gneiss says: never lick a glowing crystal. Twice.',
+    'Slagg says the forge is hungry. Feed it bars, not fingers.',
+    'Cubert has been "about to tidy" since the last flood.',
   ];
   const KIND = { page: 'Getting the game ready', world: 'Making your world', join: "Joining your friend's world", travel: 'Travelling', respawn: 'Coming back' };
   let el = null, cv = null, g = null, raf = 0, shown = false, frac = 0, shownFrac = 0, line = '', t0 = 0, tip = 0, kind = 'world', heroFrames = null, opts = {};
@@ -295,7 +305,7 @@
     const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }   // half size: it's pixel art, and cheaper
     paintScene(g, cv.width, cv.height, t, { seed: opts.seed || 7 });
     shownFrac += (frac - shownFrac) * 0.18; if (Math.abs(frac - shownFrac) < 0.002) shownFrac = frac;
-    drawBar(t); if (Math.floor(t / 4) !== tip) { tip = Math.floor(t / 4); el.querySelector('.v4l-tip').textContent = TIPS[(tipStart + tip) % TIPS.length]; }
+    drawBar(t); if (Math.floor(t / 6) !== tip) { tip = Math.floor(t / 6); el.querySelector('.v4l-tip').textContent = TIPS[(tipStart + tip) % TIPS.length]; }
     raf = requestAnimationFrame(loop);
   }
   let tipStart = 0, hiding = false;
