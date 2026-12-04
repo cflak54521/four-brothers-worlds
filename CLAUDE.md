@@ -6,7 +6,14 @@
   Put no person's name on the pages. Don't add links to, or accounts/services from, the Flake Games sites.
 - The games live here (`four-brothers-world*/`); work on them here. `tools/standalone.py` keeps game pages free of outside accounts,
   admin messages, studio names and outside links. `tools/sync_from_flake.sh <clone>` (pull newer games from the Flake Games repo)
-  is only used if Caleb asks for it; it runs standalone.py afterwards.
+  is only used if Caleb asks for it; it runs standalone.py afterwards. WARNING: it would overwrite Stalagmere's own changes in
+  four-brothers-world-v4/ (below), so never run it on V4 without carrying them over.
+- V4 here is Stalagmere (Caleb 2026-12-03): Rock World only, rock heroes only (old heroes still load), no town portal, Field Guide
+  shows Rock World. Site-only files in four-brothers-world-v4/: `v4load.js` (loading screens + the painted scene, V4Load),
+  `v4site.js` (name, title menu over the in-game-style town, stone menu panels, rock-only, loading hooks: V4Site.wire is called
+  by main.js just before boot), `v4sky.js` (sky, sea, far cave walls, blue light from the ocean above, drips, wave sound, depth
+  meter). Small edits for lag/look marked "(this site)" in index.html, v3s37/v3s40/v3s41/v3s52/v3s57/v3s59/v3s60.
+  Settings > Performance has 'Moss and cave decorations' and 'Water' (Performance mode sets them fast); resolution defaults to Medium.
 - No accounts: games save in the browser (no js/config.js, so the games' cloud saves are off); multiplayer by room code (PeerJS).
 - Keep the existing copyright lines (`© 2026 Isaac Flake. All Rights Reserved.`) as they are; new files get the same line. Never rewrite or delete git history.
-- Ask lots of questions; send previews before art changes.
+- PERMANENT (Caleb 2026-12-03): ask a lot more questions about every small thing (looks, sizes, timings, names, what happens when), before and while building; re-ask anything left unanswered. Send previews before art changes.

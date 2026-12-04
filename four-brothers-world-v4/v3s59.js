@@ -170,18 +170,20 @@
 
   // ---------------- thin wooden platforms and bridges, narrow ladders and chains ----------------
   const off = document.createElement('canvas'); off.width = 16; off.height = 16; const og = off.getContext('2d');
-  const bDecor = A.drawDecor;
+  const bDecor = A.drawDecor, narrowPics = new Map();
   A.drawDecor = function (g, t, sx, sy) {
     if (!F.on || !t) return bDecor.apply(this, arguments);
     const d = t.decor;
-    if (d === 'woodplat' || d === 'walkway' || d === 'ropebridge') {   // one small block thick (the top)
+    if ((d === 'woodplat' || d === 'walkway' || d === 'ropebridge') && !(RW.v3stairAt && arguments[6] != null && RW.v3stairAt(arguments[6], arguments[7]))) {   // one small block thick (the top); (this site) not the town stairs
       g.save(); g.beginPath(); g.rect(sx - 2, sy - 8, TS + 4, Math.round(C) + 8); g.clip(); try { return bDecor.apply(this, arguments); } finally { g.restore(); }
     }
     if (d === 'ladder' || d === 'chain') {   // one small block wide (the middle)
-      const a = Array.prototype.slice.call(arguments); og.clearRect(0, 0, 16, 16); a[0] = og; a[2] = 0; a[3] = 0;
-      try { bDecor.apply(this, a); } catch (e) { return bDecor.apply(this, arguments); }
+      // (this site, less lag) the picture is the same every time, so it is drawn once per kind and reused
+      let pic = narrowPics.get(t.key);
+      if (!pic) { pic = document.createElement('canvas'); pic.width = pic.height = 16; const a = Array.prototype.slice.call(arguments); a[0] = pic.getContext('2d'); a[2] = 0; a[3] = 0;
+        try { bDecor.apply(this, a); } catch (e) { return bDecor.apply(this, arguments); } narrowPics.set(t.key, pic); }
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
-      if (d === 'ladder') g.drawImage(off, 0, 0, 16, 16, sx + 5, sy, 6, 16); else g.drawImage(off, 5, 0, 6, 16, sx + 5, sy, 6, 16);
+      if (d === 'ladder') g.drawImage(pic, 0, 0, 16, 16, sx + 5, sy, 6, 16); else g.drawImage(pic, 5, 0, 6, 16, sx + 5, sy, 6, 16);
       g.imageSmoothingEnabled = sm; return;
     }
     return bDecor.apply(this, arguments);

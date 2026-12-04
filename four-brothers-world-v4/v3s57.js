@@ -609,6 +609,8 @@
   const far = () => RW.v3zoom && RW.v3zoom.far && RW.v3zoom.far();
   const bTiles = WD.drawTiles;
   let budget = 0;
+  // paint one 8x8-block chunk ahead of time (loading screens draw the area round you before you see it)
+  F.CW = CW; F.prewarmChunk = (k, j) => { const key = k + ',' + j, c = chunks.get(key); if (c && c.ok) return false; try { chunks.set(key, { cv: paint(k, j), ok: true }); } catch (e) { return false; } return true; };
   WD.drawTiles = function (g, cam, vw, vh) {
     if (!F.on || far() || !WD.sub) return bTiles.apply(this, arguments);
     const ox = -Math.round(cam.x), oy = -Math.round(cam.y);

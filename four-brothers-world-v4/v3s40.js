@@ -156,7 +156,7 @@
     const key = WD.def.store + ':' + a.cx; if (key !== seedKey) { seedKey = key; specks = make(); }
     const now = performance.now() / 1000, dt = Math.min(0.1, now - (lastT || now)); lastT = now;
     const vx0 = cam.x - 200, vy0 = cam.y - 200, vx1 = cam.x + (cam.w || 2400) + 200, vy1 = cam.y + (cam.h || 1600) + 200;
-    if (a.cx + a.rx < vx0 - 4000 || a.cx - a.rx > vx1 + 4000) return r;
+    if (a.cx + a.rx < vx0 - 4000 || a.cx - a.rx > vx1 + 4000 || a.cy + a.ry < vy0 - 2000 || a.cy - a.ry > vy1 + 2000) return r;   // (this site) up and down too
     g.save(); g.globalCompositeOperation = 'lighter';
     specks.forEach((p, i) => {
       if (p.drift) { p.x += p.vx * dt; p.y += p.vy * dt; const dx = (p.x - a.cx) / a.rx, dy = (p.y - a.cy) / a.ry; if (dx * dx + dy * dy > 1) { p.y = a.cy + a.ry * 0.9; p.x = a.cx + (Math.random() - 0.5) * a.rx * 1.6; } }

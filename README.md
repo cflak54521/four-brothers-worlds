@@ -2,7 +2,7 @@
 
 # The 4 Brothers Worlds
 
-A pixel adventure, playable in the browser: V1, V2, V3 and V4 (the newest, with small blocks).
+Stalagmere: a pixel world of rock under an endless sea (four-brothers-world-v4/), plus older versions V1-V3.
 
 - Home page: `index.html`. Games: `four-brothers-world/` (V1), `four-brothers-world-v2/`, `four-brothers-world-v3/`, `four-brothers-world-v4/`.
 - Small helper files the games load from `../js/lib/` (phone controls, screen-awake, a creature's sprites).

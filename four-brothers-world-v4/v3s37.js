@@ -134,7 +134,7 @@
     const baseTiles = WD.drawTiles;
     WD.drawTiles = function (g, cam, vw, vh) {
       const r = baseTiles.apply(this, arguments);
-      if (!(WD.def && WD.def.id === 'rock') || (RW.v3zoom && RW.v3zoom.far())) return r;
+      if (!(WD.def && WD.def.id === 'rock') || (RW.v3zoom && RW.v3zoom.far()) || (RW.v3fine && RW.v3fine.on)) return r;   // (this site) small-block worlds paint their own seams
       if (fgRef !== WD.fg) { fgRef = WD.fg; cache.clear(); }
       const ox = -Math.round(cam.x), oy = -Math.round(cam.y), S = CH * TS;
       const cx0 = Math.floor(cam.x / S), cx1 = Math.floor((cam.x + vw) / S), cy0 = Math.floor(cam.y / S), cy1 = Math.floor((cam.y + vh) / S);

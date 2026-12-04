@@ -74,6 +74,7 @@
     g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x + ox, y + oy, w, h); };
     for (let ky = j0; ky <= j1; ky++) for (let kx = k0; kx <= k1; kx++) {
+      if (RW.v3perf && RW.v3perf.deco === 'near' && Math.max(Math.abs(kx - Math.floor(px / (CT * TS))), Math.abs(ky - Math.floor(pf / (CT * TS)))) > 2) continue;   // (this site) Settings > Performance
       const key = kx + ',' + ky; let list = anchors.get(key);
       if (!list) { if (built++ > 4) continue; list = build(kx, ky); anchors.set(key, list); }
       for (const a of list) {

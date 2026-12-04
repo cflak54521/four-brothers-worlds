@@ -47,7 +47,11 @@
     const N = 6, SW = TS / N;
     // which way this piece is reached from the left: +1 down from the piece up-left, -1 up from the piece down-left, 0 level/none
     const steps = (g, k, sx, sy, dir) => { const c = COLS[k]; for (let i = 0; i < N; i++) { const x0 = Math.round(sx + i * SW), x1 = Math.round(sx + (i + 1) * SW), y = Math.round(dir > 0 ? sy - TS + (i + 1) * SW : sy + TS - (i + 1) * SW); g.fillStyle = c[0]; g.fillRect(x0, y, x1 - x0, 4); g.fillStyle = c[1]; g.fillRect(x0, y, x1 - x0, 1); g.fillStyle = c[2]; g.fillRect(x0, y + 4, x1 - x0, 1); } };
-    const baseDecor = A.drawDecor;
+    // (this site, Caleb) a smooth slope instead of little steps: the plank's top runs straight from one row to the next, where your feet go
+    const slope = (g, k, sx, sy, dir) => { const c = COLS[k]; for (let i = 0; i < TS; i++) { const top = Math.round(dir > 0 ? sy - TS + i + 1 : sy + TS - i - 1);
+      g.fillStyle = c[1]; g.fillRect(sx + i, top, 1, 1); g.fillStyle = c[0]; g.fillRect(sx + i, top + 1, 1, 3); g.fillStyle = c[2]; g.fillRect(sx + i, top + 4, 1, 1); if ((i & 3) === 0) { g.fillStyle = c[2]; g.fillRect(sx + i, top + 1, 1, 3); } } };
+    RW.v3stairAt = (x, y) => (at(x, y) ? fromLeft(x, y) : 0);
+    const baseDecor = A.drawDecor, stepPics = new Map();
     A.drawDecor = function (g, t, sx, sy, time, stage, x, y) {
       const k = t && (t.key === 'walkway' || t.key === 'ropebridge' || t.key === 'woodplat') ? t.key : null;
       if (!k || !WD.def || WD.def.id !== 'rock' || x == null || !WD.fg) return baseDecor.apply(this, arguments);
@@ -55,7 +59,9 @@
       if (dir) {
         // a column with stairs never shows its flat plank too: that made a ledge behind the steps (McKay 3.30.5); the last step
         // lands exactly at the next piece's height, so the walkway carries straight on
-        steps(g, k, sx, sy, dir); void next; return;
+        { const key = k + dir; let pic = stepPics.get(key); if (!pic) { pic = document.createElement('canvas'); pic.width = TS; pic.height = TS * 3; slope(pic.getContext('2d'), k, 0, TS, dir); stepPics.set(key, pic); }
+          g.drawImage(pic, Math.round(sx), Math.round(sy) - TS); }   // (this site, less lag) drawn once, reused
+        void next; return;
       }
       return baseDecor.apply(this, arguments);
     };
