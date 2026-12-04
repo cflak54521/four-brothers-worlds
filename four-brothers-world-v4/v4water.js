@@ -38,7 +38,8 @@
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return c; };
   const maskC = mk(), depthC = mk(), lightC = mk(), fx = mk();
   let wet = new Uint8Array(1), dep = new Uint8Array(1), MW = 0, MH = 0, cx0 = 0, cy0 = 0;
-  const bubbles = [], foam = [], specks = [];
+  const WETBIT = 1 << 18;
+  const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [];
   // each layer tints its water (Caleb): sea/top blue, Coral pink, Kelp green, Scald murky orange, Bone milky, Void purple; [r, g, b, base alpha]
   const TINT = [[2, 26, 44, 25], [140, 40, 96, 95], [24, 110, 50, 90], [150, 80, 24, 100], [176, 176, 156, 85], [70, 26, 130, 95]];
   const layerAt = (cy, C) => { const ty = cy * C / TS, T0 = (RW.v3ringsLib && RW.v3ringsLib.TOP) || []; let j = 0; for (let k = 0; k < T0.length - 1; k++) if (ty >= T0[k]) j = k + 1; return Math.min(5, j); };
@@ -47,14 +48,14 @@
   function scan(cam, vw, vh) {
     const f = F(), fine = f && f.on && f.waterAt, C = fine ? f.C : TS, per = fine ? 3 : 1;
     cx0 = Math.floor(cam.x / C) - 1; cy0 = Math.floor(cam.y / C) - 61; const cx1 = Math.ceil((cam.x + vw) / C) + 1, cy1 = Math.ceil((cam.y + vh) / C) + 1;
-    MW = cx1 - cx0 + 1; MH = cy1 - cy0 + 1; if (wet.length < MW * MH) { wet = new Uint8Array(MW * MH); dep = new Uint8Array(MW * MH); } else { wet.fill(0, 0, MW * MH); }
+    part.length = 0; MW = cx1 - cx0 + 1; MH = cy1 - cy0 + 1; if (wet.length < MW * MH) { wet = new Uint8Array(MW * MH); dep = new Uint8Array(MW * MH); } else { wet.fill(0, 0, MW * MH); }
     const held = fine && f.water && f.water.held, Tw = T().water, W = WD.W;
     const tx0 = Math.floor(cx0 / per), tx1 = Math.floor(cx1 / per), ty0 = Math.max(0, Math.floor(cy0 / per)), ty1 = Math.floor(cy1 / per);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       if (tx < 0 || tx >= W || ty >= WD.H) continue; const i = ty * W + tx, whole = WD.fg[i] === Tw;
-      if (!whole && !(held && held.has(i))) continue;
+      if (!whole && !(held && held.has(i)) && !(fine && WD.sub && (WD.sub[i] & WETBIT))) continue;   // also blocks that are part rock, part still water
       for (let b = 0; b < per * per; b++) { const cx = tx * per + (b % per), cy = ty * per + ((b / per) | 0), mx = cx - cx0, my = cy - cy0; if (mx < 0 || my < 0 || mx >= MW || my >= MH) continue;
-        if (whole) wet[my * MW + mx] = 1; else { const v = f.waterAt(cx, cy); if (v >= 4) wet[my * MW + mx] = 1; } }
+        if (whole) wet[my * MW + mx] = 1; else { const v = f.waterAt(cx, cy); if (v >= 4 && v !== 9 && v < 8 && f.waterAt(cx, cy - 1) <= 0) part.push(mx, my, v); else if (v >= 4) wet[my * MW + mx] = 1; else if (v > 0) part.push(mx, my, v); } }
     }
     for (let mx = 0; mx < MW; mx++) { let d = 0; for (let my = 0; my < MH; my++) { const k = my * MW + mx; if (wet[k]) { dep[k] = Math.min(60, d); d++; } else d = 0; } }
     return C;
@@ -92,6 +93,9 @@
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(depthC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
       g.drawImage(fx, sx, sy, SW, SH);
       g.drawImage(depthC, sx, sy, SW, SH);
+      // thin edges (partly filled small blocks): the same layer tint, only over the water part
+      for (let k = 0; k < part.length; k += 3) { const mx = part[k], my = part[k + 1], v = part[k + 2], tc = TINT[layerAt(my + cy0, C)], h = Math.max(1, Math.round(C * v / 8));
+        g.fillStyle = 'rgba(' + tc[0] + ',' + tc[1] + ',' + tc[2] + ',' + (tc[3] / 255).toFixed(2) + ')'; g.fillRect(Math.round(mx * C + ox), Math.round((my + 1) * C + oy - h), Math.ceil(C), h); }
       // 3) rippling light and light rays near the top, faded by how deep each small block is
       eg.clearRect(0, 0, ew, eh);
       // two layers of rippling light at different sizes and drifts, so no grid shows
@@ -103,9 +107,13 @@
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(lightC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 4) the surface: sparkles riding it; foam where a falling stream lands
+      glow.length = 0;
       const W2 = (mx, my) => mx >= 0 && my >= 0 && mx < MW && my < MH && wet[my * MW + mx];
       for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) {
         if (!W2(mx, my)) continue; const top = !W2(mx, my - 1), wx = (mx + cx0), wy = (my + cy0);
+        const lay = layerAt(my + cy0, C);
+        if (lay === 5 && (mx & 1) === 0 && (my & 1) === 0) glow.push(mx * C + ox, my * C + oy, C * 2);
+        if (top && lay === 3 && steam.length < 70 && Math.random() < 0.04) steam.push({ x: (mx + cx0 + Math.random()) * C, y: (my + cy0) * C, life: 1.6 + Math.random(), s: Math.random() * 9 });
         if (top && (F() && F().on ? F().cellAt(wx, wy - 1) === -1 : true)) {
           const s = hs(wx, 0, 7), on = ((t * 1.3 + s * 7) % 3) < 0.35; if (on) { g.fillStyle = 'rgba(240,252,255,0.85)'; g.fillRect(Math.round(mx * C + ox + (s * C) % (C - 1)), Math.round(my * C + oy), 1, 1); }
         }
@@ -122,9 +130,19 @@
       if (specks.length < 140) for (let k = 0; k < 8; k++) { const mx = (Math.random() * MW) | 0, my = 61 + ((Math.random() * (MH - 61)) | 0); if (W2(mx, my)) specks.push({ x: (mx + cx0 + Math.random()) * C, y: (my + cy0 + Math.random()) * C, p: Math.random() * 9, life: 4 + Math.random() * 6 }); }
       for (let k = specks.length - 1; k >= 0; k--) { const q = specks[k]; q.life -= dt; q.x += Math.sin(t * 0.5 + q.p) * 3 * dt; q.y += Math.cos(t * 0.4 + q.p) * 2 * dt; const mx = Math.floor(q.x / C) - cx0, my = Math.floor(q.y / C) - cy0;
         if (q.life <= 0 || !W2(mx, my)) { specks.splice(k, 1); continue; } const a = Math.min(1, q.life / 1.5, (10 - q.life) / 1.5) * (0.25 + 0.35 * Math.max(0, Math.sin(t * 1.7 + q.p * 3))); g.fillStyle = 'rgba(210,235,230,' + a.toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), 1, 1); }
+      // steam off the Scald layer's water: soft wisps that rise, drift and grow
+      for (let k = steam.length - 1; k >= 0; k--) { const q = steam[k]; q.life -= dt; q.y -= 14 * dt; q.x += Math.sin(t * 1.2 + q.s) * 6 * dt; if (q.life <= 0) { steam.splice(k, 1); continue; }
+        const age = 2.6 - q.life, z = 2 + Math.round(age * 2.2), a = Math.min(0.3, q.life * 0.25) * Math.min(1, age * 2); g.fillStyle = 'rgba(225,220,215,' + a.toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x - z / 2), Math.round(q.y - cam.y - z / 2), z, z); }
       for (let k = foam.length - 1; k >= 0; k--) { const p = foam[k]; p.life -= dt; p.vy += 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.life <= 0) { foam.splice(k, 1); continue; } g.fillStyle = 'rgba(235,250,255,' + Math.min(0.85, p.life * 1.6).toFixed(2) + ')'; g.fillRect(Math.round(p.x - cam.x), Math.round(p.y - cam.y), 1, 1); }
       g.restore();
     } catch (e) { /* the plain water still shows */ }
     return r;
   };
+  // a faint purple glow on the Void's water, over the darkness, slowly pulsing
+  if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam, time) {
+    const r = bO.apply(this, arguments);
+    try { if (glow.length && !(RW.v3perf && RW.v3perf.water === 'simple')) { const t = time || performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < glow.length; k += 3) { const a = 0.05 + 0.03 * Math.sin(t * 0.8 + glow[k] * 0.01 + glow[k + 1] * 0.013); g.fillStyle = 'rgba(150,80,255,' + a.toFixed(3) + ')'; g.fillRect(Math.round(glow[k]), Math.round(glow[k + 1]), Math.ceil(glow[k + 2]), Math.ceil(glow[k + 2])); }
+      g.restore(); } } catch (e) { /* keep drawing */ }
+    return r; }; }
 })(window.RW);

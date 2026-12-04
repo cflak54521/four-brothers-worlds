@@ -41,6 +41,9 @@ Ask Caleb lots of questions about each first, and send previews.
   on the surface, foam where streams land. Settings > Performance > Water: Simple turns it off.
 - Caleb's changes (2026-12-04): rippling light stronger, more bubbles and floating specks, deep colour as is, water tinted
   per layer (Coral pink, Kelp green, Scald orange, Bone milky, Void purple), gentle wobble behind the water (off in Performance mode). Done; preview sent.
+- Then (Caleb): tint as is; thin edges tinted too (also blocks that are part rock, part water); faint purple glow on Void
+  water (drawn over the darkness); steam wisps off Scald water. Done. A few small blue squares remain where plants or
+  falling streams sit in water.
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)
