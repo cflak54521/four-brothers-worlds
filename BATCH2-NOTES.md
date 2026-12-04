@@ -38,7 +38,9 @@ Ask Caleb lots of questions about each first, and send previews.
 ## Water (Caleb 2026-12-03 23:07): more realistic, chunky pixels, all water, goes live with batch 2
 - `four-brothers-world-v4/v4water.js` (on this branch): deeper = darker blue-green per small block, drifting murk,
   two layers of rippling light (caustics) and light rays near the top fading with depth, bubbles from deep water, sparkles
-  on the surface, foam where streams land. Settings > Performance > Water: Simple turns it off. Preview sent; waiting on Caleb.
+  on the surface, foam where streams land. Settings > Performance > Water: Simple turns it off.
+- Caleb's changes (2026-12-04): rippling light stronger, more bubbles and floating specks, deep colour as is, water tinted
+  per layer (Coral pink, Kelp green, Scald orange, Bone milky, Void purple), gentle wobble behind the water (off in Performance mode). Done; preview sent.
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)
