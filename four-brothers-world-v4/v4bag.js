@@ -115,21 +115,24 @@
 .slot .v4new{position:absolute;right:1px;top:1px;width:7px;height:7px;pointer-events:none;background:no-repeat center/7px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe066' d='M3 0h1v7H3zM0 3h7v1H0z'/%3E%3Cpath fill='%23fff' d='M3 3h1v1H3z'/%3E%3C/svg%3E");animation:v4tw 1s steps(2) infinite}
 @keyframes v4tw{50%{opacity:.4}}
 .slot.v4dim{opacity:.25}
-.v4sets{display:flex;gap:4px;align-items:center;margin-left:8px}
+.v4sets{display:flex;gap:6px;align-items:center;margin:6px 0 2px;grid-column:1/-1;white-space:nowrap}
+.v4sets .btn{white-space:nowrap}
+#stash .v3hint{white-space:normal !important;max-width:500px}
 .v4sets button{min-width:0;padding:2px 7px !important}
 `; document.head.appendChild(st);
   let query = '';
   const matches = (s) => !query || (s && ((RW.ITEMS[s.id] || {}).name || s.id).toLowerCase().includes(query));
   const searchBox = (onChange) => { const i = el('input'); i.type = 'search'; i.placeholder = 'Search'; i.value = query; i.setAttribute('aria-label', 'Search');
     i.addEventListener('input', () => { query = i.value.trim().toLowerCase(); onChange(); }); i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') i.blur(); }); return i; };
-  const dimAll = () => { const g = document.getElementById('invgrid'); if (g) Array.from(g.children).forEach((d, i) => d.classList.toggle('v4dim', !matches(P.inv[i]) && !!P.inv[i])); };
+  const slotsOf = (g) => Array.from(g.children).filter((c) => c.classList.contains('slot'));
+  const dimAll = () => { const g = document.getElementById('invgrid'); if (g) slotsOf(g).forEach((d, i) => d.classList.toggle('v4dim', !matches(P.inv[i]) && !!P.inv[i])); };
 
   const bR = U.renderInv;
   U.renderInv = function () {
     const r = bR.apply(this, arguments);
     try {
       const g = document.getElementById('invgrid'); if (!g) return r;
-      Array.from(g.children).forEach((d, i) => {
+      slotsOf(g).forEach((d, i) => {
         if (isLocked(i)) d.append(el('i', 'v4lock'));
         const s = P.inv[i]; if (s && fresh.has(s.id)) { d.append(el('i', 'v4new')); d.addEventListener('mouseenter', () => { fresh.delete(s.id); const n = d.querySelector('.v4new'); if (n) n.remove(); }, { once: true }); }
       });
@@ -146,9 +149,9 @@
       }
       // gear sets beside the equipment
       const eq = document.querySelector('#statsbox .v3equip') || document.querySelector('#statsbox .wearing');
-      if (eq && !eq.querySelector('.v4sets')) { const box = el('div', 'v4sets'); box.append(el('span', 'lbl', 'Sets'));
+      if (eq && !document.querySelector('#statsbox .v4sets')) { const box = el('div', 'v4sets'); box.append(el('span', 'lbl', 'Sets'));
         [1, 2, 3].forEach((k) => { const b = el('button', 'btn small' + ((flags().v4set || 1) === k ? ' primary' : ''), 'F' + k); b.type = 'button'; b.title = (flags().v4set || 1) === k ? 'Set ' + k + ' (wearing). Press F' + k + ' again to save what you wear.' : 'Wear set ' + k; b.onclick = () => gearSet(k); box.append(b); });
-        eq.append(box); }
+        eq.after(box); }
       // the hint line knows about the new clicks
       const hint = document.querySelector('#stash .v3hint'); if (hint) hint.textContent = 'Click: pick up / move · Right-click: use, wear or split a stack · Middle-click: lock · Shift-click: drop a stack';
     } catch (e) { /* the bag still works */ }
@@ -157,7 +160,7 @@
   // middle-click locks, right-click on a plain stack splits it (caught before the slot's own click)
   document.addEventListener('mousedown', (e) => {
     const g = document.getElementById('invgrid'); if (!g || !g.contains(e.target)) return;
-    const d = e.target.closest('.slot'); if (!d || d.parentElement !== g) return; const i = Array.prototype.indexOf.call(g.children, d);
+    const d = e.target.closest('.slot'); if (!d || d.parentElement !== g) return; const i = slotsOf(g).indexOf(d); if (i < 0) return;
     if (e.button === 1) { e.preventDefault(); e.stopPropagation(); const L = locked(), k = L.indexOf(i); if (k >= 0) L.splice(k, 1); else L.push(i); RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); return; }
     if (e.button === 2 && !U.cursor) { const s = P.inv[i], it = s && RW.ITEMS[s.id]; if (!s || s.n < 2 || !it || it.kind === 'food' || it.kind === 'crystal' || it.kind === 'armor' || (RW.v3useItem && RW.v3useItem[s.id])) return;
       e.preventDefault(); e.stopPropagation(); const half = Math.ceil(s.n / 2); s.n -= half; U.cursor = { id: s.id, n: half };
@@ -173,7 +176,7 @@
       const take = document.getElementById('c-take'); if (take && !document.getElementById('c-put')) { const b = el('button', 'btn small', 'Put everything in'); b.id = 'c-put'; b.type = 'button'; b.title = 'Not your hotbar or locked slots'; b.onclick = putAll; take.after(b); }
       const head = document.querySelector('#chest .phead'); if (head && !head.querySelector('.v4bar')) { const bar = el('div', 'v4bar'); const qs = el('button', 'btn small', 'Quick-stack (Q)'); qs.type = 'button'; qs.onclick = quickStack;
         bar.append(searchBox(() => U.renderChest()), qs); head.insertBefore(bar, head.querySelector('[data-close]')); }
-      const dim = (box, list) => { const g = document.getElementById(box); if (g) Array.from(g.children).forEach((d, i) => d.classList.toggle('v4dim', !!list[i] && !matches(list[i]))); };
+      const dim = (box, list) => { const g = document.getElementById(box); if (g) slotsOf(g).forEach((d, i) => d.classList.toggle('v4dim', !!list[i] && !matches(list[i]))); };
       const at = U.chestAt; if (at) dim('chestslots', CH().ensure(at.x, at.y)); dim('chestbag', P.inv);
     } catch (e) { /* the chest still works */ }
     return r;

@@ -40,4 +40,6 @@ Saved 2026-12-03. The list is the doc "V3 Quality of Life & Progression List" (I
   sort (R/button), quick-stack (Q/button; Q still switches spells when no chest is near), "Put everything in" for chests,
   right-click splits plain stacks, middle-click locks, trash slot with undo and a warning for rare things, search boxes,
   bigger stacks, new-item sparkles, F1/F2/F3 gear sets.
-- Next: test and preview 2a, then 2b (crafting), then 2c (menus).
+- 2a tested headless: sort (locked slot stays), quick-stack into a chest, toolbar, padlock on the right slot, gear-set buttons.
+  Layout fixed (crafting list no longer squeezed). Waiting for Caleb's OK on the preview before it goes to main.
+- Next: 2b (crafting), then 2c (menus).
