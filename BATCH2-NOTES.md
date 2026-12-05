@@ -53,6 +53,11 @@ Ask Caleb lots of questions about each first, and send previews.
   layer's crystal colour, rainbow glints, a wide see-through veil (3 small blocks each side), streaks racing down,
   crystal dust falling with the water that glows in the dark and partly drifts off into the cave, a sparkling cloud
   where it lands, a soft glow round the fall. Done; preview sent.
+- Then: less dust, wider veil (5 small blocks each side), less shimmer; no bands between rows.
+- Big waterfalls (Caleb): only in the Hollow (the top rock layer; Stalagmere is the town in it). `v4falls.js`: 3-4 per
+  new world from the seed, a Crystal Spring (`v4spring`) in a cave roof over a 26+ block drop, a pool with a Sinkhole
+  (`v4sink`) under it; the spring pours forever (pauses if the pool is full), the sinkhole drains; v4water draws the full
+  column while it pours (`meta.v4falls`, `f.pour`).
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)
