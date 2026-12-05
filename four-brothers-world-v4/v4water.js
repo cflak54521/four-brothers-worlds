@@ -39,7 +39,12 @@
   const maskC = mk(), depthC = mk(), lightC = mk(), fx = mk();
   let wet = new Uint8Array(1), dep = new Uint8Array(1), MW = 0, MH = 0, cx0 = 0, cy0 = 0;
   const WETBIT = 1 << 18;
-  const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [], mist = [];
+  const bubbles = [], foam = [], specks = [], steam = [], part = [], glow = [], mist = [], dust = [], fallGlow = [];
+  // waterfall colour per layer: pale icy crystal, tinted with the layer's crystal colour (top, Coral, Kelp, Scald, Bone, Void)
+  const GLINT = [[159, 224, 255], [255, 138, 184], [168, 240, 112], [255, 160, 64], [240, 236, 192], [192, 144, 255]];
+  const CRYS = GLINT.map((c) => c.map((v, i) => Math.round([215, 240, 255][i] * 0.7 + v * 0.3)));
+  // crystal dust: falls with the water, then some drifts off into the cave; it glows a little (drawn over the darkness)
+  function spawnDust(x, y, lay, falling) { if (dust.length > 420) return; dust.push({ x, y, vx: (Math.random() - 0.5) * (falling ? 4 : 30), vy: falling ? 150 + Math.random() * 60 : -6 - Math.random() * 14, life: falling ? 1.2 + Math.random() : 2.5 + Math.random() * 3.5, lay, p: Math.random() * 9, falling, rb: Math.random() < 0.3 }); }
   // a rushing sound, louder the closer the nearest waterfall's foot is (heard within 40 blocks)
   let rush = null;
   function fallSound(dist) { const A = RW.audio; if (!A || !A.ctx || !A.master) return; const ctx = A.ctx;
@@ -115,7 +120,7 @@
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(lightC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 4) the surface: sparkles riding it; foam where a falling stream lands
-      glow.length = 0;
+      glow.length = 0; fallGlow.length = 0;
       const W2 = (mx, my) => mx >= 0 && my >= 0 && mx < MW && my < MH && wet[my * MW + mx];
       for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) {
         if (!W2(mx, my)) continue; const top = !W2(mx, my - 1), wx = (mx + cx0), wy = (my + cy0);
@@ -139,34 +144,48 @@
       for (let mx = 0; mx < MW; mx++) { let last = -1; for (let my = 61; my < MH; my++) { const k = my * MW + mx; if (!anyW[k]) continue; if (anyW[k] === 1 && runW[k] > 6) { last = -1; continue; }
         if (last >= 0 && my - last > 1 && my - last <= 7) { let free = true; for (let q = last + 1; q < my; q++) if (!openC(mx, q)) free = false; if (free) for (let q = last; q <= my; q++) fallC[q * MW + mx] = 1; }
         last = my; } }
-      for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) if (fallC[my * MW + mx]) { const X = Math.round(mx * C + ox), Y = Math.round(my * C + oy), wx = (mx + cx0) * C, wy = (my + cy0) * C;
-        g.fillStyle = 'rgba(48,120,170,0.62)'; g.fillRect(X, Y, Math.ceil(C), Math.ceil(C) + 1);
-        // softer, wider edges: a see-through fringe either side where the column has no neighbour
-        if (!fallC[my * MW + mx - 1]) { g.fillStyle = 'rgba(120,190,230,0.28)'; g.fillRect(X - 2, Y, 2, Math.ceil(C)); g.fillStyle = 'rgba(120,190,230,0.12)'; g.fillRect(X - 3, Y, 1, Math.ceil(C)); }
-        if (!fallC[my * MW + mx + 1]) { g.fillStyle = 'rgba(120,190,230,0.28)'; g.fillRect(X + Math.ceil(C), Y, 2, Math.ceil(C)); g.fillStyle = 'rgba(120,190,230,0.12)'; g.fillRect(X + Math.ceil(C) + 2, Y, 1, Math.ceil(C)); }
-        for (let i = 0; i < Math.ceil(C); i++) { const ph = ((wy + t * 140 + hs(Math.floor(wx + i), 0, 6) * 40) % 11); if (ph < 3) { g.fillStyle = 'rgba(225,245,255,0.4)'; g.fillRect(X + i, Y, 1, Math.ceil(C)); } } }
+      // mark every falling small block (joined gaps + narrow runs with water above or air below)
+      for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) { const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue; if ((W2(mx, my - 1) && runW[k - MW] <= 6) || openC(mx, my + 1)) { if (!fallC[k]) fallC[k] = runW[k] <= 1 && !(W2(mx, my - 1) && W2(mx, my - 2)) ? 2 : 1; } }
+      // the waterfall (Caleb): shimmering, pale crystal blue-white with the layer's crystal colour in it, a wide veil
+      // either side, streaks racing down, rainbow glints, crystal dust falling with it
+      const VEIL = 3;
+      for (let my = 61; my < MH; my++) for (let mx = 0; mx < MW; mx++) { const f = fallC[my * MW + mx]; if (!f) continue;
+        const X = Math.round(mx * C + ox), Y = Math.round(my * C + oy), wx = (mx + cx0) * C, wy = (my + cy0) * C, cw = Math.ceil(C), lay = layerAt(my + cy0, C), cc = CRYS[lay];
+        if (f === 2) { const ph = (t * 3 + hs(mx + cx0, 0, 5) * 7) % 1; g.fillStyle = 'rgba(225,245,255,0.8)'; g.fillRect(Math.round(X + C / 2), Math.round(Y + ph * C), 1, 2); if (Math.random() < 0.02) spawnDust(wx + C / 2, wy, lay, true); continue; }   // a trickle: drips
+        g.fillStyle = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',0.5)'; g.fillRect(X, Y, cw, cw + 1);
+        // the veil: see-through shimmer spreading out either side, fading
+        for (const side of [-1, 1]) { if (fallC[my * MW + mx + side]) continue;
+          for (let v = 1; v <= VEIL; v++) { const a = 0.26 * (1 - v / (VEIL + 1)) * (0.8 + 0.2 * Math.sin(t * 4 + my * 0.7 + v)); g.fillStyle = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',' + a.toFixed(3) + ')'; g.fillRect(side < 0 ? X - v * cw : X + v * cw, Y, cw, cw); } }
+        // streaks racing down, and glints in rainbow colours
+        for (let i = -VEIL * cw; i < cw + VEIL * cw; i += 1) { const col = wx + i, ph = ((wy + t * 170 + hs(Math.floor(col), 0, 6) * 60) % 13); if (ph >= 3) continue;
+          const edge = i < 0 || i >= cw, inVeil = (i < 0 && !fallC[my * MW + mx - 1]) || (i >= cw && !fallC[my * MW + mx + 1]); if (edge && !inVeil) continue;
+          g.fillStyle = 'rgba(245,252,255,' + (edge ? 0.16 : 0.5) + ')'; g.fillRect(X + i, Y, 1, cw); }
+        if (Math.random() < 0.06) { const h = (t * 120 + wy) % 360; g.fillStyle = 'hsla(' + h.toFixed(0) + ',90%,80%,0.9)'; g.fillRect(Math.round(X - VEIL * cw + Math.random() * (cw * (VEIL * 2 + 1))), Math.round(Y + Math.random() * cw), 1, 1); }
+        if (Math.random() < 0.18) spawnDust(wx - VEIL * C + Math.random() * C * (VEIL * 2 + 1), wy + Math.random() * C, lay, true);
+        fallGlow.push(X - VEIL * cw, Y, cw * (VEIL * 2 + 1), cw, lay);
+      }
       let nearFall = 1e9; const pc = RW.player.center ? RW.player.center() : { x: RW.player.x, y: RW.player.y };
       for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) {
         const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue;
         const above = W2(mx, my - 1) && runW[k - MW] <= 6, below = openC(mx, my + 1); if (!above && !below) continue;
         const X = mx * C + ox, Y = my * C + oy, trickle = w <= 2, wx = (mx + cx0) * C, wy = (my + cy0) * C;
-        if (trickle) {   // a thin trickle: a few drops sliding down
-          const ph = (t * 3 + hs(mx + cx0, 0, 5) * 7) % 1; g.fillStyle = 'rgba(200,235,255,0.75)'; g.fillRect(Math.round(X + C / 2), Math.round(Y + ph * C), 1, 2);
-        } else {         // a stream: light and dark streaks sliding down
-          for (let i = 0; i < Math.ceil(C); i++) { const col = wx + i, ph = ((wy + t * 140 + hs(Math.floor(col), 0, 6) * 40) % 11);
-            g.fillStyle = ph < 3 ? 'rgba(225,245,255,0.42)' : ph < 7 ? 'rgba(120,190,225,0.12)' : 'rgba(5,30,50,0.16)'; g.fillRect(Math.round(X + i), Math.round(Y), 1, Math.ceil(C)); }
-        }
         // where it lands: in a wider pool below, or on rock
         const land = !W2(mx, my + 1) ? !openC(mx, my + 1) : runW[k + MW] > 6;
         if (land) { const d = Math.hypot(wx - pc.x, wy - pc.y); if (!trickle && d < nearFall) nearFall = d;
           const big = !trickle, lx = wx + Math.random() * C, ly = (my + cy0 + 1) * C;
           if (big) { g.fillStyle = 'rgba(240,250,255,0.55)'; for (let k2 = 0; k2 < 7; k2++) g.fillRect(Math.round(lx - cam.x + (Math.random() - 0.5) * C * 3.5), Math.round(ly - cam.y - Math.random() * 4), 2 + (k2 & 1), 1 + (k2 % 3 === 0)); }   // churning white
           if (foam.length < 260 && Math.random() < (big ? 0.95 : 0.12)) foam.push({ x: lx, y: ly - 1, vx: (Math.random() - 0.5) * (big ? 70 : 30), vy: -20 - Math.random() * (big ? 50 : 20), life: 0.4 + Math.random() * 0.4 });   // splash drops
-          if (big && mist.length < 140 && Math.random() < 0.6) mist.push({ x: lx + (Math.random() - 0.5) * C * 2, y: ly - 2, vx: (Math.random() - 0.5) * 26, vy: -8 - Math.random() * 12, life: 1.6 + Math.random() * 1.2, z: 2 });                   // mist
+          if (big) for (let q = 0; q < 2; q++) spawnDust(lx + (Math.random() - 0.5) * C * 6, ly - Math.random() * 6, layerAt(my + cy0, C), false);
+          if (big && mist.length < 180 && Math.random() < 0.8) mist.push({ x: lx + (Math.random() - 0.5) * C * 6, y: ly - 2, vx: (Math.random() - 0.5) * 40, vy: -8 - Math.random() * 12, life: 1.6 + Math.random() * 1.2, z: 2 });                   // mist
         }
       }
       for (let k = mist.length - 1; k >= 0; k--) { const q = mist[k]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += dt * 3; if (q.life <= 0) { mist.splice(k, 1); continue; }
         const z = Math.round(q.z); g.fillStyle = 'rgba(230,242,250,' + Math.min(0.26, q.life * 0.16).toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x - z / 2), Math.round(q.y - cam.y - z / 2), z, z); }
+      for (let k = dust.length - 1; k >= 0; k--) { const q = dust[k]; q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.falling) { const mx = Math.floor(q.x / C) - cx0, my = Math.floor(q.y / C) - cy0; const inFall = mx >= 0 && my >= 0 && mx < MW && my < MH && (fallC[my * MW + mx] || fallC[my * MW + mx - 1] || fallC[my * MW + mx + 1] || fallC[my * MW + mx - 2] || fallC[my * MW + mx + 2]);
+          if (!inFall && q.life > 0) { q.falling = false; q.vy = -4 - Math.random() * 12; q.vx = (Math.random() - 0.5) * 34; q.life = Math.random() < 0.35 ? 3 + Math.random() * 4 : 0.5; } }
+        else { q.vx *= 0.99; q.vy = q.vy * 0.98 + Math.sin(t + q.p) * 0.3; }
+        if (q.life <= 0) dust.splice(k, 1); }
       fallSound(nearFall);
       // bubbles rise from deep water and pop at the top
       if (bubbles.length < 90 && Math.random() < 0.9) { for (let k = 0; k < 6; k++) { const mx = (Math.random() * MW) | 0, my = 61 + ((Math.random() * (MH - 61)) | 0); if (W2(mx, my) && dep[my * MW + mx] > 6) { bubbles.push({ x: (mx + cx0 + Math.random()) * C, y: (my + cy0 + 1) * C, w: Math.random() * 6, s: 1 + (Math.random() < 0.3 ? 1 : 0), v: 18 + Math.random() * 22 }); break; } } }
@@ -187,6 +206,12 @@
   // a faint purple glow on the Void's water, over the darkness, slowly pulsing
   if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam, time) {
     const r = bO.apply(this, arguments);
+    try { if ((fallGlow.length || dust.length) && !(RW.v3perf && RW.v3perf.water === 'simple')) { const t = time || performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < fallGlow.length; k += 5) { const c = CRYS[fallGlow[k + 4]], a = 0.05 + 0.015 * Math.sin(t * 3 + k); g.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')'; g.fillRect(Math.round(fallGlow[k] - 6), Math.round(fallGlow[k + 1]), Math.ceil(fallGlow[k + 2] + 12), Math.ceil(fallGlow[k + 3])); }
+      for (const q of dust) { const tw = 0.5 + 0.5 * Math.sin(t * 9 + q.p * 3), c = q.rb ? null : GLINT[q.lay], a = Math.min(1, q.life * 1.5) * (0.35 + 0.65 * tw);
+        g.fillStyle = c ? 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * 0.25).toFixed(2) + ')' : 'hsla(' + ((t * 90 + q.p * 40) % 360).toFixed(0) + ',90%,75%,' + (a * 0.25).toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x) - 1, Math.round(q.y - cam.y) - 1, 3, 3);
+        g.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), 1, 1); }
+      g.restore(); } } catch (e) { /* keep drawing */ }
     try { if (glow.length && !(RW.v3perf && RW.v3perf.water === 'simple')) { const t = time || performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
       for (let k = 0; k < glow.length; k += 3) { const a = 0.05 + 0.03 * Math.sin(t * 0.8 + glow[k] * 0.01 + glow[k + 1] * 0.013); g.fillStyle = 'rgba(150,80,255,' + a.toFixed(3) + ')'; g.fillRect(Math.round(glow[k]), Math.round(glow[k + 1]), Math.ceil(glow[k + 2]), Math.ceil(glow[k + 2])); }
       g.restore(); } } catch (e) { /* keep drawing */ }

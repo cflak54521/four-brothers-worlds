@@ -49,6 +49,10 @@ Ask Caleb lots of questions about each first, and send previews.
   splash drops + mist where it lands, soft rushing sound within 25 blocks. Done; preview sent.
 - Then: light wider and more majestic (bigger soft patches, broad swaying light shafts, reaching deeper); waterfall
   faster streaks, softer see-through edges, more foam and mist; rushing sound louder, heard within 40 blocks.
+- Then (Caleb 2026-12-04 17:00): waterfalls only, not plain blue: shimmering pale crystal blue-white mixed with the
+  layer's crystal colour, rainbow glints, a wide see-through veil (3 small blocks each side), streaks racing down,
+  crystal dust falling with the water that glows in the dark and partly drifts off into the cave, a sparkling cloud
+  where it lands, a soft glow round the fall. Done; preview sent.
 - Caleb: "mostly make the part that's not the surface look less bland".
 
 ## Part 2b (crafting): Caleb's answers (2026-12-03)
