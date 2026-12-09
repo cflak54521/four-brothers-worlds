@@ -81,15 +81,15 @@
   requestAnimationFrame(tick);
 
   // ---------------- the bar above the hotbar, and the pins to its left ----------------
-  // stepped pixel corners: n steps of 2px on each corner (top-left, top-right, bottom-right, bottom-left)
-  function cpOf(n) { const S = 2, X = (v) => (v < 0 ? 'calc(100% - ' + -v + 'px)' : v + 'px'), pts = [], P2 = (x, y) => pts.push(X(x) + ' ' + X(y));
+  // stepped pixel corners: n steps of 4px on each corner (top-left, top-right, bottom-right, bottom-left)
+  function cpOf(n) { const S = 4, X = (v) => (v < 0 ? 'calc(100% - ' + -v + 'px)' : v + 'px'), pts = [], P2 = (x, y) => pts.push(X(x) + ' ' + X(y));
     const [tl, tr, br, bl] = n, F = -0.0001; // negative = measured from the far edge (100% - v)
     for (let k = 0; k < tl; k++) { P2(k * S, (tl - k) * S); P2((k + 1) * S, (tl - k) * S); } P2(tl * S, 0);
     for (let k = 0; k < tr; k++) { P2(-(tr - k) * S, k * S); P2(-(tr - k) * S, (k + 1) * S); } P2(tr ? -0 || F : F, tr * S);
     for (let k = 0; k < br; k++) { P2(k ? -k * S : F, -(br - k) * S); P2(-(k + 1) * S, -(br - k) * S); } P2(-br * S, br ? F : F);
     for (let k = 0; k < bl; k++) { P2((bl - k) * S, k ? -k * S : F); P2((bl - k) * S, -(k + 1) * S); } P2(0, -bl * S);
     return 'polygon(' + pts.join(',').replace(/calc\(100% - 0\.0001px\)/g, '100%') + ')'; }
-  const CP1 = cpOf([1, 1, 1, 1]), CP2 = cpOf([2, 2, 2, 2]), CP3 = cpOf([3, 3, 3, 3]);
+  const CP1 = cpOf([1, 1, 1, 1]), CP2 = cpOf([1, 2, 1, 2]), CP3 = cpOf([2, 2, 2, 2]);
   const css = el('style'); css.textContent = `
 #v4cq{position:absolute;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:3px 6px 3px 4px;font-size:13px;color:#e8e0d0;z-index:6;pointer-events:auto}
 #v4cq canvas{width:20px;height:20px;image-rendering:pixelated}
@@ -100,9 +100,9 @@
 #v4pins .pin{display:flex;align-items:center;gap:4px;padding:4px 7px;cursor:pointer;font-size:12px;color:#d0c8bc;white-space:nowrap}
 #v4pins .pin canvas{width:18px;height:18px;image-rendering:pixelated} #v4pins .pin .pt{display:inline-flex;align-items:center;gap:1px} #v4pins .pin .pt canvas{width:12px;height:12px}
 #v4pins .pin .no{color:#c87c74} #v4pins .pin .ok{color:#8cba90}
-.v4px{position:relative;isolation:isolate;--ol:#141118;--fill:#2a2630;--hi:#353039;--lo:#1f1b24;background:var(--ol);clip-path:var(--cp,${CP3})}
+.v4px{position:relative;isolation:isolate;--ol:#0b090e;--fill:#1d1a22;--hi:#27232c;--lo:#141118;background:var(--ol);clip-path:var(--cp,${CP3})}
 .v4px::before{content:'';position:absolute;inset:2px;z-index:-1;background:var(--fill);clip-path:var(--cp,${CP3});box-shadow:inset 0 2px 0 var(--hi),inset 0 -2px 0 var(--lo)}
-.v4px.can{--ol:#46704a} .v4px.on,.v4px.sel{--ol:#a8884a} .v4px:hover{--ol:#5e5666}
+.v4px.can{--ol:#3c6440} .v4px.on,.v4px.sel{--ol:#9a7c40} .v4px:hover{--ol:#4e4856}
 #v4cq.v4px,#v4pins .pin.v4px{--cp:${CP2}}
 #v4rcats{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px}
 #v4rcats .big{display:flex;gap:5px}
