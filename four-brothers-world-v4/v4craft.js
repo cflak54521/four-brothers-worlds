@@ -96,7 +96,7 @@
 #v4cq .bar{width:120px;height:8px;background:#1a1620;border:1px solid #4a4450;position:relative}
 #v4cq .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd98a,#d8902a)}
 #v4cq .x{cursor:pointer;color:#c8b8a8;padding:0 3px;font-weight:bold} #v4cq .x:hover{color:#fff}
-#v4pins{position:absolute;display:none;flex-direction:column;gap:3px;padding:4px;z-index:6;pointer-events:auto}
+#v4pins{position:absolute;display:none;flex-direction:column;align-items:flex-end;gap:3px;padding:4px;z-index:6;pointer-events:auto}
 #v4pins .pin{display:flex;align-items:center;gap:4px;padding:4px 7px;cursor:pointer;font-size:12px;color:#d0c8bc;white-space:nowrap}
 #v4pins .pin canvas{width:18px;height:18px;image-rendering:pixelated} #v4pins .pin .pt{display:inline-flex;align-items:center;gap:1px} #v4pins .pin .pt canvas{width:12px;height:12px}
 #v4pins .pin .no{color:#c87c74} #v4pins .pin .ok{color:#8cba90}
@@ -164,8 +164,10 @@
     const boxes = CH.nearby();
     const rows = L.map((i) => { const r = RW.RECIPES[i]; return { r, have: Object.entries(r.in).map(([id, n]) => [id, n, cnt(id, boxes)]), st: !r.at || P.nearStation(r.at) }; });
     const sig = rows.map((x) => x.have.map((h) => Math.min(h[2], h[1])).join(',') + x.st).join('|');
-    const hb = hud(), cr = document.getElementById('v4crys'), rc = (cr && cr.style.display !== 'none' ? cr : hb).getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
-    pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - hb.getBoundingClientRect().bottom) + 'px'; pins.style.display = 'flex';
+    const hb = hud(), cr = ['v4mana', 'v4crys'].map((i) => document.getElementById(i)).find((n) => n && n.style.display !== 'none'), rc = (cr || hb).getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
+    const hr = hb.getBoundingClientRect(), cz = document.getElementById('v4crys'), czr = cz && cz.style.display !== 'none' ? cz.getBoundingClientRect() : null;
+    if (czr) { pins.style.right = (pr.right - hr.left + 4) + 'px'; pins.style.bottom = (pr.bottom - czr.top + 2) + 'px'; } // above the health crystal
+    else { pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - hr.bottom) + 'px'; } pins.style.display = 'flex';
     if (sig === pinSig && !force) return; pinSig = sig; pins.innerHTML = '';
     rows.forEach(({ r, have, st }) => {
       const ok = st && have.every((h) => h[2] >= h[1]), d = el('div', 'pin v4px' + (ok ? ' can' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, r.out); d.append(c);

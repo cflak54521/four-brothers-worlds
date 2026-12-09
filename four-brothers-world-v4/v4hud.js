@@ -1,7 +1,9 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // v4hud (Caleb 2026-12-08, batch 2c: the game screen)
-//  * Health is a glowing red diamond crystal left of the hotbar: it drains from the top down and goes dark.
-//    Stamina is a yellow ring around it. Numbers show when you point at it. Getting hurt: a quick white flash and a tiny shake.
+//  * Health is a big glowing red cut diamond left of the hotbar (about 190 px): it drains from the top down and goes dark.
+//    Rings around it: stamina (yellow) and, when you're under water and losing air, air (white).
+//  * Mana is its own smaller blue diamond beside it, only once you have magic.
+//  * Numbers show when you point at them. Getting hurt: a quick white flash and a tiny shake.
 //  * Rock heroes start with 100 health (was 110).
 (function (RW) {
   'use strict';
@@ -9,74 +11,95 @@
   if (!P || !U) return;
   if (RW.HEROES) Object.values(RW.HEROES).forEach((h) => { if (h && h.start === 'rock' && h.hp > 100) h.hp = 100; });
 
-  const L = 44, SC = 2; // logical pixels, scale
-  const cv = document.createElement('canvas'); cv.id = 'v4crys'; cv.width = L; cv.height = L;
-  const g = cv.getContext('2d');
   const css = document.createElement('style'); css.textContent = `
-#v4crys{position:absolute;width:${L * SC}px;height:${L * SC}px;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none}
-#hpbar,#stbar{display:none !important}
+.v4crys{position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none}
+#hpbar,#stbar,#mpbar,#brbar{display:none !important}
 #bars.v4empty{display:none}`;
   document.head.append(css);
 
-  const CX = 21.5, CY = 21.5, HW = 11.5, HH = 16.5, R0 = 18, R1 = 20.6;
-  let shown = 1, lastHp = null, flash = 0, shake = 0, t = 0;
-  function draw(dt) {
-    t += dt; const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0), frac = Math.min(1, hp / max);
-    shown += (frac - shown) * Math.min(1, dt * 8);
-    if (lastHp != null && hp < lastHp - 0.01) { flash = 0.12; shake = 0.2; } lastHp = hp;
-    flash = Math.max(0, flash - dt); shake = Math.max(0, shake - dt);
-    const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
-    const img = g.createImageData(L, L), d = img.data;
-    const put = (x, y, r, gg, b, a) => { const i = (y * L + x) * 4, A = a / 255, B = d[i + 3] / 255, O = A + B * (1 - A); if (O <= 0) return;
-      d[i] = (r * A + d[i] * B * (1 - A)) / O; d[i + 1] = (gg * A + d[i + 1] * B * (1 - A)) / O; d[i + 2] = (b * A + d[i + 2] * B * (1 - A)) / O; d[i + 3] = O * 255; };
-    const top = CY - HH, bot = CY + HH, lvl = bot - shown * (bot - top); // fill line
-    const pulse = 0.75 + 0.25 * Math.sin(t * 2.4), low = frac < 0.25 ? 0.5 + 0.5 * Math.sin(t * 9) : 1;
+  const RED = { full: [[255, 120, 118], [236, 64, 70], [204, 40, 52], [150, 20, 36]], lit: [255, 200, 190], line: [255, 160, 150], edge: [30, 6, 10], glow: [200, 30, 40],
+    empty: [[70, 36, 44], [54, 28, 36], [44, 22, 30], [32, 14, 22]] };
+  const BLUE = { full: [[150, 200, 255], [90, 150, 245], [60, 110, 220], [36, 70, 170]], lit: [210, 235, 255], line: [170, 210, 255], edge: [8, 12, 30], glow: [50, 100, 220],
+    empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
+
+  function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
+  const hpC = make('v4crys', 64, 3), mpC = make('v4mana', 40, 3);
+  const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
+  let t = 0;
+
+  // one cut diamond: a crown (bright table and side facets) over a pavilion of long facets that meet at the tip
+  function crystal(cv, frac, pal, rings, S, dt) {
+    const L = cv.width, g = cv.getContext('2d'), img = g.createImageData(L, L), d = img.data;
+    const CX = L / 2, CY = L / 2 + 0.5, HH = rings.length ? L * 0.34 : L * 0.42, HW = HH * 0.68, GY = CY - HH * 0.38;
+    S.shown += (frac - S.shown) * Math.min(1, dt * 8);
+    const put = (x, y, c, a) => { const i = (y * L + x) * 4, A = a / 255, B = d[i + 3] / 255, O = A + B * (1 - A); if (O <= 0) return;
+      for (let k = 0; k < 3; k++) d[i + k] = (c[k] * A + d[i + k] * B * (1 - A)) / O; d[i + 3] = O * 255; };
+    const top = CY - HH, bot = CY + HH, lvl = bot - S.shown * (bot - top);
+    const pulse = 0.75 + 0.25 * Math.sin(t * 2.4), low = frac < 0.25 ? 0.55 + 0.45 * Math.sin(t * 9) : 1;
+    const facetAt = (px, py) => { const dx = px - CX, dy = py - CY, hw = HW * (1 - Math.abs(dy) / HH), u = hw > 0 ? dx / hw : 0;
+      if (py < GY) { if (Math.abs(u) < 0.42 && py > top + (GY - top) * 0.35) return 0; return u < -0.42 ? 1 : u > 0.42 ? 3 : 2; } // crown: table 0, sides
+      return 4 + Math.min(3, Math.max(0, Math.floor((u + 1) * 2))); };                                                              // pavilion: 4 long facets
+    const SHADE = [0, 0, 1, 2, 1, 1, 2, 3]; // which of the 4 shades each facet gets (light from the top left)
+    const R0 = HH + 3, ringW = 2.6, gap = 1;
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
       const px = x + 0.5, py = y + 0.5, dx = px - CX, dy = py - CY, e = Math.abs(dx) / HW + Math.abs(dy) / HH, r = Math.hypot(dx, dy);
-      // soft red glow behind, in steps
-      if (e > 1 && r < R0 - 0.5) { const gl = Math.max(0, 1 - (e - 1) * 1.6) * shown * pulse; if (gl > 0.05) put(x, y, 200, 30, 40, Math.round(Math.round(gl * 3) / 3 * 70)); }
-      // stamina ring (clockwise from the top)
-      if (r >= R0 && r < R1) { let a = Math.atan2(dx, -dy) / (Math.PI * 2); if (a < 0) a += 1;
-        if (a <= sf) { const ex = P.exhausted && Math.sin(t * 12) > 0; put(x, y, ex ? 230 : 242, ex ? 120 : 201, ex ? 40 : 76, 255); if (r < R0 + 0.7) put(x, y, 255, 240, 170, 110); }
-        else put(x, y, 34, 30, 24, 200); }
-      if (r >= R1 && r < R1 + 1) put(x, y, 10, 8, 12, 170);
+      if (e > 1 && r < R0 - 0.5) { const gl = Math.max(0, 1 - (e - 1) * 1.6) * S.shown * pulse; if (gl > 0.05) put(x, y, pal.glow, Math.round(Math.round(gl * 3) / 3 * 70)); }
+      rings.forEach((rg, k) => { const a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) return;
+        let a = Math.atan2(dx, -dy) / (Math.PI * 2); if (a < 0) a += 1;
+        if (a <= rg.f) { const c = rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col; put(x, y, c, 255); if (r < a0 + 0.7) put(x, y, [255, 255, 230], 90); }
+        else put(x, y, rg.dark, 200);
+        if (r >= a1 - 0.8) put(x, y, [8, 7, 10], 120); });
       if (e > 1) continue;
-      // the diamond
-      if (e > 0.86) { put(x, y, 26, 6, 10, 255); continue; } // outline
-      const full = py >= lvl, left = dx < 0, upper = dy < 0;
-      let c;
-      if (full) { c = left ? (upper ? [255, 110, 110] : [226, 52, 62]) : (upper ? [214, 44, 56] : [160, 22, 38]);
-        if (Math.abs(dx) < 0.9) c = [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9];                 // the middle ridge
-        if (left && upper && e > 0.62) c = [255, 190, 180];                              // lit edge
-        if (py < lvl + 1) c = [255, 150, 140];                                           // the surface line
-        const sh = ((px - py * 0.6 - t * 9) % 26 + 26) % 26; if (sh < 1.5 && e < 0.8) c = [255, 220, 210]; // a glint sliding past
+      if (e > 0.9) { put(x, y, pal.edge, 255); continue; }
+      const f = facetAt(px, py), full = py >= lvl;
+      let c = (full ? pal.full : pal.empty)[SHADE[f]].slice();
+      if (facetAt(px - 1, py) !== f || facetAt(px, py - 1) !== f) c = c.map((v) => v * 0.78);   // facet lines
+      if (full) {
+        if (f === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.35);                         // the bright table
+        if (e > 0.74 && dx < 0 && dy < 0) c = pal.lit.slice();                                 // lit top-left edge
+        if (py < lvl + 1) c = pal.line.slice();                                                // the surface line
+        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4 && e < 0.82) c = [255, 240, 236]; // a glint
+        if ((x * 7 + y * 13) % 41 === 0 && Math.sin(t * 3 + x) > 0.6) c = [255, 255, 255];       // tiny sparkles
         c = c.map((v) => v * low + (1 - low) * v * 0.6);
-      } else c = left ? (upper ? [58, 30, 38] : [44, 22, 30]) : (upper ? [40, 20, 28] : [30, 14, 22]);
-      if (flash > 0) c = c.map((v) => v + (255 - v) * 0.8);
-      put(x, y, c[0], c[1], c[2], 255);
+      }
+      if (S.flash > 0) c = c.map((v) => v + (255 - v) * 0.8);
+      put(x, y, c, 255);
     }
     g.putImageData(img, 0, 0);
-    cv.style.translate = shake > 0 ? ((Math.random() * 2 - 1) * 2 | 0) + 'px ' + ((Math.random() * 2 - 1) * 2 | 0) + 'px' : '';
+    cv.style.translate = S.shake > 0 ? ((Math.random() * 2 - 1) * 3 | 0) + 'px ' + ((Math.random() * 2 - 1) * 3 | 0) + 'px' : '';
   }
+  const hurt = (S, v) => { if (S.last != null && v < S.last - 0.01) { S.flash = 0.12; S.shake = 0.2; } S.last = v; };
+  const tickS = (S, dt) => { S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt); };
+
   function place() {
     const hb = document.getElementById('hotbar'); if (!hb) return false;
-    if (!cv.parentNode) hb.parentNode.append(cv);
-    const rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
-    cv.style.right = (pr.right - rc.left + 8) + 'px'; cv.style.bottom = Math.max(4, pr.bottom - rc.bottom - (L * SC - rc.height) / 2) + 'px';
+    if (!hpC.parentNode) hb.parentNode.append(mpC, hpC);
+    const rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect(), base = Math.max(2, pr.bottom - rc.bottom - 10);
+    hpC.style.right = (pr.right - rc.left + 4) + 'px'; hpC.style.bottom = base + 'px';
+    mpC.style.right = (pr.right - rc.left + 4 + hpC.offsetWidth - 6) + 'px'; mpC.style.bottom = base + 'px';
     return true;
   }
   let lt = performance.now(), pt = 0;
   function frame(now) {
-    const dt = Math.min(0.1, (now - lt) / 1000); lt = now;
+    const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt;
     const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering);
-    cv.style.display = on ? 'block' : 'none';
-    if (on && place()) { draw(dt); pt += dt;
-      if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) { const vis = ['mpbar', 'brbar'].some((id) => { const n = document.getElementById(id); return n && n.style.display !== 'none'; }); b.classList.toggle('v4empty', !vis && !(document.getElementById('stats') || {}).childElementCount); } } }
+    const magic = on && P.spells && P.spells.length > 0;
+    hpC.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
+    if (on && place()) {
+      const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0); hurt(st.hp, hp); tickS(st.hp, dt);
+      const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
+      const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
+      if (P.maxBreath && P.breath < P.maxBreath - 0.01) rings.push({ f: Math.max(0, P.breath / P.maxBreath), col: [230, 240, 255], dark: [30, 34, 44], blink: P.breath <= 0 ? [255, 90, 90] : null });
+      crystal(hpC, hp / max, RED, rings, st.hp, dt);
+      if (magic) { const mm = P.maxMana ? P.maxMana() : 60, mv = Math.max(0, P.mana || 0); tickS(st.mp, dt); crystal(mpC, mv / mm, BLUE, [], st.mp, dt); }
+      pt += dt; if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) b.classList.toggle('v4empty', !(document.getElementById('stats') || {}).childElementCount); }
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  cv.addEventListener('mouseenter', () => { const t2 = document.getElementById('tooltip'); if (!t2) return; t2.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp();
-    const i = document.createElement('i'); i.style.fontStyle = 'normal'; i.textContent = 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (the ring)'; t2.append(b, i); t2.classList.remove('hidden-ui'); });
-  cv.addEventListener('mouseleave', () => { const t2 = document.getElementById('tooltip'); if (t2) t2.classList.add('hidden-ui'); });
-  RW.v4hud = { crystal: cv };
+  const tip = (cv, lines) => { cv.addEventListener('mouseenter', () => { const t2 = document.getElementById('tooltip'); if (!t2) return; t2.innerHTML = ''; lines().forEach((l, k) => { const n = document.createElement(k ? 'i' : 'b'); n.textContent = l; if (k) n.style.fontStyle = 'normal'; t2.append(n); }); t2.classList.remove('hidden-ui'); });
+    cv.addEventListener('mouseleave', () => { const t2 = document.getElementById('tooltip'); if (t2) t2.classList.add('hidden-ui'); }); };
+  tip(hpC, () => ['Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp(), 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (yellow ring)'].concat(P.maxBreath && P.breath < P.maxBreath ? ['Air ' + Math.ceil(P.breath) + ' / ' + P.maxBreath + ' (white ring)'] : []));
+  tip(mpC, () => ['Mana ' + Math.floor(P.mana) + ' / ' + (P.maxMana ? P.maxMana() : '')]);
+  RW.v4hud = { crystal: hpC, mana: mpC };
 })(window.RW);

@@ -109,6 +109,9 @@ Ask Caleb lots of questions about each first, and send previews.
   Crafting 'Near' line and 'Not yet' label hidden. Top buttons (Solo world, Full screen, Sound, Menu) move into the
   Esc menu (to do). Health: one big red diamond crystal left of the hotbar (`v4hud.js`), drains from the top and goes
   dark, stamina is a yellow ring around it, numbers on hover, white flash + tiny shake when hurt. Rock base health 100.
+  Then: about 2x bigger (190 px), cut-diamond facets; rings inside-out stamina (yellow), air (white, only when losing air);
+  mana is its own smaller blue diamond beside it (only with magic). Pinned recipes moved above the crystal.
+  Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
 - Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
   tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
   world pictures on the main menu.
