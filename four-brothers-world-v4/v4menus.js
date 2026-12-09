@@ -108,9 +108,20 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     const tgt = document.elementFromPoint(RW.input.mouse.x, RW.input.mouse.y), onCanvas = tgt && tgt.tagName === 'CANVAS' && !tgt.closest('#inv,#hud > div');
     if (on && onCanvas) { if (!overMe) { overMe = true; const t = $('#tooltip'); t.innerHTML = ''; t.append(el('b', null, P.name || 'You'));
         document.querySelectorAll('#statsbox > div:not(.v3equip):not(.v4sets)').forEach((d) => { const i = el('i', 'v4stat'); i.textContent = d.textContent.replace(/\s+/g, ' ').trim(); i.style.fontStyle = 'normal'; const c = d.style.getPropertyValue('--c'); if (c) i.style.color = c; t.append(i); });
+        const ex = el('i', 'v4stat'); ex.style.fontStyle = 'normal'; ex.textContent = 'Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp() + (P.maxStamina ? ' · Stamina ' + P.maxStamina() : '') + ' · Armour ' + (P.defense ? P.defense() : 0);
+        t.insertBefore(ex, t.children[1] || null);
         t.classList.remove('hidden-ui'); } }
     else if (overMe) { overMe = false; $('#tooltip').classList.add('hidden-ui'); }
   });
+
+  // click the world while holding something from the bag: throw it on the ground (like Terraria)
+  document.addEventListener('mousedown', (e) => {
+    if (U.open !== 'inv' || !U.cursor || e.target.tagName !== 'CANVAS' || e.target.closest('#inv,#hud')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const c = U.cursor; U.cursor = null; $('#held').classList.add('hidden-ui');
+    if (P.throwItem) P.throwItem(c.id, c.n); else P.add(c.id, c.n);
+    RW.audio && RW.audio.sfx('ui'); U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); U.renderInv();
+  }, true);
 
   RW.v4menus = { layout };
 })(window.RW);
