@@ -68,8 +68,11 @@ Ask Caleb lots of questions about each first, and send previews.
 - Pinned recipes beside the hotbar: up to 3.
 - Craft time with Craft 5 / max: cheap things faster (blocks about 0.15 s each, tools and armour about 1 s each).
 - 2026-12-08: pins in a small stone box left of the hotbar (gold when you can make one); queue bar above the hotbar;
-  Craft max uses bag + chests; where-to-get hints are riddles (a mix of short clues and old-lore lines), and after
-  you've held that thing once the riddle becomes the plain answer (Caleb: "Reveal after you find it once").
+  Craft max uses bag + chests. (Riddle hints were tried, then dropped: Caleb wants no riddles, just have/need numbers.)
+- 2026-12-08 (after the first preview): the recipe list is an icon grid like Terraria; hover shows the tooltip (tags
+  'Material' / 'Can be placed', stats, flavour line in italics) plus its parts; click to pick, the box under the grid
+  has parts and Craft / x5 / Max / pin. Double-click a craftable icon makes one.
+- Menus (2c): a row of stone tabs across the top; the game keeps running while the menu is open.
 
 ## Later (Caleb's order after batch 2)
 - New creatures: 5 random ones per layer.
@@ -86,6 +89,6 @@ Ask Caleb lots of questions about each first, and send previews.
   Layout fixed (crafting list no longer squeezed). Waiting for Caleb's OK on the preview before it goes to main.
 - Part 2b (crafting) written in `four-brothers-world-v4/v4craft.js` (2026-12-08), tested headless: chests within 10 blocks
   ("N from chests" on parts), Craft / ×5 / Max, queue with bar above the hotbar (× stops it), recipe book (held a part
-  = known, the rest '▸ N recipes not found yet'), riddles from what the world really holds (layer where most of that
-  block sits), pins (📌, up to 3; click a pin to make one), "Used in" on tooltips.
+  = known, the rest '▸ N recipes not found yet'), icon grid with a picked-recipe box, Terraria-style tooltips,
+  pins (📌, up to 3; click a pin to make one), "Used in" on tooltips.
 - Next: 2c (menus).

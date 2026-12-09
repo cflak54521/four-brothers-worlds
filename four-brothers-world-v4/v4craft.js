@@ -5,7 +5,9 @@
 //  * A craft queue: blocks take about 0.15 s each, tools, weapons and armour about 1 s, other things in between.
 //    A bar above the hotbar shows it (click its x to stop). It keeps going if you walk away (from then on it uses your bag only).
 //  * Recipe book: a recipe shows once you've held one of its parts (or what it makes). The rest are '???'.
-//  * Missing parts say where to find them: a riddle until you've held that thing once, then the plain answer.
+//  * The list is a grid of item icons (like Terraria). Hover one for its tooltip and parts; click it to pick it, and the
+//    box under the grid shows its parts with Craft / x5 / Max / pin. (Caleb 2026-12-08: no riddles, smaller, details on hover.)
+//  * Tooltips, Terraria style: tags ('Material', 'Can be placed'), stats, then a short flavour line in italics, then 'Used in'.
 //  * Pin up to 3 recipes: a small stone box left of the hotbar shows their parts and turns gold when you can make one.
 //    Click a pinned recipe to make one.
 //  * Item tooltips say what a thing is used in.
@@ -20,6 +22,7 @@
   const flags = () => (P.flags = P.flags || {});
   const save = () => { U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); };
   const name = (id) => (RW.ITEMS[id] ? RW.ITEMS[id].name : id);
+  const STN = { forge: 'a forge', knap: 'a knapping stone', grow: 'a growing altar', v3brew: 'a brewing cauldron' };
 
   // ---------------- chests within 10 blocks ----------------
   const baseNearby = CH.nearby;
@@ -36,65 +39,6 @@
   const markHeld = () => { const s = seen(); P.inv.forEach((it) => { if (it) s[it.id] = 1; }); Object.values(P.armor || {}).forEach((id) => { if (id) s[id] = 1; }); };
   { const bA = P.add; P.add = function (id, n) { const left = bA.apply(this, arguments); if (left < n && RW.ITEMS[id]) seen()[id] = 1; return left; }; }
   const known = (r) => { const s = seen(); return !!(s[r.out] || Object.keys(r.in).some((id) => s[id])); };
-
-  // ---------------- where things come from ----------------
-  const LAYERS = [
-    { k: 'hollow', plain: 'the Hollow', clue: ['It is closer to home than you think.', 'Look around the caves near Stalagmere.'], lore: ['The Hollow keeps it close.', 'The old caves around the town remember it.'] },
-    { k: 'coral', plain: 'the Coral Caverns', clue: ['It waits where the reef glows pink.', 'Look where the fish swim through stone.'], lore: ['The coral keeps it, and the coral bites.', 'Pink teeth guard it in the shallow deep.'] },
-    { k: 'kelp', plain: 'the Kelp Grottos', clue: ['Look where the green ropes sway.', 'It hides behind the swaying green.'], lore: ['The kelp hides it from the light.', 'The green forest below holds it close.'] },
-    { k: 'scald', plain: 'the Scald Vents', clue: ['Seek it where the water boils.', 'Follow the steam down.'], lore: ['The hot vents guard it, and they do not share.', 'Fire under water keeps it warm.'] },
-    { k: 'bone', plain: 'the Boneyard Hollows', clue: ['Dig among the old bones.', 'It lies where the giants fell.'], lore: ['The dead keep it, and the dead do not wake.', 'Old bones sleep on top of it.'] },
-    { k: 'void', plain: 'the Hollow Dark', clue: ['Go down until the dark is total.', 'It glows where no light reaches.'], lore: ['The dark below the dark holds it.', 'Nothing lives where it lies. Almost nothing.'] },
-  ];
-  const layerOf = (s) => { s = String(s).toLowerCase(); if (/coral|reef|fang/.test(s)) return 1; if (/kelp|verdig|leaf|frond/.test(s)) return 2; if (/cindr|basalt|magma|scald|heat|vent/.test(s)) return 3;
-    if (/fossil|bone|grave/.test(s)) return 4; if (/null|void|abyss/.test(s)) return 5; return 0; };
-  const BOSS = { fangstone: ['Grindmaw', 1], leafscale: ['the Frondwraith', 2], magmashell: ['Scaldjaw', 3], gravesteel: ['the Gravekeeper', 4] };
-  let SRC = null, srcKey = null;
-  // which blocks really are in this world, and in which layer most of them sit (rows only, from the layer tops)
-  function scanWorld() {
-    const W = RW.world; if (!W || !W.fg || !W.W) return null;
-    const L = RW.v3ringsLib, TOP = L && L.on ? L.TOP : null, n = RW.TILES.length, cnt = new Uint32Array(n * 6), w = W.W, fg = W.fg;
-    for (let y = 0; y < W.H; y++) { let j = 0; if (TOP) { j = 0; for (let k = 0; k < 6; k++) if (y >= TOP[k]) j = Math.min(5, k + 1); }
-      const o = y * w; for (let x = 0; x < w; x++) { const t = fg[o + x]; if (t < n) cnt[t * 6 + j]++; } }
-    return cnt;
-  }
-  function sources() {
-    const key = RW.world && RW.world.fg ? (RW.world.meta && RW.world.meta.seed) + ':' + RW.world.W : null;
-    if (SRC && srcKey === key) return SRC; SRC = {}; srcKey = key;
-    const put = (id, s) => { if (!id || !RW.ITEMS[id]) return; (SRC[id] = SRC[id] || []).push(s); };
-    Object.entries(BOSS).forEach(([id, [who, j]]) => put(id, { t: 'boss', who, j }));
-    let cnt = null; try { cnt = key ? scanWorld() : null; } catch (e) { cnt = null; }
-    const mined = [];
-    (RW.TILES || []).forEach((t, ti) => { if (!t || !t.drop || t.hard >= 99) return; const id = Array.isArray(t.drop) ? t.drop[0] : t.drop;
-      if (!cnt) { mined.push({ id, n: id === t.key ? 0 : 1, s: { t: 'mine', from: t.name, j: layerOf(t.key + ' ' + t.name) } }); return; }
-      let best = -1, tot = 0; for (let j = 0; j < 6; j++) { const c = cnt[ti * 6 + j]; tot += c; if (best < 0 || c > cnt[ti * 6 + best]) best = j; }
-      if (tot > 0) mined.push({ id, n: tot, s: { t: 'mine', from: t.name, j: best } }); });
-    mined.sort((a, b) => b.n - a.n).forEach((m) => put(m.id, m.s));
-    Object.values(RW.SPECIES || {}).forEach((sp) => { if (!sp || !sp.drops || (sp.world && sp.world !== 'rock')) return; sp.drops.forEach((d) => put(d[0], { t: 'mob', who: sp.name, j: layerOf(sp.id + ' ' + (sp.type || '')) })); });
-    RW.RECIPES.forEach((r) => put(r.out, { t: 'craft', at: r.at }));
-    Object.values(RW.LOOT || {}).forEach((list) => list.forEach((d) => { if (!(SRC[d[0]] || []).some((s) => s.t === 'chest')) put(d[0], { t: 'chest' }); }));
-    return SRC;
-  }
-  const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
-  const STN = { forge: 'a forge', knap: 'a knapping stone', grow: 'a growing altar', v3brew: 'a brewing cauldron' };
-  function whereFrom(id) {
-    const list = sources()[id] || [], h = hash(id), s = list.find((x) => x.t === 'mine' || x.t === 'boss') || list.find((x) => x.t === 'mob') || list[0];
-    if (seen()[id]) { // plain answer once you've held it
-      if (!s) return 'Found in chests or sold by traders.';
-      if (s.t === 'boss') return 'Dropped by ' + s.who + ' in ' + LAYERS[s.j].plain + '.';
-      if (s.t === 'mine') return 'Mined from ' + s.from + ' in ' + LAYERS[s.j].plain + '.';
-      if (s.t === 'mob') return 'Dropped by ' + s.who + '.';
-      if (s.t === 'craft') return 'Crafted' + (s.at ? ' at ' + STN[s.at] : '') + '.';
-      return 'Found in old chests.';
-    }
-    if (!s) return h % 2 ? 'Someone in town might trade for it.' : 'Old chests remember it.';
-    const L = LAYERS[s.j || 0], pool = h % 2 ? L.clue : L.lore, line = pool[(h >>> 3) % pool.length];
-    if (s.t === 'boss') return (h % 2 ? 'A great beast carries it. ' : 'Only the guardian gives it up. ') + line;
-    if (s.t === 'mine') return line;
-    if (s.t === 'mob') return (h % 2 ? 'Something that crawls carries it.' : 'It walks around on someone else.');
-    if (s.t === 'craft') return s.at === 'forge' ? 'No pick finds it. Fire and hammer make it.' : 'Hands make it from simpler things.';
-    return h % 2 ? 'Old chests remember it.' : 'Someone left it behind, long ago.';
-  }
 
   // ---------------- counting and making ----------------
   const cnt = (id, boxes) => P.count(id) + CH.nearCount(id, boxes);
@@ -119,7 +63,7 @@
     RW.audio && RW.audio.sfx('ui'); drawBar();
   }
   U.craft = function (r) { enqueue(r, 1); }; // old callers (and other scripts) now queue one
-  RW.v4craft = { queue: Q, enqueue, whereFrom, sources: () => sources(), cancel: () => { finish(true); Q.length = 0; drawBar(); } };
+  RW.v4craft = { queue: Q, enqueue, cancel: () => { finish(true); Q.length = 0; drawBar(); } };
   function finish(stopped) { const q = Q[0]; if (!q) return; if (q.made) U.toast('Made ' + name(q.r.out) + ' ×' + q.made * (q.r.n || 1) + (stopped ? ' (stopped)' : '') + '.'); }
   let lt = performance.now();
   function tick(now) {
@@ -148,16 +92,25 @@
 #v4pins .pin.can{border-color:#e0b04a;box-shadow:0 0 6px rgba(240,190,80,.45)}
 #v4pins .pin canvas{width:18px;height:18px;image-rendering:pixelated} #v4pins .pin .pt{display:inline-flex;align-items:center;gap:1px} #v4pins .pin .pt canvas{width:12px;height:12px}
 #v4pins .pin .no{color:#e08080} #v4pins .pin .ok{color:#8ad8a0}
-#inv .recipe.v4r{grid-template-columns:40px minmax(0,1fr)}
-#inv .recipe .v4b{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
-#inv .recipe .v4b button{min-width:0;padding:2px 7px}
-#inv .recipe .v4pin{opacity:.45} #inv .recipe .v4pin.on{opacity:1;filter:drop-shadow(0 0 3px #e0b04a)}
-#inv .recipe .chip2 .fc{font-size:11px;color:#c8a870;margin-left:2px}
-#inv .recipe .where{font-size:12px;color:#a89cc0;font-style:italic}
-#inv .recipe .where.plain{font-style:normal;color:#9cb0c0}
-#inv .recipe.unk{opacity:.55} #inv .recipe.unk .nm{letter-spacing:2px}
-#inv .v4unk{cursor:pointer;text-align:center;padding:4px;color:#a89c90;border:1px dashed #4a4450;margin-top:4px}
-#inv .v4unk:hover{color:#e8e0d0}
+#v4rgrid{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:4px;padding:2px}
+#v4rgrid .v4cell{width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;background:var(--panel-2,#221e28);border:2px solid #322c38;cursor:pointer}
+#v4rgrid .v4cell canvas{width:32px;height:32px;image-rendering:pixelated}
+#v4rgrid .v4cell.no canvas{opacity:.38} #v4rgrid .v4cell.can{border-color:#2f5a3a} #v4rgrid .v4cell:hover{border-color:#8a8090}
+#v4rgrid .v4cell.sel{border-color:#e0b04a;box-shadow:0 0 6px rgba(240,190,80,.5)}
+#v4rgrid .v4cell .n{position:absolute;right:2px;bottom:0;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
+#v4rgrid .v4cell .pn{position:absolute;left:1px;top:-2px;font-size:10px}
+#v4rgrid .v4cell.unk{cursor:default} #v4rgrid .v4cell.unk canvas{opacity:.5}
+#v4rgrid .v4sepg{grid-column:1/-1;font-size:12px;color:#a89c90;letter-spacing:1px;margin-top:4px}
+#v4rgrid .v4unk{grid-column:1/-1;cursor:pointer;text-align:center;padding:3px;color:#a89c90;border:1px dashed #4a4450;font-size:13px} #v4rgrid .v4unk:hover{color:#e8e0d0}
+#v4rdet{margin-top:6px;padding:6px 8px;background:var(--panel-2,#221e28);border:2px solid #322c38;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start}
+#v4rdet>canvas{width:32px;height:32px;image-rendering:pixelated}
+#v4rdet .nm{font-size:16px;color:#f0e8d8} #v4rdet .ing{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:2px}
+#v4rdet .chip2{display:inline-flex;align-items:center;gap:3px;font-size:14px} #v4rdet .chip2 canvas{width:18px;height:18px;image-rendering:pixelated}
+#v4rdet .chip2.ok{color:#8ad8a0} #v4rdet .chip2.no{color:#e08080} #v4rdet .chip2 .fc{font-size:11px;color:#c8a870;margin-left:2px}
+#v4rdet .at{font-size:12px;color:#e0a050} #v4rdet .lock{font-size:12px;color:#c08080}
+#v4rdet .v4b{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap} #v4rdet .v4b button{min-width:0;padding:2px 9px}
+#v4rdet .v4pin{opacity:.45} #v4rdet .v4pin.on{opacity:1;filter:drop-shadow(0 0 3px #e0b04a)}
+#tooltip .v4tag{color:#8ec8f0;font-style:normal} #tooltip .v4flav{color:#b0a49a;font-style:italic} #tooltip .v4need{font-style:normal;color:#d8d0c4}
 #v4rsearch{width:110px;margin-left:auto;font:inherit;font-size:13px;padding:2px 5px;background:#1a1620;color:#e8e0d0;border:1px solid #4a4450}
 #tooltip .v4used{color:#c8b08a}`;
   document.head.append(css);
@@ -203,9 +156,10 @@
   }
   setInterval(() => drawPins(false), 400);
 
-  // ---------------- the recipe list ----------------
-  let query = '', showUnk = false;
+  // ---------------- the recipe grid ----------------
+  let query = '', showUnk = false, pick = -1;
   const v3Craft = U.renderCraft;
+  const partsLine = (q, boxes) => Object.entries(q.in).filter(([id]) => RW.ITEMS[id]).map(([id, n]) => (seen()[id] ? name(id) : '???') + ' ' + Math.min(cnt(id, boxes), n) + '/' + n).join(', ');
   U.renderCraft = function () {
     const r0 = v3Craft.apply(this, arguments);
     try {
@@ -221,51 +175,62 @@
       const rows = all.filter(known).filter((q) => !query || name(q.out).toLowerCase().includes(query) || Object.keys(q.in).some((id) => name(id).toLowerCase().includes(query)))
         .map((q) => { const m = maxOf(q, boxes), st = !q.at || atNear(q.at); return { q, m, st, ok: m > 0 && st && !q.locked }; });
       rows.sort((a, b) => (b.ok - a.ok) || ((b.m > 0) - (a.m > 0)) || (pinned.includes(recipeIdx(b.q)) - pinned.includes(recipeIdx(a.q))));
-      list.innerHTML = '';
+      if (!rows.some((x) => recipeIdx(x.q) === pick)) pick = rows.length ? recipeIdx(rows[0].q) : -1;
+      list.innerHTML = ''; const grid = el('div'); grid.id = 'v4rgrid'; list.append(grid);
       let sep = false;
-      rows.forEach(({ q, m, st, ok }) => {
-        if (!ok && !sep) { sep = true; list.append(el('div', 'v3sep', rows[0] && rows[0].ok ? 'Not yet' : 'Nothing you can make right now')); }
-        const it = RW.ITEMS[q.out], row = el('div', 'recipe v4r ' + (ok ? 'can' : 'no'));
-        const c = el('canvas'); c.width = c.height = 16; paint(c, q.out);
-        const mid = el('div'); mid.append(el('div', 'nm', it.name + (q.n > 1 ? ' ×' + q.n : '')));
-        const ing = el('div', 'ing'), wheres = [];
+      rows.forEach(({ q, ok }, k) => {
+        if (!ok && !sep) { sep = true; if (k > 0) grid.append(el('div', 'v4sepg', 'NOT YET')); }
+        const i = recipeIdx(q), d = el('div', 'v4cell ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, q.out); d.append(c);
+        if (q.n > 1) d.append(el('span', 'n', q.n)); if (pinned.includes(i)) d.append(el('span', 'pn', '📌'));
+        if (U.attachTip) { U.attachTip(d, () => ({ id: q.out })); d.addEventListener('mouseenter', () => { const t = document.getElementById('tooltip'); if (!t) return;
+          t.append(el('i', 'v4need', 'Needs: ' + partsLine(q, CH.nearby()))); if (q.at) t.append(el('i', 'v4need', 'At ' + STN[q.at])); }); }
+        d.onclick = () => { pick = i; RW.audio && RW.audio.sfx('ui'); U.renderCraft(); };
+        d.ondblclick = () => { if (ok) enqueue(q, 1); };
+        grid.append(d);
+      });
+      const unk = all.filter((q) => !known(q));
+      if (unk.length && !query) {
+        const t = el('div', 'v4unk', (showUnk ? '▾ ' : '▸ ') + unk.length + ' recipes not found yet'); t.onclick = () => { showUnk = !showUnk; U.renderCraft(); }; grid.append(t);
+        if (showUnk) unk.forEach((q) => { const d = el('div', 'v4cell unk'), c = el('canvas'); c.width = c.height = 16; paint(c, q.out, true); d.title = '??? (hold one of its parts to learn it)'; d.append(c); grid.append(d); });
+      }
+      if (!rows.length) grid.append(el('div', 'v4sepg', query ? 'No recipe matches.' : 'Pick up some blocks to learn recipes.'));
+      list.scrollTop = keepScroll;
+      // the picked recipe, under the grid
+      let det = document.getElementById('v4rdet'); if (!det) { det = el('div'); det.id = 'v4rdet'; list.after(det); }
+      det.innerHTML = ''; const R = rows.find((x) => recipeIdx(x.q) === pick);
+      det.style.display = R ? '' : 'none';
+      if (R) { const { q, m, st, ok } = R, c = el('canvas'); c.width = c.height = 16; paint(c, q.out); if (U.attachTip) U.attachTip(c, () => ({ id: q.out }));
+        const mid = el('div'); mid.append(el('div', 'nm', name(q.out) + (q.n > 1 ? ' ×' + q.n : '')));
+        const ing = el('div', 'ing');
         Object.entries(q.in).forEach(([id, n]) => { if (!RW.ITEMS[id]) return; const bag = P.count(id), box = CH.nearCount(id, boxes), have = bag + box, isSeen = seen()[id];
           const ch = el('span', 'chip2 ' + (have >= n ? 'ok' : 'no')), ic = el('canvas'); ic.width = ic.height = 16; paint(ic, id, !isSeen);
           ch.append(ic, document.createTextNode(Math.min(have, n) + '/' + n)); if (box > 0 && bag < n) ch.append(el('span', 'fc', '(' + Math.min(box, n - bag) + ' from chests)'));
-          ch.title = isSeen ? name(id) : '???'; if (isSeen && U.attachTip) U.attachTip(ic, () => ({ id })); ing.append(ch);
-          if (have < n) wheres.push([isSeen, (isSeen ? name(id) + ': ' : '') + whereFrom(id)]); });
+          if (isSeen && U.attachTip) U.attachTip(ch, () => ({ id })); else ch.title = '???'; ing.append(ch); });
         mid.append(ing);
-        wheres.forEach(([plain, t]) => mid.append(el('div', 'where' + (plain ? ' plain' : ''), t)));
         if (q.at) mid.append(el('div', 'at', 'At ' + STN[q.at] + (st ? '' : ' (not nearby)')));
         if (q.locked) mid.append(el('div', 'lock', q.locked));
         const bx = el('div', 'v4b');
         const mk = (txt, n, title) => { const b = el('button', 'btn small', txt); b.type = 'button'; b.title = title; b.disabled = !ok || m < 1; b.onclick = (e) => { e.stopPropagation(); enqueue(q, Math.min(n, maxOf(q, CH.nearby()))); }; return b; };
-        bx.append(mk('Craft', 1, 'Make one'), mk('×5', 5, 'Make 5 (or as many as you can)'));
-        const pin = el('button', 'btn small v4pin' + (pinned.includes(recipeIdx(q)) ? ' on' : ''), '📌'); pin.type = 'button'; pin.title = 'Pin next to the hotbar (up to 3)'; pin.onclick = (e) => { e.stopPropagation(); togglePin(q); U.renderCraft(); };
-        bx.append(mk('Max', 999, 'Make as many as your bag and nearby chests allow' + (ok ? ' (' + m + ')' : '')), pin);
-        mid.append(bx);
-        if (U.attachTip) U.attachTip(c, () => ({ id: q.out }));
-        row.append(c, mid); list.append(row);
-      });
-      const unk = all.filter((q) => !known(q));
-      if (unk.length && !query) {
-        const t = el('div', 'v4unk', (showUnk ? '▾ ' : '▸ ') + unk.length + ' recipes not found yet'); t.onclick = () => { showUnk = !showUnk; U.renderCraft(); }; list.append(t);
-        if (showUnk) unk.forEach((q) => { const row = el('div', 'recipe unk'), c = el('canvas'); c.width = c.height = 16; paint(c, q.out, true);
-          const mid = el('div'); mid.append(el('div', 'nm', '???'), el('div', 'where', 'Hold one of its parts to learn it.')); row.append(c, mid); row.classList.add('v4r'); list.append(row); });
-      }
-      list.scrollTop = keepScroll;
+        const pin = el('button', 'btn small v4pin' + (pinned.includes(pick) ? ' on' : ''), '📌'); pin.type = 'button'; pin.title = 'Pin next to the hotbar (up to 3)'; pin.onclick = (e) => { e.stopPropagation(); togglePin(q); U.renderCraft(); };
+        bx.append(mk('Craft', 1, 'Make one'), mk('×5', 5, 'Make 5 (or as many as you can)'), mk('Max', 999, 'Make as many as your bag and nearby chests allow' + (ok ? ' (' + m + ')' : '')), pin);
+        det.append(c, mid, bx); }
     } catch (e) { console.warn('v4craft', e); }
     return r0;
   };
 
-  // ---------------- tooltips: used in ----------------
+  // ---------------- tooltips, Terraria style: tags, stats, flavour, used in ----------------
   const baseTip = U.tipFor;
   U.tipFor = function (it) {
     const r = baseTip.apply(this, arguments);
     try { const id = it && (it.id || Object.keys(RW.ITEMS).find((k) => RW.ITEMS[k] === it)); if (!id) return r;
+      const t = document.getElementById('tooltip'), head = t.querySelector('b'), lines = Array.from(t.querySelectorAll(':scope > i'));
       const outs = []; RW.RECIPES.forEach((q) => { if (q.in[id] && RW.ITEMS[q.out] && !outs.includes(q.out)) outs.push(q.out); });
+      const tags = []; if (outs.length) tags.push('Material'); if (it.kind === 'place') tags.push('Can be placed');
+      let flav = null; lines.forEach((l) => { if (l.textContent === 'Placeable') l.remove(); else if (it.desc && l.textContent === it.desc) flav = l; });
+      if (head && tags.length) head.after(el('i', 'v4tag', tags.join(' · ')));
+      if (flav) { flav.className = 'v4flav'; t.append(flav); }
       if (outs.length) { const shown = outs.filter((o) => known(RW.RECIPES.find((q) => q.out === o && q.in[id]))).map(name);
-        const more = outs.length - shown.length; const t = document.getElementById('tooltip');
+        const more = outs.length - shown.length;
         t.append(el('i', 'v4used', 'Used in: ' + (shown.slice(0, 5).join(', ') || '') + (shown.length > 5 ? ' and ' + (shown.length - 5) + ' more' : '') + (more ? (shown.length ? ', ' : '') + more + ' not found yet' : ''))); }
     } catch (e) { /* plain tip */ }
     return r;
