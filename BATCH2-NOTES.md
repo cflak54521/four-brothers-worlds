@@ -111,6 +111,10 @@ Ask Caleb lots of questions about each first, and send previews.
   dark, stamina is a yellow ring around it, numbers on hover, white flash + tiny shake when hurt. Rock base health 100.
   Then: about 2x bigger (190 px), cut-diamond facets; rings inside-out stamina (yellow), air (white, only when losing air);
   mana is its own smaller blue diamond beside it (only with magic). Pinned recipes moved above the crystal.
+  Then: heart inside that beats (faster when low); mana shifts blue-purple with a rune, orbiting sparkles, floats.
+  Then: rings don't move (only the diamond beats/shakes), more detail (more facets, inner fire, rim light, outlined heart).
+  Esc menu: buttons first, stats at the bottom; centred rune-frame panel, darker pixel style, game dimmed; pauses in solo.
+  Only rupees stay on screen; Solo world / Full screen / Sound / Menu go into the Esc menu.
   Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
 - Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
   tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
