@@ -164,8 +164,8 @@
     const boxes = CH.nearby();
     const rows = L.map((i) => { const r = RW.RECIPES[i]; return { r, have: Object.entries(r.in).map(([id, n]) => [id, n, cnt(id, boxes)]), st: !r.at || P.nearStation(r.at) }; });
     const sig = rows.map((x) => x.have.map((h) => Math.min(h[2], h[1])).join(',') + x.st).join('|');
-    const hb = hud(), rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
-    pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - rc.bottom) + 'px'; pins.style.display = 'flex';
+    const hb = hud(), cr = document.getElementById('v4crys'), rc = (cr && cr.style.display !== 'none' ? cr : hb).getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
+    pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - hb.getBoundingClientRect().bottom) + 'px'; pins.style.display = 'flex';
     if (sig === pinSig && !force) return; pinSig = sig; pins.innerHTML = '';
     rows.forEach(({ r, have, st }) => {
       const ok = st && have.every((h) => h[2] >= h[1]), d = el('div', 'pin v4px' + (ok ? ' can' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, r.out); d.append(c);
