@@ -115,6 +115,11 @@ Ask Caleb lots of questions about each first, and send previews.
   Then: rings don't move (only the diamond beats/shakes), more detail (more facets, inner fire, rim light, outlined heart).
   Esc menu: buttons first, stats at the bottom; centred rune-frame panel, darker pixel style, game dimmed; pauses in solo.
   Only rupees stay on screen; Solo world / Full screen / Sound / Menu go into the Esc menu.
+  Then (2026-12-08 23:25): heart removed (beating is enough), mana rune is a crescent moon, more mana sparkles (7).
+  Esc menu buttons: Resume, Settings, Controls, Full screen, Sound, Save & quit; stats below: world, time played,
+  depth, deepest, deaths. NO bosses in the stats.
+  RESUME HERE: build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
+  see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
   Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
 - Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
   tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
