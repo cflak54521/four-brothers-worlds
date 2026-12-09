@@ -1,0 +1,4 @@
+# © 2026 Isaac Flake. All Rights Reserved.
+User-agent: *
+Allow: /
+Sitemap: https://cflak54521.github.io/four-brothers-worlds/sitemap.xml
