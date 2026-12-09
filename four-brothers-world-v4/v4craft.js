@@ -120,6 +120,7 @@
 @keyframes v4bob{0%,100%{margin-top:0}50%{margin-top:-2px}}
 #v4rgrid .v4cell .n{position:absolute;right:4px;bottom:2px;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
 #v4rgrid .v4cell .pn{position:absolute;left:3px;top:0;font-size:9px}
+#v4rgrid .v4notyet,#cfilter .label{display:none}
 #v4rgrid .v4sepg{grid-column:1/-1;font-size:12px;color:#8a8078;letter-spacing:1px;margin-top:4px}
 #v4rgrid .v4unk{grid-column:1/-1;text-align:center;padding:3px;color:#7a7068;font-size:12px}
 #v4rdet{margin-top:6px;padding:8px 10px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start;--cp:${CP3}}
@@ -234,7 +235,7 @@
       list.innerHTML = ''; const grid = el('div'); grid.id = 'v4rgrid'; list.append(grid);
       let sep = false;
       rows.forEach(({ q, ok }, k) => {
-        if (!ok && !sep) { sep = true; if (k > 0) grid.append(el('div', 'v4sepg', 'NOT YET')); }
+        if (!ok && !sep) { sep = true; if (k > 0) grid.append(el('div', 'v4sepg v4notyet', 'NOT YET')); }
         const i = recipeIdx(q), d = el('div', 'v4cell v4px ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); d.style.cssText = jit(i); c.width = c.height = 16; paint(c, q.out); d.append(c);
         if (q.n > 1) d.append(el('span', 'n', q.n)); if (pinned.includes(i)) d.append(el('span', 'pn', '📌'));
         if (U.attachTip) { U.attachTip(d, () => ({ id: q.out })); d.addEventListener('mouseenter', () => { const t = document.getElementById('tooltip'); if (!t) return;
