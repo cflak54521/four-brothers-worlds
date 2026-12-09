@@ -67,6 +67,9 @@ Ask Caleb lots of questions about each first, and send previews.
 - Where to get a missing part: the layer it comes from, and only for things you've seen (unknown sources '???').
 - Pinned recipes beside the hotbar: up to 3.
 - Craft time with Craft 5 / max: cheap things faster (blocks about 0.15 s each, tools and armour about 1 s each).
+- 2026-12-08: pins in a small stone box left of the hotbar (gold when you can make one); queue bar above the hotbar;
+  Craft max uses bag + chests; where-to-get hints are riddles (a mix of short clues and old-lore lines), and after
+  you've held that thing once the riddle becomes the plain answer (Caleb: "Reveal after you find it once").
 
 ## Later (Caleb's order after batch 2)
 - New creatures: 5 random ones per layer.
@@ -81,4 +84,8 @@ Ask Caleb lots of questions about each first, and send previews.
   bigger stacks, new-item sparkles, F1/F2/F3 gear sets.
 - 2a tested headless: sort (locked slot stays), quick-stack into a chest, toolbar, padlock on the right slot, gear-set buttons.
   Layout fixed (crafting list no longer squeezed). Waiting for Caleb's OK on the preview before it goes to main.
-- Next: 2b (crafting), then 2c (menus).
+- Part 2b (crafting) written in `four-brothers-world-v4/v4craft.js` (2026-12-08), tested headless: chests within 10 blocks
+  ("N from chests" on parts), Craft / ×5 / Max, queue with bar above the hotbar (× stops it), recipe book (held a part
+  = known, the rest '▸ N recipes not found yet'), riddles from what the world really holds (layer where most of that
+  block sits), pins (📌, up to 3; click a pin to make one), "Used in" on tooltips.
+- Next: 2c (menus).
