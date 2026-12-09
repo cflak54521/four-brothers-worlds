@@ -81,6 +81,15 @@
   requestAnimationFrame(tick);
 
   // ---------------- the bar above the hotbar, and the pins to its left ----------------
+  // stepped pixel corners: n steps of 2px on each corner (top-left, top-right, bottom-right, bottom-left)
+  function cpOf(n) { const S = 2, X = (v) => (v < 0 ? 'calc(100% - ' + -v + 'px)' : v + 'px'), pts = [], P2 = (x, y) => pts.push(X(x) + ' ' + X(y));
+    const [tl, tr, br, bl] = n, F = -0.0001; // negative = measured from the far edge (100% - v)
+    for (let k = 0; k < tl; k++) { P2(k * S, (tl - k) * S); P2((k + 1) * S, (tl - k) * S); } P2(tl * S, 0);
+    for (let k = 0; k < tr; k++) { P2(-(tr - k) * S, k * S); P2(-(tr - k) * S, (k + 1) * S); } P2(tr ? -0 || F : F, tr * S);
+    for (let k = 0; k < br; k++) { P2(k ? -k * S : F, -(br - k) * S); P2(-(k + 1) * S, -(br - k) * S); } P2(-br * S, br ? F : F);
+    for (let k = 0; k < bl; k++) { P2((bl - k) * S, k ? -k * S : F); P2((bl - k) * S, -(k + 1) * S); } P2(0, -bl * S);
+    return 'polygon(' + pts.join(',').replace(/calc\(100% - 0\.0001px\)/g, '100%') + ')'; }
+  const CP1 = cpOf([1, 1, 1, 1]), CP2 = cpOf([2, 2, 2, 2]), CP3 = cpOf([3, 3, 3, 3]);
   const css = el('style'); css.textContent = `
 #v4cq{position:absolute;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:3px 6px 3px 4px;font-size:13px;color:#e8e0d0;z-index:6;pointer-events:auto}
 #v4cq canvas{width:20px;height:20px;image-rendering:pixelated}
@@ -88,37 +97,32 @@
 #v4cq .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd98a,#d8902a)}
 #v4cq .x{cursor:pointer;color:#c8b8a8;padding:0 3px;font-weight:bold} #v4cq .x:hover{color:#fff}
 #v4pins{position:absolute;display:none;flex-direction:column;gap:3px;padding:4px;z-index:6;pointer-events:auto}
-#v4pins .pin{display:flex;align-items:center;gap:4px;padding:2px 4px;border:2px solid #3a3440;background:rgba(20,17,24,.7);cursor:pointer;font-size:12px;color:#d8d0c4;white-space:nowrap}
-#v4pins .pin.can{border-color:#e0b04a;box-shadow:0 0 6px rgba(240,190,80,.45)}
+#v4pins .pin{display:flex;align-items:center;gap:4px;padding:4px 7px;cursor:pointer;font-size:12px;color:#d0c8bc;white-space:nowrap}
 #v4pins .pin canvas{width:18px;height:18px;image-rendering:pixelated} #v4pins .pin .pt{display:inline-flex;align-items:center;gap:1px} #v4pins .pin .pt canvas{width:12px;height:12px}
-#v4pins .pin .no{color:#e08080} #v4pins .pin .ok{color:#8ad8a0}
+#v4pins .pin .no{color:#c87c74} #v4pins .pin .ok{color:#8cba90}
+.v4px{position:relative;isolation:isolate;--ol:#141118;--fill:#2a2630;--hi:#353039;--lo:#1f1b24;background:var(--ol);clip-path:var(--cp,${CP3})}
+.v4px::before{content:'';position:absolute;inset:2px;z-index:-1;background:var(--fill);clip-path:var(--cp,${CP3});box-shadow:inset 0 2px 0 var(--hi),inset 0 -2px 0 var(--lo)}
+.v4px.can{--ol:#46704a} .v4px.on,.v4px.sel{--ol:#a8884a} .v4px:hover{--ol:#5e5666}
+#v4cq.v4px,#v4pins .pin.v4px{--cp:${CP2}}
 #v4rcats{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px}
-#v4rcats .big{display:flex;gap:6px}
-#v4rcats .big button{width:40px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;padding:0;
-  background:radial-gradient(ellipse at 50% 35%,#3a3440,#221e28 75%);border-radius:10px 7px 11px 6px/8px 11px 7px 10px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px rgba(120,110,130,.25);transition:transform .12s,box-shadow .12s}
-#v4rcats .big button canvas{width:22px;height:22px;image-rendering:pixelated;opacity:.7}
-#v4rcats .big button:hover{transform:translateY(-2px) scale(1.06)} #v4rcats .big button:hover canvas{opacity:1}
-#v4rcats .big button.on{box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 9px rgba(240,190,90,.45),0 0 0 1px rgba(240,190,90,.55)} #v4rcats .big button.on canvas{opacity:1}
+#v4rcats .big{display:flex;gap:5px}
+#v4rcats .big button{width:40px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;padding:0;transition:transform .1s steps(2)}
+#v4rcats .big button canvas{width:22px;height:22px;image-rendering:pixelated;opacity:.65}
+#v4rcats .big button:hover{transform:translateY(-2px)} #v4rcats .big button:hover canvas,#v4rcats .big button.on canvas{opacity:1}
 #v4rcats .sub{display:flex;flex-wrap:wrap;gap:4px}
-#v4rcats .sub button{font:inherit;font-size:12px;color:#b8aca0;cursor:pointer;border:0;padding:2px 9px;background:rgba(58,52,64,.55);border-radius:9px 6px 10px 7px;transition:background .12s,color .12s}
-#v4rcats .sub button:hover{color:#fff;background:rgba(80,72,88,.8)} #v4rcats .sub button.on{color:#ffe0a0;background:rgba(120,90,40,.45);box-shadow:0 0 6px rgba(240,190,90,.3)}
+#v4rcats .sub button{font:inherit;font-size:12px;color:#a89c90;cursor:pointer;border:0;padding:3px 9px;--cp:${CP1}} #v4rcats .sub button:hover{color:#e8e0d0} #v4rcats .sub button.on{color:#e8d0a0}
 #inv #rlist{max-height:max(130px,calc(100vh - 470px))}
 #v4rgrid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:5px 4px;padding:4px 2px}
-#v4rgrid .v4cell{width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;
-  background:radial-gradient(ellipse at 45% 35%,#3a3542,#211d27 78%);box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
-  transform:translate(var(--dx),var(--dy)) rotate(var(--rot));transition:transform .14s ease-out,box-shadow .14s,filter .14s}
+#v4rgrid .v4cell{width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;transform:translate(var(--dx),var(--dy));transition:transform .1s steps(2)}
 #v4rgrid .v4cell canvas{width:32px;height:32px;image-rendering:pixelated}
-#v4rgrid .v4cell.no canvas{opacity:.36;filter:saturate(.5)}
-#v4rgrid .v4cell.can{box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 7px rgba(110,220,140,.35)}
-#v4rgrid .v4cell:hover{transform:translate(var(--dx),calc(var(--dy) - 3px)) rotate(0deg) scale(1.13);z-index:2;animation:v4bob .9s ease-in-out .15s infinite}
+#v4rgrid .v4cell.no canvas{opacity:.35;filter:saturate(.4)}
+#v4rgrid .v4cell:hover{transform:translate(var(--dx),calc(var(--dy) - 2px));z-index:2;animation:v4bob 1s steps(2) .2s infinite}
 @keyframes v4bob{0%,100%{margin-top:0}50%{margin-top:-2px}}
-#v4rgrid .v4cell.sel{box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 10px rgba(240,190,90,.6),0 0 0 1px rgba(240,190,90,.6)}
-#v4rgrid .v4cell .n{position:absolute;right:3px;bottom:1px;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
-#v4rgrid .v4cell .pn{position:absolute;left:1px;top:-3px;font-size:10px}
-#v4rgrid .v4sepg{grid-column:1/-1;font-size:12px;color:#a89c90;letter-spacing:1px;margin-top:4px}
-#v4rgrid .v4unk{grid-column:1/-1;text-align:center;padding:3px;color:#8a8078;font-size:12px;font-style:italic}
-#v4rdet{margin-top:6px;padding:7px 9px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start;
-  background:radial-gradient(ellipse at 30% 20%,#302a36,#1e1a24 80%);border-radius:12px 8px 14px 7px/9px 13px 8px 12px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 0 1px rgba(120,110,130,.22)}
+#v4rgrid .v4cell .n{position:absolute;right:4px;bottom:2px;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
+#v4rgrid .v4cell .pn{position:absolute;left:3px;top:0;font-size:9px}
+#v4rgrid .v4sepg{grid-column:1/-1;font-size:12px;color:#8a8078;letter-spacing:1px;margin-top:4px}
+#v4rgrid .v4unk{grid-column:1/-1;text-align:center;padding:3px;color:#7a7068;font-size:12px}
+#v4rdet{margin-top:6px;padding:8px 10px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start;--cp:${CP3}}
 #v4rdet>canvas{width:32px;height:32px;image-rendering:pixelated}
 #v4rdet .nm{font-size:16px;color:#f0e8d8} #v4rdet .ing{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:2px}
 #v4rdet .chip2{display:inline-flex;align-items:center;gap:3px;font-size:14px} #v4rdet .chip2 canvas{width:18px;height:18px;image-rendering:pixelated}
@@ -131,7 +135,7 @@
 #tooltip .v4used{color:#c8b08a}`;
   document.head.append(css);
   const hud = () => document.getElementById('hotbar');
-  const bar = el('div', 'stone'); bar.id = 'v4cq';
+  const bar = el('div', 'v4px'); bar.id = 'v4cq';
   const pins = el('div'); pins.id = 'v4pins';
   const mount = () => { const hb = hud(); if (!hb || bar.parentNode) return !!hb; hb.parentNode.append(bar, pins); return true; };
   function drawBar() {
@@ -163,7 +167,7 @@
     pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - rc.bottom) + 'px'; pins.style.display = 'flex';
     if (sig === pinSig && !force) return; pinSig = sig; pins.innerHTML = '';
     rows.forEach(({ r, have, st }) => {
-      const ok = st && have.every((h) => h[2] >= h[1]), d = el('div', 'pin' + (ok ? ' can' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, r.out); d.append(c);
+      const ok = st && have.every((h) => h[2] >= h[1]), d = el('div', 'pin v4px' + (ok ? ' can' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, r.out); d.append(c);
       have.forEach(([id, n, h]) => { const p = el('span', 'pt'), ic = el('canvas'); ic.width = ic.height = 16; paint(ic, id); p.append(ic, el('span', h >= n ? 'ok' : 'no', Math.min(h, n) + '/' + n)); d.append(p); });
       d.title = name(r.out) + (r.at && !st ? ' (needs ' + STN[r.at] + ')' : '') + '. Click to make one.';
       d.onclick = (e) => { e.stopPropagation(); if (!ok) { U.toast(st ? 'Not enough parts yet.' : 'You need to be at ' + STN[r.at] + '.'); return; } enqueue(r, 1); };
@@ -196,16 +200,15 @@
   function drawCats(list) {
     let box = document.getElementById('v4rcats'); if (!box) { box = el('div'); box.id = 'v4rcats'; list.before(box); }
     box.innerHTML = ''; const big = el('div', 'big');
-    CATS.forEach((C) => { const b = el('button', C.k === catBig ? 'on' : ''); b.type = 'button'; b.title = C.name; const c = el('canvas'); c.width = c.height = 16; paint(c, RW.ITEMS[C.icon] ? C.icon : null); b.append(c);
+    CATS.forEach((C) => { const b = el('button', 'v4px' + (C.k === catBig ? ' on' : '')); b.type = 'button'; b.title = C.name; const c = el('canvas'); c.width = c.height = 16; paint(c, RW.ITEMS[C.icon] ? C.icon : null); b.append(c);
       b.onclick = () => { catBig = C.k; catSub = 'all'; RW.audio && RW.audio.sfx('ui'); U.renderCraft(); }; big.append(b); });
     box.append(big);
     const C = CATS.find((x) => x.k === catBig);
-    if (C && C.subs.length) { const sub = el('div', 'sub'); [['all', 'All ' + C.name.toLowerCase()]].concat(C.subs).forEach(([k, n]) => { const b = el('button', k === catSub ? 'on' : '', n); b.type = 'button';
+    if (C && C.subs.length) { const sub = el('div', 'sub'); [['all', 'All ' + C.name.toLowerCase()]].concat(C.subs).forEach(([k, n]) => { const b = el('button', 'v4px' + (k === catSub ? ' on' : ''), n); b.type = 'button';
       b.onclick = () => { catSub = k; RW.audio && RW.audio.sfx('ui'); U.renderCraft(); }; sub.append(b); }); box.append(sub); }
   }
   const inCat = (q) => { if (catBig === 'all') return true; const [b, s2] = catOf(q.out); return b === catBig && (catSub === 'all' || s2 === catSub); };
-  const jit = (i) => { const h = (i * 2654435761) >>> 0; return ['--dx:' + ((h & 3) - 1.5) + 'px', '--dy:' + (((h >> 2) & 3) - 1.5) + 'px', '--rot:' + (((h >> 4) % 7) - 3) * 0.8 + 'deg',
-    'border-radius:' + [9 + (h >> 7) % 5, 6 + (h >> 9) % 6, 10 + (h >> 11) % 4, 5 + (h >> 13) % 6].join('px ') + 'px/' + [8 + (h >> 15) % 5, 10 + (h >> 17) % 4, 6 + (h >> 19) % 5, 9 + (h >> 21) % 4].join('px ') + 'px'].join(';'); };
+  const jit = (i) => { const h = (i * 2654435761) >>> 0; return '--dx:' + (((h & 3) - 1.5) | 0) * 2 + 'px;--dy:' + ((((h >> 2) & 3) - 1.5) | 0) * 2 + 'px;--cp:' + cpOf([2 + ((h >> 5) & 1), 2 + ((h >> 6) & 1), 1 + ((h >> 7) % 3), 2 + ((h >> 9) & 1)]); };
 
   // ---------------- the recipe grid ----------------
   let query = '', pick = -1;
@@ -232,7 +235,7 @@
       let sep = false;
       rows.forEach(({ q, ok }, k) => {
         if (!ok && !sep) { sep = true; if (k > 0) grid.append(el('div', 'v4sepg', 'NOT YET')); }
-        const i = recipeIdx(q), d = el('div', 'v4cell ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); d.style.cssText = jit(i); c.width = c.height = 16; paint(c, q.out); d.append(c);
+        const i = recipeIdx(q), d = el('div', 'v4cell v4px ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); d.style.cssText = jit(i); c.width = c.height = 16; paint(c, q.out); d.append(c);
         if (q.n > 1) d.append(el('span', 'n', q.n)); if (pinned.includes(i)) d.append(el('span', 'pn', '📌'));
         if (U.attachTip) { U.attachTip(d, () => ({ id: q.out })); d.addEventListener('mouseenter', () => { const t = document.getElementById('tooltip'); if (!t) return;
           t.append(el('i', 'v4need', 'Needs: ' + partsLine(q, CH.nearby()))); if (q.at) t.append(el('i', 'v4need', 'At ' + STN[q.at])); }); }
@@ -245,7 +248,7 @@
       if (!rows.length) grid.append(el('div', 'v4sepg', query ? 'No recipe matches.' : catBig !== 'all' ? 'Nothing here yet.' : 'Pick up some blocks to learn recipes.'));
       list.scrollTop = keepScroll;
       // the picked recipe, under the grid
-      let det = document.getElementById('v4rdet'); if (!det) { det = el('div'); det.id = 'v4rdet'; list.after(det); }
+      let det = document.getElementById('v4rdet'); if (!det) { det = el('div', 'v4px'); det.id = 'v4rdet'; list.after(det); }
       det.innerHTML = ''; const R = rows.find((x) => recipeIdx(x.q) === pick);
       det.style.display = R ? '' : 'none';
       if (R) { const { q, m, st, ok } = R, c = el('canvas'); c.width = c.height = 16; paint(c, q.out); if (U.attachTip) U.attachTip(c, () => ({ id: q.out }));
