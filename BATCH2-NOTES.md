@@ -99,4 +99,11 @@ Ask Caleb lots of questions about each first, and send previews.
   ("N from chests" on parts), Craft / ×5 / Max, queue with bar above the hotbar (× stops it), recipe book (held a part
   = known, the rest '▸ N recipes not found yet'), icon grid with a picked-recipe box, Terraria-style tooltips,
   pins (📌, up to 3; click a pin to make one), "Used in" on tooltips.
-- Next: 2c (menus).
+- 2c started (2026-12-08), `four-brothers-world-v4/v4menus.js`. Caleb: crafting inside the bag, most of the screen clear like
+  Terraria: bag top-left under the health bars, crafting under it, armour/trinkets/sets top-right (stats behind a Stats
+  button), no dimming, walk and mine with it open, hotbar stays at the bottom (click its slots to move things).
+  Pixel look on everything incl. the game screen; keep the rune frame but pixel/darker; pebble tick on hover, stone
+  knock on click.
+- Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
+  tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
+  world pictures on the main menu.
