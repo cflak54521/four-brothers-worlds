@@ -92,17 +92,33 @@
 #v4pins .pin.can{border-color:#e0b04a;box-shadow:0 0 6px rgba(240,190,80,.45)}
 #v4pins .pin canvas{width:18px;height:18px;image-rendering:pixelated} #v4pins .pin .pt{display:inline-flex;align-items:center;gap:1px} #v4pins .pin .pt canvas{width:12px;height:12px}
 #v4pins .pin .no{color:#e08080} #v4pins .pin .ok{color:#8ad8a0}
-#v4rgrid{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:4px;padding:2px}
-#v4rgrid .v4cell{width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;background:var(--panel-2,#221e28);border:2px solid #322c38;cursor:pointer}
+#v4rcats{display:flex;flex-direction:column;gap:5px;margin:2px 0 6px}
+#v4rcats .big{display:flex;gap:6px}
+#v4rcats .big button{width:40px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;padding:0;
+  background:radial-gradient(ellipse at 50% 35%,#3a3440,#221e28 75%);border-radius:10px 7px 11px 6px/8px 11px 7px 10px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px rgba(120,110,130,.25);transition:transform .12s,box-shadow .12s}
+#v4rcats .big button canvas{width:22px;height:22px;image-rendering:pixelated;opacity:.7}
+#v4rcats .big button:hover{transform:translateY(-2px) scale(1.06)} #v4rcats .big button:hover canvas{opacity:1}
+#v4rcats .big button.on{box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),0 0 9px rgba(240,190,90,.45),0 0 0 1px rgba(240,190,90,.55)} #v4rcats .big button.on canvas{opacity:1}
+#v4rcats .sub{display:flex;flex-wrap:wrap;gap:4px}
+#v4rcats .sub button{font:inherit;font-size:12px;color:#b8aca0;cursor:pointer;border:0;padding:2px 9px;background:rgba(58,52,64,.55);border-radius:9px 6px 10px 7px;transition:background .12s,color .12s}
+#v4rcats .sub button:hover{color:#fff;background:rgba(80,72,88,.8)} #v4rcats .sub button.on{color:#ffe0a0;background:rgba(120,90,40,.45);box-shadow:0 0 6px rgba(240,190,90,.3)}
+#inv #rlist{max-height:max(130px,calc(100vh - 470px))}
+#v4rgrid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:5px 4px;padding:4px 2px}
+#v4rgrid .v4cell{width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:radial-gradient(ellipse at 45% 35%,#3a3542,#211d27 78%);box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+  transform:translate(var(--dx),var(--dy)) rotate(var(--rot));transition:transform .14s ease-out,box-shadow .14s,filter .14s}
 #v4rgrid .v4cell canvas{width:32px;height:32px;image-rendering:pixelated}
-#v4rgrid .v4cell.no canvas{opacity:.38} #v4rgrid .v4cell.can{border-color:#2f5a3a} #v4rgrid .v4cell:hover{border-color:#8a8090}
-#v4rgrid .v4cell.sel{border-color:#e0b04a;box-shadow:0 0 6px rgba(240,190,80,.5)}
-#v4rgrid .v4cell .n{position:absolute;right:2px;bottom:0;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
-#v4rgrid .v4cell .pn{position:absolute;left:1px;top:-2px;font-size:10px}
-#v4rgrid .v4cell.unk{cursor:default} #v4rgrid .v4cell.unk canvas{opacity:.5}
+#v4rgrid .v4cell.no canvas{opacity:.36;filter:saturate(.5)}
+#v4rgrid .v4cell.can{box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 7px rgba(110,220,140,.35)}
+#v4rgrid .v4cell:hover{transform:translate(var(--dx),calc(var(--dy) - 3px)) rotate(0deg) scale(1.13);z-index:2;animation:v4bob .9s ease-in-out .15s infinite}
+@keyframes v4bob{0%,100%{margin-top:0}50%{margin-top:-2px}}
+#v4rgrid .v4cell.sel{box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 10px rgba(240,190,90,.6),0 0 0 1px rgba(240,190,90,.6)}
+#v4rgrid .v4cell .n{position:absolute;right:3px;bottom:1px;font-size:11px;color:#fff;text-shadow:1px 1px 0 #000}
+#v4rgrid .v4cell .pn{position:absolute;left:1px;top:-3px;font-size:10px}
 #v4rgrid .v4sepg{grid-column:1/-1;font-size:12px;color:#a89c90;letter-spacing:1px;margin-top:4px}
-#v4rgrid .v4unk{grid-column:1/-1;cursor:pointer;text-align:center;padding:3px;color:#a89c90;border:1px dashed #4a4450;font-size:13px} #v4rgrid .v4unk:hover{color:#e8e0d0}
-#v4rdet{margin-top:6px;padding:6px 8px;background:var(--panel-2,#221e28);border:2px solid #322c38;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start}
+#v4rgrid .v4unk{grid-column:1/-1;text-align:center;padding:3px;color:#8a8078;font-size:12px;font-style:italic}
+#v4rdet{margin-top:6px;padding:7px 9px;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 8px;align-items:start;
+  background:radial-gradient(ellipse at 30% 20%,#302a36,#1e1a24 80%);border-radius:12px 8px 14px 7px/9px 13px 8px 12px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 0 1px rgba(120,110,130,.22)}
 #v4rdet>canvas{width:32px;height:32px;image-rendering:pixelated}
 #v4rdet .nm{font-size:16px;color:#f0e8d8} #v4rdet .ing{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:2px}
 #v4rdet .chip2{display:inline-flex;align-items:center;gap:3px;font-size:14px} #v4rdet .chip2 canvas{width:18px;height:18px;image-rendering:pixelated}
@@ -156,8 +172,43 @@
   }
   setInterval(() => drawPins(false), 400);
 
+  // ---------------- categories: four big ones, small ones under each ----------------
+  const CATS = [
+    { k: 'all', name: 'Everything', icon: 'knapping_stone', subs: [] },
+    { k: 'build', name: 'Building', icon: 'stone_brick', subs: [['blocks', 'Blocks'], ['plat', 'Platforms'], ['furn', 'Furniture'], ['light', 'Light'], ['stn', 'Stations']] },
+    { k: 'gear', name: 'Gear', icon: 'iron_axe', subs: [['weap', 'Weapons'], ['tool', 'Tools'], ['armor', 'Armour'], ['trink', 'Trinkets']] },
+    { k: 'sup', name: 'Supplies', icon: 'moss_bandage', subs: [['heal', 'Healing'], ['fish', 'Fishing'], ['other', 'Other']] },
+    { k: 'mat', name: 'Materials', icon: 'iron_bar', subs: [['bars', 'Bars'], ['keys', 'Keys & other']] },
+  ];
+  function catOf(id) {
+    const it = RW.ITEMS[id] || {};
+    if (it.kind === 'place' || it.kind === 'torch') { const t = RW.TILES[RW.T[it.place]] || {};
+      if (/^v3pf_|walkway/.test(id) || t.platform) return ['build', 'plat']; if (t.station) return ['build', 'stn']; if (it.kind === 'torch' || t.light) return ['build', 'light'];
+      if (t.solid) return ['build', 'blocks']; return ['build', 'furn']; }
+    if (it.kind === 'armor') return ['gear', it.slot === 'trinket' ? 'trink' : 'armor'];
+    if (it.kind === 'rod') return ['sup', 'fish'];
+    if (it.kind === 'weapon' || it.dmg) return ['gear', (it.power || 0) >= 2 || /pick|shovel|drill/.test(id) ? 'tool' : 'weap'];
+    if (it.kind === 'food' || it.heal) return ['sup', 'heal'];
+    if (it.kind === 'material') return ['mat', /_bar$/.test(id) ? 'bars' : 'keys'];
+    return ['sup', 'other'];
+  }
+  let catBig = 'all', catSub = 'all';
+  function drawCats(list) {
+    let box = document.getElementById('v4rcats'); if (!box) { box = el('div'); box.id = 'v4rcats'; list.before(box); }
+    box.innerHTML = ''; const big = el('div', 'big');
+    CATS.forEach((C) => { const b = el('button', C.k === catBig ? 'on' : ''); b.type = 'button'; b.title = C.name; const c = el('canvas'); c.width = c.height = 16; paint(c, RW.ITEMS[C.icon] ? C.icon : null); b.append(c);
+      b.onclick = () => { catBig = C.k; catSub = 'all'; RW.audio && RW.audio.sfx('ui'); U.renderCraft(); }; big.append(b); });
+    box.append(big);
+    const C = CATS.find((x) => x.k === catBig);
+    if (C && C.subs.length) { const sub = el('div', 'sub'); [['all', 'All ' + C.name.toLowerCase()]].concat(C.subs).forEach(([k, n]) => { const b = el('button', k === catSub ? 'on' : '', n); b.type = 'button';
+      b.onclick = () => { catSub = k; RW.audio && RW.audio.sfx('ui'); U.renderCraft(); }; sub.append(b); }); box.append(sub); }
+  }
+  const inCat = (q) => { if (catBig === 'all') return true; const [b, s2] = catOf(q.out); return b === catBig && (catSub === 'all' || s2 === catSub); };
+  const jit = (i) => { const h = (i * 2654435761) >>> 0; return ['--dx:' + ((h & 3) - 1.5) + 'px', '--dy:' + (((h >> 2) & 3) - 1.5) + 'px', '--rot:' + (((h >> 4) % 7) - 3) * 0.8 + 'deg',
+    'border-radius:' + [9 + (h >> 7) % 5, 6 + (h >> 9) % 6, 10 + (h >> 11) % 4, 5 + (h >> 13) % 6].join('px ') + 'px/' + [8 + (h >> 15) % 5, 10 + (h >> 17) % 4, 6 + (h >> 19) % 5, 9 + (h >> 21) % 4].join('px ') + 'px'].join(';'); };
+
   // ---------------- the recipe grid ----------------
-  let query = '', showUnk = false, pick = -1;
+  let query = '', pick = -1;
   const v3Craft = U.renderCraft;
   const partsLine = (q, boxes) => Object.entries(q.in).filter(([id]) => RW.ITEMS[id]).map(([id, n]) => (seen()[id] ? name(id) : '???') + ' ' + Math.min(cnt(id, boxes), n) + '/' + n).join(', ');
   U.renderCraft = function () {
@@ -172,7 +223,8 @@
       { const lab = f && f.querySelector('.label'); if (lab) lab.textContent = lab.textContent.replace(/, \d+ chests?/, '') + (boxes.length ? ', ' + boxes.length + (boxes.length > 1 ? ' chests' : ' chest') + ' (10 blocks)' : ''); }
       const pinned = pinList();
       const all = RW.RECIPES.filter((q) => RW.ITEMS[q.out]);
-      const rows = all.filter(known).filter((q) => !query || name(q.out).toLowerCase().includes(query) || Object.keys(q.in).some((id) => name(id).toLowerCase().includes(query)))
+      drawCats(list);
+      const rows = all.filter(known).filter(inCat).filter((q) => !query || name(q.out).toLowerCase().includes(query) || Object.keys(q.in).some((id) => name(id).toLowerCase().includes(query)))
         .map((q) => { const m = maxOf(q, boxes), st = !q.at || atNear(q.at); return { q, m, st, ok: m > 0 && st && !q.locked }; });
       rows.sort((a, b) => (b.ok - a.ok) || ((b.m > 0) - (a.m > 0)) || (pinned.includes(recipeIdx(b.q)) - pinned.includes(recipeIdx(a.q))));
       if (!rows.some((x) => recipeIdx(x.q) === pick)) pick = rows.length ? recipeIdx(rows[0].q) : -1;
@@ -180,7 +232,7 @@
       let sep = false;
       rows.forEach(({ q, ok }, k) => {
         if (!ok && !sep) { sep = true; if (k > 0) grid.append(el('div', 'v4sepg', 'NOT YET')); }
-        const i = recipeIdx(q), d = el('div', 'v4cell ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, q.out); d.append(c);
+        const i = recipeIdx(q), d = el('div', 'v4cell ' + (ok ? 'can' : 'no') + (i === pick ? ' sel' : '')), c = el('canvas'); d.style.cssText = jit(i); c.width = c.height = 16; paint(c, q.out); d.append(c);
         if (q.n > 1) d.append(el('span', 'n', q.n)); if (pinned.includes(i)) d.append(el('span', 'pn', '📌'));
         if (U.attachTip) { U.attachTip(d, () => ({ id: q.out })); d.addEventListener('mouseenter', () => { const t = document.getElementById('tooltip'); if (!t) return;
           t.append(el('i', 'v4need', 'Needs: ' + partsLine(q, CH.nearby()))); if (q.at) t.append(el('i', 'v4need', 'At ' + STN[q.at])); }); }
@@ -188,12 +240,9 @@
         d.ondblclick = () => { if (ok) enqueue(q, 1); };
         grid.append(d);
       });
-      const unk = all.filter((q) => !known(q));
-      if (unk.length && !query) {
-        const t = el('div', 'v4unk', (showUnk ? '▾ ' : '▸ ') + unk.length + ' recipes not found yet'); t.onclick = () => { showUnk = !showUnk; U.renderCraft(); }; grid.append(t);
-        if (showUnk) unk.forEach((q) => { const d = el('div', 'v4cell unk'), c = el('canvas'); c.width = c.height = 16; paint(c, q.out, true); d.title = '??? (hold one of its parts to learn it)'; d.append(c); grid.append(d); });
-      }
-      if (!rows.length) grid.append(el('div', 'v4sepg', query ? 'No recipe matches.' : 'Pick up some blocks to learn recipes.'));
+      const unk = all.filter((q) => !known(q)).length;
+      if (unk && !query && catBig === 'all') grid.append(el('div', 'v4unk', unk + ' recipes still to find'));
+      if (!rows.length) grid.append(el('div', 'v4sepg', query ? 'No recipe matches.' : catBig !== 'all' ? 'Nothing here yet.' : 'Pick up some blocks to learn recipes.'));
       list.scrollTop = keepScroll;
       // the picked recipe, under the grid
       let det = document.getElementById('v4rdet'); if (!det) { det = el('div'); det.id = 'v4rdet'; list.after(det); }

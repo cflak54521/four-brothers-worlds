@@ -73,6 +73,11 @@ Ask Caleb lots of questions about each first, and send previews.
   'Material' / 'Can be placed', stats, flavour line in italics) plus its parts; click to pick, the box under the grid
   has parts and Craft / x5 / Max / pin. Double-click a craftable icon makes one.
 - Menus (2c): a row of stone tabs across the top; the game keeps running while the menu is open.
+- 2026-12-08 (second preview): no '???' silhouettes, just a small line 'N recipes still to find'. Categories: four big
+  icon tabs (word on hover) plus Everything: Building (Blocks, Platforms, Furniture, Light, Stations), Gear (Weapons,
+  Tools, Armour, Trinkets), Supplies (Healing, Fishing, Other), Materials (Bars, Keys & other), each with 'All'.
+  Less rigid look: chipped rounded corners, slots grow and bob on hover, icons sit on uneven pebbles, soft glow instead of
+  hard borders. Caleb wants that soft look on EVERY menu (do it in 2c).
 
 ## Later (Caleb's order after batch 2)
 - New creatures: 5 random ones per layer.
