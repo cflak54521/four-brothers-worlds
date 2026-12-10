@@ -41,11 +41,11 @@
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
     // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
-    const N = 14, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const N = 9, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
     const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
-    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.5) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.22), yy = y + jit(3, j, k) * DH * 0.07; o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
-    const R = [[-0.75, 0.25, h], [-0.5, 0.5, 0], [-0.25, 0.75, h], [0, 1, 0], [0.25, 0.75, h], [0.5, 0.5, 0], [0.75, 0.25, h]].map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
-    const top = [DW * 0.06, -DH, 0], bot = [-DW * 0.05, DH, 0];
+    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42), yy = y + jit(3, j, k) * DH * 0.13; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
+    const R = [[-0.55, 0.45, h], [0, 1, 0], [0.5, 0.5, h]] /* fewer, bigger faces so each one reads clearly */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const top = [DW * 0.12, -DH * 0.97, DW * 0.05], bot = [-DW * 0.1, DH, -DW * 0.04];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
     const RL = R.length - 1;
@@ -85,7 +85,7 @@
     const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08), ID = G3.id, BR = G3.br;
     const at3 = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : ID[y * L + x]);
     const shade = (pal2, b) => { const P4 = pal2; // 0 = brightest .. 3 = darkest, blended smoothly in 6 steps
-      const v = Math.round((1 - b) * 6) / 6 * 3, i0 = Math.min(3, Math.floor(v)), i1 = Math.min(3, i0 + 1), f = v - i0; return P4[i0].map((c, k) => c + (P4[i1][k] - c) * f); };
+      const i0 = Math.max(0, Math.min(3, Math.round((1 - b) * 3))); return P4[i0].slice(); }; // flat faces: one of 4 shades each
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
       const rdx = x + 0.5 - CX, rdy = y + 0.5 - CY, r = Math.hypot(rdx, rdy);
       const px = x + 0.5 - sx, py = y + 0.5 - sy, dx = px - CX, dy = py - CY, e = Math.abs(dx) / DW + Math.abs(dy) / DH;
@@ -101,7 +101,8 @@
       if (at3(x - 1, y) < 0 || at3(x + 1, y) < 0 || at3(x, y - 1) < 0 || at3(x, y + 1) < 0) { put(x, y, pal.edge, 255); continue; } // outline
       const full = py >= lvl, b = Math.max(0, Math.min(1, (BR[y * L + x] - 0.2) / 0.7)); // stretched: strong light and shadow
       let c = shade(full ? pal.full : pal.empty, b);
-      if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.72 : 0.8));     // facet edges
+      if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
+      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * 0.4); // ...and a light one, so each face stands out
       if (full) {
         if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.75);                            // a face turned right at the light
         if (b > 0.99) c = [255, 255, 255];                                                          // the shiny spot
