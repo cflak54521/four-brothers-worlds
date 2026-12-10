@@ -40,16 +40,19 @@
   // a diamond: points at the top and bottom, widest in the middle (a tall square on its corner), cut into many facets:
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
-    const N = 12, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
-    // rings from the top point to the bottom point; each sits on the diamond's outline and is turned half a step from the last
-    const R = [[-2 / 3, 1 / 3, h], [-1 / 3, 2 / 3, 0], [0, 1, h], [1 / 3, 2 / 3, 0], [2 / 3, 1 / 3, h]].map(([y, r, off]) => ringAt(DH * y, DW * r, off));
-    const top = [0, -DH, 0], bot = [0, DH, 0];
+    // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
+    const N = 14, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.5) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.22), yy = y + jit(3, j, k) * DH * 0.07; o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
+    const R = [[-0.75, 0.25, h], [-0.5, 0.5, 0], [-0.25, 0.75, h], [0, 1, 0], [0.25, 0.75, h], [0.5, 0.5, 0], [0.75, 0.25, h]].map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const top = [DW * 0.06, -DH, 0], bot = [-DW * 0.05, DH, 0];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
+    const RL = R.length - 1;
     for (let k = 0; k < N; k++) { const k1 = (k + 1) % N;
-      tri(top, R[0][k], R[0][k1]); tri(bot, R[4][k], R[4][k1]);
-      for (let j = 0; j < 4; j++) { const A = R[j], B = R[j + 1]; tri(A[k], B[k], B[k1]); tri(A[k], B[k1], A[k1]); } }
-    const id = new Int8Array(L * L).fill(-1), br = new Float32Array(L * L);
+      tri(top, R[0][k], R[0][k1]); tri(bot, R[RL][k], R[RL][k1]);
+      for (let j = 0; j < RL; j++) { const A = R[j], B = R[j + 1]; tri(A[k], B[k], B[k1]); tri(A[k], B[k1], A[k1]); } }
+    const id = new Int16Array(L * L).fill(-1), br = new Float32Array(L * L);
     faces.forEach((F, fi) => {
       const [A, B, C] = F, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
       let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const nl = Math.hypot(...n) || 1; n = n.map((c) => c / nl);
