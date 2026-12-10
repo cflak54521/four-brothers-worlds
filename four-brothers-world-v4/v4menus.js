@@ -3,6 +3,8 @@
 //  * The bag like Terraria: no window over the game. The bag sits top-left (under the health bars), crafting under it,
 //    armour, trinkets, gear sets and stats top-right; the middle of the screen stays clear and isn't dimmed.
 //    You can walk and mine with it open. The hotbar stays at the bottom: click its slots to move things in and out.
+//  * Esc menu: Resume, Settings, Controls, Full screen, Sound, Save & quit, then your stats (world, time played, depth,
+//    deepest, deaths; no bosses). The top buttons moved into it; only the rupees stay on screen. Pauses in solo.
 (function (RW) {
   'use strict';
   const U = RW.ui, P = RW.player;
@@ -122,6 +124,53 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     if (P.throwItem) P.throwItem(c.id, c.n); else P.add(c.id, c.n);
     RW.audio && RW.audio.sfx('ui'); U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); U.renderInv();
   }, true);
+
+  // ---------------- the Esc menu ----------------
+  const css2 = el('style'); css2.textContent = `
+#topright{display:none !important}
+#v2coins{top:calc(12px + env(safe-area-inset-top,0px)) !important}
+#pause.modal{background:rgba(6,5,9,.62)}
+#pause .pausebox{width:min(340px,100%);gap:6px}
+#pause .pausebox h3{letter-spacing:2px}
+#pause .pausebox > .btn{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border:0;background:none;--fill:rgba(30,26,36,.95)}
+#pause .pausebox > .btn kbd{font:inherit;font-size:11px;color:#8a8078}
+#pause .pausebox > .btn.primary{--ol:#9a7c40}
+#pause #p-travel,#pause #p-home,#pause .pausebox > .label:not(.copyright){display:none}
+#v4pstats{margin-top:6px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;font-size:13px;--fill:rgba(18,16,22,.9)}
+#v4pstats span{color:#8a8078} #v4pstats b{color:#e0d8c8;font-weight:normal;text-align:right}
+#v4pstats .w{grid-column:1/-1;color:#c8b890;text-align:center;margin-bottom:2px}`;
+  document.head.append(css2);
+  const F = () => (P.flags = P.flags || {});
+  const depthNow = () => { const m = /(\d+)\s*m deep/.exec(($('#zone') || {}).textContent || ''); return m ? +m[1] : null; };
+  // time played, deepest point, deaths
+  let lt2 = performance.now();
+  (function track(now) { const dt = Math.min(1, (now - lt2) / 1000); lt2 = now;
+    if (RW.game && RW.game.playing && !(U.paused && U.paused())) { const f = F(); f.v4time = (f.v4time || 0) + dt; const d = depthNow(); if (d != null && d > (f.v4deep || 0)) f.v4deep = d; }
+    requestAnimationFrame(track); })(lt2);
+  if (P.die) { const bD = P.die; P.die = function () { if (!P.dead) F().v4deaths = (F().v4deaths || 0) + 1; return bD.apply(this, arguments); }; }
+  const hms = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? h + 'h ' + m + 'm' : m ? m + 'm' : s + 's'; };
+  function setupPause() {
+    const box = $('#pause .pausebox'); if (!box || box.dataset.v4) return; box.dataset.v4 = 1;
+    const label = (b, txt, key) => { if (!b) return; b.textContent = ''; b.append(el('span', null, txt)); if (key) b.append(el('kbd', null, key)); b.classList.add('v4px'); };
+    const mk = (id, txt, key, fn) => { const b = el('button', 'btn', txt); b.id = id; b.type = 'button'; b.onclick = fn; label(b, txt, key); return b; };
+    const resume = $('#p-resume'), opts = $('#p-opts'), help = $('#p-help'), quit = $('#p-title');
+    label(resume, 'Resume', 'Esc'); label(opts, 'Settings', 'O'); label(help, 'Controls', 'H'); label(quit, 'Save & quit', '');
+    const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const fs = mk('p-fs', fsOn() ? 'Exit full screen' : 'Full screen', '', () => { RW.game.toggleFullscreen(); setTimeout(() => label(fs, fsOn() ? 'Exit full screen' : 'Full screen', ''), 300); });
+    const snd = mk('p-snd', '', '', () => { RW.audio.start(); RW.audio.setMuted(!RW.audio.muted); label(snd, RW.audio.muted ? 'Sound: off' : 'Sound: on', ''); const mb = $('#b-mute'); if (mb) mb.textContent = RW.audio.muted ? 'Sound off' : 'Sound on'; });
+    label(snd, RW.audio && RW.audio.muted ? 'Sound: off' : 'Sound: on', '');
+    help.after(fs, snd); snd.after(quit);
+    const st = el('div', 'v4px'); st.id = 'v4pstats'; quit.after(st);
+  }
+  function fillStats() {
+    const st = $('#v4pstats'); if (!st) return; st.innerHTML = ''; const f = F();
+    const on = ($('#online') || {}).textContent || 'Solo world';
+    st.append(el('div', 'w', 'Stalagmere · ' + on.replace(/\s*\(this browser\)/, '')));
+    const d = depthNow();
+    [['Time played', hms(f.v4time)], ['Depth', d != null ? d + ' m' : '-'], ['Deepest', (f.v4deep || d || 0) + ' m'], ['Deaths', String(f.v4deaths || 0)]].forEach(([a, b]) => st.append(el('span', null, a), el('b', null, b)));
+    const snd = $('#p-snd'); if (snd) snd.firstChild.textContent = RW.audio && RW.audio.muted ? 'Sound: off' : 'Sound: on';
+  }
+  { const bO = U.openModal; U.openModal = function (id) { const r = bO.apply(this, arguments); if (id === 'pause') { setupPause(); fillStats(); } return r; }; }
 
   RW.v4menus = { layout };
 })(window.RW);
