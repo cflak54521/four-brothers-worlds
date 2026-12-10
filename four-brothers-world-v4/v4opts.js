@@ -60,6 +60,7 @@
 #optbody.v4tabbed > .v4sec{display:flex;flex-direction:column;gap:0;min-width:0;padding:10px 14px 8px;background:rgba(10,8,14,.35);border-radius:3px;box-shadow:inset 0 2px 0 rgba(0,0,0,.25),inset 0 -1px 0 rgba(255,255,255,.04)}
 #optbody.v4tabbed > .v4sec > .opt-h{margin:0 0 6px;color:#c8b890}
 #optbody.v4tabbed > .v4sec > .opt-row,#optbody.v4tabbed > .v4sec > .v4vol{padding:7px 0;border-top:1px solid rgba(255,255,255,.05);gap:12px}
+#optbody.v4tabbed .opt-row{display:flex !important;align-items:center;justify-content:space-between;flex-wrap:nowrap !important}
 #optbody.v4tabbed > .v4sec > .opt-p{margin:2px 0 8px;font-size:15px;color:#9a8e84}
 #optbody input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:18px;margin:0;cursor:pointer;position:relative;background:#120f16;
   box-shadow:inset 0 0 0 2px #3a3440,inset 0 4px 0 rgba(0,0,0,.4);clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px))}
