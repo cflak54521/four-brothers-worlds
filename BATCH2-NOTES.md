@@ -129,6 +129,10 @@ Ask Caleb lots of questions about each first, and send previews.
   Settings (`v4opts.js`): five tabs (Game, Controls, Video, Sound, Performance), wider, two columns; key rebinding
   already existed, now in Controls in two columns. Sound: Everything, Music, Sound effects, Menu clicks sliders + mute.
   Menu sounds: pebble tick on hover, stone knock on click (through the Menu clicks volume).
+  2026-12-09 later: gems more faces + more pixelated (48 px drawn, bigger pixels). Settings: rock controls only, pixel
+  stone switch checkboxes, sections as separate cards, tabs that look like real tabs joined to the panel (not yet previewed).
+  NEXT: preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
+  main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
   see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
   Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).

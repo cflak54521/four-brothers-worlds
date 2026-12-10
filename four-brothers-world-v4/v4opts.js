@@ -50,11 +50,22 @@
   let tab = ST.get('v4opt_tab', 'game');
   const css = el('style'); css.textContent = `
 #opts > .panel{width:min(880px,100%) !important}
-#v4otabs{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
-#v4otabs button{font:inherit;font-size:16px;color:#a89c90;border:0;cursor:pointer;padding:5px 14px;background:none;--fill:rgba(30,26,36,.95);--ol:rgba(10,9,14,.7)}
-#v4otabs button:hover{color:#e8e0d0} #v4otabs button.on{color:#ffe0a0;--ol:#9a7c40}
-#optbody.v4tabbed{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;align-items:start;max-height:min(64vh,620px);overflow:auto;padding-right:6px}
-#optbody.v4tabbed > .v4sec{display:flex;flex-direction:column;gap:4px;min-width:0}
+#v4otabs{display:flex;gap:4px;margin:6px 0 0;padding-left:8px;flex-wrap:wrap;align-items:flex-end}
+#v4otabs button{font:inherit;font-size:16px;color:#8a8078;border:0;cursor:pointer;padding:6px 16px 5px;margin-top:4px;background:#17141c;
+  clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% 100%,0 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.04)}
+#v4otabs button:hover{color:#d8d0c4;background:#1d1a23}
+#v4otabs button.on{color:#ffe0a0;background:#231f2a;padding:9px 18px 6px;margin-top:0;box-shadow:inset 0 2px 0 #9a7c40}
+#optbody.v4tabbed{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;max-height:min(64vh,620px);overflow:auto;padding:14px;background:#231f2a;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+#optbody.v4tabbed > .v4sec{display:flex;flex-direction:column;gap:0;min-width:0;padding:10px 14px 8px;background:rgba(10,8,14,.35);border-radius:3px;box-shadow:inset 0 2px 0 rgba(0,0,0,.25),inset 0 -1px 0 rgba(255,255,255,.04)}
+#optbody.v4tabbed > .v4sec > .opt-h{margin:0 0 6px;color:#c8b890}
+#optbody.v4tabbed > .v4sec > .opt-row,#optbody.v4tabbed > .v4sec > .v4vol{padding:7px 0;border-top:1px solid rgba(255,255,255,.05);gap:12px}
+#optbody.v4tabbed > .v4sec > .opt-p{margin:2px 0 8px;font-size:15px;color:#9a8e84}
+#optbody input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:18px;margin:0;cursor:pointer;position:relative;background:#120f16;
+  box-shadow:inset 0 0 0 2px #3a3440,inset 0 4px 0 rgba(0,0,0,.4);clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px))}
+#optbody input[type=checkbox]::after{content:'';position:absolute;left:4px;top:4px;width:10px;height:10px;background:#6a6270;box-shadow:inset 0 2px 0 #8a8290,inset 0 -2px 0 #4a4450;transition:left .08s steps(2)}
+#optbody input[type=checkbox]:checked{background:#2a3a20;box-shadow:inset 0 0 0 2px #6a8a40,inset 0 4px 0 rgba(0,0,0,.3)}
+#optbody input[type=checkbox]:checked::after{left:22px;background:#d8c060;box-shadow:inset 0 2px 0 #f8e890,inset 0 -2px 0 #a08830}
 #optbody.v4tabbed > .v4sec.wide{grid-column:1/-1}
 #optbody.v4tabbed .binds{grid-template-columns:minmax(0,1fr) 96px 96px minmax(0,1fr) 96px 96px;font-size:15px}
 #optbody.v4tabbed .binds > :nth-child(6n+4){padding-left:22px}
@@ -87,6 +98,12 @@
       let bar = document.getElementById('v4otabs'); if (!bar) { bar = el('div'); bar.id = 'v4otabs'; box.before(bar); }
       bar.innerHTML = '';
       TABS.forEach(([k, name]) => { const b = el('button', 'v4px' + (k === tab ? ' on' : ''), name); b.type = 'button'; b.onclick = () => { tab = k; ST.set('v4opt_tab', k); U.renderOpts(); }; bar.append(b); });
+      // rock heroes only: drop other heroes' controls and tidy the labels (Caleb 2026-12-09)
+      secs.forEach((sc) => sc.nodes.forEach((n) => { if (!n.classList || !n.classList.contains('binds')) return; const kids = Array.from(n.children);
+        for (let i = 0; i + 2 < kids.length; i += 3) { const lab = kids[i]; let tx = lab.textContent;
+          if (/^(acorn|ghost|fuzzy|ghosts|acorns|fuzzies)\b/i.test(tx)) { kids[i].remove(); kids[i + 1].remove(); kids[i + 2].remove(); continue; }
+          tx = tx.replace(/^Hero ability.*$/i, 'Rock slam').replace(/\s*\((others?|ghost|acorn|fuzzy)[^)]*\)/gi, '').replace(/^Rocks?:\s*/i, '');
+          lab.textContent = tx.charAt(0).toUpperCase() + tx.slice(1); } }));
       const shown = secs.filter((s) => (WHERE[s.name] || 'game') === tab);
       shown.forEach((s) => { const d = el('div', 'v4sec' + (s.name === 'controls' || s.name === 'performance' ? ' wide' : '')); s.nodes.forEach((n) => d.append(n)); box.append(d); });
       if (tab === 'sound') box.append(soundSection());

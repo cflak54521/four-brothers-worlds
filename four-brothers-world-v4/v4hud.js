@@ -30,7 +30,7 @@
     empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
 
   function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
-  const hpC = make('v4crys', 64, 2.6), mpC = make('v4mana', 48, 2.6); // a little smaller (Caleb 2026-12-09)
+  const hpC = make('v4crys', 48, 3.47), mpC = make('v4mana', 36, 3.47); // same size on screen, bigger pixels (Caleb 2026-12-09)
   const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
   let t = 0;
 
@@ -41,10 +41,10 @@
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
     // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
-    const N = 9, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const N = 11, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
     const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
     const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42), yy = y + jit(3, j, k) * DH * 0.13; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
-    const R = [[-0.55, 0.45, h], [0, 1, 0], [0.5, 0.5, h]] /* fewer, bigger faces so each one reads clearly */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const R = [[-0.62, 0.38, h], [-0.25, 0.75, 0], [0, 1, h], [0.3, 0.7, 0], [0.62, 0.38, h]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
     const top = [DW * 0.12, -DH * 0.97, DW * 0.05], bot = [-DW * 0.1, DH, -DW * 0.04];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
