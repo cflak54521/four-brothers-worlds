@@ -195,8 +195,8 @@
       else if (x % 4 === 0 && y % 3 === 0) col = [v - 16, v - 18, v - 12];           // block seams
       g.fillStyle = 'rgb(' + col.join(',') + ')'; g.fillRect(x, y, 1, 1);
     }
-    const rune = ['#.#.#', '.###.', '##.##', '.###.', '#.#.#'];
-    [[3, 3], [N - 8, 3], [3, N - 8], [N - 8, N - 8]].forEach(([rx, ry]) => { g.fillStyle = 'rgba(30,60,80,.75)'; g.fillRect(rx - 1, ry - 1, 7, 7); g.fillStyle = 'rgba(40,80,100,.2)'; g.fillRect(rx - 2, ry - 2, 9, 9); g.fillStyle = '#6fa4b8'; // darker runes (Caleb 2026-12-09)
+    const rune = ['#.#.#.#', '.#####.', '##.#.##', '.##.##.', '##.#.##', '.#####.', '#.#.#.#']; // a bit larger (Caleb 2026-12-09)
+    [[2, 2], [N - 9, 2], [2, N - 9], [N - 9, N - 9]].forEach(([rx, ry]) => { g.fillStyle = 'rgba(30,60,80,.75)'; g.fillRect(rx - 1, ry - 1, 9, 9); g.fillStyle = 'rgba(40,80,100,.2)'; g.fillRect(rx - 2, ry - 2, 11, 11); g.fillStyle = '#6fa4b8'; // darker runes (Caleb 2026-12-09)
       rune.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch === '#') g.fillRect(rx + xx, ry + yy, 1, 1); })); });
     return c.toDataURL();
   }

@@ -37,17 +37,18 @@
   // a real little 3D gem: six sides, a short crown on top and a long point below, turning slowly.
   // Each face is lit by how much it faces the light (top left, in front), so it looks solid.
   const LV = (() => { const v = [-0.55, -0.65, -0.55], n = Math.hypot(...v); return v.map((c) => c / n); })();
-  // a cut jewel: flat table on top, star facets down to the girdle, two rows of long facets down to the point
+  // a diamond: points at the top and bottom, widest in the middle (a tall square on its corner), cut into many facets:
+  // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
-    const N = 8, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
-    const T = ringAt(-DH * 0.82, DW * 0.5, h), Gd = ringAt(-DH * 0.38, DW, 0), Pv = ringAt(DH * 0.3, DW * 0.42, h), tip = [0, DH, 0], tc = [0, -DH * 0.82, 0];
-    const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr]; // tip it toward you a little
+    const N = 10, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
+    const top = [0, -DH, 0], bot = [0, DH, 0], U = ringAt(-DH * 0.5, DW * 0.5, h), Gd = ringAt(0, DW, 0), Lw = ringAt(DH * 0.5, DW * 0.5, h);
+    const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
     for (let k = 0; k < N; k++) { const k1 = (k + 1) % N;
-      tri(tc, T[k], T[k1]);                                    // the table
-      tri(T[k], Gd[k1], T[k1]); tri(T[k], Gd[k], Gd[k1]);      // star and upper facets (T is half a step round)
-      tri(Gd[k], Pv[k], Gd[k1]); tri(Gd[k1], Pv[k], Pv[(k + 1) % N]); // first row below the girdle
-      tri(Pv[k], tip, Pv[k1]); }                               // long facets to the point
+      tri(top, U[k], U[k1]);                                   // top point
+      tri(U[k], Gd[k1], U[k1]); tri(U[k], Gd[k], Gd[k1]);      // upper facets down to the middle
+      tri(Lw[k], Gd[k1], Lw[k1]); tri(Lw[k], Gd[k], Gd[k1]);   // lower facets
+      tri(bot, Lw[k], Lw[k1]); }                               // bottom point
     const id = new Int8Array(L * L).fill(-1), br = new Float32Array(L * L);
     faces.forEach((F, fi) => {
       const [A, B, C] = F, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
@@ -67,7 +68,7 @@
   function crystal(cv, frac, pal, rings, S, dt, o) {
     o = o || {};
     const L = cv.width, g = cv.getContext('2d'), img = g.createImageData(L, L), d = img.data;
-    const CX = L / 2, CY = L / 2 + 0.5, HH = o.hh ? L * o.hh : rings.length ? L * 0.38 : L * 0.42, HW = HH * 0.56;
+    const CX = L / 2, CY = L / 2 + 0.5, HH = o.hh ? L * o.hh : rings.length ? L * 0.38 : L * 0.42, HW = HH * 0.68;
     const BS = 1 + (o.beat || 0) * 0.06, DH = HH * BS, DW = HW * BS; // the gem beats; the rings stay still
     S.shown += (frac - S.shown) * Math.min(1, dt * 8);
     S.rot = (S.rot || 0) + dt * (o.spin || 0.22);
@@ -78,7 +79,7 @@
     const R0 = HH + 1.6, ringW = 2.4, gap = 0.6;
     const mark = o.mark, MW = mark ? mark[0].length : 0, MH = mark ? mark.length : 0, MS = o.markS || 2, MX = Math.round(CX - MW * MS / 2), MY = Math.round(CY + HH * (o.markY || 0) - MH * MS / 2);
     const sx = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, sy = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0; // hurt: only the gem shakes
-    const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.22), ID = G3.id, BR = G3.br;
+    const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08), ID = G3.id, BR = G3.br;
     const at3 = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : ID[y * L + x]);
     const shade = (pal2, b) => { const P4 = pal2; // 0 = brightest .. 3 = darkest, blended smoothly in 6 steps
       const v = Math.round((1 - b) * 6) / 6 * 3, i0 = Math.min(3, Math.floor(v)), i1 = Math.min(3, i0 + 1), f = v - i0; return P4[i0].map((c, k) => c + (P4[i1][k] - c) * f); };
