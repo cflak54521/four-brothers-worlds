@@ -133,13 +133,14 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
 body.v4pauseopen #hud,body.v4pauseopen .v4crys,body.v4pauseopen #v4pins,body.v4pauseopen #v4cq,body.v4pauseopen #v4depth,body.v4pauseopen #v3mini,body.v4pauseopen #v3minibtn,body.v4pauseopen #helpbtns,body.v4pauseopen #v2coins{visibility:hidden !important}
 #pause .pausebox{width:min(480px,100%);gap:5px;padding:26px 34px 20px;-webkit-font-smoothing:none;font-smooth:never}
 #pause .pausebox h3{letter-spacing:3px;font-size:26px;margin-bottom:10px;text-shadow:2px 2px 0 #000}
-#pause .pausebox > .btn{position:relative;display:block;text-align:center;font-size:17px;padding:5px 12px;border:0;background:none;--fill:rgba(30,26,36,.95);--cp:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));text-shadow:2px 2px 0 #000}
-#pause .pausebox > .btn::before{inset:4px !important;box-shadow:inset 0 4px 0 var(--hi),inset 0 -4px 0 var(--lo) !important}
+#pause .pausebox > .btn{position:relative;display:block;text-align:center;font-size:17px;padding:6px 12px;--ol:rgba(10,9,14,.7);border:0;background:none;--fill:rgba(30,26,36,.95);--cp:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));text-shadow:2px 2px 0 #000}
+#pause .pausebox > .btn::before{inset:2px !important;box-shadow:inset 0 2px 0 var(--hi),inset 0 -2px 0 var(--lo) !important}
+#pause .pausebox > .btn kbd{display:none}
 #pause .pausebox > .btn:hover{--fill:rgba(46,40,54,.98)}
 #pause .pausebox > .btn kbd{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:inherit;font-size:11px;color:#8a8078;text-shadow:none}
 #pause .pausebox > .btn.primary{--ol:#9a7c40}
 #pause #p-travel,#pause #p-home,#pause .pausebox > .label:not(.copyright){display:none}
-#v4pstats{margin-top:10px;padding:10px 16px;--cp:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;font-size:13px;--fill:rgba(18,16,22,.9)}
+#v4pstats{margin-top:10px;padding:10px 16px;--cp:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;font-size:13px;--fill:rgba(18,16,22,.9)}
 #v4pstats span{color:#8a8078} #v4pstats b{color:#e0d8c8;font-weight:normal;text-align:right}
 #v4pstats .w{grid-column:1/-1;color:#c8b890;text-align:center;margin-bottom:2px}`;
   document.head.append(css2);
