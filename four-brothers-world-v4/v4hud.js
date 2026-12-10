@@ -19,14 +19,14 @@
 #bars.v4empty{display:none}`;
   document.head.append(css);
 
-  const RED = { full: [[255, 120, 118], [236, 64, 70], [204, 40, 52], [150, 20, 36]], lit: [255, 200, 190], line: [255, 160, 150], edge: [30, 6, 10], glow: [200, 30, 40],
+  const RED = { full: [[255, 156, 150], [234, 62, 72], [176, 26, 44], [104, 10, 28]], lit: [255, 200, 190], line: [255, 160, 150], edge: [30, 6, 10], glow: [200, 30, 40],
     empty: [[70, 36, 44], [54, 28, 36], [44, 22, 30], [32, 14, 22]] };
-  const PURPLE = { full: [[214, 160, 255], [170, 110, 240], [130, 70, 210], [86, 40, 160]], lit: [240, 220, 255], line: [220, 190, 255], edge: [16, 8, 30], glow: [130, 60, 220],
+  const PURPLE = { full: [[226, 180, 255], [170, 110, 240], [116, 56, 196], [66, 26, 130]], lit: [240, 220, 255], line: [220, 190, 255], edge: [16, 8, 30], glow: [130, 60, 220],
     empty: [[60, 44, 76], [48, 34, 64], [38, 26, 52], [26, 18, 40]] };
   const mix = (A, B, k) => { const m = (a, b) => (Array.isArray(a) ? a.map((v, i) => m(v, b[i])) : a + (b - a) * k); const o = {}; Object.keys(A).forEach((n) => (o[n] = m(A[n], B[n]))); return o; };
   const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
   const RUNE = ['.##..', '#....', '#....', '.##..'];
-  const BLUE = { full: [[150, 200, 255], [90, 150, 245], [60, 110, 220], [36, 70, 170]], lit: [210, 235, 255], line: [170, 210, 255], edge: [8, 12, 30], glow: [50, 100, 220],
+  const BLUE = { full: [[170, 214, 255], [90, 150, 245], [50, 96, 204], [26, 54, 140]], lit: [210, 235, 255], line: [170, 210, 255], edge: [8, 12, 30], glow: [50, 100, 220],
     empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
 
   function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
@@ -62,13 +62,15 @@
         if (a <= rg.f) { const c = rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col; put(x, y, c, 255); if (r < a0 + 0.7) put(x, y, [255, 255, 230], 90); }
         else put(x, y, rg.dark, 200);
         if (r >= a1 - 0.8) put(x, y, [8, 7, 10], 120); });
-      if (e > 1) continue;
+      if (e > 1) { const ex = Math.abs(dx - 2) / DW + Math.abs(dy - 2.5) / DH; if (ex <= 1) put(x, y, pal.edge.map((v, k) => v * 0.5 + pal.full[3][k] * 0.25), 255); continue; } // its thickness, down and right
       if (e > 0.9) { put(x, y, pal.edge, 255); continue; }
       const f = facetAt(px, py), full = py >= lvl;
       let c = (full ? pal.full : pal.empty)[SHADE[f]].map((v) => v * ALT[f]);
       if (facetAt(px - 1, py) !== f || facetAt(px, py - 1) !== f) c = c.map((v) => v * 0.78);   // facet lines
       if (full) {
         if (f === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.35);                         // the bright table
+        { const hx = dx + DW * 0.32, hy = dy + DH * 0.5; if (hx * hx + hy * hy < 5) c = [255, 255, 255]; else if (hx * hx + hy * hy < 11) c = c.map((v) => v + (255 - v) * 0.5); } // a shiny spot
+        c = c.map((v) => v * (1 - Math.max(0, dx / DW + dy / DH) * 0.18));                     // rounder: darker toward the bottom right
         if (e > 0.74 && dx < 0 && dy < 0) c = pal.lit.slice();                                 // lit top-left edge
         else if (e > 0.78 && dx > 0 && dy > 0) c = c.map((v, k) => v + (pal.full[1][k] - v) * 0.6); // light bouncing back on the bottom-right rim
         if (f >= 5 && Math.abs(dx) < DW * 0.25 && dy > DH * 0.2) c = c.map((v) => v * 0.85);     // a darker core near the tip
