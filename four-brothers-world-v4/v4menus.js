@@ -3,6 +3,7 @@
 //  * The bag like Terraria: no window over the game. The bag sits top-left (under the health bars), crafting under it,
 //    armour, trinkets, gear sets and stats top-right; the middle of the screen stays clear and isn't dimmed.
 //    You can walk and mine with it open. The hotbar stays at the bottom: click its slots to move things in and out.
+//  * Tooltips compare with what you wear or hold: green +n / red -n for armour, damage and swing speed.
 //  * Esc menu: Resume, Settings, Controls, Full screen, Sound, Save & quit, then your stats (world, time played, depth,
 //    deepest, deaths; no bosses). The top buttons moved into it; only the rupees stay on screen. Pauses in solo.
 (function (RW) {
@@ -124,6 +125,29 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     if (P.throwItem) P.throwItem(c.id, c.n); else P.add(c.id, c.n);
     RW.audio && RW.audio.sfx('ui'); U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); U.renderInv();
   }, true);
+
+  // ---------------- tooltips: compare with what you wear or hold ----------------
+  { const css3 = el('style'); css3.textContent = '#tooltip .v4cmp{font-style:normal;color:#a89c90} #tooltip .v4cmp .up{color:#7ee08a} #tooltip .v4cmp .dn{color:#f07a6a}'; document.head.append(css3); }
+  const baseTip = U.tipFor;
+  U.tipFor = function (it) {
+    const r = baseTip.apply(this, arguments);
+    try {
+      if (!it) return r; const t = $('#tooltip'); let other = null;
+      if (it.kind === 'armor' && (it.slot === 'head' || it.slot === 'body')) other = P.armor && P.armor[it.slot] ? RW.ITEMS[P.armor[it.slot]] : null;
+      else if (it.dmg || (it.power || 0) > 1) { const h = P.inv[P.sel]; other = h && RW.ITEMS[h.id] && (RW.ITEMS[h.id].dmg || RW.ITEMS[h.id].power) ? RW.ITEMS[h.id] : null; }
+      else return r;
+      if (other === it) { t.append(el('i', 'v4cmp', it.kind === 'armor' ? 'You are wearing this.' : 'You are holding this.')); return r; }
+      const parts = [];
+      const add = (label, a, b, more = 1, dec = 0) => { const d = (a || 0) - (b || 0); if (Math.abs(d) < 1e-6) return; const sp = el('span', d * more > 0 ? 'up' : 'dn', (d > 0 ? '+' : '') + d.toFixed(dec)); parts.push([label, sp]); };
+      if (it.kind === 'armor') add('armour', it.def, other && other.def);
+      else { add('damage', it.dmg, other && other.dmg); if (it.spd && other && other.spd) add('swings/s', 1 / it.spd, 1 / other.spd, 1, 1); } // mining comes from runes now, so it isn't compared
+      const line = el('i', 'v4cmp'); line.append(document.createTextNode(other ? 'vs ' + other.name + ': ' : (it.kind === 'armor' ? 'vs nothing worn: ' : 'vs bare hands: ')));
+      if (!parts.length) line.append(document.createTextNode('the same'));
+      parts.forEach(([l, sp], i) => { if (i) line.append(document.createTextNode(' · ')); line.append(document.createTextNode(l + ' '), sp); });
+      t.append(line);
+    } catch (e) { /* plain tip */ }
+    return r;
+  };
 
   // ---------------- the Esc menu ----------------
   const css2 = el('style'); css2.textContent = `
