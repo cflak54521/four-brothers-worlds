@@ -37,15 +37,22 @@
   // a real little 3D gem: six sides, a short crown on top and a long point below, turning slowly.
   // Each face is lit by how much it faces the light (top left, in front), so it looks solid.
   const LV = (() => { const v = [-0.55, -0.65, -0.55], n = Math.hypot(...v); return v.map((c) => c / n); })();
+  // a cut jewel: flat table on top, star facets down to the girdle, two rows of long facets down to the point
   function gem(L, CX, CY, DW, DH, rot, tilt) {
-    const N = 6, top = [0, -DH, 0], botP = [0, DH, 0], gy = -DH * 0.28, ring = [], cr = Math.cos(tilt), sr = Math.sin(tilt);
-    for (let k = 0; k < N; k++) { const a = rot + k * Math.PI * 2 / N; ring.push([Math.cos(a) * DW, gy, Math.sin(a) * DW]); }
+    const N = 8, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
+    const T = ringAt(-DH * 0.82, DW * 0.5, h), Gd = ringAt(-DH * 0.38, DW, 0), Pv = ringAt(DH * 0.3, DW * 0.42, h), tip = [0, DH, 0], tc = [0, -DH * 0.82, 0];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr]; // tip it toward you a little
-    const faces = []; for (let k = 0; k < N; k++) { const a = ring[k], b = ring[(k + 1) % N]; faces.push([tf(top), tf(b), tf(a)], [tf(botP), tf(a), tf(b)]); }
+    const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
+    for (let k = 0; k < N; k++) { const k1 = (k + 1) % N;
+      tri(tc, T[k], T[k1]);                                    // the table
+      tri(T[k], Gd[k1], T[k1]); tri(T[k], Gd[k], Gd[k1]);      // star and upper facets (T is half a step round)
+      tri(Gd[k], Pv[k], Gd[k1]); tri(Gd[k1], Pv[k], Pv[(k + 1) % N]); // first row below the girdle
+      tri(Pv[k], tip, Pv[k1]); }                               // long facets to the point
     const id = new Int8Array(L * L).fill(-1), br = new Float32Array(L * L);
     faces.forEach((F, fi) => {
       const [A, B, C] = F, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
       let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const nl = Math.hypot(...n) || 1; n = n.map((c) => c / nl);
+      const cen = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3]; if (n[0] * cen[0] + n[1] * cen[1] + n[2] * cen[2] < 0) n = n.map((c) => -c); // point outward
       if (n[2] >= 0) return; // facing away
       const lit = Math.max(0, n[0] * LV[0] + n[1] * LV[1] + n[2] * LV[2]);
       const xs = [A[0], B[0], C[0]].map((x) => x + CX), ys = [A[1], B[1], C[1]].map((y) => y + CY);
@@ -60,10 +67,10 @@
   function crystal(cv, frac, pal, rings, S, dt, o) {
     o = o || {};
     const L = cv.width, g = cv.getContext('2d'), img = g.createImageData(L, L), d = img.data;
-    const CX = L / 2, CY = L / 2 + 0.5, HH = o.hh ? L * o.hh : rings.length ? L * 0.38 : L * 0.42, HW = HH * 0.68;
+    const CX = L / 2, CY = L / 2 + 0.5, HH = o.hh ? L * o.hh : rings.length ? L * 0.38 : L * 0.42, HW = HH * 0.56;
     const BS = 1 + (o.beat || 0) * 0.06, DH = HH * BS, DW = HW * BS; // the gem beats; the rings stay still
     S.shown += (frac - S.shown) * Math.min(1, dt * 8);
-    S.rot = (S.rot || 0) + dt * (o.spin || 0.45);
+    S.rot = (S.rot || 0) + dt * (o.spin || 0.22);
     const put = (x, y, c, a) => { const i = (y * L + x) * 4, A = a / 255, B = d[i + 3] / 255, O = A + B * (1 - A); if (O <= 0) return;
       for (let k = 0; k < 3; k++) d[i + k] = (c[k] * A + d[i + k] * B * (1 - A)) / O; d[i + 3] = O * 255; };
     const top = CY - DH, bot = CY + DH, lvl = bot - S.shown * (bot - top);
@@ -78,7 +85,7 @@
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
       const rdx = x + 0.5 - CX, rdy = y + 0.5 - CY, r = Math.hypot(rdx, rdy);
       const px = x + 0.5 - sx, py = y + 0.5 - sy, dx = px - CX, dy = py - CY, e = Math.abs(dx) / DW + Math.abs(dy) / DH;
-      if (e > 1 && r < R0 - 0.5) { const gl = Math.max(0, 1 - (e - 1) * 1.6) * S.shown * pulse; if (gl > 0.05) put(x, y, pal.glow, Math.round(Math.round(gl * 3) / 3 * 70)); }
+      if (r < R0 - 0.5) { const gl = Math.max(0, 1 - r / (R0 - 0.5)) * S.shown * pulse; if (gl > 0.04) put(x, y, pal.glow, Math.round(Math.round(gl * 4) / 4 * 85)); } // round soft glow
       // a soft shadow under the point
       { const ex = (px - CX) / (DW * 0.9), ey = (py - (CY + DH + 1.2)) / 1.6; if (ex * ex + ey * ey < 1) put(x, y, [0, 0, 0], 120); }
       rings.forEach((rg, k) => { const a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) return;
