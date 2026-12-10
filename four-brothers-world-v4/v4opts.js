@@ -1,0 +1,97 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// v4opts (Caleb 2026-12-09, batch 2c: settings)
+//  * Settings in five tabs across the top: Game, Controls, Video, Sound, Performance. Wider window, two columns.
+//  * Sound tab: volume sliders for everything, music, sound effects and menu clicks (saved in this browser).
+//  * Menu sounds: a soft pebble tick when you point at a button or slot, a stone knock when you click one.
+(function (RW) {
+  'use strict';
+  const U = RW.ui, AU = RW.audio, ST = RW.store;
+  if (!U || !U.renderOpts || !AU) return;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+  // ---------------- volumes ----------------
+  const VOL = { master: ST.get('v4vol_master', 100), music: ST.get('v4vol_music', 100), sfx: ST.get('v4vol_sfx', 100), menu: ST.get('v4vol_menu', 80) };
+  let menuGain = null;
+  function apply() {
+    if (!AU.ctx) return;
+    if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.7 * VOL.master / 100;
+    if (AU.music) AU.music.gain.value = 0.22 * VOL.music / 100;
+    if (AU.sfxGain) AU.sfxGain.gain.value = 0.55 * VOL.sfx / 100;
+    if (!menuGain && AU.master) { menuGain = AU.ctx.createGain(); menuGain.connect(AU.master); }
+    if (menuGain) menuGain.gain.value = 0.5 * VOL.menu / 100;
+  }
+  { const bS = AU.start; AU.start = function () { const r = bS.apply(this, arguments); apply(); return r; }; }
+  { const bM = AU.setMuted; AU.setMuted = function () { const r = bM.apply(this, arguments); apply(); return r; }; }
+  apply();
+
+  // ---------------- stone menu sounds ----------------
+  function stone(kind) {
+    if (!AU.ctx || AU.muted || !menuGain || VOL.menu <= 0) return;
+    const C = AU.ctx, t = C.currentTime;
+    const n = Math.floor(C.sampleRate * (kind === 'knock' ? 0.09 : 0.03)), buf = C.createBuffer(1, n, C.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, kind === 'knock' ? 3 : 6);
+    const src = C.createBufferSource(); src.buffer = buf;
+    const f = C.createBiquadFilter(); f.type = kind === 'knock' ? 'lowpass' : 'bandpass'; f.frequency.value = kind === 'knock' ? 900 : 3200 + Math.random() * 800; f.Q.value = kind === 'knock' ? 0.7 : 4;
+    const g = C.createGain(); g.gain.value = kind === 'knock' ? 0.9 : 0.25;
+    src.connect(f); f.connect(g); g.connect(menuGain); src.start(t);
+    if (kind === 'knock') { const o = C.createOscillator(), og = C.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+      og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og); og.connect(menuGain); o.start(t); o.stop(t + 0.12); }
+  }
+  { const bF = AU.sfx; AU.sfx = function (n) { if (n === 'ui' && menuGain) { stone('knock'); return; } return bF.apply(this, arguments); }; }
+  const CLICKABLE = '.btn,button,.slot,.v4cell,#v4rcats button,.pin,.recipe';
+  let lastTick = 0, lastOver = null;
+  document.addEventListener('mouseover', (e) => { const n = e.target.closest && e.target.closest(CLICKABLE); if (!n || n === lastOver) return; lastOver = n; const now = performance.now(); if (now - lastTick > 45) { lastTick = now; stone('tick'); } });
+  document.addEventListener('mousedown', (e) => { const n = e.target.closest && e.target.closest('.btn,button'); if (n && !n.disabled) stone('knock'); }, true);
+  RW.v4sound = { stone, VOL, apply };
+
+  // ---------------- tabs ----------------
+  const TABS = [['game', 'Game'], ['controls', 'Controls'], ['video', 'Video'], ['sound', 'Sound'], ['perf', 'Performance']];
+  const WHERE = { look: 'video', screen: 'video', lighting: 'video', 'ui size': 'video', mouse: 'game', 'hold or toggle': 'game', 'your progress': 'game', controls: 'controls', performance: 'perf' };
+  let tab = ST.get('v4opt_tab', 'game');
+  const css = el('style'); css.textContent = `
+#opts > .panel{width:min(880px,100%) !important}
+#v4otabs{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+#v4otabs button{font:inherit;font-size:16px;color:#a89c90;border:0;cursor:pointer;padding:5px 14px;background:none;--fill:rgba(30,26,36,.95);--ol:rgba(10,9,14,.7)}
+#v4otabs button:hover{color:#e8e0d0} #v4otabs button.on{color:#ffe0a0;--ol:#9a7c40}
+#optbody.v4tabbed{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;align-items:start;max-height:min(64vh,620px);overflow:auto;padding-right:6px}
+#optbody.v4tabbed > .v4sec{display:flex;flex-direction:column;gap:4px;min-width:0}
+#optbody.v4tabbed > .v4sec.wide{grid-column:1/-1}
+#optbody.v4tabbed .binds{grid-template-columns:minmax(0,1fr) 96px 96px minmax(0,1fr) 96px 96px;font-size:15px}
+#optbody.v4tabbed .binds > :nth-child(6n+4){padding-left:22px}
+#optbody .v4vol{display:grid;grid-template-columns:1fr 180px 56px;align-items:center;gap:10px;padding:3px 0}
+#optbody .v4vol input{width:100%;accent-color:#c8a050} #optbody .v4vol b{font-weight:normal;color:#e0d8c8;text-align:right}
+@media (max-width:700px){#optbody.v4tabbed{grid-template-columns:1fr} #optbody.v4tabbed .binds{grid-template-columns:minmax(0,1fr) 96px 96px} #optbody.v4tabbed .binds > :nth-child(6n+4){padding-left:0}}`;
+  document.head.append(css);
+
+  function soundSection() {
+    const sec = el('div', 'v4sec'); sec.append(el('div', 'label opt-h', 'Volume'));
+    [['master', 'Everything'], ['music', 'Music'], ['sfx', 'Sound effects'], ['menu', 'Menu clicks']].forEach(([k, name]) => {
+      const row = el('label', 'v4vol'), r = el('input'), v = el('b', null, VOL[k] + '%'); r.type = 'range'; r.min = 0; r.max = 100; r.step = 5; r.value = VOL[k];
+      r.oninput = () => { VOL[k] = +r.value; v.textContent = r.value + '%'; ST.set('v4vol_' + k, VOL[k]); AU.start && AU.start(); apply(); };
+      r.onchange = () => { if (k === 'menu') stone('knock'); else if (k !== 'music') AU.sfx('craft'); };
+      row.append(el('span', null, name), r, v); sec.append(row); });
+    const mute = el('label', 'opt-row'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!AU.muted; cb.onchange = () => { AU.start(); AU.setMuted(cb.checked); };
+    mute.append(el('span', null, 'Mute everything'), cb); sec.append(mute);
+    return sec;
+  }
+
+  const baseOpts = U.renderOpts;
+  U.renderOpts = function () {
+    const r = baseOpts.apply(this, arguments);
+    try {
+      const box = document.getElementById('optbody'); if (!box) return r;
+      // group the rows under their headings
+      const secs = []; let cur = null;
+      Array.from(box.children).forEach((n) => { if (n.classList.contains('opt-h')) { cur = { name: n.textContent.trim().toLowerCase(), nodes: [n] }; secs.push(cur); } else if (cur) cur.nodes.push(n); else { cur = { name: '', nodes: [n] }; secs.push(cur); } });
+      box.innerHTML = ''; box.classList.add('v4tabbed');
+      let bar = document.getElementById('v4otabs'); if (!bar) { bar = el('div'); bar.id = 'v4otabs'; box.before(bar); }
+      bar.innerHTML = '';
+      TABS.forEach(([k, name]) => { const b = el('button', 'v4px' + (k === tab ? ' on' : ''), name); b.type = 'button'; b.onclick = () => { tab = k; ST.set('v4opt_tab', k); U.renderOpts(); }; bar.append(b); });
+      const shown = secs.filter((s) => (WHERE[s.name] || 'game') === tab);
+      shown.forEach((s) => { const d = el('div', 'v4sec' + (s.name === 'controls' || s.name === 'performance' ? ' wide' : '')); s.nodes.forEach((n) => d.append(n)); box.append(d); });
+      if (tab === 'sound') box.append(soundSection());
+      if (!box.children.length) box.append(el('p', 'opt-p', 'Nothing here yet.'));
+    } catch (e) { console.warn('v4opts', e); }
+    return r;
+  };
+})(window.RW);

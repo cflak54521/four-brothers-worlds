@@ -125,6 +125,10 @@ Ask Caleb lots of questions about each first, and send previews.
   feel), a little smaller. Rune corners slightly larger, darker.
   Tooltips compare (Caleb picked it next; style not answered, so: always on, green +n / red -n line under the stats;
   armour vs worn same slot, weapons vs the one in your hand; mining not compared since runes decide it).
+  Gems: even rougher, bigger flat faces with dark/light edges (Caleb: "make the facets more obvious").
+  Settings (`v4opts.js`): five tabs (Game, Controls, Video, Sound, Performance), wider, two columns; key rebinding
+  already existed, now in Controls in two columns. Sound: Everything, Music, Sound effects, Menu clicks sliders + mute.
+  Menu sounds: pebble tick on hover, stone knock on click (through the Menu clicks volume).
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
   see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
   Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
