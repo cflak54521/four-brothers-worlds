@@ -121,6 +121,10 @@ Ask Caleb lots of questions about each first, and send previews.
   2026-12-09: Esc menu built (bigger panel, small centred buttons, no key hints, softer 2px corners, all other UI
   hidden while open, pauses solo). Crystals are now real little 3D gems (six sides) that slowly spin, strong light
   and shadow on the faces, a shadow under them; glint, fire, sparkles and red glow kept (Caleb: "i meant 3d").
+  Gems then: diamond outline (points top and bottom), 14 sides, rough-cut uneven corners (Caleb: "not perfect", hand-carved
+  feel), a little smaller. Rune corners slightly larger, darker.
+  Tooltips compare (Caleb picked it next; style not answered, so: always on, green +n / red -n line under the stats;
+  armour vs worn same slot, weapons vs the one in your hand; mining not compared since runes decide it).
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
   see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
   Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
