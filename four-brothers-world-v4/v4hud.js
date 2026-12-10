@@ -30,7 +30,7 @@
     empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
 
   function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
-  const hpC = make('v4crys', 64, 3), mpC = make('v4mana', 48, 3);
+  const hpC = make('v4crys', 64, 2.6), mpC = make('v4mana', 48, 2.6); // a little smaller (Caleb 2026-12-09)
   const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
   let t = 0;
 
@@ -40,15 +40,15 @@
   // a diamond: points at the top and bottom, widest in the middle (a tall square on its corner), cut into many facets:
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
-    const N = 10, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
-    const top = [0, -DH, 0], bot = [0, DH, 0], U = ringAt(-DH * 0.5, DW * 0.5, h), Gd = ringAt(0, DW, 0), Lw = ringAt(DH * 0.5, DW * 0.5, h);
+    const N = 12, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt), ringAt = (y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + k * Math.PI * 2 / N; o.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return o; };
+    // rings from the top point to the bottom point; each sits on the diamond's outline and is turned half a step from the last
+    const R = [[-2 / 3, 1 / 3, h], [-1 / 3, 2 / 3, 0], [0, 1, h], [1 / 3, 2 / 3, 0], [2 / 3, 1 / 3, h]].map(([y, r, off]) => ringAt(DH * y, DW * r, off));
+    const top = [0, -DH, 0], bot = [0, DH, 0];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
     for (let k = 0; k < N; k++) { const k1 = (k + 1) % N;
-      tri(top, U[k], U[k1]);                                   // top point
-      tri(U[k], Gd[k1], U[k1]); tri(U[k], Gd[k], Gd[k1]);      // upper facets down to the middle
-      tri(Lw[k], Gd[k1], Lw[k1]); tri(Lw[k], Gd[k], Gd[k1]);   // lower facets
-      tri(bot, Lw[k], Lw[k1]); }                               // bottom point
+      tri(top, R[0][k], R[0][k1]); tri(bot, R[4][k], R[4][k1]);
+      for (let j = 0; j < 4; j++) { const A = R[j], B = R[j + 1]; tri(A[k], B[k], B[k1]); tri(A[k], B[k1], A[k1]); } }
     const id = new Int8Array(L * L).fill(-1), br = new Float32Array(L * L);
     faces.forEach((F, fi) => {
       const [A, B, C] = F, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
