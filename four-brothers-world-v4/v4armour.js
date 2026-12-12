@@ -90,7 +90,7 @@
         slot.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (it) { P.unwear(k); U.renderInv(); } });
         if (it) U.attachTip(slot, () => ({ id: it.id }));
         grp.append(slot); });
-      const s = currentSet(); const old = sb.querySelector('.v4setline'); if (old) old.remove();
+      const s = currentSet(); document.querySelectorAll('.v4setline').forEach((o) => o.remove());
       if (s) { const line = el('div', 'v4setline', 'Set bonus: ' + (SETS.find((q) => q[0] === s) || [])[5]); sb.querySelector('.v3equip') ? sb.querySelector('.v3equip').after(line) : sb.prepend(line); }
     } catch (e) { console.warn('v4armour', e); }
     return r;

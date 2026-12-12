@@ -23,11 +23,11 @@ body.v4bagopen #inv .phead{position:static;padding:0 0 6px;display:flex;align-it
 body.v4bagopen #inv .phead .btn,body.v4bagopen #inv .phead input{font-size:12px;padding:2px 7px;height:auto}
 body.v4bagopen #inv .phead input{width:96px}
 body.v4bagopen #helpbtns{display:none}
-body.v4bagopen #invgrid{grid-template-columns:repeat(10,34px) !important;gap:3px !important}
-body.v4bagopen #inv .slot{width:34px !important;height:34px !important;background:rgba(14,12,19,.45) !important;border-color:rgba(70,64,82,.5) !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important}
-body.v4bagopen #inv .slot canvas{width:26px !important;height:26px !important}
+body.v4bagopen #invgrid{grid-template-columns:repeat(10,30px) !important;gap:1px !important}
+body.v4bagopen #inv .slot{width:30px !important;height:30px !important;background:rgba(14,12,19,.45) !important;border-color:rgba(70,64,82,.5) !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important}
+body.v4bagopen #inv .slot canvas{width:24px !important;height:24px !important}
 body.v4bagopen #inv .slot .n{font-size:11px}
-body.v4bagopen #statsbox .slot{width:34px !important;height:34px !important}
+body.v4bagopen #statsbox .slot{width:30px !important;height:30px !important}
 body.v4bagopen #v4rgrid .v4cell{--fill:rgba(24,21,30,.55);--ol:rgba(8,7,11,.5)}
 body.v4bagopen #v4rdet,body.v4bagopen #v4rcats .v4px{--fill:rgba(24,21,30,.55);--ol:rgba(8,7,11,.5)}
 body.v4bagopen #v4rgrid .v4cell.can,body.v4bagopen #v4rcats .v4px.on{--ol:#3c6440} body.v4bagopen #v4rgrid .v4cell.sel,body.v4bagopen #v4rcats .big .v4px.on{--ol:#9a7c40}
@@ -41,12 +41,18 @@ body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direc
 body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets):not(.v4setline){display:none}
 body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
 body.v4bagopen #hotbar{z-index:31;pointer-events:auto}
-body.v4bagopen #statsbox{width:240px !important}
-body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:flex-start;gap:6px;background:none;border:0;padding:0}
+/* one thin column right next to the bag: armour, then trinkets, then gear sets (Caleb 2026-12-11: compact) */
+body.v4bagopen #inv #statsbox{width:auto !important;max-width:none;padding:6px 6px !important;gap:4px}
+body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0}
 body.v4bagopen #statsbox .v3equip > b{display:none}
-body.v4bagopen #statsbox .v3equip .grp{flex-wrap:wrap}
-body.v4bagopen #statsbox .v3equip .grp span.lbl{width:100%}
-body.v4bagopen #statsbox .v4sets{background:none;padding:0}
+body.v4bagopen #statsbox .v3equip .grp{flex-direction:column;flex-wrap:nowrap;gap:1px;align-items:center}
+body.v4bagopen #statsbox .v3equip .grp span.lbl{font-size:10px;opacity:.6;margin:2px 0 0}
+body.v4bagopen #statsbox .v3equip .slot .k{font-size:8px}
+body.v4bagopen #statsbox .v3equip .label,body.v4bagopen #statsbox .v3equip .chip,body.v4bagopen #statsbox details{display:none}
+body.v4bagopen #statsbox .v4sets{background:none;padding:0;flex-direction:column;gap:2px;font-size:10px;text-align:center}
+body.v4bagopen #statsbox .v4sets button{padding:1px 4px;font-size:11px}
+body.v4bagopen #inv .v4setline{position:fixed;width:180px;padding:5px 9px;background:rgba(16,14,20,.78);font-size:12px;color:#e8c870;pointer-events:none}
+body.v4bagopen #inv .phead .btn.v4ico{min-width:0;width:26px;padding:2px 0;text-align:center;font-size:15px;line-height:1}
 `;
   document.head.append(css);
 
@@ -67,7 +73,8 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     const floor = Math.min(hb ? R(hb).top - 8 : window.innerHeight / Z - 12, ...gemTop.map((v) => v - 8));
     if (craft) { craft.style.left = '12px'; craft.style.top = (sBot + 6) + 'px'; const cm = Math.max(90, floor - sBot - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
-    if (stats) { const tr = $('#topright') || $('#ui'); const rp = $('#rupees') || [...document.querySelectorAll('#hud *')].find((n) => /rupees/.test(n.textContent) && n.children.length < 3); const t = rp ? Math.round(R(rp).bottom) + 8 : 90; stats.style.right = '12px'; stats.style.top = t + 'px'; stats.style.maxHeight = (floor - t) + 'px'; stats.style.overflow = 'auto'; }
+    if (stats && stash) { const sr = stash.getBoundingClientRect(); stats.style.right = 'auto'; stats.style.left = Math.round(sr.right / Z + 4) + 'px'; stats.style.top = top0 + 'px'; stats.style.maxHeight = (floor - top0) + 'px'; stats.style.overflow = 'visible';
+      const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = stats.getBoundingClientRect(); sl.style.left = Math.round(tr2.right / Z + 4) + 'px'; sl.style.top = top0 + 'px'; } } // beside the bag
   }
 
   // the hotbar row of the bag is hidden; mark those slots so CSS can hide them
@@ -77,6 +84,9 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     try {
       const slots = Array.from(document.querySelectorAll('#invgrid > .slot'));
       slots.forEach((s, i) => s.classList.toggle('v4hot', i < 10));
+      // icon-only buttons in the bag's top row (their names show when you point at them)
+      document.querySelectorAll('#inv .phead .btn').forEach((b) => { if (b.dataset.v4ico) return; const t = b.textContent.trim(), m = { 'Sort (R)': ['\u21C5', 'Sort (R)'], 'Quick-stack (Q)': ['\u21E9', 'Quick-stack into nearby chests (Q)'], 'Close (E)': ['\u2715', 'Close (E)'] }[t];
+        if (m) { b.dataset.v4ico = 1; b.textContent = m[0]; b.title = m[1]; b.classList.add('v4ico'); } });
       requestAnimationFrame(layout);
     } catch (e) { /* plain bag */ }
     return r;
