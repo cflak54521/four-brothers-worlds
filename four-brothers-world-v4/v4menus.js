@@ -38,7 +38,7 @@ body.v4bagopen #inv #invgrid .v2hb,body.v4bagopen #inv #invgrid .v2sep{display:n
 body.v4bagopen #inv #invgrid > .slot.v4hot{display:none}
 body.v4bagopen #inv #craft{width:330px;overflow:auto}
 body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direction:column;gap:8px}
-body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets){display:none}
+body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets):not(.v4setline){display:none}
 body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
 body.v4bagopen #hotbar{z-index:31;pointer-events:auto}
 body.v4bagopen #statsbox{width:240px !important}

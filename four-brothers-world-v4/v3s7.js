@@ -142,7 +142,7 @@
     let sl = SLOTS.find((k) => a[k] && fam(a[k]) === fam(it.id));
     if (sl && a[sl] === it.id) { U.toast('You are already wearing that.'); return; }
     if (!sl) sl = SLOTS.find((k) => !a[k]);
-    if (!sl) { U.toast('All three trinket slots are full. Take one off first (click it in the bag).'); return; }
+    if (!sl) { U.toast('All your trinket slots are full. Take one off first (click it in the bag).'); return; }
     const old = a[sl]; P.remove(it.id, 1); a[sl] = it.id; if (old) P.add(old, 1);
     RW.audio.sfx('craft'); U.toast('You put on the ' + it.name + '.'); U.dirty(); RW.game.saveSoon();
   };

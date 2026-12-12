@@ -27,7 +27,7 @@
   const press = (action) => { (RW.binds[action] || []).forEach((c) => { fake(I().codesHit, c); fake(I().codes, c); }); };
   const hold = (action) => { (RW.binds[action] || []).forEach((c) => fake(I().codes, c)); };
   const unfake = () => { for (let k = undo.length - 1; k >= 0; k--) { const [o, c, v] = undo[k]; if (v === undefined) delete o[c]; else o[c] = v; } undo = []; };
-  const worn = (id) => !!(P.armor && ['trinket', 'trinket2', 'trinket3'].some((k) => P.armor[k] === id));
+  const worn = (id) => !!(P.armor && ['trinket', 'trinket2', 'trinket3', 'trinket4', 'trinket5'].some((k) => /* (this site) */ P.armor[k] === id));
   const bodyOf = () => String((P.look && P.look.shape) || 'round').split('.')[0];
   const opts = { sprintToggle: !!store('v4_sprintToggle', false), climbToggle: !!store('v4_climbToggle', false) };
 

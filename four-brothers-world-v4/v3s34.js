@@ -57,7 +57,7 @@
     R.item({ id: a.id, name: a.name, kind: 'armor', slot: 'trinket', def: 0, stack: 1, v3trinket: true, icon: { s: 'v3glow', a: a.col, b: 'dim' }, desc: 'Trinket (wear it: right-click). ' + a.say });
     R.recipes([{ out: a.id, in: a.in, at: 'forge' }]);
   });
-  const worn = () => { const o = []; ['trinket', 'trinket2', 'trinket3'].forEach((k) => { const a = ACC.find((q) => P.armor && q.id === P.armor[k]); if (a) o.push(a); }); return o; };
+  const worn = () => { const o = []; ['trinket', 'trinket2', 'trinket3', 'trinket4', 'trinket5'].forEach((k) => /* (this site) 5 trinket slots */ { const a = ACC.find((q) => P.armor && q.id === P.armor[k]); if (a) o.push(a); }); return o; };
   const held = () => P.inv && P.inv[P.sel];
   const sum = (k) => { const s = held(), m = modOf(s), g = gemOf(s); const MI = { dmg: 1, def: 2, spd: 3, mine: 4 }[k]; return (m && MI ? m[MI] : 0) + ((g && g[k]) || 0) + worn().reduce((a, q) => a + (q[k] || 0), 0); };
 
