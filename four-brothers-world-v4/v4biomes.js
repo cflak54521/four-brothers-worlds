@@ -59,7 +59,7 @@
     recipe({ out: 'v4b_amfloor', n: 4, in: { v4gem_amethyst: 1, v4b_amcrust: 4 } });
     recipe({ out: 'v4gem_amethyst', in: { crystal_purple: 1, stone: 10, glow_mushroom: 1 }, at: 'forge' }); // if your world has no geode
     RW.LOOT && (RW.LOOT.v4geode = [['v4gem_amethyst', 3, 8, 1], ['crystal_purple', 1, 2, 0.6], ['iron_bar', 2, 5, 0.6], ['bronze_bar', 1, 3, 0.4], ['glow_mushroom', 2, 4, 0.5], ['v4b_ambricks', 8, 16, 0.4]]);
-    B.geode = { id: 'geode', name: 'Amethyst Geode', layer: 0, tiles: t, w: 150, h: 84, chance: [0.3, 0.9], glow: '#b070ff', amb: 0.42, tint: [1.05, 0.62, 1.5], wall: 'v4amwall',
+    B.geode = { id: 'geode', name: 'Amethyst Geode', layer: 0, tiles: t, w: 150, h: 84, chance: [0.3, 0.9], glow: '#b070ff', amb: 0.62, tint: [1.15, 0.7, 1.6], motes: ['#e8c8ff', '#b070ff'], wall: 'v4amwall',
       build(ctx) {
         // (look pass 2) not one empty egg but a cluster of 5-8 crystal-lined chambers joined together, so wherever you
         // stand you can see crystal walls, giant crystals and glowing floors
@@ -80,8 +80,8 @@
         ch.forEach((c) => { for (let x = Math.round(c.x - c.rx); x <= c.x + c.rx; x++) { let y = Math.round(c.y + c.ry * 0.45); if (!isAir(x, y)) continue; while (isAir(x, y + 1) && y < c.y + c.ry + 4) y++; if (!isAir(x, y + 1)) set(x, y + 1, t.floor); } });
         // giant crystals growing in from the walls, toward the middle of their chamber
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-          if (get(x, y) !== t.crust || rnd() > 0.13) continue; const c = near(x, y); if (!c) continue;
-          const d = Math.hypot(c.x - x, c.y - y) || 1, ux = (c.x - x) / d + (rnd() - 0.5) * 0.5, uy = (c.y - y) / d + (rnd() - 0.5) * 0.5, big = rnd() < 0.3, L = big ? 6 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.9 + rnd() * 1.2 : 1.1 + rnd() * 0.7;
+          if (get(x, y) !== t.crust || rnd() > 0.2) continue; const c = near(x, y); if (!c) continue;
+          const d = Math.hypot(c.x - x, c.y - y) || 1, ux = (c.x - x) / d + (rnd() - 0.5) * 0.5, uy = (c.y - y) / d + (rnd() - 0.5) * 0.5, big = rnd() < 0.45, L = big ? 8 + rnd() * 8 : 4 + rnd() * 5, w0 = big ? 2.4 + rnd() * 1.6 : 1.3 + rnd() * 0.8;
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // small clusters on floors and hanging from roofs
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isAir(x, y)) continue;
@@ -115,7 +115,7 @@
     recipe({ out: 'v4b_lagtiles', n: 4, in: { v4b_lagstone: 4 } });
     recipe({ out: 'v4gem_lagoonpearl', in: { v3gem_pearl: 1, v3reefrock: 6, glow_mushroom: 1 }, at: 'forge' }); // if your world has no lagoon
     RW.LOOT && (RW.LOOT.v4lagoon = [['v4gem_lagoonpearl', 3, 7, 1], ['v3gem_pearl', 1, 2, 0.5], ['coralite_ore', 4, 9, 0.6], ['v4b_lagglass', 6, 12, 0.4], ['glow_mushroom', 2, 4, 0.4]]);
-    B.lagoon = { id: 'lagoon', name: 'Sunken Lagoon', layer: 1, tiles: t, w: 150, h: 96, chance: [0.3, 0.9], glow: '#5af0e0', water: [70, 230, 215], amb: 0.34, tint: [0.35, 1.1, 1.15], wall: 'v4lagwall',
+    B.lagoon = { id: 'lagoon', name: 'Sunken Lagoon', layer: 1, tiles: t, w: 150, h: 96, chance: [0.3, 0.9], glow: '#5af0e0', water: [70, 230, 215], motes: ['#c8fff4', '#5af0e0'], amb: 0.5, tint: [0.35, 1.15, 1.2], wall: 'v4lagwall',
       build(ctx) {
         const { set, get, cx, cy, rx, ry, noise, rnd, isWater } = ctx, inside = (x, y, k) => { const nx = (x - cx) / rx, ny = (y - cy) / ry, a = Math.atan2(ny, nx), e = 1 + (noise(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9) - 0.5) * 0.4; return (nx * nx + ny * ny) < (k * e) ** 2; };
         // one huge open body of water with a thick stone rim
@@ -136,7 +136,8 @@
         // anemones and sea grass on the floor, hanging pearl beds in the roof
         for (let x = cx - rx; x <= cx + rx; x++) for (let y = cy - ry; y <= cy + ry; y++) {
           if (!isWater(x, y)) continue; const below = get(x, y + 1);
-          if ((below === t.sand || below === t.stone || below === t.pearl) && isWater(x, y - 1)) { const q = rnd(); if (q < 0.16) set(x, y, t.anemone); else if (q < 0.5) set(x, y, t.grass); }
+          if ((below === t.sand || below === t.stone || below === t.pearl) && isWater(x, y - 1)) { const q = rnd(); if (q < 0.22) set(x, y, t.anemone); else if (q < 0.7) set(x, y, t.grass); else if (q < 0.82 && T.v3g_glowcoral != null) set(x, y, T.v3g_glowcoral); else if (q < 0.9 && T.v3k_0_fancoral != null) set(x, y, T.v3k_0_fancoral); }
+          /* plants on the spires and rocks too */ else if ((below === t.spire || below === t.pearl) && isWater(x, y - 1) && rnd() < 0.5) set(x, y, rnd() < 0.4 ? t.anemone : t.grass);
           if (get(x, y - 1) === t.stone && rnd() < 0.06) set(x, y - 1, t.pearl);
         }
         for (let k = 0; k < 2; k++) for (let tries = 0; tries < 60; tries++) { const x = Math.round(cx + (rnd() - 0.5) * rx * 1.3), y = floorY(x) - 1; if (isWater(x, y) && get(x, y + 1) !== T.water) { set(x, y, t.chest); break; } }
@@ -211,10 +212,18 @@
           const k = (1 - q) * 0.5;   /* drawn at small-block size (5 px), never whole-block squares */
           for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const sx = x * 3 + i, sy = y * 3 + j, wave = 0.5 + 0.5 * Math.sin(time * 1.3 + sx * 0.17 + Math.sin(sy * 0.12 + time * 0.7) * 2.2);
             const X = Math.ceil(sx * TS / 3) + ox, Y = Math.ceil(sy * TS / 3) + oy, w2 = Math.ceil((sx + 1) * TS / 3) + ox - X, h2 = Math.ceil((sy + 1) * TS / 3) + oy - Y;
-            g.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + ((0.06 + 0.08 * wave) * k * 2).toFixed(3) + ')'; g.fillRect(X, Y, w2, h2);
+            g.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + ((0.12 + 0.14 * wave) * k * 2).toFixed(3) + ')'; g.fillRect(X, Y, w2, h2);
             if (wave > 0.96 && ((sx * 7 + sy * 13) % 5) === 0) { g.fillStyle = 'rgba(210,255,250,' + (0.35 * k).toFixed(3) + ')'; g.fillRect(X + 1, Y + 2, 2, 1); } } }
         g.restore(); }); } } catch (e) { /* skip */ }
     return r; }; }
+
+  // ---------------- floating glowing motes around you inside a biome that has them ----------------
+  { let lastM = performance.now(); const moteLoop = (now) => { const dt = Math.min(0.1, (now - lastM) / 1000); lastM = now;
+      try { const b = RW.game && RW.game.playing && !P.dead ? here() : null, d = b && B[b.id];
+        if (d && d.motes && RW.fx && RW.fx.spawn && Math.random() < dt * 14) { const c = P.center(), col = d.motes[Math.random() < 0.6 ? 0 : 1];
+          RW.fx.spawn({ x: c.x + RW.rand(-230, 230), y: c.y + RW.rand(-140, 140), vx: RW.rand(-6, 6), vy: RW.rand(-10, -2), life: RW.rand(2.5, 5), color: col, add: true, size: 0 }); } } catch (e) { /* only a look */ }
+      requestAnimationFrame(moteLoop); };
+    requestAnimationFrame(moteLoop); }
 
   // ---------------- while playing: which biome you are in, shown by the depth meter ----------------
   const here = () => { const m = WD.meta; if (!m || !m.v4biomes || !WD.def || WD.def.id !== 'rock') return null; const x = (P.x + P.w / 2) / TS, y = (P.y + P.h / 2) / TS;
