@@ -161,6 +161,113 @@
         for (let k = 0; k < 2; k++) for (let tries = 0; tries < 60; tries++) { const x = Math.round(cx + (rnd() - 0.5) * rx * 1.3), y = floorY(x) - 1; if (isWater(x, y) && get(x, y + 1) !== T.water) { set(x, y, t.chest); break; } }
       } };
   }
+  // ---------------- the other five geodes (Caleb 2026-12-12): each in its layer's colours and with its own shape ----------------
+  // Pearl: flooded round bubbles lined with pearl and shell. Jade: tall cracks with six-sided jade columns standing in them.
+  // Ember: one jagged crack with lava veins in the walls and red crystals. Marrow: a long hall of rib-like arches with
+  // bone-white crystals. Null: a dark round hollow with floating crystal shards. The deep ones are full of water like their layer.
+  // Chests: like Terraria, each holds one main item (the geode's own heart trinket) plus gems, bars, bandages and torches.
+  const trinket = (id, name, col, fx, val, where) => R.item({ id, name, kind: 'armor', slot: 'trinket', def: 0, stack: 1, v3trinket: true, v4fx: [fx, val], icon: { s: 'v3glow', a: col, b: 'dim' },
+    desc: 'Trinket (wear it: right-click). ' + { hp: '+' + val + '% max health', dmg: '+' + val + '% damage', mine: '+' + val + '% mining speed', move: '+' + val + '% speed', def: '+' + val + ' armour', regen: 'Heal ' + val + ' health every 5 seconds' }[fx] + '. Found in the chests of ' + where + '.' });
+  trinket('v4tr_amethyst', 'Amethyst Heart', '#b880f8', 'hp', 15, 'an Amethyst Geode');
+  if (RW.LOOT) RW.LOOT.v4geode = [['v4tr_amethyst', 1, 1, 1], ['v4gem_amethyst', 3, 8, 1], ['iron_bar', 3, 8, 0.6], ['bronze_bar', 2, 5, 0.4], ['moss_bandage', 2, 4, 0.5], ['torch', 6, 12, 0.6], ['crystal_purple', 1, 1, 0.3]];
+  function makeGeode(c) {
+    const p = c.pal, k = (s) => 'v4b_' + c.key + '_' + s, deep = c.layer > 0;
+    const t = {
+      shell: addTile({ key: k('shell'), name: c.name.replace(' Geode', '') + ' Shell', solid: true, hard: c.hard, time: 1.1, drop: k('shell'), colors: c.shell, tex: 'nodule', nod: c.shell[1] }),
+      band: addTile({ key: k('band'), name: c.bandName, solid: true, hard: c.hard, time: 1.0, drop: k('band'), colors: c.band, tex: 'layer' }),
+      crust: addTile({ key: k('crust'), name: c.gemName + ' Crust', solid: true, hard: c.hard, time: 1.1, drop: k('crust'), colors: [p[2], p[1], p[3]], tex: 'facet' }),
+      deep: addTile({ key: k('deep'), name: 'Deep ' + c.gemName, solid: true, hard: c.hard, time: 1.2, drop: c.gem, colors: [p[3], p[2], shade(p[3], -0.3)], tex: 'facet' }),
+      crystal: addTile({ key: k('crystal'), name: c.gemName + ' Crystal', solid: true, hard: c.hard, time: 1.4, drop: c.gem, colors: [p[1], p[0], p[2]], tex: 'facet', light: c.light }),
+      bricks: addTile({ key: k('bricks'), name: c.gemName + ' Bricks', solid: true, hard: 3, time: 0.9, drop: k('bricks'), colors: [p[2], p[1], p[3]], tex: 'brick' }),
+      cluster: addTile({ key: k('cluster'), name: c.gemName + ' Cluster', solid: false, hard: 1, time: 0.3, drop: c.gem, decor: 'v4bio', v4bio: 'amcluster', pal: p, light: c.light.map((v) => v * 0.6) }),
+      clusterD: addTile({ key: k('clusterd'), name: c.gemName + ' Cluster', solid: false, hard: 1, time: 0.3, drop: c.gem, decor: 'v4bio', v4bio: 'amcluster', flip: true, pal: p, light: c.light.map((v) => v * 0.6) }),
+      chest: addTile({ key: k('chest'), name: c.gemName + ' Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4' + c.key, light: c.light.map((v) => v * 0.8) }),
+    };
+    if (c.extra) Object.assign(t, c.extra(k));
+    item({ id: c.gem, name: c.gemName, kind: 'material', icon: { s: 'gem', a: p[1], b: p[3] }, desc: 'Mined from the crystals of a ' + c.name + ' in ' + c.where + '. Can also be made at a forge.' });
+    [[k('shell'), c.name.replace(' Geode', '') + ' Shell', c.shell[1], c.shell[2]], [k('band'), c.bandName, c.band[1], c.band[2]], [k('crust'), c.gemName + ' Crust', p[1], p[3]], [k('bricks'), c.gemName + ' Bricks', p[1], p[3]]]
+      .forEach(([id, name, a, b]) => item({ id, name, kind: 'place', place: id, icon: { s: 'block', a, b }, desc: 'From a ' + c.name + '. For building.' }));
+    recipe({ out: k('bricks'), n: 4, in: { [c.gem]: 1, stone: 4 } });
+    recipe({ out: c.gem, in: c.standin, at: 'forge' }); // if your world has no geode of this kind
+    trinket(c.heart[0], c.heart[1], p[1], c.heart[2], c.heart[3], 'a ' + c.name);
+    if (RW.LOOT) RW.LOOT['v4' + c.key] = [[c.heart[0], 1, 1, 1], [c.gem, 3, 8, 1], [c.bar, 3, 8, 0.6], ['moss_bandage', 2, 4, 0.5], ['torch', 6, 12, 0.6], [c.ore, 4, 10, 0.5]];
+    addWall({ key: k('wall'), colors: c.wall });
+    B[c.key] = { id: c.key, name: c.name, layer: c.layer, tiles: t, w: 150, h: c.h || 84, chance: [0.3, 0.9], glow: p[1], amb: c.amb, tint: c.tint, motes: [p[0], p[1]], wall: k('wall'), water: deep ? c.water : null,
+      build(ctx) {
+        const { set, get, cx, cy, rx, ry, noise, rnd } = ctx, OPEN = deep ? T.water : T.air, isOpen = (x, y) => get(x, y) === OPEN;
+        const S = c.shape(ctx, t, OPEN);   // { field(x, y): < 0.9 open, ~1 the wall; spots; after() }
+        // fill the pocket: open inside, then the banded walls, then solid shell all round
+        for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { const f = S.field(x, y), nb = (noise(x / 6 + 70, y / 6) - 0.5) * 0.08;
+          const eo = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (noise(x / 8 + 40, y / 8) - 0.5) * 0.3;
+          if (f < 0.9) set(x, y, OPEN); else if (f < 0.97 + nb) set(x, y, noise(x / 3, y / 3 + 90) > 0.62 ? t.deep : t.crust); else if (f < 1.03 + nb) set(x, y, t.band); else if (f < 1.1 + nb) set(x, y, Math.floor((f + nb) * 40) % 2 ? t.band : t.deep);
+          else if (f < 1.2 || eo < 1) set(x, y, t.shell); }
+        // ways in at both ends
+        const sp = S.spots; [sp.reduce((a, q) => (q[0] < a[0] ? q : a)), sp.reduce((a, q) => (q[0] > a[0] ? q : a))].forEach((q, e) => { const dir = e ? 1 : -1; for (let x = q[0]; Math.abs(x - q[0]) < rx; x += dir) { for (let dy = -2; dy <= 1; dy++) set(x, q[1] + dy, OPEN); if (Math.abs(x - cx) > rx * 1.05) break; } });
+        if (S.after) S.after();
+        // crystal points growing out of the walls
+        for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
+          if (get(x, y) !== t.crust || rnd() > 0.16) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
+          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.4, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 2.2 + rnd() * 1.4 : 1.2 + rnd() * 0.7;
+          for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (S.field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
+        // small clusters in open space, never in one-block holes
+        for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isOpen(x, y)) continue; const o3 = isOpen(x - 1, y) && isOpen(x + 1, y);
+          if (o3 && !isOpen(x, y + 1) && get(x, y + 1) !== T.air && isOpen(x, y - 1) && isOpen(x, y - 2) && rnd() < 0.13) set(x, y, t.cluster); else if (o3 && !isOpen(x, y - 1) && isOpen(x, y + 1) && isOpen(x, y + 2) && rnd() < 0.08) set(x, y, t.clusterD); }
+        // two chests resting on floors
+        let placedC = 0; for (let tries = 0; tries < 300 && placedC < 2; tries++) { const q = sp[Math.floor(rnd() * sp.length)], x = Math.round(q[0] + (rnd() - 0.5) * 16); let y = q[1]; while (y < cy + ry && isOpen(x, y + 1)) y++; if (isOpen(x, y) && !isOpen(x, y + 1) && get(x, y + 1) !== T.air) { set(x, y, t.chest); placedC++; } }
+        ctx.spots = sp;
+      } };
+  }
+  const SH = {
+    // round bubbles of many sizes, overlapping
+    bubbles(ctx) { const { cx, cy, rx, ry, rnd } = ctx, bs = []; for (let i = 0; i < 26; i++) bs.push({ x: cx + (rnd() - 0.5) * rx * 1.6, y: cy + (rnd() - 0.5) * ry * 1.3, r: 5 + rnd() * 9 });
+      bs.sort((a, b) => a.x - b.x); return { field: (x, y) => { let m = 9; for (const b of bs) m = Math.min(m, Math.hypot(x - b.x, (y - b.y) * 1.08) / b.r); return m; }, spots: bs.map((b) => [Math.round(b.x), Math.round(b.y)]) }; },
+    // tall cracks running up and down, with six-sided columns standing in them
+    cracks(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, noise, set, get } = ctx, cs = []; for (let i = 0; i < 7; i++) cs.push({ x: cx - rx * 0.8 + i / 6 * rx * 1.6 + (rnd() - 0.5) * 8, w: 4 + rnd() * 5, top: cy - ry * (0.5 + rnd() * 0.4), bot: cy + ry * (0.5 + rnd() * 0.4) });
+      const field = (x, y) => { let m = 9; for (const c of cs) { if (y < c.top - 6 || y > c.bot + 6) continue; const wob = (noise(y / 7, c.x) - 0.5) * 6, taper = 1 - Math.max(0, Math.abs(y - (c.top + c.bot) / 2) / ((c.bot - c.top) / 2) - 0.7) * 2; m = Math.min(m, Math.abs(x - c.x - wob) / Math.max(0.5, c.w * taper), Math.max(0, (c.top - y)) / 3 + 9 * (y < c.top - 3), Math.max(0, (y - c.bot)) / 3 + 9 * (y > c.bot + 3)); }
+        // and a winding passage joining them across the middle
+        const py = cy + Math.sin(x / 13) * ry * 0.25; m = Math.min(m, Math.abs(y - py) / 3.2); return m; };
+      return { field, spots: cs.map((c) => [Math.round(c.x), Math.round(cy + Math.sin(c.x / 13) * ry * 0.25)]), after() {
+        // hexagon columns: flat-topped pillars of crystal of different heights, standing on the crack floors
+        cs.forEach((c) => { for (let x = Math.round(c.x - c.w); x <= c.x + c.w; x += 3) { let y = Math.round(c.bot); while (y > c.top && get(x, y) !== OPEN) y--; if (get(x, y) !== OPEN) continue; let floor = y; while (get(x, floor + 1) === OPEN) floor++;
+          const hgt = 3 + Math.floor(rnd() * 9); for (let k2 = 0; k2 < hgt; k2++) for (let o = 0; o < 2; o++) if (get(x + o, floor - k2) === OPEN) set(x + o, floor - k2, k2 === hgt - 1 ? t.crust : t.crystal); } }); } }; },
+    // one long jagged zigzag crack, wider in places
+    jagged(ctx) { const { cx, cy, rx, ry, rnd } = ctx, pts = []; for (let i = 0; i <= 10; i++) pts.push([cx - rx * 0.9 + i / 10 * rx * 1.8, cy + (rnd() - 0.5) * ry * 1.1, 4 + rnd() * 8]);
+      const field = (x, y) => { let m = 9; for (let i = 1; i < pts.length; i++) { const [ax, ay, aw] = pts[i - 1], [bx, by, bw] = pts[i], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, s = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), qx = ax + dx * s, qy = ay + dy * s; m = Math.min(m, Math.hypot(x - qx, y - qy) / (aw + (bw - aw) * s)); } return m; };
+      return { field, spots: pts.map((q) => [Math.round(q[0]), Math.round(q[1])]) }; },
+    // a long hall with rib-like arches across it
+    ribs(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, set, get, noise } = ctx;
+      const field = (x, y) => { const py = cy + Math.sin(x / 19) * ry * 0.2, h = ry * 0.55 + (noise(x / 11, 5) - 0.5) * 8; return Math.abs(y - py) / h + Math.max(0, Math.abs(x - cx) - rx * 0.88) / 4; };
+      const sp = []; for (let x = cx - rx * 0.8; x <= cx + rx * 0.8; x += 15) sp.push([Math.round(x), Math.round(cy + Math.sin(x / 19) * ry * 0.2 + ry * 0.3)]);
+      return { field, spots: sp, after() { for (let x0 = cx - rx * 0.78; x0 <= cx + rx * 0.78; x0 += 9 + rnd() * 5) { const py = cy + Math.sin(x0 / 19) * ry * 0.2, h = ry * 0.55;
+        // a rib: a curved bone-white band from the floor, up over the roof and down again, leaning a little
+        for (let a = 0; a <= Math.PI; a += 0.03) { const x = Math.round(x0 + Math.cos(a) * 4 + Math.sin(a) * 3), y = Math.round(py + h * 0.95 - Math.sin(a) * h * 1.9); for (let o = 0; o < 2; o++) if (get(x + o, y) === OPEN && (a < 0.5 || a > 2.6 || rnd() < 0.95)) set(x + o, y, a < 0.35 || a > 2.8 ? t.crust : t.crystal); } } } }; },
+    // one big dark round hollow with crystal shards floating in it
+    shards(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, set, get } = ctx, R2 = Math.min(rx, ry * 1.6) * 0.88;
+      const field = (x, y) => Math.hypot((x - cx) / (rx * 0.9), (y - cy) / (ry * 0.9));
+      const sp = []; for (let i = 0; i < 9; i++) sp.push([Math.round(cx + (i - 4) * rx * 0.18), Math.round(cy + ry * 0.55)]);
+      return { field, spots: sp, after() { for (let i = 0; i < 26; i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.7, fx = cx + Math.cos(a) * rx * 0.9 * d, fy = cy + Math.sin(a) * ry * 0.9 * d * 0.85, L = 3 + rnd() * 6, ang = rnd() * Math.PI;
+        // a floating diamond shard: thick in the middle, pointed at both ends
+        for (let s2 = -L; s2 <= L; s2 += 0.5) { const w = (1 - Math.abs(s2) / L) * (1.2 + L * 0.2); for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(fx + Math.cos(ang) * s2 - Math.sin(ang) * o), yy = Math.round(fy + Math.sin(ang) * s2 + Math.cos(ang) * o); if (get(xx, yy) === OPEN) set(xx, yy, Math.abs(o) < w - 1 ? t.crystal : t.deep); } } } } }; },
+  };
+  makeGeode({ key: 'pearl', name: 'Pearl Geode', gemName: 'Nacre', gem: 'v4gem_nacre', layer: 1, where: 'the Coral Caverns', hard: 9, shape: SH.bubbles, h: 90,
+    pal: ['#fff8f4', '#f0d8e0', '#c8a0b0', '#8a6070'], shell: ['#5a4a50', '#6e5c62', '#40343a'], band: ['#e8e0d8', '#f8f4ee', '#b8aca0'], bandName: 'Shell Band', wall: ['#3a2e36', '#463840', '#2e242a'],
+    light: [0.12, 0.1, 0.11], amb: 0.5, tint: [1.2, 0.95, 1.05], water: [240, 200, 215], bar: 'iron_bar', ore: 'coralite_ore', heart: ['v4tr_pearl', 'Pearl Heart', 'regen', 4], standin: { v3gem_pearl: 1, v3reefrock: 8, glow_mushroom: 1 } });
+  makeGeode({ key: 'jade', name: 'Jade Geode', gemName: 'Jade', gem: 'v4gem_jadestone', layer: 2, where: 'the Kelp Grottos', hard: 11, shape: SH.cracks,
+    pal: ['#d8ffe0', '#7ae0a0', '#3a9a60', '#1e5a3a'], shell: ['#2e3a30', '#3e4e40', '#222c24'], band: ['#5a8a6a', '#78a888', '#3e604a'], bandName: 'Jade Band', wall: ['#1e3a2a', '#264834', '#183022'],
+    light: [0.05, 0.16, 0.08], amb: 0.5, tint: [0.45, 1.25, 0.7], water: [90, 220, 140], bar: 'bronze_bar', ore: 'verdigrite_ore', heart: ['v4tr_jade', 'Jade Heart', 'def', 6], standin: { v3gem_jade: 1, v3kelprock: 8, glow_mushroom: 1 } });
+  makeGeode({ key: 'ember', name: 'Ember Geode', gemName: 'Garnet', gem: 'v4gem_garnet', layer: 3, where: 'the Scald Vents', hard: 13, shape: SH.jagged,
+    pal: ['#ffe0c8', '#ff6a4a', '#b02a20', '#5a1010'], shell: ['#1e1a1c', '#2c2628', '#141012'], band: ['#3a1a14', '#5a2a1e', '#2a100c'], bandName: 'Scorched Band', wall: ['#2a1412', '#341a16', '#200e0c'],
+    light: [0.2, 0.05, 0.03], amb: 0.45, tint: [1.5, 0.6, 0.45], water: [255, 110, 60], bar: 'platinum_bar', ore: 'cindrite_ore', heart: ['v4tr_ember', 'Ember Heart', 'dmg', 12], standin: { v3gem_ember: 1, v3basalt: 8, glow_mushroom: 1 },
+    extra: (k) => ({}) });
+  makeGeode({ key: 'marrow', name: 'Marrow Geode', gemName: 'Bone Opal', gem: 'v4gem_boneopal', layer: 4, where: 'the Boneyard Hollows', hard: 15, shape: SH.ribs,
+    pal: ['#fffcf0', '#f0e8d0', '#c8bc98', '#8a8064'], shell: ['#6a665a', '#8a8472', '#4e4a42'], band: ['#a89c80', '#c8bca0', '#7a7060'], bandName: 'Fossil Band', wall: ['#3e3a30', '#4a463a', '#322e26'],
+    light: [0.12, 0.11, 0.08], amb: 0.45, tint: [1.2, 1.12, 0.85], water: [230, 220, 180], bar: 'stygian_bar', ore: 'fossilite_ore', heart: ['v4tr_marrow', 'Marrow Heart', 'hp', 25], standin: { v3gem_marrow: 1, v3fossil: 8, glow_mushroom: 1 } });
+  makeGeode({ key: 'null', name: 'Null Geode', gemName: 'Voidglass', gem: 'v4gem_voidglass', layer: 5, where: 'the Hollow Dark', hard: 17, shape: SH.shards, h: 96,
+    pal: ['#e8e0ff', '#8a6aff', '#4a2ab0', '#1a0e40'], shell: ['#0c0a12', '#16121e', '#06050a'], band: ['#1e1636', '#2a2048', '#120c22'], bandName: 'Null Band', wall: ['#0e0a18', '#140e20', '#0a0712'],
+    light: [0.08, 0.05, 0.2], amb: 0.32, tint: [0.7, 0.55, 1.5], water: [110, 80, 255], bar: 'abyssite_bar', ore: 'nullstone_ore', heart: ['v4tr_null', 'Null Heart', 'mine', 30], standin: { v3gem_null: 1, v3voidrock: 8, glow_mushroom: 1 } });
+  // the Ember Geode's walls carry veins of glowing magma (the Scald layer's Superheated Rock)
+  { const bE = B.ember.build; B.ember.build = function (ctx) { bE.call(this, ctx); const { cx, cy, rx, ry, get, set, noise } = ctx, mag = T.v3magma; if (mag == null) return;
+      const tl = B.ember.tiles; for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { const q = get(x, y); if ((q === tl.shell || q === tl.band || q === tl.deep) && Math.abs(noise(x / 9 + 300, y / 9) - 0.5) < 0.025) set(x, y, mag); } }; }
   const LIST = Object.values(B);
 
   // ---------------- placing them in a new world ----------------
