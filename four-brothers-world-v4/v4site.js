@@ -280,3 +280,30 @@ body:has(.modal:not(.hidden-ui)) #v3minibtn{visibility:hidden}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
+
+// ---------------- problem catcher (Caleb 2026-12-12: a screen glitch on Safari we can't see here) ----------------
+// Any error, or a warning carrying an error, is kept and shown in a small box in the corner, so a screenshot of it tells
+// us what broke. Press F8 to show or hide the box; the Copy button puts the text on the clipboard.
+(function () {
+  'use strict';
+  const log = [], add = (kind, args) => { try { const s = Array.from(args).map((a) => (a && a.stack) ? String(a.stack).split('\n').slice(0, 3).join(' | ') : typeof a === 'object' ? (() => { try { return JSON.stringify(a); } catch (e) { return String(a); } })() : String(a)).join(' ').slice(0, 400);
+      if (/willReadFrequently/.test(s)) return; const last = log[log.length - 1]; if (last && last.s === s) { last.n++; } else { log.push({ kind, s, n: 1, t: new Date().toLocaleTimeString() }); if (log.length > 30) log.shift(); } show(kind === 'error' || /Error|TypeError|undefined|null/.test(s)); } catch (e) { /* never break the game */ } };
+  const bw = console.warn, be = console.error;
+  console.warn = function () { add('warn', arguments); return bw.apply(console, arguments); };
+  console.error = function () { add('error', arguments); return be.apply(console, arguments); };
+  window.addEventListener('error', (e) => add('error', [e.error || e.message, (e.filename || '').split('/').pop() + ':' + e.lineno]));
+  window.addEventListener('unhandledrejection', (e) => add('error', [e.reason]));
+  let box = null, hidden = false;
+  function show(auto) {
+    if (auto === false && !box) return; if (hidden && auto) return;
+    if (!box) { box = document.createElement('div'); box.id = 'v4errors'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;max-width:min(560px,90vw);max-height:40vh;overflow:auto;background:rgba(20,8,10,.92);border:2px solid #a03a3a;color:#ffd8d0;font:12px/1.35 monospace;padding:8px 10px;white-space:pre-wrap';
+      const head = document.createElement('div'); head.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;color:#fff'; head.innerHTML = '<b style="flex:1">Something went wrong (take a screenshot of this)</b>';
+      const cp = document.createElement('button'); cp.textContent = 'Copy'; cp.onclick = () => { try { navigator.clipboard.writeText(navigator.userAgent + '\n' + log.map((l) => l.t + ' ' + l.kind + ' x' + l.n + ': ' + l.s).join('\n')); cp.textContent = 'Copied'; } catch (e) { /* no clipboard */ } };
+      const x = document.createElement('button'); x.textContent = 'Hide (F8)'; x.onclick = () => { hidden = true; box.style.display = 'none'; };
+      head.append(cp, x); box.appendChild(head); const body = document.createElement('div'); body.className = 'b'; box.appendChild(body); document.body.appendChild(box); }
+    box.querySelector('.b').textContent = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') + '\n' + log.map((l) => l.t + ' ' + l.kind + (l.n > 1 ? ' x' + l.n : '') + ': ' + l.s).join('\n');
+    if (!hidden) box.style.display = 'block';
+  }
+  window.addEventListener('keydown', (e) => { if (e.code !== 'F8') return; hidden = !hidden; if (!box) show(false); if (box) box.style.display = hidden ? 'none' : 'block'; if (!hidden) show(false); });
+  window.V4Errors = { log };
+})();
