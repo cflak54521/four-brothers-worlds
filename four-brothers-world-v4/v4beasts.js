@@ -20,6 +20,10 @@
     { k: 'void', name: 'the Hollow Dark', zones: ['r_void'], hue: [[120, 70, 200], [70, 50, 160], [170, 90, 220]] },
   ];
   const N = 10;
+  // natural animal colours: browns, tans, greys, olives, moss, slate, rust, ochre, cream, charcoal, dusky rose, sea teal, sand, bark
+  const NAT2 = [[112, 86, 62], [138, 106, 74], [164, 136, 98], [96, 92, 86], [128, 124, 116], [104, 108, 70], [82, 104, 66], [70, 86, 100], [150, 78, 52], [176, 132, 64], [204, 186, 150], [54, 50, 48], [150, 100, 104], [70, 112, 110], [190, 160, 112], [86, 66, 54], [120, 96, 120], [60, 80, 60], [180, 110, 70], [140, 150, 140]];
+  // a few bolder markings some animals have (orange, yellow, red, blue, white)
+  const BOLD = [[220, 130, 40], [220, 190, 70], [190, 60, 50], [70, 120, 180], [235, 232, 220], [30, 28, 30]];
   const hexOf = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const mul = (c, k) => c.map((v) => v * k), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
@@ -78,9 +82,14 @@
         const w = Math.max(10, Math.round(big * Math.sqrt(asp))), h = Math.max(8, Math.round(big / Math.sqrt(asp)));
         // natural colours (Caleb 2026-12-12): earthy browns, greys, olives, rust, sand and slate, tinted toward the layer
         const NAT = [[120, 100, 80], [92, 82, 72], [140, 120, 90], [100, 110, 78], [80, 96, 90], [150, 108, 78], [110, 92, 100], [128, 128, 118], [162, 142, 110], [92, 72, 60], [72, 82, 96], [148, 92, 70], [110, 120, 100], [178, 160, 128], [60, 64, 58]];
-        const nat = pick(NAT), col = mul(mix(nat, pick(L.hue), 0.25 + r() * 0.3), 0.8).map((v) => Math.round(Math.min(255, v))); // darker (Caleb)
-        const col2 = mix(r() < 0.5 ? mul(col, 0.62) : mix(col, [235, 225, 200], 0.45), pick(L.hue), r() * 0.25).map((v) => Math.round(Math.min(255, v)));
-        const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: pick([[226, 214, 190], [52, 44, 44], mix(col, [255, 255, 255], 0.45).map(Math.round), [150, 70, 50], [190, 160, 90]]),
+        // colours (Caleb 2026-12-12): more varied and natural; body, markings and accents each picked on their own, only a little layer tint
+        pick(NAT); pick(L.hue); r(); r(); pick(L.hue); r(); r(); /* the old colour dice, still rolled so sizes and shapes stay the same */
+        const cr = rng(((seed * 131 + li * 7331 + k * 337) ^ 0x2f6b1a9d) >>> 0), cp = (a2) => a2[Math.floor(cr() * a2.length)];
+        const tint = (c, amt) => mix(c, cp(L.hue), amt).map((v) => Math.round(Math.min(255, v)));
+        const col = tint(cp(NAT2), 0.06 + cr() * 0.14);
+        const kind2 = cr(), col2 = kind2 < 0.5 ? tint(cp(NAT2), 0.05) : kind2 < 0.75 ? mix(col, [236, 224, 196], 0.4 + cr() * 0.2).map(Math.round) : kind2 < 0.85 ? mul(col, 0.55 + cr() * 0.15).map(Math.round) : tint(cp(BOLD), 0.1);
+        const col3v = cp([[226, 214, 190], [52, 44, 44], [150, 70, 50], [190, 160, 90], [236, 230, 214], [90, 70, 56], [200, 120, 70], [120, 130, 130]]);
+        const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: col3v,
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
           tex: pick(['none', 'scales', 'stripes', 'spots', 'plates', 'fur', 'cracks']), spikes: r() < 0.45, horns: r() < 0.35, glow: li >= 3 && r() < 0.5, seed: Math.floor(r() * 1e9) };
         const id = 'v4b_' + li + '_' + k, size = (w * h) / 300, deep = li + 1;
