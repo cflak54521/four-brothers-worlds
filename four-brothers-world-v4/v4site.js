@@ -28,6 +28,8 @@
   document.head.appendChild(st);
   // ---------------- Stalagmere as it looks in the game, close up: built from the game's own block pictures and townsfolk ----------------
   const TS = 16, MW = 48, MH = 26;
+  const bridgeY = (xa, xb, ya, yb, x) => { const dy = yb - ya, st = Math.min(Math.abs(dy), xb - xa); return dy >= 0 ? ya + Math.max(0, st - (xb - x)) : yb + Math.max(0, st - (x - xa)); };
+
   let tw = null;
   function buildTown() {
     const A = RW.art, T = RW.T, WL = RW.W, TL = RW.TILES; if (!A || !A.tiles || !A.tiles[T.brick] || !A.tiles[T.brick][0]) return null;
@@ -51,7 +53,8 @@
     put('banner_r', 6, 10); put('window', 9, 10); put('window', 10, 10); put('torchwall', 4, 11);
     put('forge', 29, 15); put('stonechest', 32, 15); put('v3cauldron', 34, 15); put('bookshelf', 37, 15); put('bookshelf', 37, 14); put('banner_r', 31, 12); put('window', 34, 12); put('window', 35, 12); put('torchwall', 29, 13);
     [[4, 11], [29, 13], [29, 15]].forEach((q) => lanterns.push(q));
-    const bridges = []; const walk = (xa, xb, ya, yb) => { bridges.push([xa, xb, ya, yb]); for (let x = xa; x <= xb; x++) { const y = Math.round(ya + (yb - ya) * (x - xa) / Math.max(1, xb - xa)); if (x === xa || x === xb || x === Math.round((xa + xb) / 2)) for (let yy = roofY[x] + 1; yy < y; yy++) if (fg[yy * MW + x] === -1) set(x, yy, T.chain); } };
+    // (Caleb 2026-12-12) bridges are flat and straight, with stairs at the lower end (the game's town bridges are built the same way)
+    const bridges = []; const walk = (xa, xb, ya, yb) => { bridges.push([xa, xb, ya, yb]); for (let x = xa; x <= xb; x++) { const y = bridgeY(xa, xb, ya, yb, x); if (x === xa || x === xb || x === Math.round((xa + xb) / 2)) for (let yy = roofY[x] + 1; yy < y; yy++) if (fg[yy * MW + x] === -1) set(x, yy, T.chain); } };
     walk(15, 26, 14, 16); walk(0, 1, 14, 14); walk(40, 47, 16, 16);
     // a stalagmite from below with a little farm ledge
     for (let y = 18; y < MH; y++) { const w = Math.round((y - 18) * 0.35); for (let dx = -w; dx <= w; dx++) set(22 + dx, y, T.spire); }
@@ -69,9 +72,12 @@
         g.drawImage(im, (i * 16 / 3) | 0, (j * 16 / 3) | 0, 5, 5, X, Y, X2 - X, Y2 - Y); } }
     const decor = [];
     // (Caleb 2026-12-12) bridges are one smooth sloped plank, not separate big-block pieces with steps between them
-    bridges.forEach(([xa, xb, ya, yb]) => { const X0 = xa * TS, X1 = (xb + 1) * TS, Y0 = ya * TS, Y1 = yb * TS;
-      for (let X = X0; X < X1; X++) { const k = (X - X0) / Math.max(1, X1 - X0 - 1), Y = Math.round(Y0 + (Y1 - Y0) * k), seam = (X - X0) % 9 === 0, end = X === X0 || X === X1 - 1;
-        g.fillStyle = '#1c1a20'; g.fillRect(X, Y - 1, 1, 6);
+    bridges.forEach(([xa, xb, ya, yb]) => { const X0 = xa * TS, X1 = (xb + 1) * TS;
+      // the plank height at each pixel: flat across a block; where the next block is a row lower (or higher), that block is three stair steps
+      const yAt = (X) => { const x = Math.floor(X / TS), y = bridgeY(xa, xb, ya, yb, x) * TS, prev = x > xa ? bridgeY(xa, xb, ya, yb, x - 1) * TS : y;
+        if (prev === y) return y; const step = Math.min(2, Math.floor((X - x * TS) / (TS / 3))); return prev + (y - prev) * (step + 1) / 3; };
+      for (let X = X0; X < X1; X++) { const Y = Math.round(yAt(X)), seam = (X - X0) % 9 === 0, end = X === X0 || X === X1 - 1, rise = Math.round(yAt(X - 1)) !== Y && X > X0;
+        g.fillStyle = '#1c1a20'; g.fillRect(X, Y - 1, 1, 6); if (rise) { const Yp = Math.round(yAt(X - 1)); g.fillRect(X, Math.min(Y, Yp) - 1, 1, Math.abs(Y - Yp) + 6); }
         if (end) continue;
         g.fillStyle = seam ? '#4a4652' : '#8a8490'; g.fillRect(X, Y, 1, 1);
         g.fillStyle = seam ? '#3a3640' : '#6a6470'; g.fillRect(X, Y + 1, 1, 2);
@@ -119,7 +125,7 @@
     g.drawImage(tw.c, 0, 0);
     tw.decor.forEach(([x, y, id]) => { try { A.drawDecor(g, TL[id], x * TS, y * TS, t, 0, x, y); } catch (e) { /* skip */ } });
     tw.walkers.forEach((m) => { const fr = A.species(m.id); if (!fr) return; const span = m.x1 - m.x0, k = ((t * m.v / TS / span + m.p) % 2), f = k < 1 ? k : 2 - k, dir = k < 1 ? 0 : 1, xt = m.x0 + f * span;
-      const yt = m.y != null ? m.y : m.ya + (m.yb - m.ya) * f; const im = fr[58 + (Math.floor(t * 10) % 12)] || fr[0]; const pic = im[dir] || im[0];
+      const yt = m.y != null ? m.y : bridgeY(Math.round(m.x0), Math.round(m.x1), m.ya, m.yb, Math.floor(xt)); const im = fr[58 + (Math.floor(t * 10) % 12)] || fr[0]; const pic = im[dir] || im[0];
       g.drawImage(pic, Math.round(xt * TS - pic.width / 2), Math.round(yt * TS - pic.height + 2)); });
     // light: dark everywhere except round the lanterns (flickering) and a dim blue from below
     g.setTransform(1, 0, 0, 1, 0, 0);

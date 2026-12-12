@@ -356,7 +356,8 @@
       const hang = (xa, ya, xb, yb) => {
         const n = Math.max(1, xb - xa), sag = Math.min(4, Math.round(n / 9));
         for (let x = xa; x <= xb; x++) {
-          const t = (x - xa) / n, y = Math.round(ya + (yb - ya) * t + Math.sin(t * Math.PI) * sag);
+          // (this site, Caleb 2026-12-12) flat and straight, with stairs (one row a block) at the lower end, not a sagging slope
+          const dy = yb - ya, steps = Math.min(Math.abs(dy), n), y = dy >= 0 ? ya + Math.max(0, steps - (xb - x)) : yb + Math.max(0, steps - (x - xa));
           if (get(x, y) === T.air || soft(get(x, y))) set(x, y, T.walkway);
           for (let k = 1; k <= 3; k++) if (soft(get(x, y - k))) set(x, y - k, T.air);   // a way through spires and farm ledges
           if (x === xa + 1 || x === xb - 1 || x === Math.round((xa + xb) / 2)) { const top = ceilAt(x, y - 1); for (let yy = top + 1; yy < y; yy++) if (get(x, yy) === T.air) set(x, yy, T.chain); } // held up at both ends and the middle

@@ -510,6 +510,8 @@
     return r; }; }
 
   // ---------------- drawing them: a 4-step walk / swim / flap, breathing, wind-up crouch, lunge stretch, hurt squash ----------------
+  // tinted copies are made once per frame picture and kept, not made fresh every frame (less memory churn)
+  const tintCache = new WeakMap(), tinted = (cv, col, a) => { let m = tintCache.get(cv); if (!m) tintCache.set(cv, (m = {})); return m[col] || (m[col] = A.tint(cv, col, a)); };
   function drawBeast(g, e, ox, oy) {
     const sp = RW.SPECIES[e.sp]; if (!sp) return;
     const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = beastPix(sp.art.w * sp.art.h);
@@ -521,7 +523,7 @@
     else if (e.snapT > 0) { sx = 1.12; sy = 0.92; lean = 3 * e.face; f = 1; }
     if (e.hitT > 0) { const k = e.hitT / 0.15; sx *= 1 + 0.2 * k; sy *= 1 - 0.2 * k; }
     const fr0 = fs[f % fs.length][face];
-    const fr = e.hitT > 0 ? A.tint(fr0, '#ffffff', 0.8) : tint ? A.tint(fr0, tint, 0.45) : e.poison > 0 ? A.tint(fr0, '#8be04a', 0.3) : fr0;
+    const fr = e.hitT > 0 ? tinted(fr0, '#ffffff', 0.8) : tint ? tinted(fr0, tint, 0.45) : e.poison > 0 ? tinted(fr0, '#8be04a', 0.3) : fr0;
     const w = Math.round(fr.width * sx), h = Math.round(fr.height * sy);
     const mid = sp.art.mode === 'swimmer' || sp.art.mode === 'flyer';
     const dx = Math.round(e.x + ox + e.w / 2 - w / 2 + shake + lean);
