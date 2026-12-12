@@ -51,9 +51,9 @@
 #v3sel .box.v4stone h2{color:#f0e6d2;text-shadow:2px 2px 0 #000;letter-spacing:2px}
 #v3sel .box.v4stone .sub{color:#a89c90}
 #v3sel .box.v4stone .v3row{border:0 !important;margin:10px 0;padding:14px 18px;position:relative;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
-  background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.06),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#3a3540,#2a2630);
-  box-shadow:inset 0 4px 0 rgba(255,255,255,.08),inset 0 -4px 0 rgba(0,0,0,.4),inset 4px 0 0 rgba(255,255,255,.04),inset -4px 0 0 rgba(0,0,0,.25)}
-#v3sel .box.v4stone .v3row:hover,#v3sel .box.v4stone .v3row.on{background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,230,170,.1),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#45404c,#322d39);
+  background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.06),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),radial-gradient(ellipse 120% 160% at 30% 10%,#2e2a33,#1c1920 55%,#121016);
+  box-shadow:inset 0 6px 8px rgba(255,255,255,.05),inset 0 -10px 14px rgba(0,0,0,.55),inset -10px 0 14px rgba(0,0,0,.35)}
+#v3sel .box.v4stone .v3row:hover,#v3sel .box.v4stone .v3row.on{background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,230,170,.1),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),radial-gradient(ellipse 120% 160% at 30% 10%,#3a3540,#24202a 55%,#16131a);
   box-shadow:inset 0 4px 0 rgba(255,255,255,.1),inset 0 -4px 0 rgba(0,0,0,.4);filter:drop-shadow(0 0 0 #9a7c40) brightness(1.08)}
 #v3sel .box.v4stone .v3row .nm{color:#f0e6d2;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 #v3sel .box.v4stone .btn{border:0 !important;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));background:#1e1a24 !important;color:#d8d0c4;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -2px 0 rgba(0,0,0,.45) !important;padding:5px 12px;font-size:15px}
@@ -66,15 +66,23 @@
   function organic(box) {
     Array.from(box.querySelectorAll('.v3row')).forEach((r, i) => { if (r.dataset.v4org) return; r.dataset.v4org = 1;
       let h = (i + 1) * 9301 + 49297; const rnd = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
-      const pts = [], N = 14;
-      for (let k = 0; k <= N; k++) pts.push((k / N * 100).toFixed(1) + '% ' + Math.round(rnd() * 6) + 'px');
-      for (let k = 1; k <= 4; k++) pts.push('calc(100% - ' + Math.round(rnd() * 6) + 'px) ' + (k * 20) + '%');
-      for (let k = N; k >= 0; k--) pts.push((k / N * 100).toFixed(1) + '% calc(100% - ' + Math.round(rnd() * 6) + 'px)');
-      for (let k = 4; k >= 1; k--) pts.push(Math.round(rnd() * 6) + 'px ' + (k * 20) + '%');
+      // a lumpy boulder outline: smooth bumps, not sharp teeth
+      const pts = [], N = 18, bump = (k, n, ph) => Math.round(5 + 5 * Math.sin(k / n * Math.PI * (2 + rnd() * 2) + ph) + rnd() * 3);
+      const ph1 = rnd() * 6, ph2 = rnd() * 6, ph3 = rnd() * 6, ph4 = rnd() * 6;
+      for (let k = 0; k <= N; k++) pts.push((k / N * 100).toFixed(1) + '% ' + bump(k, N, ph1) + 'px');
+      for (let k = 1; k <= 5; k++) pts.push('calc(100% - ' + bump(k, 5, ph2) + 'px) ' + (k * 100 / 6).toFixed(1) + '%');
+      for (let k = N; k >= 0; k--) pts.push((k / N * 100).toFixed(1) + '% calc(100% - ' + bump(k, N, ph3) + 'px)');
+      for (let k = 5; k >= 1; k--) pts.push(bump(k, 5, ph4) + 'px ' + (k * 100 / 6).toFixed(1) + '%');
       r.style.clipPath = 'polygon(' + pts.join(',') + ')';
       r.style.rotate = ((rnd() - 0.5) * 0.8).toFixed(2) + 'deg';
-      const sp = []; for (let k = 0; k < 6; k++) sp.push('radial-gradient(ellipse ' + Math.round(30 + rnd() * 80) + 'px ' + Math.round(14 + rnd() * 30) + 'px at ' + Math.round(rnd() * 100) + '% ' + Math.round(rnd() * 100) + '%,rgba(' + (rnd() > 0.5 ? '0,0,0,.18' : '255,255,255,.05') + '),transparent)');
-      if (rnd() > 0.35) sp.push('radial-gradient(ellipse 26px 8px at ' + Math.round(rnd() * 100) + '% 100%,rgba(70,110,60,.45),transparent)'); // a bit of moss
+      // cracks: a few jagged dark lines with a lit edge, drawn as a small picture
+      const W = 400, H = 100; let svg = '';
+      for (let c = 0; c < 3; c++) { let x = rnd() * W, y = rnd() < 0.5 ? 0 : H, d = 'M' + x.toFixed(0) + ' ' + y.toFixed(0); const steps = 4 + Math.floor(rnd() * 4), dir = y === 0 ? 1 : -1;
+        for (let k = 0; k < steps; k++) { x += (rnd() - 0.5) * 50; y += dir * (8 + rnd() * 16); d += ' L' + x.toFixed(0) + ' ' + y.toFixed(0); }
+        svg += '<path d="' + d + '" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3" transform="translate(1 1)"/><path d="' + d + '" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="2"/>'; }
+      const crack = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + svg + '</svg>') + '") 0 0/100% 100% no-repeat';
+      const sp = [crack]; for (let k = 0; k < 6; k++) sp.push('radial-gradient(ellipse ' + Math.round(30 + rnd() * 80) + 'px ' + Math.round(14 + rnd() * 30) + 'px at ' + Math.round(rnd() * 100) + '% ' + Math.round(rnd() * 100) + '%,rgba(' + (rnd() > 0.5 ? '0,0,0,.22' : '255,255,255,.04') + '),transparent)');
+      if (rnd() > 0.35) sp.push('radial-gradient(ellipse 26px 8px at ' + Math.round(rnd() * 100) + '% 100%,rgba(60,95,50,.4),transparent)'); // a bit of moss
       r.style.setProperty('--v4spots', sp.join(','));
     });
   }
