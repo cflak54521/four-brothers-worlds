@@ -22,6 +22,30 @@
   const N = 10;
   // natural animal colours: browns, tans, greys, olives, moss, slate, rust, ochre, cream, charcoal, dusky rose, sea teal, sand, bark
   const NAT2 = [[112, 86, 62], [138, 106, 74], [164, 136, 98], [96, 92, 86], [128, 124, 116], [104, 108, 70], [82, 104, 66], [70, 86, 100], [150, 78, 52], [176, 132, 64], [204, 186, 150], [54, 50, 48], [150, 100, 104], [70, 112, 110], [190, 160, 112], [86, 66, 54], [120, 96, 120], [60, 80, 60], [180, 110, 70], [140, 150, 140]];
+  // colour schemes copied from real animals (Caleb 2026-12-12): [name, body, markings, accent, pattern or null]
+  const SCHEMES = [
+    ['tiger', [214, 120, 40], [30, 24, 22], [236, 228, 210], 'stripes'], ['poison frog', [40, 110, 200], [20, 18, 24], [90, 170, 230], 'spots'],
+    ['crow', [34, 32, 40], [52, 60, 90], [70, 70, 80], null], ['koi', [236, 230, 220], [224, 110, 40], [30, 26, 26], 'spots'],
+    ['zebra', [232, 228, 220], [28, 26, 28], [60, 56, 56], 'stripes'], ['fire salamander', [30, 28, 30], [236, 196, 40], [60, 50, 40], 'spots'],
+    ['cardinal', [196, 40, 40], [40, 28, 28], [232, 150, 60], null], ['ladybug', [210, 40, 36], [24, 20, 22], [236, 230, 220], 'spots'],
+    ['monarch', [232, 130, 30], [26, 22, 22], [240, 236, 226], 'stripes'], ['clownfish', [238, 110, 30], [244, 240, 236], [22, 20, 22], 'stripes'],
+    ['snow leopard', [206, 204, 196], [70, 66, 70], [150, 150, 146], 'spots'], ['panda', [236, 234, 228], [28, 26, 28], [60, 56, 58], 'spots'],
+    ['gecko', [110, 170, 60], [230, 130, 50], [200, 220, 120], 'spots'], ['leopard', [210, 160, 70], [60, 40, 24], [240, 226, 190], 'spots'],
+    ['tree frog', [100, 190, 60], [60, 110, 200], [230, 60, 40], null], ['coral snake', [200, 40, 40], [240, 210, 60], [24, 22, 24], 'stripes'],
+    ['peacock', [30, 90, 170], [40, 150, 110], [220, 180, 60], 'scales'], ['flamingo', [238, 150, 160], [250, 200, 200], [30, 26, 30], null],
+    ['polar bear', [236, 234, 224], [210, 206, 190], [40, 36, 40], 'fur'], ['raccoon', [130, 126, 122], [36, 34, 36], [220, 216, 206], 'stripes'],
+    ['fox', [214, 110, 40], [244, 236, 222], [40, 30, 26], null], ['wolf', [120, 118, 116], [210, 204, 190], [50, 46, 46], 'fur'],
+    ['fawn', [160, 106, 64], [240, 230, 210], [60, 42, 32], 'spots'], ['owl', [140, 104, 70], [226, 210, 176], [240, 190, 60], 'scales'],
+    ['axolotl', [240, 170, 180], [250, 210, 214], [200, 60, 110], null], ['octopus', [170, 70, 50], [220, 140, 110], [240, 200, 160], 'spots'],
+    ['jellyfish', [200, 170, 230], [240, 220, 250], [150, 110, 200], null], ['lionfish', [200, 60, 50], [244, 236, 226], [40, 30, 30], 'stripes'],
+    ['emerald beetle', [40, 150, 90], [20, 80, 60], [200, 230, 110], 'plates'], ['scarab', [40, 90, 150], [60, 160, 140], [200, 170, 60], 'plates'],
+    ['wasp', [236, 196, 40], [26, 22, 24], [200, 160, 90], 'stripes'], ['luna moth', [180, 220, 150], [230, 240, 210], [170, 120, 80], 'spots'],
+    ['shark', [110, 124, 136], [226, 230, 232], [40, 46, 54], null], ['manta', [34, 36, 44], [230, 232, 236], [90, 96, 110], null],
+    ['lobster', [40, 60, 120], [200, 80, 50], [230, 200, 150], 'plates'], ['pufferfish', [220, 196, 110], [70, 60, 40], [240, 236, 220], 'spots'],
+    ['mandrill', [80, 90, 60], [60, 110, 200], [220, 50, 50], null], ['blue jay', [70, 120, 200], [240, 240, 240], [24, 24, 30], 'stripes'],
+    ['skunk', [24, 22, 26], [240, 238, 232], [70, 66, 70], 'stripes'], ['armadillo', [176, 150, 120], [120, 96, 76], [220, 200, 170], 'plates'],
+    ['seahorse', [236, 190, 60], [210, 120, 40], [250, 230, 160], 'plates'], ['rattlesnake', [170, 140, 96], [90, 66, 46], [220, 200, 160], 'spots'],
+  ];
   // a few bolder markings some animals have (orange, yellow, red, blue, white)
   const BOLD = [[220, 130, 40], [220, 190, 70], [190, 60, 50], [70, 120, 180], [235, 232, 220], [30, 28, 30]];
   const hexOf = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -86,12 +110,12 @@
         pick(NAT); pick(L.hue); r(); r(); pick(L.hue); r(); r(); /* the old colour dice, still rolled so sizes and shapes stay the same */
         const cr = rng(((seed * 131 + li * 7331 + k * 337) ^ 0x2f6b1a9d) >>> 0), cp = (a2) => a2[Math.floor(cr() * a2.length)];
         const tint = (c, amt) => mix(c, cp(L.hue), amt).map((v) => Math.round(Math.min(255, v)));
-        const col = tint(cp(NAT2), 0.06 + cr() * 0.14);
-        const kind2 = cr(), col2 = kind2 < 0.5 ? tint(cp(NAT2), 0.05) : kind2 < 0.75 ? mix(col, [236, 224, 196], 0.4 + cr() * 0.2).map(Math.round) : kind2 < 0.85 ? mul(col, 0.55 + cr() * 0.15).map(Math.round) : tint(cp(BOLD), 0.1);
-        const col3v = cp([[226, 214, 190], [52, 44, 44], [150, 70, 50], [190, 160, 90], [236, 230, 214], [90, 70, 56], [200, 120, 70], [120, 130, 130]]);
+        const sch = cp(SCHEMES), jig = (c) => c.map((v) => Math.round(Math.max(0, Math.min(255, v * (0.88 + cr() * 0.24)))));
+        const col = tint(jig(sch[1]), 0.04 + cr() * 0.06), col2 = jig(sch[2]), col3v = jig(sch[3]); cp(NAT2); cp(BOLD);
         const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: col3v,
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
-          tex: pick(['none', 'scales', 'stripes', 'spots', 'plates', 'fur', 'cracks']), spikes: r() < 0.45, horns: r() < 0.35, glow: li >= 3 && r() < 0.5, seed: Math.floor(r() * 1e9) };
+          tex: pick(['none', 'scales', 'stripes', 'spots', 'plates', 'fur', 'cracks']), spikes: r() < 0.45, horns: r() < 0.35, glow: li >= 3 && r() < 0.5, seed: Math.floor(r() * 1e9), scheme: sch[0] };
+        if (sch[4]) art.tex = sch[4];
         const id = 'v4b_' + li + '_' + k, size = (w * h) / 300, deep = li + 1;
         const behavior = 'v4beast';
         // how it fights (Caleb 2026-12-12): its own dice, so the looks above stay the same for this world
@@ -161,12 +185,13 @@
           let t = l > 0.78 ? 0 : l > 0.45 ? 1 : l > 0.12 ? 2 : 3; if (q > 0.72) t = Math.max(t, 3); if (q > 0.88) t = 4;
           const T = tx === undefined ? tex : tx;
           if (T === 'scales' && ((x + (y % 2) * 2) % 4 === 0) && y % 2 === 0) t = Math.min(4, t + 1);
-          if (T === 'stripes' && Math.floor((x - cx + rx) / Math.max(2, rx / 2.5)) % 2) t = Math.min(4, t + 1);
+          let mark = false; if (T === 'stripes' && Math.floor((x - cx + rx) / Math.max(2, rx / 2.5)) % 2) mark = true;
           if (T === 'plates' && (Math.abs(((x - cx) / Math.max(2, rx / 2.2)) % 1) < 0.15)) t = Math.min(4, t + 2);
           if (T === 'fur' && hsh(x, y) > 0.7) t = Math.max(0, t + (hsh(y, x) > 0.5 ? 1 : -1));
           if (T === 'cracks' && Math.abs(Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2)) < 0.12) t = 4;
           let c = R[Math.max(0, Math.min(4, t))];
-          if (T === 'spots' && hsh(Math.floor(x / 2), Math.floor(y / 2)) > 0.82 && q < 0.75) c = R2[Math.min(4, t)];
+          if (T === 'spots' && hsh(Math.floor(x / 2), Math.floor(y / 2)) > 0.78 && q < 0.8) mark = true;
+          if (mark) c = R2[Math.min(4, t)];
           setPx(x, y, c, z + nz); } };
       const seg = (x0, y0, x1, y1, w0, w1, R, z) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k; blob(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, w, w, R, z, 'none'); } };
       const leg = (x0, y0, kx, ky, x1, y1, w, R, z) => { seg(x0, y0, kx, ky, w, w * 0.8, R, z); seg(kx, ky, x1, y1, w * 0.8, w * 0.55, R, z); setPx(kx, ky, R[0], z + 2); setPx(x1, y1, R3[0], z + 2); setPx(x1 + 1, y1, R3[1], z + 2); }; // a lit joint and a claw
