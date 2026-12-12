@@ -192,7 +192,7 @@
           if (placed.some((p) => Math.abs(p.x - cx) < p.rx + rx + 10 && Math.abs(p.y - cy) < p.ry + ry + 10)) continue;
           // stay out of towns and other named places: every sample point must be in this layer's own zone
           const ZN = [['caves', 'r_shell'], ['r_coral'], ['r_kelp'], ['r_heat'], ['r_bone'], ['r_void']][b.layer], zAt = (RW.WORLDS.rock && RW.WORLDS.rock.zoneAt) || null;
-          if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 1.1 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) continue; }
+          if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 0.95 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) continue; }
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
           const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater }; b.build(ctx);
           const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;

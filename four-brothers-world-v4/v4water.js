@@ -177,7 +177,7 @@
       }
       let nearFall = 1e9; const pc = RW.player.center ? RW.player.center() : { x: RW.player.x, y: RW.player.y };
       for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) {
-        const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue;
+        const k = my * MW + mx, w = runW[k]; if (!w || w > 6 || !dropsOut[k]) continue;   // (this site) only real falls splash
         const above = W2(mx, my - 1) && runW[k - MW] <= 6, below = openC(mx, my + 1); if (!above && !below) continue;
         const X = mx * C + ox, Y = my * C + oy, trickle = w <= 2, wx = (mx + cx0) * C, wy = (my + cy0) * C;
         // where it lands: in a wider pool below, or on rock
