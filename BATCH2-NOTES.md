@@ -169,6 +169,11 @@ Ask Caleb lots of questions about each first, and send previews.
   until you own a trinket, F1-F3 in the bag's top row; crafting part smaller and more see-through.
   CREATURES PLAN (Caleb): 15 a layer: 10 made-up per world (fully random looks) + 5 existing; made-up ones: 4 harmless,
   6 attack (keep his 2:3 mix); each drops its own material that is used for ALL of: a trinket, a potion, a dye/decoration.
+  2026-12-12: armour + compact bag LIVE (main d635f79). Creatures (`v4beasts.js`, not live): per world, 10 made-up creatures
+  per layer (6 layers: Hollow, Coral, Kelp, Scald, Bone, Void) with made-up names, random looks/sizes up to huge,
+  walk/swim/fly/ceiling-cling (new v4climber), 4 harmless + 6 attack, + 5 existing creatures per layer picked by seed.
+  Each drops its own part -> Charm (random stat), Tonic (heals), Dyed Stone x4 (12 dye colours, new tiles v4dye_0..11).
+  Item/species ids fixed (v4b_L_K, v4bm_, v4bt_, v4bp_); names/looks/stats change per world seed.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
