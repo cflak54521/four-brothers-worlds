@@ -13,18 +13,18 @@
 
   // ---------------- the sets ----------------
   const SETS = [ // key, helm, mail, legs name, boots name, bonus text
-    ['hide', 'hide_cap', 'hide_vest', 'Hide Leggings', 'Hide Boots', '+40% running speed and you jump higher'],
-    ['scale', 'scale_helm', 'scale_mail', 'Scale Leggings', 'Scale Boots', 'You swim three times as fast'],
-    ['iron', 'iron_helm', 'iron_mail', 'Iron Greaves', 'Iron Boots', '+12 armour'],
-    ['bronze', 'bronze_helm', 'bronze_mail', 'Bronze Greaves', 'Bronze Boots', '+50% mining speed'],
-    ['platinum', 'platinum_helm', 'platinum_mail', 'Platinum Greaves', 'Platinum Boots', '+60% max health'],
+    ['hide', 'hide_cap', 'hide_vest', 'Hide Leggings', 'Hide Boots', '+60% running speed and you jump much higher'],
+    ['scale', 'scale_helm', 'scale_mail', 'Scale Leggings', 'Scale Boots', 'You swim four times as fast'],
+    ['iron', 'iron_helm', 'iron_mail', 'Iron Greaves', 'Iron Boots', '+18 armour'],
+    ['bronze', 'bronze_helm', 'bronze_mail', 'Bronze Greaves', 'Bronze Boots', '+75% mining speed'],
+    ['platinum', 'platinum_helm', 'platinum_mail', 'Platinum Greaves', 'Platinum Boots', '+90% max health'],
     ['stygian', 'stygian_helm', 'stygian_mail', 'Stygian Greaves', 'Stygian Boots', 'You glow, lighting the dark far around you'],
-    ['reef', 'reef_helm', 'reef_mail', 'Reef Greaves', 'Reef Boots', 'Your hits make enemies bleed (8 a second for 5 seconds)'],
-    ['frond', 'frond_helm', 'frond_mail', 'Frond Greaves', 'Frond Boots', 'In water you heal 5 health a second'],
-    ['scald', 'scald_helm', 'scald_mail', 'Scald Greaves', 'Scald Boots', 'Hot water cannot hurt you and heat and fire hurt half as much'],
-    ['grave', 'grave_helm', 'grave_mail', 'Grave Greaves', 'Grave Boots', '+18 armour and nothing can knock you back'],
-    ['null', 'null_helm', 'null_mail', 'Null Greaves', 'Null Boots', '+60% damage'],
-    ['abyssite', 'abyssite_helm', 'abyssite_mail', 'Abyssite Greaves', 'Abyssite Boots', '+90% mining speed and +30% damage'],
+    ['reef', 'reef_helm', 'reef_mail', 'Reef Greaves', 'Reef Boots', 'Your hits make enemies bleed (12 a second for 6 seconds)'],
+    ['frond', 'frond_helm', 'frond_mail', 'Frond Greaves', 'Frond Boots', 'In water you heal 8 health a second'],
+    ['scald', 'scald_helm', 'scald_mail', 'Scald Greaves', 'Scald Boots', 'Hot water cannot hurt you and heat and fire hurt a quarter as much'],
+    ['grave', 'grave_helm', 'grave_mail', 'Grave Greaves', 'Grave Boots', '+27 armour and nothing can knock you back'],
+    ['null', 'null_helm', 'null_mail', 'Null Greaves', 'Null Boots', '+90% damage'],
+    ['abyssite', 'abyssite_helm', 'abyssite_mail', 'Abyssite Greaves', 'Abyssite Boots', '+135% mining speed and +45% damage'],
   ];
   const SET_OF = {};
   const half = (inp) => { const o = {}; Object.entries(inp || {}).forEach(([k, n]) => { o[k] = Math.max(1, Math.ceil(n / 2)); }); return o; };
@@ -75,7 +75,7 @@
   P.armor = P.armor || {};
   const TRINK = RW.v3glow && RW.v3glow.SLOTS; if (TRINK) ['trinket4', 'trinket5'].forEach((k) => { if (!TRINK.includes(k)) TRINK.push(k); });
   RW.v4trinketSlots = TRINK || ['trinket', 'trinket2', 'trinket3', 'trinket4', 'trinket5'];
-  { const bD = P.defense; P.defense = function () { return bD.apply(this, arguments) + ['legs', 'boots'].reduce((d, k) => d + ((RW.ITEMS[P.armor[k]] || {}).def || 0), 0) + (setOn('iron') ? 12 : 0) + (setOn('grave') ? 18 : 0); }; }
+  { const bD = P.defense; P.defense = function () { return bD.apply(this, arguments) + ['legs', 'boots'].reduce((d, k) => d + ((RW.ITEMS[P.armor[k]] || {}).def || 0), 0) + (setOn('iron') ? 18 : 0) + (setOn('grave') ? 27 : 0); }; }
   // the equipment box: legs and boots next to head and body
   const paint = (c, id) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); if (id) g.drawImage(A.icon(id), 0, 0); };
   const bInv = U.renderInv;
@@ -105,24 +105,24 @@
   const setOn = (k) => currentSet() === k;
   RW.v4armour = { SETS, SET_OF, currentSet };
   const inWater = () => WD && WD.isWaterAt && WD.isWaterAt(P.x + P.w / 2, P.y + P.h / 2);
-  { const b = P.maxHp; P.maxHp = function () { const v = b.apply(this, arguments); return setOn('platinum') ? Math.round(v * 1.6) : v; }; }
-  { const b = P.dmgMul; P.dmgMul = function () { return b.apply(this, arguments) * (setOn('null') ? 1.6 : setOn('abyssite') ? 1.3 : 1); }; }
-  { const b = P.mineMul; P.mineMul = function () { return b.apply(this, arguments) * (setOn('bronze') ? 1.5 : setOn('abyssite') ? 1.9 : 1); }; }
-  { const b = P.moveMul; P.moveMul = function () { const m = b ? b.apply(this, arguments) : 1; if (setOn('hide') && !inWater()) return m * 1.4; if (setOn('scale') && inWater()) return m * 3; return m; }; }
+  { const b = P.maxHp; P.maxHp = function () { const v = b.apply(this, arguments); return setOn('platinum') ? Math.round(v * 1.9) : v; }; }
+  { const b = P.dmgMul; P.dmgMul = function () { return b.apply(this, arguments) * (setOn('null') ? 1.9 : setOn('abyssite') ? 1.45 : 1); }; }
+  { const b = P.mineMul; P.mineMul = function () { return b.apply(this, arguments) * (setOn('bronze') ? 1.75 : setOn('abyssite') ? 2.35 : 1); }; }
+  { const b = P.moveMul; P.moveMul = function () { const m = b ? b.apply(this, arguments) : 1; if (setOn('hide') && !inWater()) return m * 1.6; if (setOn('scale') && inWater()) return m * 4; return m; }; }
   { const b = P.hurt; P.hurt = function (d, dir, src) {
-    if (setOn('scald')) { const s = String(src && (src.kind || src.id || src.name || src) || ''); if (/fire|ember|magma|lava|scald|vent|burn|heat|cinder|steam/i.test(s)) d = d * 0.5; }
+    if (setOn('scald')) { const s = String(src && (src.kind || src.id || src.name || src) || ''); if (/fire|ember|magma|lava|scald|vent|burn|heat|cinder|steam/i.test(s)) d = d * 0.25; }
     const vx = P.vx, vy = P.vy, r = b.call(this, d, dir, src); if (setOn('grave')) { P.vx = vx; P.vy = vy; } return r; }; }
   let bleeding = false;
-  if (E && E.damage) { const b = E.damage; E.damage = function (e) { const r = b.apply(this, arguments); try { if (!bleeding && setOn('reef') && e && e.lastHitBy === 'p' && e.hp > 0) e.v4bleed = 5; } catch (x) { /* fine */ } return r; }; }
+  if (E && E.damage) { const b = E.damage; E.damage = function (e) { const r = b.apply(this, arguments); try { if (!bleeding && setOn('reef') && e && e.lastHitBy === 'p' && e.hp > 0) e.v4bleed = 6; } catch (x) { /* fine */ } return r; }; }
   if (WD && WD.computeLight) { const b = WD.computeLight; WD.computeLight = function (tx0, ty0, tw, th, extra) { if (Array.isArray(extra) && RW.game && RW.game.playing && !P.dead && setOn('stygian')) extra.push({ x: P.x + 6, y: P.y + 10, r: 1.25, g: 1.05, b: 1.5, v3: true }); return b.apply(this, arguments); }; }
   let lt = performance.now(), wasGround = true, bleedT = 0;
   (function tick(now) {
     const dt = Math.min(0.1, (now - lt) / 1000); lt = now;
     if (RW.game && RW.game.playing && !P.dead) {
-      if (setOn('hide') && wasGround && !P.ground && P.vy < -160 && P.vy > -180) P.vy *= 1.35; // a higher jump
+      if (setOn('hide') && wasGround && !P.ground && P.vy < -160 && P.vy > -180) P.vy *= 1.5; // a higher jump
       wasGround = !!P.ground;
-      if (setOn('frond') && inWater() && P.hp < P.maxHp()) P.hp = Math.min(P.maxHp(), P.hp + 5 * dt);
-      bleedT += dt; if (bleedT >= 1) { bleedT = 0; (E && E.enemies || []).forEach((e) => { if (e.v4bleed > 0 && e.hp > 0) { e.v4bleed--; const by = e.lastHitBy; bleeding = true; try { E.damage(e, 8, 0, 0, false, '#c83a3a'); } finally { bleeding = false; } e.lastHitBy = by; e.v4bleed = Math.max(0, e.v4bleed); } }); }
+      if (setOn('frond') && inWater() && P.hp < P.maxHp()) P.hp = Math.min(P.maxHp(), P.hp + 8 * dt);
+      bleedT += dt; if (bleedT >= 1) { bleedT = 0; (E && E.enemies || []).forEach((e) => { if (e.v4bleed > 0 && e.hp > 0) { e.v4bleed--; const by = e.lastHitBy; bleeding = true; try { E.damage(e, 12, 0, 0, false, '#c83a3a'); } finally { bleeding = false; } e.lastHitBy = by; e.v4bleed = Math.max(0, e.v4bleed); } }); }
     }
     requestAnimationFrame(tick);
   })(lt);

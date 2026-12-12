@@ -161,6 +161,10 @@ Ask Caleb lots of questions about each first, and send previews.
   and knee pads (rock stands 3 px taller with trousers on), bigger boots with cuff/strap/toe/sole; more detailed icons.
   Compact bag: 30 px slots, 1 px gaps, armour + 5 trinkets + sets in one thin column beside the bag, icon-only
   sort/quick-stack/close buttons, set bonus note beside the column. Caleb: armour + compact bag go live together.
+  2026-12-12: Caleb OK'd the armour look. Set bonuses 1.5x stronger again (hide +60% run & 1.5x jump, scale swim x4,
+  iron +18, bronze +75% mining, platinum +90% hp, reef bleed 12/s 6s, frond heal 8/s, scald heat x0.25, grave +27,
+  null +90% dmg, abyssite +135% mining +45% dmg). Bag top row: pixel stone search box with a magnifier and pixel-icon
+  buttons (sort, quick-stack, trash, close). Not live yet: waiting for Caleb's OK on the bag.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
