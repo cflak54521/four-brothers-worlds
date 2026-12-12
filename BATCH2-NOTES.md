@@ -143,6 +143,15 @@ Ask Caleb lots of questions about each first, and send previews.
   2026-12-11: LIVE again (main 74e5d5c): scrolls, gem, corner, minimap, hotbar, UI size (sizes a step smaller: Normal 85%).
   Main menu worlds (`v4worlds.js`): 160x100 picture of the game where you last stood (taken every ~25 s, on Esc and on
   leaving), last played, time played, deepest point per world; rock-world wording on the character/world screens.
+  World/character windows: rune-frame stone window, each row a pixel-art boulder (chunky 5px pixels, grain, pebbles,
+  layers, moss), small pixel stone buttons. Not live yet.
+  ARMOUR PLAN (Caleb 2026-12-11): slots Head, Body, Legs, Boots + 5 trinkets; every set gets Legs and Boots at half the
+  materials; defense split Body 40 / Head 25 / Legs 25 / Boots 10 (same total); each piece drawn on the rock (helmet on
+  top, chest plate, leg plates, boots); new pixel icons per piece type coloured per set; set bonus for all 4 pieces,
+  STRONGER than: Hide +10% run, Scale swim faster, Iron +3 armour, Bronze +10% mining, Platinum +15% health, Stygian glow,
+  Coralite bleed, Verdigrite heal in water, Cindrite hot water safe, Fossilite +5 armour/less knockback, Nullstone +20% dmg,
+  Abyssite +25% mining. Compact bag: smaller slots, less gap, armour+trinkets in one thin column beside the bag, icon-only
+  Sort/Quick-stack buttons.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

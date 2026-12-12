@@ -64,10 +64,10 @@
   function organic(box) {
     Array.from(box.querySelectorAll('.v3row')).forEach((r, i) => { const Wc = r.offsetWidth, Hc = r.offsetHeight; if (!Wc || r.dataset.v4org === Wc + 'x' + Hc) return; r.dataset.v4org = Wc + 'x' + Hc;
       let h = (i + 1) * 9301 + 49297; const rnd = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
-      const PX = 3, w = Math.ceil(Wc / PX), hh = Math.ceil(Hc / PX), c = document.createElement('canvas'); c.width = w; c.height = hh;
+      const PX = 5, w = Math.ceil(Wc / PX), hh = Math.ceil(Hc / PX), c = document.createElement('canvas'); c.width = w; c.height = hh;
       const g = c.getContext('2d'), img = g.createImageData(w, hh), d = img.data;
       const ph = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6], fr = [2 + rnd() * 2, 2 + rnd() * 2, 1 + rnd(), 1 + rnd()];
-      const edge = (t, k) => 1.5 + 1.5 * Math.sin(t * Math.PI * fr[k] + ph[k]) + 0.8 * Math.sin(t * Math.PI * fr[k] * 3.1 + ph[k] * 2); // how far in the edge is, in pixels
+      const edge = (t, k) => 1 + 1 * Math.sin(t * Math.PI * fr[k] + ph[k]) + 0.8 * Math.sin(t * Math.PI * fr[k] * 3.1 + ph[k] * 2); // how far in the edge is, in pixels
       const crack = new Uint8Array(w * hh);
       for (let n = 0; n < 3; n++) { let x = rnd() * w, y = rnd() < 0.5 ? 0 : hh - 1; const dir = y === 0 ? 1 : -1, len = 6 + rnd() * hh * 0.7;
         for (let k = 0; k < len; k++) { crack[(Math.round(y) * w + Math.round(x))] = 1; y += dir * 0.8; x += (rnd() - 0.5) * 1.8; if (y < 0 || y >= hh || x < 0 || x >= w) break; } }
@@ -78,10 +78,14 @@
         const rim = y < it + 1 || y > hh - 2 - ib || x < il + 1 || x > w - 2 - ir;
         const u = x / w, v = y / hh, lit = 1 - Math.hypot((u - 0.3) * 0.9, (v - 0.1) * 1.4); // light from the top left, round
         let k = 14 + Math.max(0, lit) * 30 + (hsh(Math.floor(x / 3), Math.floor(y / 3)) - 0.5) * 8 + (hsh(x, y) - 0.5) * 5;
+        // texture: grainy specks, a few lighter pebbles and faint layers in the stone
+        const sp = hsh(x * 7, y * 3); if (sp > 0.88) k += 9; else if (sp < 0.1) k -= 7;
+        if (Math.sin(y * 1.7 + Math.sin(x * 0.35 + i) * 1.4) > 0.93) k -= 6;
         let col = [k, k * 0.93, k * 1.08];
+        if (hsh(Math.floor(x / 2) * 5 + 1, Math.floor(y / 2) * 9) > 0.975) col = [k + 22, k + 20, k + 24];
         if (rim) col = (y < it + 1 && v < 0.5) ? col.map((q) => q + 14) : [8, 7, 10];               // lit top edge, dark outline
         if (crack[y * w + x]) col = [6, 5, 8]; else if (x > 0 && crack[y * w + x - 1]) col = col.map((q) => q + 10); // crack and its lit side
-        if (hasMoss && y > hh - 3 - ib - 2 && Math.abs(x - mossX) < 10 && hsh(x, y * 2) > 0.35) col = [40, 62 + hsh(y, x) * 20, 36];
+        if (hasMoss && y > hh - 3 - ib - 1 && Math.abs(x - mossX) < 6 && hsh(x, y * 2) > 0.35) col = [40, 62 + hsh(y, x) * 20, 36];
         const o = (y * w + x) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
       g.putImageData(img, 0, 0);
       r.style.background = 'url(' + c.toDataURL() + ') 0 0/100% 100% no-repeat'; r.style.imageRendering = 'pixelated'; r.style.clipPath = 'none';
