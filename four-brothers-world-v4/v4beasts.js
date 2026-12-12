@@ -74,7 +74,7 @@
         const w = Math.max(10, Math.round(big * Math.sqrt(asp))), h = Math.max(8, Math.round(big / Math.sqrt(asp)));
         // natural colours (Caleb 2026-12-12): earthy browns, greys, olives, rust, sand and slate, tinted toward the layer
         const NAT = [[120, 100, 80], [92, 82, 72], [140, 120, 90], [100, 110, 78], [80, 96, 90], [150, 108, 78], [110, 92, 100], [128, 128, 118], [162, 142, 110], [92, 72, 60], [72, 82, 96], [148, 92, 70], [110, 120, 100], [178, 160, 128], [60, 64, 58]];
-        const nat = pick(NAT), col = mix(nat, pick(L.hue), 0.25 + r() * 0.3).map((v) => Math.round(Math.min(255, v)));
+        const nat = pick(NAT), col = mul(mix(nat, pick(L.hue), 0.25 + r() * 0.3), 0.8).map((v) => Math.round(Math.min(255, v))); // darker (Caleb)
         const col2 = mix(r() < 0.5 ? mul(col, 0.62) : mix(col, [235, 225, 200], 0.45), pick(L.hue), r() * 0.25).map((v) => Math.round(Math.min(255, v)));
         const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: pick([[226, 214, 190], [52, 44, 44], mix(col, [255, 255, 255], 0.45).map(Math.round), [150, 70, 50], [190, 160, 90]]),
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
@@ -116,12 +116,12 @@
   // (scales, stripes, spots, plates, fur, cracks), eyes, and outlined. Frame 2 moves the legs, wings, fins or tentacles.
   const LV = [-0.5, -0.62, 0.6];
   D.v4beast = function (a0) {
-    const S = a0.w * a0.h > 3600 ? 4 : a0.w * a0.h > 1400 ? 3 : a0.w * a0.h > 380 ? 2 : 1; // chunkier pixels on the bigger ones (Caleb: pixelated)
+    const S = a0.w * a0.h > 3600 ? 3 : a0.w * a0.h > 160 ? 2 : 1; // chunky 2x2 pixels like Terraria // chunkier pixels on the bigger ones (Caleb: pixelated)
     const a = S > 1 ? Object.assign({}, a0, { w: Math.max(7, Math.round(a0.w / S)), h: Math.max(6, Math.round(a0.h / S)) }) : a0;
     const out = [];
     for (let f = 0; f < 2; f++) {
       const W = a.w, H = a.h, r = rng(a.seed), buf = new Uint8ClampedArray(W * H * 4), zb = new Float32Array(W * H).fill(-1e9);
-      const ramp = (c) => [mix(c, [255, 255, 255], 0.42), mix(c, [255, 255, 255], 0.16), c, mul(c, 0.72), mul(c, 0.48)];
+      const ramp = (c) => [mix(c, [255, 240, 220], 0.38), mix(c, [255, 240, 220], 0.14), c, mul(c, 0.66), mul(c, 0.4)];
       const R1 = ramp(a.col), R2 = ramp(a.col2), R3 = ramp(a.col3);
       const tex = a.tex, ph = f ? 1 : -1;
       const setPx = (x, y, c, z) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (z != null && z < zb[i]) return; if (z != null) zb[i] = z; buf[i * 4] = c[0]; buf[i * 4 + 1] = c[1]; buf[i * 4 + 2] = c[2]; buf[i * 4 + 3] = 255; };
@@ -131,7 +131,8 @@
           const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, q = nx * nx + ny * ny; if (q > 1) continue;
           const nz = Math.sqrt(1 - q), l = nx * LV[0] + ny * LV[1] + nz * LV[2];
           // the game's own fish style: flat body colour on top, a lighter belly below, a dark rim, a small highlight
-          let t = ny > 0.28 ? 1 : 2; if (q > 0.78) t = 3; if (ny < -0.6 && nx < -0.1 && q < 0.7) t = 0; if (Math.abs(ny - 0.28) < 0.09 && q < 0.85) t = 3;
+          // Terraria-like: hard bands of light from the top left, a dark rim around every part, a darker underside
+          let t = l > 0.78 ? 0 : l > 0.45 ? 1 : l > 0.12 ? 2 : 3; if (q > 0.72) t = Math.max(t, 3); if (q > 0.88) t = 4;
           const T = tx === undefined ? tex : tx;
           if (T === 'scales' && ((x + (y % 2) * 2) % 4 === 0) && y % 2 === 0) t = Math.min(4, t + 1);
           if (T === 'stripes' && Math.floor((x - cx + rx) / Math.max(2, rx / 2.5)) % 2) t = Math.min(4, t + 1);
@@ -142,11 +143,11 @@
           if (T === 'spots' && hsh(Math.floor(x / 2), Math.floor(y / 2)) > 0.82 && q < 0.75) c = R2[Math.min(4, t)];
           setPx(x, y, c, z + nz); } };
       const seg = (x0, y0, x1, y1, w0, w1, R, z) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k; blob(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, w, w, R, z, 'none'); } };
-      const leg = (x0, y0, kx, ky, x1, y1, w, R, z) => { seg(x0, y0, kx, ky, w, w * 0.8, R, z); seg(kx, ky, x1, y1, w * 0.8, w * 0.55, R, z); };
+      const leg = (x0, y0, kx, ky, x1, y1, w, R, z) => { seg(x0, y0, kx, ky, w, w * 0.8, R, z); seg(kx, ky, x1, y1, w * 0.8, w * 0.55, R, z); setPx(kx, ky, R[0], z + 2); setPx(x1, y1, R3[0], z + 2); setPx(x1 + 1, y1, R3[1], z + 2); }; // a lit joint and a claw
       const tri = (pts, R, z) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
           let inside = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y + 0.5) !== (yj > y + 0.5) && x + 0.5 < (xj - xi) * (y + 0.5 - yi) / (yj - yi) + xi) inside = !inside; }
           if (inside) setPx(x, y, R[(y - Math.min(...ys)) / Math.max(1, Math.max(...ys) - Math.min(...ys)) < 0.4 ? 1 : 3], z); } };
-      const eyes = (x, y, s, z) => { const n = a.eyes; for (let i = 0; i < n; i++) { const ex = x - (i % 2) * Math.max(2, s * 2.2) * 0.9, ey = y + Math.floor(i / 2) * Math.max(2, s * 1.8) - (i % 2) * 0.5;
+      const eyes = (x, y, s, z) => { setPx(x + 1, y + Math.max(2, s * 2.2), [20, 14, 16], z + 6); setPx(x, y + Math.max(2, s * 2.2) + 0.4, [20, 14, 16], z + 6); /* and a mouth */ const n = a.eyes; for (let i = 0; i < n; i++) { const ex = x - (i % 2) * Math.max(2, s * 2.2) * 0.9, ey = y + Math.floor(i / 2) * Math.max(2, s * 1.8) - (i % 2) * 0.5;
           if (s >= 1.5) { blob(ex, ey, s, s, [a.eye, a.eye, a.eye, mul(a.eye, 0.8), mul(a.eye, 0.6)], z + 5, 'none'); setPx(ex + 0.5, ey, [16, 12, 18], z + 6); setPx(ex - 0.5, ey - 0.8, [255, 255, 255], z + 6); }
           else { setPx(ex, ey, a.eye, z + 6); } } };
       const hsh = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233 + a.seed * 0.001) * 43758.5; return v - Math.floor(v); };
