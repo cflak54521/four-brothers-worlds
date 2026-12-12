@@ -51,7 +51,13 @@ body.v4bagopen #statsbox .v3equip .grp span.lbl{display:none}
 body.v4bagopen #statsbox .v3equip .slot{translate:var(--jx,0) var(--jy,0);width:30px !important;height:30px !important;min-width:0 !important;min-height:0 !important;padding:0 !important}
 body.v4bagopen #statsbox .v3equip .slot canvas{width:22px !important;height:22px !important}
 body.v4bagopen #statsbox .v3equip .grp{background:none !important;border:0 !important;padding:0 !important;box-shadow:none !important}
-body.v4bagopen #statsbox .v3equip .slot .k{font-size:8px}
+body.v4bagopen #statsbox .v3equip .slot .k{display:none}
+body.v4bagopen #inv #statsbox{background:none !important;clip-path:none !important;--ol:transparent;--fill:transparent}
+body.v4bagopen #inv #statsbox::before{display:none}
+body.v4bagopen #statsbox .v3equip .slot.v4hide{display:none}
+body.v4bagopen #inv .phead .v4sets{flex-direction:row;gap:2px;background:none;padding:0;margin-right:auto;font-size:10px}
+body.v4bagopen #inv .phead .v4sets > :not(button){display:none}
+body.v4bagopen #inv .phead .v4sets button{padding:0 5px;font-size:11px;height:22px}
 body.v4bagopen #statsbox .v3equip .label,body.v4bagopen #statsbox .v3equip .chip,body.v4bagopen #statsbox details{display:none}
 body.v4bagopen #statsbox .v4sets{background:none;padding:0 0 0 6px;flex-direction:column;gap:1px;font-size:9px;text-align:center;align-self:center}
 body.v4bagopen #statsbox .v4sets button{padding:0 4px;font-size:10px}
@@ -75,6 +81,7 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
   // everything that sits over the screen gets the pixel frame (from v4craft)
   const frame = (n) => { if (n && !n.classList.contains('v4px')) n.classList.add('v4px'); };
 
+  const isBlank = (c) => { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; } catch (e) { return true; } };
   function layout() {
     if (U.open !== 'inv') return;
     const Z = RW.v4uiZ || 1, R = (n) => { const r = n.getBoundingClientRect(); return { top: r.top / Z, bottom: r.bottom / Z }; }; // the screen is drawn at UI size Z
@@ -82,7 +89,7 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
     const head = $('#inv .phead'), stash = $('#stash'), craft = $('#craft'), stats = $('#statsbox'), hb = $('#hotbar');
     if (stats && stash && stash.contains(stats)) $('#inv > .panel').append(stats); // a clipped frame would hide it
     if (head && stash && head.parentNode !== stash) stash.prepend(head);
-    [stash, craft, stats].forEach(frame);
+    [stash, craft].forEach(frame);
     if (stash) { stash.style.left = '12px'; stash.style.top = top0 + 'px'; }
     const sBot = stash ? R(stash).bottom : top0;
     const gemTop = ['#v4corner', '#v4crys', '#v4mana'].map((q) => $(q)).filter((n) => n && n.style.display !== 'none').map((n) => R(n).top);
@@ -90,7 +97,10 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
     let below = sBot;
     if (stats && stash) { stats.style.right = 'auto'; stats.style.left = '12px'; stats.style.top = (sBot + 4) + 'px'; stats.style.maxHeight = 'none'; stats.style.overflow = 'visible';
       // gear sets at the end of the armour row; every slot nudged a little so the rows aren't perfect lines
-      const g1 = stats.querySelector('.v3equip .grp'), sets = stats.querySelector('.v4sets'); if (g1 && sets && sets.parentNode !== g1) g1.append(sets);
+      const sets = stats.querySelector('.v4sets'); if (sets && head) head.insertBefore(sets, head.firstChild); // gear sets in the bag's top row
+      // empty trinket slots only show once you own a trinket (Caleb 2026-12-12: less clutter)
+      const hasTrinket = P.inv.some((it) => it && RW.ITEMS[it.id] && RW.ITEMS[it.id].kind === 'armor' && /^trinket/.test(RW.ITEMS[it.id].slot || ''));
+      const grps = stats.querySelectorAll('.v3equip .grp'); if (grps[1]) grps[1].querySelectorAll('.slot').forEach((sl) => sl.classList.toggle('v4hide', !hasTrinket && !sl.querySelector('canvas[data-id]') && !sl.title.match(/click to take off/i) && !(sl.querySelector('canvas') && !isBlank(sl.querySelector('canvas')))));
       stats.querySelectorAll('.v3equip .slot').forEach((sl, i) => { const h = Math.sin(i * 12.9898 + 3.1) * 43758.5, f = h - Math.floor(h), f2 = (h * 7.3) - Math.floor(h * 7.3);
         sl.style.setProperty('--jx', Math.round((f - 0.5) * 4) + 'px'); sl.style.setProperty('--jy', Math.round((f2 - 0.5) * 6) + 'px'); });
       below = R(stats).bottom;
