@@ -165,9 +165,10 @@
     const rows = L.map((i) => { const r = RW.RECIPES[i]; return { r, have: Object.entries(r.in).map(([id, n]) => [id, n, cnt(id, boxes)]), st: !r.at || P.nearStation(r.at) }; });
     const sig = rows.map((x) => x.have.map((h) => Math.min(h[2], h[1])).join(',') + x.st).join('|');
     const hb = hud(), cr = ['v4mana', 'v4crys'].map((i) => document.getElementById(i)).find((n) => n && n.style.display !== 'none'), rc = (cr || hb).getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect();
-    const hr = hb.getBoundingClientRect(), cz = document.getElementById('v4crys'), czr = cz && cz.style.display !== 'none' ? cz.getBoundingClientRect() : null;
-    if (czr) { pins.style.right = (pr.right - hr.left + 4) + 'px'; pins.style.bottom = (pr.bottom - czr.top + 2) + 'px'; } // above the health crystal
-    else { pins.style.right = (pr.right - rc.left + 6) + 'px'; pins.style.bottom = (pr.bottom - hr.bottom) + 'px'; } pins.style.display = 'flex';
+    const hr = hb.getBoundingClientRect(), cz = document.getElementById('v4corner') || document.getElementById('v4crys'), czr = cz && cz.style.display !== 'none' ? cz.getBoundingClientRect() : null;
+    const Z = RW.v4uiZ || 1;
+    if (czr) { pins.style.right = 'auto'; pins.style.left = ((czr.left - pr.left) / Z + 6) + 'px'; pins.style.alignItems = 'flex-start'; pins.style.bottom = ((pr.bottom - czr.top) / Z + 2) + 'px'; } // above the health crystal
+    else { pins.style.right = ((pr.right - rc.left) / Z + 6) + 'px'; pins.style.bottom = ((pr.bottom - hr.bottom) / Z) + 'px'; } pins.style.display = 'flex';
     if (sig === pinSig && !force) return; pinSig = sig; pins.innerHTML = '';
     rows.forEach(({ r, have, st }) => {
       const ok = st && have.every((h) => h[2] >= h[1]), d = el('div', 'pin v4px' + (ok ? ' can' : '')), c = el('canvas'); c.width = c.height = 16; paint(c, r.out); d.append(c);
