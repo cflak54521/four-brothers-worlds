@@ -222,8 +222,8 @@
     bubbles(ctx) { const { cx, cy, rx, ry, rnd } = ctx, bs = []; for (let i = 0; i < 26; i++) bs.push({ x: cx + (rnd() - 0.5) * rx * 1.6, y: cy + (rnd() - 0.5) * ry * 1.3, r: 5 + rnd() * 9 });
       bs.sort((a, b) => a.x - b.x); return { field: (x, y) => { let m = 9; for (const b of bs) m = Math.min(m, Math.hypot(x - b.x, (y - b.y) * 1.08) / b.r); return m; }, spots: bs.map((b) => [Math.round(b.x), Math.round(b.y)]) }; },
     // tall cracks running up and down, with six-sided columns standing in them
-    cracks(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, noise, set, get } = ctx, cs = []; for (let i = 0; i < 7; i++) cs.push({ x: cx - rx * 0.8 + i / 6 * rx * 1.6 + (rnd() - 0.5) * 8, w: 4 + rnd() * 5, top: cy - ry * (0.5 + rnd() * 0.4), bot: cy + ry * (0.5 + rnd() * 0.4) });
-      const field = (x, y) => { let m = 9; for (const c of cs) { if (y < c.top - 6 || y > c.bot + 6) continue; const wob = (noise(y / 7, c.x) - 0.5) * 6, taper = 1 - Math.max(0, Math.abs(y - (c.top + c.bot) / 2) / ((c.bot - c.top) / 2) - 0.7) * 2; m = Math.min(m, Math.abs(x - c.x - wob) / Math.max(0.5, c.w * taper), Math.max(0, (c.top - y)) / 3 + 9 * (y < c.top - 3), Math.max(0, (y - c.bot)) / 3 + 9 * (y > c.bot + 3)); }
+    cracks(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, noise, set, get } = ctx, cs = []; for (let i = 0; i < 7; i++) cs.push({ x: cx - rx * 0.8 + i / 6 * rx * 1.6 + (rnd() - 0.5) * 8, w: 3 + rnd() * 3, top: cy - ry * (0.5 + rnd() * 0.4), bot: cy + ry * (0.5 + rnd() * 0.4) });
+      const field = (x, y) => { let m = 9; for (const c of cs) { if (y < c.top - 6 || y > c.bot + 6) continue; const wob = (noise(y / 7, c.x) - 0.5) * 6, taper = 1 - Math.max(0, Math.abs(y - (c.top + c.bot) / 2) / ((c.bot - c.top) / 2) - 0.7) * 2; m = Math.min(m, Math.max(Math.abs(x - c.x - wob) / Math.max(0.5, c.w * taper), (c.top - y) / 3, (y - c.bot) / 3)); }
         // and a winding passage joining them across the middle
         const py = cy + Math.sin(x / 13) * ry * 0.25; m = Math.min(m, Math.abs(y - py) / 3.2); return m; };
       return { field, spots: cs.map((c) => [Math.round(c.x), Math.round(cy + Math.sin(c.x / 13) * ry * 0.25)]), after() {
@@ -231,7 +231,7 @@
         cs.forEach((c) => { for (let x = Math.round(c.x - c.w); x <= c.x + c.w; x += 3) { let y = Math.round(c.bot); while (y > c.top && get(x, y) !== OPEN) y--; if (get(x, y) !== OPEN) continue; let floor = y; while (get(x, floor + 1) === OPEN) floor++;
           const hgt = 3 + Math.floor(rnd() * 9); for (let k2 = 0; k2 < hgt; k2++) for (let o = 0; o < 2; o++) if (get(x + o, floor - k2) === OPEN) set(x + o, floor - k2, k2 === hgt - 1 ? t.crust : t.crystal); } }); } }; },
     // one long jagged zigzag crack, wider in places
-    jagged(ctx) { const { cx, cy, rx, ry, rnd } = ctx, pts = []; for (let i = 0; i <= 10; i++) pts.push([cx - rx * 0.9 + i / 10 * rx * 1.8, cy + (rnd() - 0.5) * ry * 1.1, 4 + rnd() * 8]);
+    jagged(ctx) { const { cx, cy, rx, ry, rnd } = ctx, pts = []; for (let i = 0; i <= 10; i++) pts.push([cx - rx * 0.9 + i / 10 * rx * 1.8, cy + (rnd() - 0.5) * ry * 1.1, 3 + rnd() * 5]);
       const field = (x, y) => { let m = 9; for (let i = 1; i < pts.length; i++) { const [ax, ay, aw] = pts[i - 1], [bx, by, bw] = pts[i], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, s = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), qx = ax + dx * s, qy = ay + dy * s; m = Math.min(m, Math.hypot(x - qx, y - qy) / (aw + (bw - aw) * s)); } return m; };
       return { field, spots: pts.map((q) => [Math.round(q[0]), Math.round(q[1])]) }; },
     // a long hall with rib-like arches across it
