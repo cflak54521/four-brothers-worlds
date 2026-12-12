@@ -174,6 +174,9 @@ Ask Caleb lots of questions about each first, and send previews.
   walk/swim/fly/ceiling-cling (new v4climber), 4 harmless + 6 attack, + 5 existing creatures per layer picked by seed.
   Each drops its own part -> Charm (random stat), Tonic (heals), Dyed Stone x4 (12 dye colours, new tiles v4dye_0..11).
   Item/species ids fixed (v4b_L_K, v4bm_, v4bt_, v4bp_); names/looks/stats change per world seed.
+  Creatures redone twice: 25 body plans (+frog, turtle, lizard, scorpion, angler, seahorse, urchin, shroom, bird), flat
+  shading like the game's own fish (body/belly/dark rim/highlight), many more colours, big ones drawn at 1/2 or 1/3 size
+  and scaled up (pixelated). Field Guide should show them (rock species). Not live yet.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
