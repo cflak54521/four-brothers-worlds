@@ -110,7 +110,7 @@
         pick(NAT); pick(L.hue); r(); r(); pick(L.hue); r(); r(); /* the old colour dice, still rolled so sizes and shapes stay the same */
         const cr = rng(((seed * 131 + li * 7331 + k * 337) ^ 0x2f6b1a9d) >>> 0), cp = (a2) => a2[Math.floor(cr() * a2.length)];
         const tint = (c, amt) => mix(c, cp(L.hue), amt).map((v) => Math.round(Math.min(255, v)));
-        const sch = cp(SCHEMES), jig = (c) => c.map((v) => Math.round(Math.max(0, Math.min(255, v * (0.88 + cr() * 0.24)))));
+        const sch = cp(SCHEMES), jig = (c) => { const k = 0.88 + cr() * 0.24, gr = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.round(Math.max(0, Math.min(255, (v + (gr - v) * 0.4) * k * 0.9)))); }; /* less vibrant (Caleb 2026-12-12): 40% toward grey, a little darker */
         const col = tint(jig(sch[1]), 0.04 + cr() * 0.06), col2 = jig(sch[2]), col3v = jig(sch[3]); cp(NAT2); cp(BOLD);
         const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: col3v,
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
