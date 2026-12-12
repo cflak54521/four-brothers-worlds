@@ -145,7 +145,11 @@
         if (last >= 0 && my - last > 1 && my - last <= 14) { let free = true; for (let q = last + 1; q < my; q++) if (!openC(mx, q)) free = false; if (free) for (let q = last; q <= my; q++) fallC[q * MW + mx] = 1; }
         last = my; } }
       // mark every falling small block (joined gaps + narrow runs with water above or air below)
-      for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) { const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue; if ((W2(mx, my - 1) && runW[k - MW] <= 6) || openC(mx, my + 1)) { if (!fallC[k]) fallC[k] = runW[k] <= 1 && !(W2(mx, my - 1) && W2(mx, my - 2)) ? 2 : 1; } }
+      // (Caleb 2026-12-12: far too many sparkles) a narrow run only counts as falling if, going down through narrow water,
+      // it reaches open air; narrow gaps between rocks deep under water are just water, not waterfalls
+      const dropsOut = new Uint8Array(MW * MH);
+      for (let my = MH - 2; my >= 61; my--) for (let mx = 0; mx < MW; mx++) { const k = my * MW + mx, w = runW[k]; if (!w || w > 6) continue; dropsOut[k] = openC(mx, my + 1) || (dropsOut[k + MW] && runW[k + MW] <= 6) ? 1 : 0; }
+      for (let my = 62; my < MH - 1; my++) for (let mx = 0; mx < MW; mx++) { const k = my * MW + mx, w = runW[k]; if (!w || w > 6 || !dropsOut[k]) continue; if ((W2(mx, my - 1) && runW[k - MW] <= 6) || openC(mx, my + 1)) { if (!fallC[k]) fallC[k] = runW[k] <= 1 && !(W2(mx, my - 1) && W2(mx, my - 2)) ? 2 : 1; } }
       // the waterfall (Caleb): shimmering, pale crystal blue-white with the layer's crystal colour in it, a wide veil
       // either side, streaks racing down, rainbow glints, crystal dust falling with it
       // the big spring waterfalls (v4falls): a full column from the spring down to the pool while it pours
