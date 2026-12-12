@@ -43,6 +43,9 @@
     const pal = ['#f0d8ff', '#c890f8', '#8a4ad0', '#4a2280'];
     const t = {
       shell: addTile({ key: 'v4b_geoshell', name: 'Geode Shell', solid: true, hard: 4, time: 1.0, drop: 'v4b_geoshell', colors: ['#4a4450', '#5c5664', '#36323c'], tex: 'nodule', nod: '#8a8494' }),
+      quartz: addTile({ key: 'v4b_quartz', name: 'Geode Quartz', solid: true, hard: 4, time: 1.0, drop: 'v4b_quartz', colors: ['#c8c0d8', '#ece6f6', '#9a92ac'], tex: 'facet', light: [0.06, 0.05, 0.08] }),
+      agate: addTile({ key: 'v4b_agate', name: 'Banded Agate', solid: true, hard: 4, time: 1.0, drop: 'v4b_agate', colors: ['#7a5a8a', '#a07ab0', '#56406a'], tex: 'layer' }),
+      deepam: addTile({ key: 'v4b_deepam', name: 'Deep Amethyst', solid: true, hard: 4, time: 1.2, drop: 'v4gem_amethyst', colors: ['#4a2478', '#6a3aa0', '#2e1450'], tex: 'facet', light: [0.12, 0.04, 0.22] }),
       crust: addTile({ key: 'v4b_amcrust', name: 'Amethyst Crust', solid: true, hard: 4, time: 1.1, drop: 'v4b_amcrust', colors: ['#5a3a8a', '#7a52b0', '#3a2260'], tex: 'facet', light: [0.1, 0.04, 0.18] }),
       crystal: addTile({ key: 'v4b_amcrystal', name: 'Amethyst Crystal', solid: true, hard: 4, time: 1.4, drop: 'v4gem_amethyst', colors: ['#a870f0', '#e0c8ff', '#6a38b8'], tex: 'facet', light: [0.32, 0.12, 0.5] }),
       floor: addTile({ key: 'v4b_amfloor', name: 'Crystal Floor', solid: true, hard: 4, time: 1.0, drop: 'v4b_amfloor', colors: ['#8a5ad0', '#c8a8f8', '#5a3290'], tex: 'facet', light: [0.16, 0.06, 0.26] }),
@@ -53,6 +56,7 @@
     };
     item({ id: 'v4gem_amethyst', name: 'Amethyst', kind: 'material', icon: { s: 'gem', a: '#b880f8', b: '#5a2a98' }, desc: 'Mined from the giant crystals of an Amethyst Geode in the Hollow. Can also be made at a forge.' });
     [['v4b_geoshell', 'Geode Shell', '#5c5664', '#36323c', 'The rough grey outside of a geode.'], ['v4b_amcrust', 'Amethyst Crust', '#7a52b0', '#3a2260', 'Glowing purple crust from inside a geode.'],
+      ['v4b_quartz', 'Geode Quartz', '#ece6f6', '#9a92ac', 'Milky white quartz from a geode band.'], ['v4b_agate', 'Banded Agate', '#a07ab0', '#56406a', 'Striped purple agate from a geode wall.'],
       ['v4b_amfloor', 'Crystal Floor', '#c8a8f8', '#5a3290', 'Smooth glowing crystal floor. For building.'], ['v4b_ambricks', 'Amethyst Bricks', '#8a68c0', '#4a2e78', 'Purple crystal bricks. For building.']]
       .forEach(([id, name, a, b, desc]) => item({ id, name, kind: 'place', place: id, icon: { s: 'block', a, b }, desc }));
     recipe({ out: 'v4b_ambricks', n: 4, in: { v4gem_amethyst: 1, stone: 4 } });
@@ -71,7 +75,8 @@
         const near = (x, y) => { let best = null, bd = 9; for (const c of ch) { const d = Math.hypot((x - c.x) / c.rx, (y - c.y) / c.ry); if (d < bd) { bd = d; best = c; } } return best; };
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { const f = field(x, y);
           const eo = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (noise(x / 8 + 40, y / 8) - 0.5) * 0.3;
-          if (f < 0.9) set(x, y, T.air); else if (f < 1) set(x, y, t.crust); else if (f < 1.18 || eo < 1) set(x, y, t.shell); }   /* the whole pocket is solid geode around its chambers */
+          const nb = (noise(x / 6 + 70, y / 6) - 0.5) * 0.08;   /* banded walls like a cut geode: crystal, deep amethyst, white quartz, agate stripes, grey shell */
+          if (f < 0.9) set(x, y, T.air); else if (f < 0.97 + nb) set(x, y, noise(x / 3, y / 3 + 90) > 0.62 ? t.deepam : t.crust); else if (f < 1.02 + nb) set(x, y, t.quartz); else if (f < 1.1 + nb) set(x, y, Math.floor((f + nb) * 40) % 2 ? t.agate : t.deepam); else if (f < 1.14 + nb) set(x, y, t.quartz); else if (f < 1.2 || eo < 1) set(x, y, f < 1.3 && noise(x / 4, y / 4 + 120) > 0.7 ? t.agate : t.shell); }   /* the whole pocket is solid geode around its chambers */
         // a way in at each end
         [ch.reduce((a, c) => (c.x < a.x ? c : a)), ch.reduce((a, c) => (c.x > a.x ? c : a))].forEach((c, e) => { const dir = e ? 1 : -1; for (let x = c.x; Math.abs(x - c.x) < rx * 0.6; x += dir) { for (let dy = -2; dy <= 1; dy++) set(x, c.y + dy, T.air); if (Math.abs(x - cx) > rx * 1.05) break; } });
         // tunnels between neighbouring chambers
@@ -83,6 +88,10 @@
           if (get(x, y) !== t.crust || rnd() > 0.2) continue; const c = near(x, y); if (!c) continue;
           const d = Math.hypot(c.x - x, c.y - y) || 1, ux = (c.x - x) / d + (rnd() - 0.5) * 0.5, uy = (c.y - y) / d + (rnd() - 0.5) * 0.5, big = rnd() < 0.45, L = big ? 8 + rnd() * 8 : 4 + rnd() * 5, w0 = big ? 2.4 + rnd() * 1.6 : 1.3 + rnd() * 0.8;
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
+        // crystal pillars joining floor and roof, and floating crystal formations in the bigger chambers
+        ch.forEach((c) => { const np = 1 + Math.floor(rnd() * 2); for (let i = 0; i < np; i++) { const x0 = Math.round(c.x + (rnd() - 0.5) * c.rx); let top = c.y, bot = c.y; while (isAir(x0, top - 1) && top > c.y - c.ry - 4) top--; while (isAir(x0, bot + 1) && bot < c.y + c.ry + 4) bot++;
+            if (bot - top < 4) continue; for (let y = top; y <= bot; y++) { const mid = Math.abs(y - (top + bot) / 2) / ((bot - top) / 2 + 0.01), w = 0.7 + mid * 1.6; for (let o = -2; o <= 2; o++) if (Math.abs(o) <= w) set(x0 + o, y, Math.abs(o) <= w - 0.8 ? t.crystal : t.deepam); } }
+          if (c.rx > 12 && rnd() < 0.7) { const fx = c.x + (rnd() - 0.5) * c.rx * 0.6, fy = c.y - c.ry * 0.2; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + rnd(), L = 2 + rnd() * 3; for (let s2 = 0; s2 <= L; s2 += 0.5) { const xx = Math.round(fx + Math.cos(a) * s2), yy = Math.round(fy + Math.sin(a) * s2 * 0.8); if (field(xx, yy) < 0.85) set(xx, yy, s2 < 1 ? t.deepam : t.crystal); } } } });
         // small clusters on floors and hanging from roofs
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isAir(x, y)) continue;
           const open3 = isAir(x - 1, y) && isAir(x + 1, y);   /* only in open space, never in a one-block hole */
@@ -103,6 +112,7 @@
       tiles: addTile({ key: 'v4b_lagtiles', name: 'Lagoon Tiles', solid: true, hard: 3, time: 0.9, drop: 'v4b_lagtiles', colors: ['#3e6a74', '#5a8a92', '#2a4a52'], tex: 'plate' }),
       spire: addTile({ key: 'v4b_lagspire', name: 'Glow Coral Spire', solid: true, hard: 9, time: 1.2, drop: 'v4b_lagstone', colors: ['#3a7a7a', '#7ae8d8', '#1e4a4a'], tex: 'spire', light: [0.06, 0.22, 0.2] }),
       anemone: addTile({ key: 'v4b_lanemone', name: 'Lagoon Anemone', solid: false, hard: 1, time: 0.3, drop: 'v4b_lanemone', decor: 'v4bio', v4bio: 'lanemone', pal, light: [0.12, 0.42, 0.4] }),
+      hang: addTile({ key: 'v4b_lhang', name: 'Glow Weed', solid: false, hard: 1, time: 0.2, drop: null, decor: 'v4bio', v4bio: 'lgrass', flip: true, pal, light: [0.04, 0.18, 0.16] }),
       grass: addTile({ key: 'v4b_lgrass', name: 'Glow Sea Grass', solid: false, hard: 1, time: 0.2, drop: null, decor: 'v4bio', v4bio: 'lgrass', pal, light: [0.04, 0.2, 0.18] }),
       chest: addTile({ key: 'v4b_lagchest', name: 'Lagoon Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4lagoon', light: [0.08, 0.26, 0.24] }),
     };
@@ -126,19 +136,24 @@
         const floorY = (x) => cy + Math.round(ry * 0.55 + (noise(x / 14, 7) - 0.5) * ry * 0.35);
         for (let x = cx - rx; x <= cx + rx; x++) { const fy = floorY(x); for (let y = fy; y <= cy + ry + 3; y++) if (inside(x, y, 0.93)) set(x, y, y < fy + 2 ? (noise(x / 5, y / 3 + 20) > 0.68 ? t.pearl : t.sand) : (noise(x / 4, y / 4 + 40) > 0.75 ? t.pearl : t.stone)); }
         // (look pass 2) arches and floating coral rocks so there is always something in view
-        for (let i = 0; i < 7; i++) { const fx0 = cx - rx * 0.75 + rnd() * rx * 1.5, fy0 = cy - ry * 0.45 + rnd() * ry * 0.6, frx = 4 + rnd() * 7, fry = 2 + rnd() * 3;
+        for (let i = 0; i < 16; i++) { const fx0 = cx - rx * 0.8 + rnd() * rx * 1.6, fy0 = cy - ry * 0.55 + rnd() * ry * 0.8, frx = 4 + rnd() * 8, fry = 2 + rnd() * 3;
           for (let y = Math.floor(fy0 - fry - 1); y <= fy0 + fry + 6; y++) for (let x = Math.floor(fx0 - frx - 1); x <= fx0 + frx + 1; x++) { const nx = (x - fx0) / frx, ny = (y - fy0) / (y > fy0 ? fry * 2.2 : fry); if (nx * nx + ny * ny + (noise(x / 3, y / 3 + 60) - 0.5) * 0.6 < 1 && inside(x, y, 0.88)) set(x, y, y <= fy0 - fry + 1 ? t.pearl : t.stone); } }
         // glowing stalactites hanging from the roof
         for (let x = cx - rx; x <= cx + rx; x++) { if (rnd() > 0.12) continue; let y = cy - ry; while (y < cy && !isWater(x, y)) y++; const L = 3 + rnd() * 12; for (let s2 = 0; s2 < L; s2++) { const w = 1.6 * (1 - s2 / L); for (let o = -1; o <= 1; o++) if (Math.abs(o) <= w && isWater(x + o, y + s2)) set(x + o, y + s2, s2 > L - 3 ? t.glass : t.spire); } }
         // glowing coral spires rising from the floor
-        for (let i = 0; i < 11; i++) { const x0 = Math.round(cx - rx * 0.8 + rnd() * rx * 1.6), fy = floorY(x0), L = 8 + rnd() * ry * 0.55, w0 = 1 + rnd() * 1.4;
+        for (let i = 0; i < 24; i++) { const x0 = Math.round(cx - rx * 0.85 + rnd() * rx * 1.7), fy = floorY(x0), L = 6 + rnd() * ry * 0.6, w0 = 0.9 + rnd() * 1.3;
           for (let s = 0; s < L; s++) { const w = w0 * (1 - s / L * 0.85), xx = x0 + Math.sin(s * 0.25 + i) * 1.5; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) if (Math.abs(o) <= w && inside(Math.round(xx + o), fy - s, 0.9)) set(Math.round(xx + o), fy - s, t.spire); } }
+        // reef mounds of living coral on the floor and branching coral fans
+        if (T.v3coral != null) for (let i = 0; i < 14; i++) { const x0 = Math.round(cx - rx * 0.85 + rnd() * rx * 1.7), fy = floorY(x0), r0 = 3 + rnd() * 5;
+          for (let y = Math.floor(fy - r0); y <= fy; y++) for (let x = Math.floor(x0 - r0 * 1.4); x <= x0 + r0 * 1.4; x++) { const nx = (x - x0) / (r0 * 1.4), ny = (y - fy) / r0; if (nx * nx + ny * ny + (noise(x / 2, y / 2 + 80) - 0.5) * 0.5 < 1 && isWater(x, y)) set(x, y, noise(x / 3, y / 3 + 99) > 0.6 ? t.pearl : T.v3coral); }
+          for (let b2 = 0; b2 < 3; b2++) { let x = x0 + (b2 - 1) * r0 * 0.7, y = fy - r0; const a = -Math.PI / 2 + (b2 - 1) * 0.5; for (let s2 = 0; s2 < 4 + rnd() * 6; s2++) { x += Math.cos(a + Math.sin(s2) * 0.4); y += Math.sin(a); if (isWater(Math.round(x), Math.round(y))) set(Math.round(x), Math.round(y), t.spire); } } }
         // anemones and sea grass on the floor, hanging pearl beds in the roof
         for (let x = cx - rx; x <= cx + rx; x++) for (let y = cy - ry; y <= cy + ry; y++) {
           if (!isWater(x, y)) continue; const below = get(x, y + 1);
           if ((below === t.sand || below === t.stone || below === t.pearl) && isWater(x, y - 1)) { const q = rnd(); if (q < 0.22) set(x, y, t.anemone); else if (q < 0.7) set(x, y, t.grass); else if (q < 0.82 && T.v3g_glowcoral != null) set(x, y, T.v3g_glowcoral); else if (q < 0.9 && T.v3k_0_fancoral != null) set(x, y, T.v3k_0_fancoral); }
           /* plants on the spires and rocks too */ else if ((below === t.spire || below === t.pearl) && isWater(x, y - 1) && rnd() < 0.5) set(x, y, rnd() < 0.4 ? t.anemone : t.grass);
           if (get(x, y - 1) === t.stone && rnd() < 0.06) set(x, y - 1, t.pearl);
+          else if (!isWater(x, y - 1) && get(x, y - 1) !== T.air && isWater(x, y + 1) && rnd() < 0.35) set(x, y, t.hang);
         }
         for (let k = 0; k < 2; k++) for (let tries = 0; tries < 60; tries++) { const x = Math.round(cx + (rnd() - 0.5) * rx * 1.3), y = floorY(x) - 1; if (isWater(x, y) && get(x, y + 1) !== T.water) { set(x, y, t.chest); break; } }
       } };
