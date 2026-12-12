@@ -61,19 +61,36 @@
     // the still picture: back walls, then blocks; decor (chains, walkway, lantern) is drawn each frame
     const c = document.createElement('canvas'); c.width = MW * TS; c.height = MH * TS; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.fillStyle = '#07070c'; g.fillRect(0, 0, c.width, c.height);
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const w = bg[y * MW + x], im = w >= 0 && A.walls[w] && A.walls[w][(x * 7 + y * 3) % 3]; if (im) g.drawImage(im, x * TS, y * TS); }
+    // back walls: cave wall at small-block size, so no big squares show (Caleb 2026-12-12); built walls (brick) stay whole
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const w = bg[y * MW + x]; if (w < 0 || !A.walls[w]) continue;
+      if (w !== WL.cave) { const im = A.walls[w][(x * 7 + y * 3) % 3]; if (im) g.drawImage(im, x * TS, y * TS); continue; }
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const cx = x * 3 + i, cy = y * 3 + j, im = A.walls[w][Math.floor(H(cx, cy, 11) * 3) % 3]; if (!im) continue;
+        const X = Math.ceil(cx * 16 / 3), Y = Math.ceil(cy * 16 / 3), X2 = Math.ceil((cx + 1) * 16 / 3), Y2 = Math.ceil((cy + 1) * 16 / 3);
+        g.drawImage(im, (i * 16 / 3) | 0, (j * 16 / 3) | 0, 5, 5, X, Y, X2 - X, Y2 - Y); } }
     const decor = [];
     // natural rock as V4 draws it: made of small blocks (3 across a big block's space), ragged at open edges, each a tiny copy of the stone's picture
     const NAT = new Set([T.stone, T.deepstone, T.spire, T.soil]), solidAt = (x, y) => { if (x < 0 || x >= MW) return true; if (y < 0) return true; if (y >= MH) return false; const t = fg[y * MW + x]; return t >= 0 && !(TL[t] && TL[t].decor); };
     const cell = new Uint8Array(MW * 3 * MH * 3), cid = new Int16Array(MW * 3 * MH * 3).fill(-1), CW3 = MW * 3;
+    // (Caleb 2026-12-12: no big steps) the ceiling, stalactites and the stalagmite are shaped at small-block size
+    const CH = MH * 3, roofS = (cx) => (2.4 + Math.sin(cx / 15.9) * 1.2 + (RW.noise2(cx / 4, 0.5, 931) - 0.5) * 2.2) * 3 + (H(cx, 0, 12) < 0.3 ? 1 : 0);
+    const tips = [[11, 4], [21, 6], [33, 3], [45, 5]];
+    const rockS = (cx, cy) => { const r = roofS(cx); if (cy <= r) return T.stone;
+      for (const [sx, len] of tips) { const k = (cy - r) / (len * 3); if (k < 0 || k > 1) continue; const w = (1 - k) * 4.6 + 0.6 + (RW.noise2(cx / 2, cy / 3, 933) - 0.5) * 1.2; if (Math.abs(cx + 0.5 - (sx * 3 + 1.5)) <= w) return T.spire; }
+      if (cy >= 54) { const w = (cy - 54) * 0.35 + 0.8 + (RW.noise2(cx / 2, cy / 3, 935) - 0.5) * 1.4; if (Math.abs(cx + 0.5 - (22 * 3 + 1.5)) <= w) return T.spire; }
+      return -1; };
+    for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < MW * 3; cx++) { const m = rockS(cx, cy); if (m < 0) continue; const big = fg[Math.floor(cy / 3) * MW + Math.floor(cx / 3)]; if (big >= 0 && !NAT.has(big)) continue;
+      cell[cy * MW * 3 + cx] = 1; cid[cy * MW * 3 + cx] = m === T.stone && RW.noise2(cx / 5, cy / 5, 917) > 0.62 ? T.deepstone : m; }
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = fg[y * MW + x]; if (t < 0) continue; const td = TL[t];
       if (td && td.decor) { decor.push([x, y, t]); continue; }
+      if (t === T.stone || t === T.deepstone || t === T.spire) continue;
       if (!NAT.has(t)) { const v = A.tiles[t]; if (v && v.length) g.drawImage(v[(x * 5 + y * 3) % v.length], x * TS, y * TS); continue; }
       const oU = !solidAt(x, y - 1), oD = !solidAt(x, y + 1), oL = !solidAt(x - 1, y), oR = !solidAt(x + 1, y);
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const cx = x * 3 + i, cy = y * 3 + j, hh = H(cx, cy, 7);
         let open = false; const eU = j === 0 && oU, eD = j === 2 && oD, eL = i === 0 && oL, eR = i === 2 && oR, edges = eU + eD + eL + eR;
         if (edges >= 2) open = hh < 0.85; else if (edges === 1) open = (i === 1 || j === 1) ? hh < 0.18 : hh < 0.45;
-        if (!open) { cell[cy * CW3 + cx] = 1; cid[cy * CW3 + cx] = t; } } }
+        // (Caleb 2026-12-12: no 3x3 squares) dark stone comes in blobs at small-block size, not whole big blocks
+        let tt = t; if (t === T.stone || t === T.deepstone) tt = (RW.noise2 ? RW.noise2(cx / 5, cy / 5, 917) : H(cx >> 1, cy >> 1, 3)) > (RW.noise2 ? 0.62 : 0.8) ? T.deepstone : T.stone;
+        if (!open) { cell[cy * CW3 + cx] = 1; cid[cy * CW3 + cx] = tt; } } }
     const cx0 = (i) => Math.ceil(i * 16 / 3);
     for (let cy = 0; cy < MH * 3; cy++) for (let cx = 0; cx < CW3; cx++) { if (!cell[cy * CW3 + cx]) continue; const t = cid[cy * CW3 + cx], v = A.tiles[t]; if (!v || !v.length) continue;
       const X = cx0(cx), Y = cx0(cy), W = cx0(cx + 1) - X, Hh = cx0(cy + 1) - Y; g.drawImage(v[(cx * 5 + cy * 3) % v.length], X, Y, W, Hh);
