@@ -41,16 +41,20 @@ body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direc
 body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets):not(.v4setline){display:none}
 body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
 body.v4bagopen #hotbar{z-index:31;pointer-events:auto}
-/* one thin column right next to the bag: armour, then trinkets, then gear sets (Caleb 2026-12-11: compact) */
-body.v4bagopen #inv #statsbox{width:auto !important;max-width:none;padding:6px 6px !important;gap:4px}
-body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0}
+/* armour row and trinket row under the bag, not in perfect lines: each slot a little off, like stones (Caleb 2026-12-12) */
+body.v4bagopen #inv #statsbox{width:auto !important;max-width:none;padding:6px 10px 8px !important;gap:4px}
+body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:flex-start;gap:6px;background:none;border:0;padding:0}
 body.v4bagopen #statsbox .v3equip > b{display:none}
-body.v4bagopen #statsbox .v3equip .grp{flex-direction:column;flex-wrap:nowrap;gap:1px;align-items:center}
-body.v4bagopen #statsbox .v3equip .grp span.lbl{font-size:10px;opacity:.6;margin:2px 0 0}
+body.v4bagopen #statsbox .v3equip .grp{flex-direction:row;flex-wrap:nowrap;gap:3px;align-items:flex-start}
+body.v4bagopen #statsbox .v3equip .grp:nth-of-type(2){margin-left:14px}
+body.v4bagopen #statsbox .v3equip .grp span.lbl{display:none}
+body.v4bagopen #statsbox .v3equip .slot{translate:var(--jx,0) var(--jy,0);width:30px !important;height:30px !important;min-width:0 !important;min-height:0 !important;padding:0 !important}
+body.v4bagopen #statsbox .v3equip .slot canvas{width:22px !important;height:22px !important}
+body.v4bagopen #statsbox .v3equip .grp{background:none !important;border:0 !important;padding:0 !important;box-shadow:none !important}
 body.v4bagopen #statsbox .v3equip .slot .k{font-size:8px}
 body.v4bagopen #statsbox .v3equip .label,body.v4bagopen #statsbox .v3equip .chip,body.v4bagopen #statsbox details{display:none}
-body.v4bagopen #statsbox .v4sets{background:none;padding:0;flex-direction:column;gap:2px;font-size:10px;text-align:center}
-body.v4bagopen #statsbox .v4sets button{padding:1px 4px;font-size:11px}
+body.v4bagopen #statsbox .v4sets{background:none;padding:0 0 0 6px;flex-direction:column;gap:1px;font-size:9px;text-align:center;align-self:center}
+body.v4bagopen #statsbox .v4sets button{padding:0 4px;font-size:10px}
 body.v4bagopen #inv .v4setline{position:fixed;width:180px;padding:5px 9px;background:rgba(16,14,20,.78);font-size:12px;color:#e8c870;pointer-events:none}
 /* the bag's top row: pixel stone search box and buttons with pixel icons (Caleb 2026-12-12: 'look nicer') */
 body.v4bagopen #inv .phead .v4bar{gap:4px;margin-right:4px}
@@ -83,10 +87,16 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
     const sBot = stash ? R(stash).bottom : top0;
     const gemTop = ['#v4corner', '#v4crys', '#v4mana'].map((q) => $(q)).filter((n) => n && n.style.display !== 'none').map((n) => R(n).top);
     const floor = Math.min(hb ? R(hb).top - 8 : window.innerHeight / Z - 12, ...gemTop.map((v) => v - 8));
-    if (craft) { craft.style.left = '12px'; craft.style.top = (sBot + 6) + 'px'; const cm = Math.max(90, floor - sBot - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
+    let below = sBot;
+    if (stats && stash) { stats.style.right = 'auto'; stats.style.left = '12px'; stats.style.top = (sBot + 4) + 'px'; stats.style.maxHeight = 'none'; stats.style.overflow = 'visible';
+      // gear sets at the end of the armour row; every slot nudged a little so the rows aren't perfect lines
+      const g1 = stats.querySelector('.v3equip .grp'), sets = stats.querySelector('.v4sets'); if (g1 && sets && sets.parentNode !== g1) g1.append(sets);
+      stats.querySelectorAll('.v3equip .slot').forEach((sl, i) => { const h = Math.sin(i * 12.9898 + 3.1) * 43758.5, f = h - Math.floor(h), f2 = (h * 7.3) - Math.floor(h * 7.3);
+        sl.style.setProperty('--jx', Math.round((f - 0.5) * 4) + 'px'); sl.style.setProperty('--jy', Math.round((f2 - 0.5) * 6) + 'px'); });
+      below = R(stats).bottom;
+      const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = R(stats); sl.style.left = Math.round(stats.getBoundingClientRect().right / Z + 4) + 'px'; sl.style.top = Math.round(tr2.top) + 'px'; } }
+    if (craft) { craft.style.left = '12px'; craft.style.top = (below + 6) + 'px'; const cm = Math.max(90, floor - below - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
-    if (stats && stash) { const sr = stash.getBoundingClientRect(); stats.style.right = 'auto'; stats.style.left = Math.round(sr.right / Z + 4) + 'px'; stats.style.top = top0 + 'px'; stats.style.maxHeight = (floor - top0) + 'px'; stats.style.overflow = 'visible';
-      const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = stats.getBoundingClientRect(); sl.style.left = Math.round(tr2.right / Z + 4) + 'px'; sl.style.top = top0 + 'px'; } } // beside the bag
   }
 
   // the hotbar row of the bag is hidden; mark those slots so CSS can hide them
