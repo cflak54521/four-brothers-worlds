@@ -133,6 +133,10 @@ Ask Caleb lots of questions about each first, and send previews.
   stone switch checkboxes, sections as separate cards, tabs that look like real tabs joined to the panel (not yet previewed).
   2026-12-11: BATCH 2 IS LIVE (merged to main 775491c). Then: settings as parchment-like dark cards with a thin gold
   edge, one column; gems with more faces and 'less pure' (tinted faces, cloudy patches, dark flecks). On wip, not live yet.
+  Then: settings cards are ancient scrolls; health gem 4x the pixels, fully even with many faces at full health and
+  more chipped/cloudy as health drops; minimap top-right with a chipped pixel frame, a bit see-through (rupees moved
+  top-left); hotbar slots see-through with no bar, selected slot gold outline and a bit bigger. Caleb: small fixes go
+  live after each OK from now on.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

@@ -17,7 +17,17 @@
   const css = document.createElement('style'); css.textContent = `
 .v4crys{position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none}
 #hpbar,#stbar,#mpbar,#brbar{display:none !important}
-#bars.v4empty{display:none}`;
+#bars.v4empty{display:none}
+/* minimap: top right, chipped pixel frame, a bit see-through (Caleb 2026-12-11) */
+#v3mini{left:auto !important;right:38px !important;top:calc(12px + env(safe-area-inset-top,0px)) !important;border:3px solid #2a2532 !important;opacity:.82 !important;
+  clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+#v4depth{border-color:#2a2532 !important;opacity:.82}
+#v3minibtn{left:auto !important;right:38px !important;top:calc(130px + env(safe-area-inset-top,0px)) !important;opacity:.75}
+#v2coins{left:16px !important;right:auto !important;transform:none !important}
+/* hotbar: see-through slots like the bag, no bar behind; the picked slot gets a gold pixel outline and grows a little */
+#hotbar{background:none !important;border:0 !important;box-shadow:none !important;gap:4px}
+#hotbar .slot{background:rgba(14,12,19,.45) !important;border-color:rgba(70,64,82,.5) !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important;transition:transform .08s steps(2)}
+#hotbar .slot.sel{border-color:#d8b060 !important;box-shadow:0 0 0 2px #d8b060,inset 0 2px 0 rgba(0,0,0,.35) !important;transform:scale(1.12);z-index:1;background:rgba(40,32,18,.55) !important}`;
   document.head.append(css);
 
   const RED = { full: [[255, 156, 150], [234, 62, 72], [176, 26, 44], [104, 10, 28]], lit: [255, 200, 190], line: [255, 160, 150], edge: [30, 6, 10], glow: [200, 30, 40],

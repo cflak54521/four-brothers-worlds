@@ -39,7 +39,7 @@ body.v4bagopen #inv #invgrid > .slot.v4hot{display:none}
 body.v4bagopen #inv #craft{width:330px;overflow:auto}
 body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direction:column;gap:8px}
 body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets){display:none}
-body.v4bagopen #v3mini,body.v4bagopen #v3minibtn{visibility:hidden}
+body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
 body.v4bagopen #hotbar{z-index:31;pointer-events:auto}
 body.v4bagopen #statsbox{width:240px !important}
 body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:flex-start;gap:6px;background:none;border:0;padding:0}
@@ -55,14 +55,15 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
 
   function layout() {
     if (U.open !== 'inv') return;
-    const bars = $('#bars'), top0 = bars ? Math.round(bars.getBoundingClientRect().bottom) + 8 : 12;
+    const tops = ['#bars', '#v2coins'].map((q) => $(q)).filter((n) => n && n.offsetParent).map((n) => n.getBoundingClientRect().bottom), top0 = Math.round(Math.max(4, ...tops)) + 8;
     const head = $('#inv .phead'), stash = $('#stash'), craft = $('#craft'), stats = $('#statsbox'), hb = $('#hotbar');
     if (stats && stash && stash.contains(stats)) $('#inv > .panel').append(stats); // a clipped frame would hide it
     if (head && stash && head.parentNode !== stash) stash.prepend(head);
     [stash, craft, stats].forEach(frame);
     if (stash) { stash.style.left = '12px'; stash.style.top = top0 + 'px'; }
     const sBot = stash ? stash.getBoundingClientRect().bottom : hBot;
-    const floor = hb ? hb.getBoundingClientRect().top - 8 : window.innerHeight - 12;
+    const gemTop = ['#v4crys', '#v4mana'].map((q) => $(q)).filter((n) => n && n.style.display !== 'none').map((n) => n.getBoundingClientRect().top);
+    const floor = Math.min(hb ? hb.getBoundingClientRect().top - 8 : window.innerHeight - 12, ...gemTop.map((v) => v - 8));
     if (craft) { craft.style.left = '12px'; craft.style.top = (sBot + 6) + 'px'; const cm = Math.max(160, floor - sBot - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
     if (stats) { const tr = $('#topright') || $('#ui'); const rp = $('#rupees') || [...document.querySelectorAll('#hud *')].find((n) => /rupees/.test(n.textContent) && n.children.length < 3); const t = rp ? Math.round(rp.getBoundingClientRect().bottom) + 8 : 90; stats.style.right = '12px'; stats.style.top = t + 'px'; stats.style.maxHeight = (floor - t) + 'px'; stats.style.overflow = 'auto'; }
