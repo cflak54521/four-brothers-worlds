@@ -54,6 +54,10 @@
   const SUF = ['back', 'wisp', 'maw', 'crawl', 'fin', 'skulk', 'wing', 'tooth', 'shell', 'grub', 'lurk', 'strider', 'eel', 'moth', 'beak', 'horn', 'tail', 'snap', 'creep', 'glow', 'drift', 'gnash', 'nibbler', 'hopper', 'ling', 'spine', 'mite', 'gulper', 'flitter', 'clacker'];
   const PART = { walker: ['Hide', 'Claw', 'Shell', 'Spine'], swimmer: ['Scale', 'Fin', 'Ink Sac', 'Gill'], flyer: ['Wing', 'Feather', 'Dust', 'Membrane'], climber: ['Claw', 'Silk', 'Grip Pad', 'Fang'] };
   const FXTXT = { hp: (v) => '+' + v + '% max health', dmg: (v) => '+' + v + '% damage', mine: (v) => '+' + v + '% mining speed', move: (v) => '+' + v + '% speed', def: (v) => '+' + v + ' armour', regen: (v) => 'heal ' + v + ' health every 5 seconds' };
+  // what each layer's creatures sometimes drop: [item, chance, up to]
+  const LOOT = [[['iron_ore', 0.2, 2], ['bronze_ore', 0.12, 2]], [['coralite_ore', 0.22, 2], ['v3gem_pearl', 0.06, 1]], [['verdigrite_ore', 0.22, 2], ['v3gem_jade', 0.06, 1]],
+    [['cindrite_ore', 0.22, 2], ['v3gem_ember', 0.06, 1]], [['fossilite_ore', 0.22, 2], ['v3gem_marrow', 0.06, 1]], [['nullstone_ore', 0.22, 2], ['v3gem_null', 0.06, 1]]];
+  const ATXT = { bite: 'bites', lunge: 'pounces', spit: 'spits globs' }, FXN = { poison: 'poison', burn: 'burning' };
   let made = { seed: null, list: [] }, saved = {};
   function generate(seed) {
     // put back what the previous world changed on existing creatures
@@ -80,14 +84,27 @@
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
           tex: pick(['none', 'scales', 'stripes', 'spots', 'plates', 'fur', 'cracks']), spikes: r() < 0.45, horns: r() < 0.35, glow: li >= 3 && r() < 0.5, seed: Math.floor(r() * 1e9) };
         const id = 'v4b_' + li + '_' + k, size = (w * h) / 300, deep = li + 1;
-        const behavior = harmless ? (mode === 'swimmer' ? 'swimmer' : mode === 'flyer' ? 'mcfly' : 'critter') : (mode === 'walker' ? pick(['crawler', 'charger', 'hopper', 'stalker']) : mode === 'swimmer' ? pick(['swimmer', 'dasher', 'lurker']) : mode === 'flyer' ? 'flyer' : 'v4climber');
+        const behavior = 'v4beast';
+        // how it fights (Caleb 2026-12-12): its own dice, so the looks above stay the same for this world
+        const q = rng(((seed * 31 + li * 977 + k * 7919) ^ 0x5bd1e995) >>> 0), cls = big < 24 ? 's' : big < 40 ? 'm' : 'b';
+        const melee = () => (q() < 0.5 ? 'bite' : 'lunge');
+        let kinds = cls === 's' ? [q() < 0.25 ? 'spit' : melee()] : cls === 'm' ? ['bite', 'lunge'] : ['spit', melee()];
+        if (cls === 'm' && q() < 0.25) kinds[q() < 0.5 ? 0 : 1] = 'spit';
+        const afx = q() < 0.4 ? (li === 3 ? 'burn' : li === 1 || li === 2 ? 'poison' : q() < 0.5 ? 'poison' : 'burn') : null, fxAt = Math.floor(q() * kinds.length);
+        const slow = Math.min(0.35, big / 260);
+        const attacks = kinds.map((t, i) => ({ t, fx: i === fxAt ? afx : null,
+          cd: t === 'bite' ? 0.9 + q() * 0.6 : t === 'lunge' ? 2 + q() * 1.2 : 2.2 + q() * 1.4,
+          wind: (t === 'bite' ? 0.22 : t === 'lunge' ? 0.42 : 0.5) + slow, mul: t === 'bite' ? 1 : t === 'lunge' ? 1.3 : 0.8 }));
+        const ai = { calm: harmless, aggro: 4 + Math.round(q() * 12), attacks: harmless ? [] : attacks, cls };
         const medium = mode === 'swimmer' ? 'water' : mode === 'flyer' ? 'air' : 'ground';
         const sp = { id, type: 'monsters', name, world: 'rock', role: harmless ? 'critter' : 'enemy', status: 'active', art, w, h,
           hp: Math.round((10 + size * 14) * (0.8 + deep * 0.7)), dmg: harmless ? 0 : Math.round((4 + size * 2.5) * (0.7 + deep * 0.6)), speed: Math.round(30 + r() * 90 / Math.max(1, Math.sqrt(size))),
-          behavior, temper: harmless ? 'critter' : undefined, hops: mode === 'walker' && r() < 0.3,
+          behavior, ai, temper: harmless ? 'critter' : undefined, hops: mode === 'walker' && r() < 0.3,
           spawn: { worlds: ['rock'], medium, zones: L.zones.slice(), weight: harmless ? 5 : big > 60 ? 1 : 4 },
-          drops: [['v4bm_' + li + '_' + k, harmless ? 0.6 : 0.8, 1, big > 40 ? 4 : 2]],
+          // its own part; sometimes an ore or gem from its layer; rarely its own charm (Caleb 2026-12-12)
+          drops: [['v4bm_' + li + '_' + k, harmless ? 0.6 : 0.8, 1, big > 40 ? 4 : 2], ...LOOT[li].map(([id, ch, n]) => [id, ch * (harmless ? 0.5 : 1) * (big > 40 ? 2 : 1), 1, n]), ['v4bt_' + li + '_' + k, big > 40 ? 0.05 : 0.02, 1, 1]],
           desc: (harmless ? 'A harmless creature' : 'A dangerous creature') + ' of ' + L.name + ', ' + (mode === 'swimmer' ? 'swimming in its water' : mode === 'flyer' ? 'flitting through the dark' : mode === 'climber' ? 'clinging to the ceilings' : 'roaming the cave floors') + '. Drops ' + name + ' ' + pick(PART[mode]).toLowerCase() + '.' };
+        sp.blurb = sp.desc.replace(/ Drops .*$/, '') + (harmless ? ' It runs from you.' : ' It ' + ai.attacks.map((x) => ATXT[x.t] + (x.fx ? ' (' + FXN[x.fx] + ')' : '')).join(' and ') + ', and notices you ' + ai.aggro + ' blocks away.');
         R.species(sp); if (A._spCache) delete A._spCache[id];
         // its material, charm, potion and dye
         const part = name + ' ' + pick(PART[mode]), c1 = hexOf(col), c2 = hexOf(mul(col, 0.65)), fx = FX[Math.floor(r() * FX.length)];
@@ -307,17 +324,160 @@
     return out;
   };
 
-  // ---------------- clinging to the ceiling, then dropping on you ----------------
-  E.behaviors.v4climber = function (e, dt, sp) {
-    const pc = P.center(), cx = e.x + e.w / 2, W = RW.world, TS = RW.TILE || 16;
-    if (!e.v4drop) {
-      const r = E.move(e, dt); e.vy = -120; // pulled up onto the ceiling
-      const ceil = W.solid(Math.floor(cx / TS), Math.floor((e.y - 2) / TS));
-      if (ceil) { e.wt = (e.wt || 0) - dt; if (e.wt <= 0) { e.wt = 1 + Math.random() * 2; e.wd = Math.random() < 0.5 ? -1 : 1; } e.vx = (e.wd || 1) * sp.speed * 0.4; if (r.wallL || r.wallR) e.wd = -(e.wd || 1); }
-      if (!P.dead && Math.abs(pc.x - cx) < 14 && pc.y > e.y && pc.y - e.y < 9 * TS) { e.v4drop = true; e.vy = 40; e.vx = 0; RW.audio && RW.audio.sfx('roar'); }
-      e.face = e.vx >= 0 ? 1 : -1; e.fr = Math.floor(e.t * 6) % 2; e.harmless = true;
-    } else { (E.behaviors.crawler || E.behaviors.swimmer)(e, dt, sp); e.harmless = false; }
+  // ---------------- how the made-up creatures move and fight (Caleb 2026-12-12) ----------------
+  //  * Each one notices you from its own distance (4 to 16 blocks) and chases you; it gives up if you get far enough away.
+  //    Harmless ones run from you instead.
+  //  * Attacks by size: small ones have one attack they repeat, medium ones two close attacks, big ones a spit and a close one
+  //    (some small and medium ones spit too). Bite (up close), pounce (a leap or dash at you), spit (a glob that flies at you).
+  //    Some attacks poison you or set you burning.
+  //  * Every attack has a wind-up you can see: the creature crouches and flashes red first.
+  const TS = RW.TILE || 16, ec = E.center, W0 = () => RW.world;
+  const globs = [];
+  const lerp = (a, b, k) => a + (b - a) * Math.min(1, k);
+  function hitPlayer(e, sp, at) {
+    const pc = P.center(), c = ec(e), dir = Math.sign(pc.x - c.x) || 1;
+    const before = P.hp; P.hurt(Math.max(1, Math.round(sp.dmg * at.mul)), dir, e.sp);
+    if (P.hp < before) addFx(at.fx);
+  }
+  function addFx(fx) {
+    if (fx === 'poison') { P.poisonT = Math.max(P.poisonT || 0, 4); RW.ui && RW.ui.toast && RW.ui.toast('Poisoned!'); }
+    else if (fx === 'burn') { P.v4burnT = Math.max(P.v4burnT || 0, 3.5); }
+  }
+  const near = (e, pad) => { const o = { x: e.x - pad, y: e.y - pad, w: e.w + pad * 2, h: e.h + pad * 2 }; return E.overlap(o, P); };
+  function canUse(e, sp, at, d, dx, dy) {
+    if (at.t === 'bite') return near(e, 6);
+    if (at.t === 'lunge') return d < 6 * TS + e.w / 2 && (sp.art.mode !== 'walker' && sp.art.mode !== 'climber' || (e.ground && Math.abs(dy) < 3 * TS)) && !near(e, 2);
+    return d > 2.5 * TS && d < Math.min(sp.ai.aggro, 14) * TS;
+  }
+  function release(e, sp, at) {
+    const pc = P.center(), c = ec(e), dx = pc.x - c.x, dy = pc.y - c.y, d = Math.hypot(dx, dy) || 1, mode = sp.art.mode;
+    e.face = Math.sign(dx) || e.face;
+    if (at.t === 'bite') { e.snapT = 0.16; if (near(e, 8)) hitPlayer(e, sp, at); RW.audio && RW.audio.sfx('swing'); }
+    else if (at.t === 'lunge') {
+      e.lungeT = 0.55; e.lungeHit = false; e.lungeAt = at;
+      const v = Math.max(230, sp.speed * 3.2);
+      if (mode === 'walker' || mode === 'climber') { e.vx = Math.sign(dx) * v; e.vy = -200 - Math.min(160, Math.max(0, -dy) * 2); }
+      else { e.vx = dx / d * v; e.vy = dy / d * v; }
+      RW.audio && RW.audio.sfx('roar');
+    } else {
+      const mx = c.x + e.face * e.w * 0.4, my = c.y - e.h * 0.1, spd = 190, grav = mode === 'walker' || mode === 'climber' ? 320 : 0;
+      const t = Math.hypot(pc.x - mx, pc.y - my) / spd;
+      const r = sp.ai.cls === 'b' ? 4 : sp.ai.cls === 'm' ? 3 : 2;
+      globs.push({ x: mx, y: my, vx: (pc.x - mx) / t, vy: (pc.y - my) / t - 0.5 * grav * t, grav, life: 3, dmg: Math.max(1, Math.round(sp.dmg * at.mul)), fx: at.fx, r,
+        col: at.fx === 'poison' ? [140, 230, 90] : at.fx === 'burn' ? [255, 150, 60] : mix(sp.art.col2, [255, 255, 255], 0.2) });
+      RW.audio && RW.audio.sfx('swing');
+    }
+  }
+  E.behaviors.v4beast = function (e, dt, sp) {
+    const ai = sp.ai || { calm: true, aggro: 6, attacks: [] }, mode = sp.art.mode, W = W0();
+    e.customDraw = true; e.harmless = true; // it only hurts you with its attacks
+    const pc = P.center(), c = ec(e), dx = pc.x - c.x, dy = pc.y - c.y, d = Math.hypot(dx, dy);
+    const R = ai.aggro * TS * (e.provoked ? 1.6 : 1);
+    if (ai.calm) e.st = !P.dead && (d < 5 * TS || (e.hitT > -2 && e.provoked)) ? 'flee' : 'wander';
+    else if (P.dead) e.st = 'wander';
+    else if (d < R) e.st = 'chase';
+    else if (e.st === 'chase' && d > R * 1.5) e.st = 'wander';
+    else if (!e.st) e.st = 'wander';
+    // attacks
+    if (!e.cds) e.cds = ai.attacks.map(() => 0.6 + Math.random());
+    e.cds = e.cds.map((v) => v - dt); e.snapT = (e.snapT || 0) - dt;
+    if (e.wind) { e.wind.t -= dt; if (e.wind.t <= 0) { const at = e.wind.at; e.wind = null; release(e, sp, at); } }
+    else if (e.st === 'chase' && !(e.lungeT > 0) && (mode !== 'climber' || e.v4drop)) {
+      for (let i = 0; i < ai.attacks.length; i++) { const at = ai.attacks[i]; if (e.cds[i] <= 0 && canUse(e, sp, at, d, dx, dy)) { e.wind = { at, t: at.wind, T: at.wind }; e.cds[i] = at.cd + at.wind; e.face = Math.sign(dx) || e.face; break; } }
+    }
+    if (e.lungeT > 0) { e.lungeT -= dt; if (!e.lungeHit && near(e, 2)) { e.lungeHit = true; hitPlayer(e, sp, e.lungeAt); } }
+    // where it wants to go
+    let tx = 0, ty = 0, spd = sp.speed;
+    if (e.st === 'chase') { tx = dx; ty = mode === 'flyer' ? dy - TS * 1.2 : dy; }
+    else if (e.st === 'flee') { tx = -dx; ty = -dy; spd *= 1.4; }
+    else { e.wt = (e.wt || 0) - dt; if (e.wt <= 0) { e.wt = 1.5 + Math.random() * 2.5; e.wa = Math.random() * 6.28; e.wd = Math.random() < 0.35 ? 0 : Math.random() < 0.5 ? -1 : 1; } tx = e.wd * 60; ty = mode === 'walker' ? 0 : Math.sin(e.wa) * 30 * (e.wd ? 1 : 0.3); spd *= 0.5; }
+    const busy = e.wind || e.lungeT > 0;
+    if (mode === 'climber' && !e.v4drop) {
+      // clinging to the ceiling, then dropping on you
+      e.vy = -120; const r = E.move(e, dt);
+      if (W.solid(Math.floor(c.x / TS), Math.floor((e.y - 2) / TS))) { e.vx = lerp(e.vx, (e.st === 'wander' ? e.wd : Math.sign(tx) || 0) * spd * 0.5, dt * 5); if (r.wallL || r.wallR) e.wd = -(e.wd || 1); } else e.vx *= 0.9;
+      if (!ai.calm && e.st === 'chase' && Math.abs(dx) < TS * 1.5 && dy > 0) { e.v4drop = true; e.vy = 60; e.vx = 0; RW.audio && RW.audio.sfx('roar'); }
+      e.flip = true;
+    } else if (mode === 'walker' || mode === 'climber') {
+      e.flip = false;
+      const wet = W.isWaterAt(c.x, c.y), dir = Math.abs(tx) < 4 ? 0 : Math.sign(tx);
+      if (busy) { if (e.wind) e.vx *= Math.pow(0.02, dt); }
+      else e.vx = lerp(e.vx, dir * spd * (wet ? 0.5 : 1), dt * 6);
+      e.vy += (wet ? 250 : 900) * dt; if (wet) e.vy = Math.min(e.vy, 90);
+      const r = E.move(e, dt, { step: true, grounded: e.ground }); e.ground = r.ground;
+      if (r.ground && e.lungeT > 0 && e.lungeT < 0.4) e.lungeT = 0;
+      if (e.ground && dir && !busy && (r.wallL || r.wallR)) { e.vy = -300; if (e.st === 'wander') e.wd = -e.wd; }
+      if (sp.hops && e.ground && dir && !busy) e.vy = -170;
+    } else if (mode === 'swimmer') {
+      const wet = W.isWaterAt(c.x, c.y);
+      if (wet) {
+        e.dryT = 0; const m = Math.hypot(tx, ty) || 1;
+        if (!(e.lungeT > 0)) { const k = e.wind ? 0.1 : 1; e.vx = lerp(e.vx, tx / m * spd * k, dt * 2.5); e.vy = lerp(e.vy, ty / m * spd * k, dt * 2.5); }
+        if (!W.isWaterAt(c.x + e.vx * 0.15, c.y + e.vy * 0.15)) { e.vy = Math.abs(e.vy) * 0.5 + 10; e.vx *= -0.3; }
+        if (Math.random() < dt * 0.6) RW.fx.spawn({ x: c.x, y: c.y - 3, vy: -20, life: 1, color: '#bfeaff', kind: 'bubble', add: true, size: 0 });
+      } else { e.vy += 700 * dt; e.dryT = (e.dryT || 0) + dt; if (Math.random() < dt * 2) { e.vy = -160; e.vx = RW.rand(-60, 60); } if (e.dryT > 5) E.damage(e, 2, 0, 0); }
+      E.move(e, dt);
+    } else { // flyer
+      const m = Math.hypot(tx, ty) || 1, bob = Math.sin(e.t * 3 + e.x * 0.01) * 30;
+      if (!(e.lungeT > 0)) { const k = e.wind ? 0.1 : 1; e.vx = lerp(e.vx, tx / m * spd * k, dt * 2.2); e.vy = lerp(e.vy, ty / m * spd * k + bob, dt * 2.2); }
+      const r = E.move(e, dt); if ((r.wallL || r.wallR) && e.st === 'wander') e.wd = -e.wd; if (r.ceil || r.ground) e.vy *= -0.5;
+    }
+    if (!e.wind && !(e.lungeT > 0) && Math.abs(e.vx) > 4) e.face = Math.sign(e.vx);
+    // animation clock: faster when moving
+    const mv = Math.abs(e.vx) + Math.abs(e.vy);
+    e.moving = mode === 'swimmer' || mode === 'flyer' || mv > 14;
+    e.ac = (e.ac || 0) + dt * (e.moving ? 5 + Math.min(8, mv / 25) : 0);
   };
+
+  // enemy globs, and burning on the player
+  { const b = E.updateEnemies; E.updateEnemies = function (dt) {
+    const r = b.apply(this, arguments), W = W0();
+    for (let i = globs.length - 1; i >= 0; i--) { const s = globs[i];
+      s.life -= dt; s.vy += s.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (Math.random() < dt * 20) RW.fx.spawn({ x: s.x, y: s.y, vy: 0, life: 0.3, color: hexOf(s.col), add: !!s.fx });
+      let gone = s.life <= 0 || W.solid(Math.floor(s.x / TS), Math.floor(s.y / TS));
+      if (!gone && !P.dead && E.overlap({ x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 }, P)) { const before = P.hp; P.hurt(s.dmg, Math.sign(s.vx) || 1, 'v4glob'); if (P.hp < before) addFx(s.fx); gone = true; }
+      if (gone) { RW.fx.burst(s.x, s.y, [hexOf(s.col), hexOf(mul(s.col, 0.6))], 7, 70, { grav: 300 }); globs.splice(i, 1); }
+    }
+    if (P.dead) P.v4burnT = 0;
+    if (P.v4burnT > 0) { P.v4burnT -= dt; const pc = P.center();
+      if (Math.random() < dt * 14) RW.fx.spawn({ x: pc.x + RW.rand(-6, 6), y: pc.y + RW.rand(-8, 8), vy: -40, life: 0.5, color: '#ff9a3a', add: true, kind: 'ember' });
+      if ((P.v4burnTick = (P.v4burnTick || 0) - dt) <= 0) { P.v4burnTick = 0.5; P.hp -= 3; RW.fx.text(pc.x, P.y - 4, '-3', '#ffa040'); if (P.hp <= 0) P.die(); } }
+    return r; }; }
+
+  // ---------------- drawing them: a 4-step walk / swim / flap, breathing, wind-up crouch, lunge stretch, hurt squash ----------------
+  function drawBeast(g, e, ox, oy) {
+    const sp = RW.SPECIES[e.sp]; if (!sp) return;
+    const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = sp.art.w * sp.art.h > 3600 ? 3 : sp.art.w * sp.art.h > 160 ? 2 : 1;
+    let f = 0, sx = 1, sy = 1, bob = 0, shake = 0, lean = 0, tint = null;
+    if (e.moving) { const st = Math.floor(e.ac) % 4; f = st < 2 ? 0 : 1; bob = st % 2 ? -S : 0; if (sp.art.mode === 'flyer') bob = st % 2 ? -S : S; }
+    else { f = 0; if (Math.sin(e.t * 2.4 + e.x) > 0.2) sy = 1 + S / Math.max(8, fs[0][0].height); } // breathing: 1 pixel taller
+    if (e.wind) { const k = 1 - e.wind.t / e.wind.T; sx = 1 + 0.14 * k; sy = 1 - 0.14 * k; shake = Math.round(Math.sin(e.t * 60) * k * 1.5); if (Math.sin(e.t * 35) > 0) tint = '#ff3a2a'; f = 0; }
+    else if (e.lungeT > 0) { sx = 1.16; sy = 0.88; f = 1; }
+    else if (e.snapT > 0) { sx = 1.12; sy = 0.92; lean = 3 * e.face; f = 1; }
+    if (e.hitT > 0) { const k = e.hitT / 0.15; sx *= 1 + 0.2 * k; sy *= 1 - 0.2 * k; }
+    const fr0 = fs[f % fs.length][face];
+    const fr = e.hitT > 0 ? A.tint(fr0, '#ffffff', 0.8) : tint ? A.tint(fr0, tint, 0.45) : e.poison > 0 ? A.tint(fr0, '#8be04a', 0.3) : fr0;
+    const w = Math.round(fr.width * sx), h = Math.round(fr.height * sy);
+    const mid = sp.art.mode === 'swimmer' || sp.art.mode === 'flyer';
+    const dx = Math.round(e.x + ox + e.w / 2 - w / 2 + shake + lean);
+    const dy = e.flip ? Math.round(e.y + oy) : mid ? Math.round(e.y + oy + e.h / 2 - h / 2 + bob) : Math.round(e.y + oy + e.h - h + bob);
+    g.imageSmoothingEnabled = false;
+    if (e.alpha != null) g.globalAlpha = e.alpha;
+    if (e.flip) { g.save(); g.translate(dx, dy + h); g.scale(1, -1); g.drawImage(fr, 0, 0, w, h); g.restore(); } else g.drawImage(fr, dx, dy, w, h);
+    g.globalAlpha = 1;
+    if (e.showBar > 0 && e.hp < e.maxhp) { g.fillStyle = '#0c0a10'; g.fillRect(e.x + ox, e.y + oy - 6, e.w, 3); g.fillStyle = '#e0525a'; g.fillRect(e.x + ox, e.y + oy - 6, e.w * Math.max(0, e.hp / e.maxhp), 3); }
+  }
+  { const b = E.draw; E.draw = function (g, cam, time) {
+    const r = b.apply(this, arguments), ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+    E.enemies.forEach((e) => { if (/^v4b_/.test(e.sp || '') && !e.dead) drawBeast(g, e, ox, oy); });
+    globs.forEach((s) => { const x = Math.round(s.x + ox), y = Math.round(s.y + oy), r2 = s.r;
+      g.fillStyle = hexOf(mul(s.col, 0.35)); g.fillRect(x - r2, y - r2 + 1, r2 * 2, r2 * 2 - 2); g.fillRect(x - r2 + 1, y - r2, r2 * 2 - 2, r2 * 2);
+      g.fillStyle = hexOf(s.col); g.fillRect(x - r2 + 1, y - r2 + 1, r2 * 2 - 2, r2 * 2 - 2);
+      g.fillStyle = '#ffffff'; g.fillRect(x - r2 + 1, y - r2 + 1, 1, 1);
+      if (s.fx) RW.fx.light(s.x, s.y, s.col[0] / 255, s.col[1] / 255, s.col[2] / 255); });
+    return r; }; }
+  RW.v4beasts.globs = globs;
 
   // ---------------- what the charms do ----------------
   const worn = () => (RW.v4trinketSlots || ['trinket', 'trinket2', 'trinket3']).map((k) => RW.ITEMS[P.armor && P.armor[k]]).filter((it) => it && it.v4fx);
