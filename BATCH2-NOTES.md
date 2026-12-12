@@ -1,0 +1,141 @@
+© 2026 Isaac Flake. All Rights Reserved.
+
+# Stalagmere: to-do list batch 2 (bag, crafting, menus): Caleb's answers and progress
+
+Saved 2026-12-03. The list is the doc "V3 Quality of Life & Progression List" (Inventory and crafting, Menus).
+
+## Caleb's answers
+- Bag keys: Q quick-stack, R sort (while the bag is open); also buttons for sort and the rest, with their keys on them.
+- Sort order: by type (tools/weapons, armour, blocks, ores/bars, food, other), then name.
+- Stacks: blocks and ores 999, bars and materials 250.
+- Trash: click the trash to get the last item back; rare items ask "Are you sure?" first.
+- Gear sets: F1, F2, F3 switch between three sets of armour and trinkets.
+- Crafting from chests: within 10 blocks, show how many come from chests.
+- Pinned recipe: next to the hotbar.
+- Craft queue: Craft 5 / max takes a moment each, small progress bar, keeps going if you walk away.
+- Big menu: each key opens its own tab (E Bag, M Map, G Guide, O Settings), Tab = next tab, Esc closes.
+- Crafting stays beside the bag; the Crafting tab shows the full recipe book.
+- Menu sounds: soft stone clicks (pebble tick on hover, stone knock on click), with a volume slider.
+- Menu animation: quick fade + small grow, 0.1 s.
+- Character screen: inside the Bag tab (your rock wearing its gear, stats).
+- Tooltips: main stats only (damage, defence, speed, mining), green/red against what you wear.
+- Shops: the townsfolk who already trade get Buy/Sell tabs, "Sell junk", buy-back of the last 5.
+- Junk: items you mark as junk (right-click > Mark as junk) AND plain blocks/minerals with no use.
+- UI size: Small / Normal / Large / Huge, plus Auto (default).
+- Pause menu: world name, time played, depth, bosses beaten, deepest you've been, deaths.
+- Lock a bag slot: middle click (padlock in the corner).
+- "New" mark: small yellow sparkle in the corner, gone when you point at the item.
+- Search box: top right of the bag and every chest; non-matching things go dim.
+- Chest names: click the chest window's title, type, Enter; shown when you hover the chest.
+- Main menu world pictures: a little map of what you've explored.
+
+## FIRST THING next session (Caleb 2026-12-03 18:11, before anything else)
+1. Towns made of one small block thick (walls, floors and roofs of the hanging houses), not three (a whole big block).
+2. A more compact inventory with more accessory (trinket) slots.
+3. Redesign the armour.
+Ask Caleb lots of questions about each first, and send previews.
+
+## Water (Caleb 2026-12-03 23:07): more realistic, chunky pixels, all water, goes live with batch 2
+- `four-brothers-world-v4/v4water.js` (on this branch): deeper = darker blue-green per small block, drifting murk,
+  two layers of rippling light (caustics) and light rays near the top fading with depth, bubbles from deep water, sparkles
+  on the surface, foam where streams land. Settings > Performance > Water: Simple turns it off.
+- Caleb's changes (2026-12-04): rippling light stronger, more bubbles and floating specks, deep colour as is, water tinted
+  per layer (Coral pink, Kelp green, Scald orange, Bone milky, Void purple), gentle wobble behind the water (off in Performance mode). Done; preview sent.
+- Then (Caleb): tint as is; thin edges tinted too (also blocks that are part rock, part water); faint purple glow on Void
+  water (drawn over the darkness); steam wisps off Scald water. Done. A few small blue squares remain where plants or
+  falling streams sit in water.
+- Then (Caleb 2026-12-04): the thin light lines looked like electricity -> soft wobbly light patches. Waterfalls: one
+  continuous column with streaks sliding down (gaps between falling chunks filled), thin trickles drip, white churn +
+  splash drops + mist where it lands, soft rushing sound within 25 blocks. Done; preview sent.
+- Then: light wider and more majestic (bigger soft patches, broad swaying light shafts, reaching deeper); waterfall
+  faster streaks, softer see-through edges, more foam and mist; rushing sound louder, heard within 40 blocks.
+- Then (Caleb 2026-12-04 17:00): waterfalls only, not plain blue: shimmering pale crystal blue-white mixed with the
+  layer's crystal colour, rainbow glints, a wide see-through veil (3 small blocks each side), streaks racing down,
+  crystal dust falling with the water that glows in the dark and partly drifts off into the cave, a sparkling cloud
+  where it lands, a soft glow round the fall. Done; preview sent.
+- Then: less dust, wider veil (5 small blocks each side), less shimmer; no bands between rows.
+- Big waterfalls (Caleb): only in the Hollow (the top rock layer; Stalagmere is the town in it). `v4falls.js`: 3-4 per
+  new world from the seed, a Crystal Spring (`v4spring`) in a cave roof over a 26+ block drop, a pool with a Sinkhole
+  (`v4sink`) under it; the spring pours forever (pauses if the pool is full), the sinkhole drains; v4water draws the full
+  column while it pours (`meta.v4falls`, `f.pour`).
+- Caleb: "mostly make the part that's not the surface look less bland".
+
+## Part 2b (crafting): Caleb's answers (2026-12-03)
+- Bag-only sort; quick-stack and "Put everything in" skip the hotbar; pressing F1 on set 1 saves it (as built).
+- All of batch 2 goes live together, not part by part.
+- Recipe book: only recipes you've discovered (once you've held any of its parts); the rest show as '???'.
+- Where to get a missing part: the layer it comes from, and only for things you've seen (unknown sources '???').
+- Pinned recipes beside the hotbar: up to 3.
+- Craft time with Craft 5 / max: cheap things faster (blocks about 0.15 s each, tools and armour about 1 s each).
+- 2026-12-08: pins in a small stone box left of the hotbar (gold when you can make one); queue bar above the hotbar;
+  Craft max uses bag + chests. (Riddle hints were tried, then dropped: Caleb wants no riddles, just have/need numbers.)
+- 2026-12-08 (after the first preview): the recipe list is an icon grid like Terraria; hover shows the tooltip (tags
+  'Material' / 'Can be placed', stats, flavour line in italics) plus its parts; click to pick, the box under the grid
+  has parts and Craft / x5 / Max / pin. Double-click a craftable icon makes one.
+- Menus (2c): a row of stone tabs across the top; the game keeps running while the menu is open.
+- 2026-12-08 (second preview): no '???' silhouettes, just a small line 'N recipes still to find'. Categories: four big
+  icon tabs (word on hover) plus Everything: Building (Blocks, Platforms, Furniture, Light, Stations), Gear (Weapons,
+  Tools, Armour, Trinkets), Supplies (Healing, Fishing, Other), Materials (Bars, Keys & other), each with 'All'.
+  Less rigid look: chipped rounded corners, slots grow and bob on hover, icons sit on uneven pebbles, soft glow instead of
+  hard borders. Caleb wants that soft look on EVERY menu (do it in 2c).
+- 2026-12-08 (third preview): less realistic AND less cartoony, more pixelated: flat muted stone, stepped pixel corners
+  (2-3 steps of 2px, each slot chipped a bit differently), 2px pixel outlines instead of glows (green = can make,
+  gold = picked), no tilt, moves in 2px steps. Then: chunkier (4px corner steps) and darker. Caleb OK'd this look for every menu. Shared class `.v4px` + `cpOf()` in v4craft.js (reuse for every menu in 2c).
+
+## Later (Caleb's order after batch 2)
+- New creatures: 5 random ones per layer.
+- More towns: one in each deep layer, more in the top layer, a floating one in the sea, abandoned ones to explore.
+  Worlds must stay randomly generated.
+- Sounds and music.
+
+## Progress
+- Part 2a (the bag) written in `four-brothers-world-v4/v4bag.js`, on branch `wip/batch2-bag`, being tested:
+  sort (R/button), quick-stack (Q/button; Q still switches spells when no chest is near), "Put everything in" for chests,
+  right-click splits plain stacks, middle-click locks, trash slot with undo and a warning for rare things, search boxes,
+  bigger stacks, new-item sparkles, F1/F2/F3 gear sets.
+- 2a tested headless: sort (locked slot stays), quick-stack into a chest, toolbar, padlock on the right slot, gear-set buttons.
+  Layout fixed (crafting list no longer squeezed). Waiting for Caleb's OK on the preview before it goes to main.
+- Part 2b (crafting) written in `four-brothers-world-v4/v4craft.js` (2026-12-08), tested headless: chests within 10 blocks
+  ("N from chests" on parts), Craft / ×5 / Max, queue with bar above the hotbar (× stops it), recipe book (held a part
+  = known, the rest '▸ N recipes not found yet'), icon grid with a picked-recipe box, Terraria-style tooltips,
+  pins (📌, up to 3; click a pin to make one), "Used in" on tooltips.
+- 2c started (2026-12-08), `four-brothers-world-v4/v4menus.js`. Caleb: crafting inside the bag, most of the screen clear like
+  Terraria: bag top-left under the health bars, crafting under it, armour/trinkets/sets top-right (stats behind a Stats
+  button), no dimming, walk and mine with it open, hotbar stays at the bottom (click its slots to move things).
+  Pixel look on everything incl. the game screen; keep the rune frame but pixel/darker; pebble tick on hover, stone
+  knock on click.
+- 2026-12-08: bag smaller and see-through (about half), search/sort inside the bag box, side buttons hidden while open,
+  stats (plus health, stamina, armour) when you point at your rock, clicking the world with a held item throws it.
+  Crafting 'Near' line and 'Not yet' label hidden. Top buttons (Solo world, Full screen, Sound, Menu) move into the
+  Esc menu (to do). Health: one big red diamond crystal left of the hotbar (`v4hud.js`), drains from the top and goes
+  dark, stamina is a yellow ring around it, numbers on hover, white flash + tiny shake when hurt. Rock base health 100.
+  Then: about 2x bigger (190 px), cut-diamond facets; rings inside-out stamina (yellow), air (white, only when losing air);
+  mana is its own smaller blue diamond beside it (only with magic). Pinned recipes moved above the crystal.
+  Then: heart inside that beats (faster when low); mana shifts blue-purple with a rune, orbiting sparkles, floats.
+  Then: rings don't move (only the diamond beats/shakes), more detail (more facets, inner fire, rim light, outlined heart).
+  Esc menu: buttons first, stats at the bottom; centred rune-frame panel, darker pixel style, game dimmed; pauses in solo.
+  Only rupees stay on screen; Solo world / Full screen / Sound / Menu go into the Esc menu.
+  Then (2026-12-08 23:25): heart removed (beating is enough), mana rune is a crescent moon, more mana sparkles (7).
+  Esc menu buttons: Resume, Settings, Controls, Full screen, Sound, Save & quit; stats below: world, time played,
+  depth, deepest, deaths. NO bosses in the stats.
+  2026-12-09: Esc menu built (bigger panel, small centred buttons, no key hints, softer 2px corners, all other UI
+  hidden while open, pauses solo). Crystals are now real little 3D gems (six sides) that slowly spin, strong light
+  and shadow on the faces, a shadow under them; glint, fire, sparkles and red glow kept (Caleb: "i meant 3d").
+  Gems then: diamond outline (points top and bottom), 14 sides, rough-cut uneven corners (Caleb: "not perfect", hand-carved
+  feel), a little smaller. Rune corners slightly larger, darker.
+  Tooltips compare (Caleb picked it next; style not answered, so: always on, green +n / red -n line under the stats;
+  armour vs worn same slot, weapons vs the one in your hand; mining not compared since runes decide it).
+  Gems: even rougher, bigger flat faces with dark/light edges (Caleb: "make the facets more obvious").
+  Settings (`v4opts.js`): five tabs (Game, Controls, Video, Sound, Performance), wider, two columns; key rebinding
+  already existed, now in Controls in two columns. Sound: Everything, Music, Sound effects, Menu clicks sliders + mute.
+  Menu sounds: pebble tick on hover, stone knock on click (through the Menu clicks volume).
+  2026-12-09 later: gems more faces + more pixelated (48 px drawn, bigger pixels). Settings: rock controls only, pixel
+  stone switch checkboxes, sections as separate cards, tabs that look like real tabs joined to the panel (not yet previewed).
+  NEXT: preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
+  main-menu world pictures, then merge batch 2 to main.
+  RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
+  see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
+  Minimap: chipped pixel frame, a bit see-through (to do). Hotbar: same see-through pixel slots as the bag (to do).
+- Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
+  tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
+  world pictures on the main menu.

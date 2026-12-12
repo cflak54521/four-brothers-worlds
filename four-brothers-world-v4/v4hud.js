@@ -1,0 +1,166 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// v4hud (Caleb 2026-12-08, batch 2c: the game screen)
+//  * Health is a big glowing red 3D gem that slowly turns (lit from the top left, a shadow under it) left of the hotbar (about 190 px): it drains from the top down and goes dark.
+//    Rings around it: stamina (yellow) and, when you're under water and losing air, air (white).
+//    A little heart glows inside it and the crystal beats like a heart (faster when you're low).
+//  * Mana is its own smaller diamond beside it, only once you have magic: blue shifting to purple, a glowing rune inside,
+//    tiny sparkles orbiting it, and it floats gently up and down.
+//  * Numbers show when you point at them. Getting hurt: a quick white flash and a tiny shake.
+//  * Rock heroes start with 100 health (was 110).
+(function (RW) {
+  'use strict';
+  const P = RW.player, U = RW.ui;
+  if (!P || !U) return;
+  if (RW.HEROES) Object.values(RW.HEROES).forEach((h) => { if (h && h.start === 'rock' && h.hp > 100) h.hp = 100; });
+
+  const css = document.createElement('style'); css.textContent = `
+.v4crys{position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none}
+#hpbar,#stbar,#mpbar,#brbar{display:none !important}
+#bars.v4empty{display:none}`;
+  document.head.append(css);
+
+  const RED = { full: [[255, 156, 150], [234, 62, 72], [176, 26, 44], [104, 10, 28]], lit: [255, 200, 190], line: [255, 160, 150], edge: [30, 6, 10], glow: [200, 30, 40],
+    empty: [[70, 36, 44], [54, 28, 36], [44, 22, 30], [32, 14, 22]] };
+  const PURPLE = { full: [[226, 180, 255], [170, 110, 240], [116, 56, 196], [66, 26, 130]], lit: [240, 220, 255], line: [220, 190, 255], edge: [16, 8, 30], glow: [130, 60, 220],
+    empty: [[60, 44, 76], [48, 34, 64], [38, 26, 52], [26, 18, 40]] };
+  const mix = (A, B, k) => { const m = (a, b) => (Array.isArray(a) ? a.map((v, i) => m(v, b[i])) : a + (b - a) * k); const o = {}; Object.keys(A).forEach((n) => (o[n] = m(A[n], B[n]))); return o; };
+  const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+  const RUNE = ['.##..', '#....', '#....', '.##..'];
+  const BLUE = { full: [[170, 214, 255], [90, 150, 245], [50, 96, 204], [26, 54, 140]], lit: [210, 235, 255], line: [170, 210, 255], edge: [8, 12, 30], glow: [50, 100, 220],
+    empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
+
+  function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
+  const hpC = make('v4crys', 48, 3.47), mpC = make('v4mana', 36, 3.47); // same size on screen, bigger pixels (Caleb 2026-12-09)
+  const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
+  let t = 0;
+
+  // a real little 3D gem: six sides, a short crown on top and a long point below, turning slowly.
+  // Each face is lit by how much it faces the light (top left, in front), so it looks solid.
+  const LV = (() => { const v = [-0.55, -0.65, -0.55], n = Math.hypot(...v); return v.map((c) => c / n); })();
+  // a diamond: points at the top and bottom, widest in the middle (a tall square on its corner), cut into many facets:
+  // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
+  function gem(L, CX, CY, DW, DH, rot, tilt) {
+    // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
+    const N = 11, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42), yy = y + jit(3, j, k) * DH * 0.13; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
+    const R = [[-0.62, 0.38, h], [-0.25, 0.75, 0], [0, 1, h], [0.3, 0.7, 0], [0.62, 0.38, h]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const top = [DW * 0.12, -DH * 0.97, DW * 0.05], bot = [-DW * 0.1, DH, -DW * 0.04];
+    const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
+    const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
+    const RL = R.length - 1;
+    for (let k = 0; k < N; k++) { const k1 = (k + 1) % N;
+      tri(top, R[0][k], R[0][k1]); tri(bot, R[RL][k], R[RL][k1]);
+      for (let j = 0; j < RL; j++) { const A = R[j], B = R[j + 1]; tri(A[k], B[k], B[k1]); tri(A[k], B[k1], A[k1]); } }
+    const id = new Int16Array(L * L).fill(-1), br = new Float32Array(L * L);
+    faces.forEach((F, fi) => {
+      const [A, B, C] = F, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const nl = Math.hypot(...n) || 1; n = n.map((c) => c / nl);
+      const cen = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3]; if (n[0] * cen[0] + n[1] * cen[1] + n[2] * cen[2] < 0) n = n.map((c) => -c); // point outward
+      if (n[2] >= 0) return; // facing away
+      const lit = Math.max(0, n[0] * LV[0] + n[1] * LV[1] + n[2] * LV[2]);
+      const xs = [A[0], B[0], C[0]].map((x) => x + CX), ys = [A[1], B[1], C[1]].map((y) => y + CY);
+      const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(L - 1, Math.ceil(Math.max(...xs))), y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(L - 1, Math.ceil(Math.max(...ys)));
+      const den = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2]); if (Math.abs(den) < 1e-6) return;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5;
+        const w0 = ((ys[1] - ys[2]) * (px - xs[2]) + (xs[2] - xs[1]) * (py - ys[2])) / den, w1 = ((ys[2] - ys[0]) * (px - xs[2]) + (xs[0] - xs[2]) * (py - ys[2])) / den, w2 = 1 - w0 - w1;
+        if (w0 >= -0.001 && w1 >= -0.001 && w2 >= -0.001) { id[y * L + x] = fi; br[y * L + x] = lit; } }
+    });
+    return { id, br };
+  }
+  function crystal(cv, frac, pal, rings, S, dt, o) {
+    o = o || {};
+    const L = cv.width, g = cv.getContext('2d'), img = g.createImageData(L, L), d = img.data;
+    const CX = L / 2, CY = L / 2 + 0.5, HH = o.hh ? L * o.hh : rings.length ? L * 0.38 : L * 0.42, HW = HH * 0.68;
+    const BS = 1 + (o.beat || 0) * 0.06, DH = HH * BS, DW = HW * BS; // the gem beats; the rings stay still
+    S.shown += (frac - S.shown) * Math.min(1, dt * 8);
+    S.rot = (S.rot || 0) + dt * (o.spin || 0.22);
+    const put = (x, y, c, a) => { const i = (y * L + x) * 4, A = a / 255, B = d[i + 3] / 255, O = A + B * (1 - A); if (O <= 0) return;
+      for (let k = 0; k < 3; k++) d[i + k] = (c[k] * A + d[i + k] * B * (1 - A)) / O; d[i + 3] = O * 255; };
+    const top = CY - DH, bot = CY + DH, lvl = bot - S.shown * (bot - top);
+    const pulse = 0.75 + 0.25 * Math.sin(t * 2.4), low = frac < 0.25 ? 0.55 + 0.45 * Math.sin(t * 9) : 1;
+    const R0 = HH + 1.6, ringW = 2.4, gap = 0.6;
+    const mark = o.mark, MW = mark ? mark[0].length : 0, MH = mark ? mark.length : 0, MS = o.markS || 2, MX = Math.round(CX - MW * MS / 2), MY = Math.round(CY + HH * (o.markY || 0) - MH * MS / 2);
+    const sx = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, sy = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0; // hurt: only the gem shakes
+    const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08), ID = G3.id, BR = G3.br;
+    const at3 = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : ID[y * L + x]);
+    const shade = (pal2, b) => { const P4 = pal2; // 0 = brightest .. 3 = darkest, blended smoothly in 6 steps
+      const i0 = Math.max(0, Math.min(3, Math.round((1 - b) * 3))); return P4[i0].slice(); }; // flat faces: one of 4 shades each
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      const rdx = x + 0.5 - CX, rdy = y + 0.5 - CY, r = Math.hypot(rdx, rdy);
+      const px = x + 0.5 - sx, py = y + 0.5 - sy, dx = px - CX, dy = py - CY, e = Math.abs(dx) / DW + Math.abs(dy) / DH;
+      if (r < R0 - 0.5) { const gl = Math.max(0, 1 - r / (R0 - 0.5)) * S.shown * pulse; if (gl > 0.04) put(x, y, pal.glow, Math.round(Math.round(gl * 4) / 4 * 85)); } // round soft glow
+      // a soft shadow under the point
+      { const ex = (px - CX) / (DW * 0.9), ey = (py - (CY + DH + 1.2)) / 1.6; if (ex * ex + ey * ey < 1) put(x, y, [0, 0, 0], 120); }
+      rings.forEach((rg, k) => { const a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) return;
+        let a = Math.atan2(rdx, -rdy) / (Math.PI * 2); if (a < 0) a += 1;
+        if (a <= rg.f) { const c = rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col; put(x, y, c, 255); if (r < a0 + 0.7) put(x, y, [255, 255, 230], 90); }
+        else put(x, y, rg.dark, 200);
+        if (r >= a1 - 0.8) put(x, y, [8, 7, 10], 120); });
+      const f = ID[y * L + x]; if (f < 0) continue;
+      if (at3(x - 1, y) < 0 || at3(x + 1, y) < 0 || at3(x, y - 1) < 0 || at3(x, y + 1) < 0) { put(x, y, pal.edge, 255); continue; } // outline
+      const full = py >= lvl, b = Math.max(0, Math.min(1, (BR[y * L + x] - 0.2) / 0.7)); // stretched: strong light and shadow
+      let c = shade(full ? pal.full : pal.empty, b);
+      if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
+      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * 0.4); // ...and a light one, so each face stands out
+      if (full) {
+        if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.75);                            // a face turned right at the light
+        if (b > 0.99) c = [255, 255, 255];                                                          // the shiny spot
+        const fire = Math.sin(px * 1.7 + t * 2) + Math.sin(py * 1.3 - t * 1.4); if (f % 2 === 1 && fire > 1.6 && (x + y) % 2 === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.4); // inner fire
+        if (py < lvl + 1) c = pal.line.slice();                                                      // the surface line
+        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4) c = [255, 240, 236]; // a glint
+        if ((x * 7 + y * 13) % 41 === 0 && Math.sin(t * 3 + x) > 0.6) c = [255, 255, 255];             // tiny sparkles
+        c = c.map((v) => v * low + (1 - low) * v * 0.6);
+      }
+      if (mark) { const mx = Math.floor((x - sx - MX) / MS), my = Math.floor((y - sy - MY) / MS);
+        const atm = (i, j) => i >= 0 && j >= 0 && i < MW && j < MH && mark[j][i] === '#';
+        if (atm(mx, my)) c = full ? o.markCol : o.markDim;
+        else if (atm(Math.floor((x - MX + 1) / MS), my) || atm(Math.floor((x - MX - 1) / MS), my) || atm(mx, Math.floor((y - MY + 1) / MS)) || atm(mx, Math.floor((y - MY - 1) / MS)))
+          c = full ? o.markEdge || c.map((v) => v * 0.55) : c.map((v) => v * 0.7); }
+      if (S.flash > 0) c = c.map((v) => v + (255 - v) * 0.8);
+      put(x, y, c, 255);
+    }
+    // sparkles orbiting (mana)
+    for (let k = 0; k < (o.orbit || 0); k++) { const a = t * 1.3 + k * Math.PI * 2 / o.orbit, rx = DW + 6, ry = DH * 0.55, sx2 = Math.round(CX + Math.cos(a) * rx), sy2 = Math.round(CY + Math.sin(a) * ry);
+      const front = Math.sin(a) > 0, tw = 0.6 + 0.4 * Math.sin(t * 6 + k * 2); if (!front && at3(sx2, sy2) >= 0) continue;
+      [[0, 0, 255], [1, 0, 150], [-1, 0, 150], [0, 1, 150], [0, -1, 150]].forEach(([ox, oy, al]) => { const X = sx2 + ox, Y = sy2 + oy; if (X >= 0 && Y >= 0 && X < L && Y < L) put(X, Y, ox || oy ? pal.full[0] : pal.lit, al * tw); }); }
+    g.putImageData(img, 0, 0);
+    const fy = o.float ? Math.round(Math.sin(t * 1.6) * 3) : 0;
+    cv.style.translate = fy ? '0 ' + fy + 'px' : '';
+  }
+  const hurt = (S, v) => { if (S.last != null && v < S.last - 0.01) { S.flash = 0.12; S.shake = 0.2; } S.last = v; };
+  const tickS = (S, dt) => { S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt); };
+
+  function place() {
+    const hb = document.getElementById('hotbar'); if (!hb) return false;
+    if (!hpC.parentNode) hb.parentNode.append(mpC, hpC);
+    const rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect(), base = Math.max(2, pr.bottom - rc.bottom - 10);
+    hpC.style.right = (pr.right - rc.left + 4) + 'px'; hpC.style.bottom = base + 'px';
+    mpC.style.right = (pr.right - rc.left + 4 + hpC.offsetWidth - 6) + 'px'; mpC.style.bottom = base + 'px';
+    return true;
+  }
+  let lt = performance.now(), pt = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt;
+    const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering);
+    const magic = on && P.spells && P.spells.length > 0;
+    hpC.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
+    if (on && place()) {
+      const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0); hurt(st.hp, hp); tickS(st.hp, dt);
+      const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
+      const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
+      if (P.maxBreath && P.breath < P.maxBreath - 0.01) rings.push({ f: Math.max(0, P.breath / P.maxBreath), col: [230, 240, 255], dark: [30, 34, 44], blink: P.breath <= 0 ? [255, 90, 90] : null });
+      const per = hp / max < 0.25 ? 0.6 : 1.1, ph = (t % per) / per, beat = Math.max(0, 1 - ph / 0.12) + 0.6 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.08);
+      crystal(hpC, hp / max, RED, rings, st.hp, dt, { mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
+      if (magic) { const mm = P.maxMana ? P.maxMana() : 60, mv = Math.max(0, P.mana || 0); tickS(st.mp, dt); crystal(mpC, mv / mm, mix(BLUE, PURPLE, 0.5 + 0.5 * Math.sin(t * 0.45)), [], st.mp, dt, { hh: 0.3, mark: RUNE, markS: 2, markY: 0.05, markCol: [235, 250, 255], markDim: [70, 70, 110], markEdge: [30, 20, 80], orbit: 7, float: true }); }
+      pt += dt; if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) b.classList.toggle('v4empty', !(document.getElementById('stats') || {}).childElementCount); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const tip = (cv, lines) => { cv.addEventListener('mouseenter', () => { const t2 = document.getElementById('tooltip'); if (!t2) return; t2.innerHTML = ''; lines().forEach((l, k) => { const n = document.createElement(k ? 'i' : 'b'); n.textContent = l; if (k) n.style.fontStyle = 'normal'; t2.append(n); }); t2.classList.remove('hidden-ui'); });
+    cv.addEventListener('mouseleave', () => { const t2 = document.getElementById('tooltip'); if (t2) t2.classList.add('hidden-ui'); }); };
+  tip(hpC, () => ['Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp(), 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (yellow ring)'].concat(P.maxBreath && P.breath < P.maxBreath ? ['Air ' + Math.ceil(P.breath) + ' / ' + P.maxBreath + ' (white ring)'] : []));
+  tip(mpC, () => ['Mana ' + Math.floor(P.mana) + ' / ' + (P.maxMana ? P.maxMana() : '')]);
+  RW.v4hud = { crystal: hpC, mana: mpC };
+})(window.RW);
