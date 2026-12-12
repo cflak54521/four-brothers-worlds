@@ -169,7 +169,30 @@ Ask Caleb lots of questions about each first, and send previews.
   until you own a trinket, F1-F3 in the bag's top row; crafting part smaller and more see-through.
   CREATURES PLAN (Caleb): 15 a layer: 10 made-up per world (fully random looks) + 5 existing; made-up ones: 4 harmless,
   6 attack (keep his 2:3 mix); each drops its own material that is used for ALL of: a trinket, a potion, a dye/decoration.
-  NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
+  2026-12-12: armour + compact bag LIVE (main d635f79). Creatures (`v4beasts.js`, not live): per world, 10 made-up creatures
+  per layer (6 layers: Hollow, Coral, Kelp, Scald, Bone, Void) with made-up names, random looks/sizes up to huge,
+  walk/swim/fly/ceiling-cling (new v4climber), 4 harmless + 6 attack, + 5 existing creatures per layer picked by seed.
+  Each drops its own part -> Charm (random stat), Tonic (heals), Dyed Stone x4 (12 dye colours, new tiles v4dye_0..11).
+  Item/species ids fixed (v4b_L_K, v4bm_, v4bt_, v4bp_); names/looks/stats change per world seed.
+  Creatures redone twice: 25 body plans (+frog, turtle, lizard, scorpion, angler, seahorse, urchin, shroom, bird), flat
+  shading like the game's own fish (body/belly/dark rim/highlight), many more colours, big ones drawn at 1/2 or 1/3 size
+  and scaled up (pixelated). Field Guide should show them (rock species). Not live yet.
+  ## 2026-12-12: creatures fight, colours, flyers, small-block fixes (LIVE), biomes started (not live)
+- Creatures (v4beasts.js): chase from their own distance (4-16 blocks), harmless ones run away. Attacks by size: small one
+  repeated attack, medium two close attacks, big a spit and a close one (some small/medium spit). Bite, pounce, spit globs;
+  some poison or burn. Red flash + crouch before every attack. 4-step walk/swim/flap, breathing, hurt squash, lunge stretch.
+  Drops: own part, sometimes a layer ore or gem, rarely its own charm. Field Guide text says how it fights.
+- New flyers: floating eye, winged drake, ghostly wraith. Colours copied from real animals (tiger, koi, ladybug...), muted,
+  1 in 3 bright, leaning toward the layer's colours. Chunkier pixels.
+- Layer seals and the shell core are small blocks now (v3s57). Title screen rock and bridges drawn at small-block size (v4site).
+- Water: narrow gaps deep under water no longer drawn as waterfalls (v4water), which made pale boxes and sparkles everywhere.
+- Play page pinned to Caleb's sidebar (an artifact with a Play button to the site).
+- Biomes (v4biomes.js): 6 per layer planned (36), fixed names, each with a 30-90% chance per world, a crafting stand-in
+  for its gem. Built: Amethyst Geode (Hollow), Sunken Lagoon (Coral). OFF on the live site until Caleb says they're ready
+  (turn on for a look: localStorage v4biomesPreview=1). Next: fewer sparkles check, then the other 34, themed creatures
+  (mostly pretty harmless, 1-2 tough guards), mini-bosses in biomes with structures, hum + tune fading in over the music.
+
+NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
   see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).
