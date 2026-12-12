@@ -2,6 +2,8 @@
 // v4worlds (Caleb 2026-12-11): the world list on the main menu
 //  * Each world shows a small picture (160x100) of the game where you last stood, taken now and then while you play.
 //  * Under its name: last played ('2 hours ago'), time played and the deepest point reached in that world.
+//  * The character and world windows: a stone window with the rune frame; each world/character on a carved stone slab;
+//    small pixel stone buttons (Caleb 2026-12-11).
 //  * Rock World wording on the character and world screens (no more 'home planets').
 (function (RW) {
   'use strict';
@@ -44,10 +46,26 @@
 #v3sel .v3row .v4wpic.none{display:flex;align-items:center;justify-content:center;color:#5a5260;font-size:12px}
 #v3sel .v3row .v4wmeta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:#a89c90}
 #v3sel .v3row .v4wmeta b{font-weight:normal;color:#e0d8c8}
-#v3sel .v3row:has(.v4wpic){gap:14px;align-items:center}`;
+#v3sel .v3row:has(.v4wpic){gap:14px;align-items:center}
+#v3sel .box.v4stone{border:30px solid transparent !important;border-image:var(--v4frame) 12 / 30px / 0 round !important;image-rendering:pixelated;background:#0b0a10 padding-box !important;padding:10px 14px !important;box-shadow:0 10px 0 rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.6)}
+#v3sel .box.v4stone h2{color:#f0e6d2;text-shadow:2px 2px 0 #000;letter-spacing:2px}
+#v3sel .box.v4stone .sub{color:#a89c90}
+#v3sel .box.v4stone .v3row{border:0 !important;margin:8px 0;padding:12px 16px;position:relative;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
+  background:radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.06),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#3a3540,#2a2630);
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.08),inset 0 -4px 0 rgba(0,0,0,.4),inset 4px 0 0 rgba(255,255,255,.04),inset -4px 0 0 rgba(0,0,0,.25)}
+#v3sel .box.v4stone .v3row:hover,#v3sel .box.v4stone .v3row.on{background:radial-gradient(ellipse at 25% 20%,rgba(255,230,170,.1),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#45404c,#322d39);
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.1),inset 0 -4px 0 rgba(0,0,0,.4),inset 0 0 0 2px #9a7c40}
+#v3sel .box.v4stone .v3row .nm{color:#f0e6d2;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+#v3sel .box.v4stone .btn{border:0 !important;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));background:#1e1a24 !important;color:#d8d0c4;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -2px 0 rgba(0,0,0,.45) !important;padding:5px 12px;font-size:15px}
+#v3sel .box.v4stone .btn:hover{background:#2a2530 !important;color:#fff}
+#v3sel .box.v4stone .btn.primary{background:#2a2414 !important;color:#ffe0a0;box-shadow:inset 0 0 0 2px #9a7c40,inset 0 -2px 0 rgba(0,0,0,.45) !important}
+#v3sel .box.v4stone .btn.del{color:#d89080}
+#v3sel .box.v4stone input{background:#120f16;border:0;color:#e8e0d0;padding:6px 10px;box-shadow:inset 0 2px 0 rgba(0,0,0,.5),inset 0 0 0 2px #2a2532;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}`;
   document.head.append(css);
+  function frameUrl() { const p = document.querySelector('.modal > .panel.stone'); return p ? getComputedStyle(p).borderImageSource : 'none'; }
   function decorate(box) {
     const h = box.querySelector('h2'); if (!h) return;
+    if (!box.classList.contains('v4stone')) { box.classList.add('v4stone'); const f = frameUrl(); if (f && f !== 'none') document.documentElement.style.setProperty('--v4frame', f); }
     const sub = box.querySelector('.sub');
     if (h.textContent === 'Choose a character' && sub && !sub.dataset.v4) { sub.dataset.v4 = 1; sub.textContent = 'Every hero here is a rock. Pick one, then pick a world to play in.'; }
     if (h.textContent !== 'Choose a world' || box.dataset.v4w) return; box.dataset.v4w = 1;
