@@ -30,7 +30,7 @@
     empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
 
   function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
-  const hpC = make('v4crys', 48, 3.47), mpC = make('v4mana', 36, 3.47); // same size on screen, bigger pixels (Caleb 2026-12-09)
+  const hpC = make('v4crys', 96, 1.735), mpC = make('v4mana', 72, 1.735); // same size on screen, 4x the pixels (Caleb 2026-12-11)
   const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
   let t = 0;
 
@@ -79,8 +79,8 @@
       for (let k = 0; k < 3; k++) d[i + k] = (c[k] * A + d[i + k] * B * (1 - A)) / O; d[i + 3] = O * 255; };
     const top = CY - DH, bot = CY + DH, lvl = bot - S.shown * (bot - top);
     const pulse = 0.75 + 0.25 * Math.sin(t * 2.4), low = frac < 0.25 ? 0.55 + 0.45 * Math.sin(t * 9) : 1;
-    const R0 = HH + 1.6, ringW = 2.4, gap = 0.6;
-    const mark = o.mark, MW = mark ? mark[0].length : 0, MH = mark ? mark.length : 0, MS = o.markS || 2, MX = Math.round(CX - MW * MS / 2), MY = Math.round(CY + HH * (o.markY || 0) - MH * MS / 2);
+    const PX = L / 48, R0 = HH + 1.6 * PX, ringW = 2.4 * PX, gap = 0.6 * PX; // PX: how many pixels one old pixel is now
+    const mark = o.mark, MW = mark ? mark[0].length : 0, MH = mark ? mark.length : 0, MS = (o.markS || 2) * PX | 0, MX = Math.round(CX - MW * MS / 2), MY = Math.round(CY + HH * (o.markY || 0) - MH * MS / 2);
     const sx = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, sy = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0; // hurt: only the gem shakes
     const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08), ID = G3.id, BR = G3.br;
     const at3 = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : ID[y * L + x]);
@@ -91,12 +91,12 @@
       const px = x + 0.5 - sx, py = y + 0.5 - sy, dx = px - CX, dy = py - CY, e = Math.abs(dx) / DW + Math.abs(dy) / DH;
       if (r < R0 - 0.5) { const gl = Math.max(0, 1 - r / (R0 - 0.5)) * S.shown * pulse; if (gl > 0.04) put(x, y, pal.glow, Math.round(Math.round(gl * 4) / 4 * 85)); } // round soft glow
       // a soft shadow under the point
-      { const ex = (px - CX) / (DW * 0.9), ey = (py - (CY + DH + 1.2)) / 1.6; if (ex * ex + ey * ey < 1) put(x, y, [0, 0, 0], 120); }
+      { const ex = (px - CX) / (DW * 0.9), ey = (py - (CY + DH + 1.2 * PX)) / (1.6 * PX); if (ex * ex + ey * ey < 1) put(x, y, [0, 0, 0], 120); }
       rings.forEach((rg, k) => { const a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) return;
         let a = Math.atan2(rdx, -rdy) / (Math.PI * 2); if (a < 0) a += 1;
-        if (a <= rg.f) { const c = rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col; put(x, y, c, 255); if (r < a0 + 0.7) put(x, y, [255, 255, 230], 90); }
+        if (a <= rg.f) { const c = rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col; put(x, y, c, 255); if (r < a0 + 0.7 * PX) put(x, y, [255, 255, 230], 90); }
         else put(x, y, rg.dark, 200);
-        if (r >= a1 - 0.8) put(x, y, [8, 7, 10], 120); });
+        if (r >= a1 - 0.8 * PX) put(x, y, [8, 7, 10], 120); });
       const f = ID[y * L + x]; if (f < 0) continue;
       if (at3(x - 1, y) < 0 || at3(x + 1, y) < 0 || at3(x, y - 1) < 0 || at3(x, y + 1) < 0) { put(x, y, pal.edge, 255); continue; } // outline
       const full = py >= lvl, b = Math.max(0, Math.min(1, (BR[y * L + x] - 0.2) / 0.7)); // stretched: strong light and shadow
@@ -112,8 +112,8 @@
         if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.75);                            // a face turned right at the light
         if (b > 0.99) c = [255, 255, 255];                                                          // the shiny spot
         const fire = Math.sin(px * 1.7 + t * 2) + Math.sin(py * 1.3 - t * 1.4); if (f % 2 === 1 && fire > 1.6 && (x + y) % 2 === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.4); // inner fire
-        if (py < lvl + 1) c = pal.line.slice();                                                      // the surface line
-        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4) c = [255, 240, 236]; // a glint
+        if (py < lvl + PX) c = pal.line.slice();                                                      // the surface line
+        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4 * PX) c = [255, 240, 236]; // a glint
         if ((x * 7 + y * 13) % 41 === 0 && Math.sin(t * 3 + x) > 0.6) c = [255, 255, 255];             // tiny sparkles
         c = c.map((v) => v * low + (1 - low) * v * 0.6);
       }
@@ -126,7 +126,7 @@
       put(x, y, c, 255);
     }
     // sparkles orbiting (mana)
-    for (let k = 0; k < (o.orbit || 0); k++) { const a = t * 1.3 + k * Math.PI * 2 / o.orbit, rx = DW + 6, ry = DH * 0.55, sx2 = Math.round(CX + Math.cos(a) * rx), sy2 = Math.round(CY + Math.sin(a) * ry);
+    for (let k = 0; k < (o.orbit || 0); k++) { const a = t * 1.3 + k * Math.PI * 2 / o.orbit, rx = DW + 6 * PX, ry = DH * 0.55, sx2 = Math.round(CX + Math.cos(a) * rx), sy2 = Math.round(CY + Math.sin(a) * ry);
       const front = Math.sin(a) > 0, tw = 0.6 + 0.4 * Math.sin(t * 6 + k * 2); if (!front && at3(sx2, sy2) >= 0) continue;
       [[0, 0, 255], [1, 0, 150], [-1, 0, 150], [0, 1, 150], [0, -1, 150]].forEach(([ox, oy, al]) => { const X = sx2 + ox, Y = sy2 + oy; if (X >= 0 && Y >= 0 && X < L && Y < L) put(X, Y, ox || oy ? pal.full[0] : pal.lit, al * tw); }); }
     g.putImageData(img, 0, 0);
