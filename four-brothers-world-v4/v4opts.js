@@ -2,6 +2,7 @@
 // v4opts (Caleb 2026-12-09, batch 2c: settings)
 //  * Settings in five tabs across the top: Game, Controls, Video, Sound, Performance. Wider window, two columns.
 //  * Sound tab: volume sliders for everything, music, sound effects and menu clicks (saved in this browser).
+//  * UI size in Video: Auto, Small 75%, Normal 100%, Large 130%, Huge 160% (everything on screen but the game world).
 //  * Menu sounds: a soft pebble tick when you point at a button or slot, a stone knock when you click one.
 (function (RW) {
   'use strict';
@@ -43,6 +44,22 @@
   document.addEventListener('mouseover', (e) => { const n = e.target.closest && e.target.closest(CLICKABLE); if (!n || n === lastOver) return; lastOver = n; const now = performance.now(); if (now - lastTick > 45) { lastTick = now; stone('tick'); } });
   document.addEventListener('mousedown', (e) => { const n = e.target.closest && e.target.closest('.btn,button'); if (n && !n.disabled) stone('knock'); }, true);
   RW.v4sound = { stone, VOL, apply };
+
+  // ---------------- UI size ----------------
+  const SIZES = [['auto', 'Auto (fits your screen)'], ['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['huge', 'Huge']], ZOOM = { small: 0.75, normal: 1, large: 1.3, huge: 1.6 };
+  let uiSize = ST.get('v4ui_size', 'auto');
+  const autoZ = () => { const w = Math.min(window.innerWidth, window.innerHeight * 1.8); return w < 760 ? 0.75 : w < 1500 ? 1 : w < 2300 ? 1.3 : 1.6; };
+  { const zc = el('style'); zc.textContent = `#ui,#v3mini{zoom:var(--v4z,1)}
+#tooltip,#held{zoom:calc(1 / var(--v4z,1));scale:var(--v4z,1);transform-origin:0 0}`; document.head.append(zc); }
+  function applyZ() { const z = uiSize === 'auto' ? autoZ() : ZOOM[uiSize] || 1; RW.v4uiZ = z; document.documentElement.style.setProperty('--v4z', z);
+    if (RW.v4menus && RW.v4menus.layout) RW.v4menus.layout(); }
+  applyZ(); window.addEventListener('resize', () => { if (uiSize === 'auto') applyZ(); });
+  function sizeSection() {
+    const sec = el('div', 'v4sec'); sec.append(el('div', 'label opt-h', 'UI size'));
+    const row = el('label', 'opt-row'), sel = el('select'); SIZES.forEach(([k, n]) => { const o = el('option', null, n); o.value = k; if (k === uiSize) o.selected = true; sel.append(o); });
+    sel.onchange = () => { uiSize = sel.value; ST.set('v4ui_size', uiSize); applyZ(); };
+    row.append(el('span', null, 'How big menus, bag, hotbar, gems and map are'), sel); sec.append(row); return sec;
+  }
 
   // ---------------- tabs ----------------
   const TABS = [['game', 'Game'], ['controls', 'Controls'], ['video', 'Video'], ['sound', 'Sound'], ['perf', 'Performance']];
@@ -110,6 +127,7 @@
       const shown = secs.filter((s) => (WHERE[s.name] || 'game') === tab);
       shown.forEach((s) => { const d = el('div', 'v4sec' + (s.name === 'controls' || s.name === 'performance' ? ' wide' : '')); s.nodes.forEach((n) => d.append(n)); box.append(d); });
       if (tab === 'sound') box.append(soundSection());
+      if (tab === 'video') box.prepend(sizeSection());
       if (!box.children.length) box.append(el('p', 'opt-p', 'Nothing here yet.'));
     } catch (e) { console.warn('v4opts', e); }
     return r;
