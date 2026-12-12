@@ -2,7 +2,7 @@
 // v4opts (Caleb 2026-12-09, batch 2c: settings)
 //  * Settings in five tabs across the top: Game, Controls, Video, Sound, Performance. Wider window, two columns.
 //  * Sound tab: volume sliders for everything, music, sound effects and menu clicks (saved in this browser).
-//  * UI size in Video: Auto, Small 75%, Normal 100%, Large 130%, Huge 160% (everything on screen but the game world).
+//  * UI size in Video: Auto, Small 65%, Normal 85%, Large 110%, Huge 140% (everything on screen but the game world).
 //  * Menu sounds: a soft pebble tick when you point at a button or slot, a stone knock when you click one.
 (function (RW) {
   'use strict';
@@ -46,9 +46,9 @@
   RW.v4sound = { stone, VOL, apply };
 
   // ---------------- UI size ----------------
-  const SIZES = [['auto', 'Auto (fits your screen)'], ['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['huge', 'Huge']], ZOOM = { small: 0.75, normal: 1, large: 1.3, huge: 1.6 };
+  const SIZES = [['auto', 'Auto (fits your screen)'], ['small', 'Small'], ['normal', 'Normal'], ['large', 'Large'], ['huge', 'Huge']], ZOOM = { small: 0.65, normal: 0.85, large: 1.1, huge: 1.4 }; // all a step smaller (Caleb 2026-12-11)
   let uiSize = ST.get('v4ui_size', 'auto');
-  const autoZ = () => { const w = Math.min(window.innerWidth, window.innerHeight * 1.8); return w < 760 ? 0.75 : w < 1500 ? 1 : w < 2300 ? 1.3 : 1.6; };
+  const autoZ = () => { const w = Math.min(window.innerWidth, window.innerHeight * 1.8); return w < 760 ? 0.65 : w < 1500 ? 0.85 : w < 2300 ? 1.1 : 1.4; };
   { const zc = el('style'); zc.textContent = `#ui,#v3mini{zoom:var(--v4z,1)}
 #tooltip,#held{zoom:calc(1 / var(--v4z,1));scale:var(--v4z,1);transform-origin:0 0}`; document.head.append(zc); }
   function applyZ() { const z = uiSize === 'auto' ? autoZ() : ZOOM[uiSize] || 1; RW.v4uiZ = z; document.documentElement.style.setProperty('--v4z', z);

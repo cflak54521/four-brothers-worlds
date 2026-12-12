@@ -157,14 +157,15 @@
     const inside = (x, y) => { const e = Math.pow(x / CW, 2.2) + Math.pow(y / CH, 2.2); return e < 1 - hsh(Math.floor(x / 3), Math.floor(y / 3)) * 0.06; };
     for (let py = 0; py < CH; py++) for (let x = 0; x < CW; x++) { const y = CH - 1 - py; if (!inside(x, y)) continue;
       const edge = !inside(x + 1, y) || !inside(x, y + 1) || !inside(x + 1, y + 1), rim = !inside(x + 2, y + 2) || !inside(x + 3, y);
-      const n = hsh(x, y) * 10 + hsh(Math.floor(x / 4), Math.floor(y / 4)) * 14; let c = [20 + n * 0.8, 18 + n * 0.8, 24 + n * 0.8];
-      if (rim) c = c.map((v) => v + 12); if (edge) c = [12, 10, 16];
+      const n = hsh(x, y) * 10 + hsh(Math.floor(x / 4), Math.floor(y / 4)) * 14; let c = [11 + n * 0.55, 10 + n * 0.55, 14 + n * 0.55];
+      if (rim) c = c.map((v) => v + 7); if (edge) c = [6, 5, 8];
       if (hsh(x * 3, y * 5) > 0.93) c = c.map((v) => v - 10);                                    // pits in the stone
       const dh = Math.hypot(x - HC[0], y - HC[1]), dm = Math.hypot(x - MC[0], y - MC[1]);
       if (dh < HR - 1 || dm < MR - 1) c = c.map((v) => v * 0.55);                                 // the hollows the gems sit in
       if (Math.abs(dh - HR) < 1 || Math.abs(dm - MR) < 1) c = [14, 12, 18];                       // carved groove
-      else if (Math.abs(dh - HR - 1.2) < 0.6 || Math.abs(dm - MR - 1.2) < 0.6) c = c.map((v) => v + 22); // its lit lip
-      const i = (py * CW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 245; }
+      else if (Math.abs(dh - HR - 1.2) < 0.6 || Math.abs(dm - MR - 1.2) < 0.6) c = c.map((v) => v + 12); // its lit lip
+      const fade = Math.min(1, (1 - Math.pow(x / CW, 2.2) - Math.pow(y / CH, 2.2)) * 6); // blends into the dark at its edge
+      const i = (py * CW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = Math.round(120 + 115 * Math.max(0, fade)); }
     g.putImageData(img, 0, 0);
   })();
   function place() {
