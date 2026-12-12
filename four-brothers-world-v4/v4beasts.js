@@ -70,14 +70,13 @@
         const sz = r(); const big = sz < 0.6 ? 10 + r() * 14 : sz < 0.85 ? 24 + r() * 16 : sz < 0.95 ? 40 + r() * 24 : 64 + r() * 32; // tiny .. huge (5+ blocks)
         const PLANS = { walker: ['insect', 'beast', 'crab', 'snail', 'golem', 'centipede', 'beetle', 'frog', 'turtle', 'lizard', 'scorpion', 'urchin', 'shroom'], swimmer: ['fish', 'eel', 'squid', 'jelly', 'ray', 'angler', 'seahorse', 'turtle'], flyer: ['bat', 'moth', 'wisp', 'jelly', 'bird'], climber: ['spider', 'centipede', 'crab', 'insect', 'lizard', 'scorpion'] };
         const ASPECT = { insect: 1.7, beast: 1.35, crab: 1.7, snail: 1.4, golem: 0.95, centipede: 3, beetle: 1.5, fish: 2.1, eel: 3.4, squid: 0.8, jelly: 0.85, ray: 1.9, bat: 1.9, moth: 1.7, wisp: 1, spider: 1.7, frog: 1.3, turtle: 1.6, lizard: 2.6, scorpion: 1.6, angler: 1.4, seahorse: 0.6, urchin: 1, shroom: 0.9, bird: 1.3 };
-        const plan = pick(PLANS[mode]), asp = ASPECT[plan] * (0.85 + r() * 0.3);
+        let plan = pick(PLANS[mode]); if (plan === 'wisp' && big > 22) plan = pick(['bat', 'moth', 'bird']); const asp = ASPECT[plan] * (0.85 + r() * 0.3);
         const w = Math.max(10, Math.round(big * Math.sqrt(asp))), h = Math.max(8, Math.round(big / Math.sqrt(asp)));
-        const VIVID = [[220, 70, 70], [240, 150, 50], [240, 210, 70], [110, 200, 80], [50, 180, 150], [60, 160, 230], [100, 100, 230], [170, 90, 220], [230, 90, 170], [240, 240, 230], [70, 60, 80], [150, 110, 70]];
-        const hueC = () => { const h0 = r() * 6, c2 = [0, 0, 0], i0 = Math.floor(h0), fr2 = h0 - i0, v = 140 + r() * 110, lo2 = v * (0.25 + r() * 0.3); const tab = [[v, lo2 + (v - lo2) * fr2, lo2], [v - (v - lo2) * fr2, v, lo2], [lo2, v, lo2 + (v - lo2) * fr2], [lo2, v - (v - lo2) * fr2, v], [lo2 + (v - lo2) * fr2, lo2, v], [v, lo2, v - (v - lo2) * fr2]][i0]; return tab.map(Math.round); };
-        // more colours (Caleb): sometimes the layer's colours, often any bright colour, with a contrasting second colour
-        const base = r() < 0.4 ? pick(L.hue) : r() < 0.5 ? pick(VIVID) : hueC(), col = mix(base, [r() * 255, r() * 255, r() * 255], 0.12 + r() * 0.15).map((v) => Math.round(Math.min(255, v)));
-        const col2 = (r() < 0.5 ? hueC() : pick(VIVID)).map((v) => Math.round(Math.min(255, v)));
-        const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: pick([[240, 230, 210], [40, 34, 40], mix(col, [255, 255, 255], 0.5).map(Math.round), [200, 60, 60], [250, 200, 80]]),
+        // natural colours (Caleb 2026-12-12): earthy browns, greys, olives, rust, sand and slate, tinted toward the layer
+        const NAT = [[120, 100, 80], [92, 82, 72], [140, 120, 90], [100, 110, 78], [80, 96, 90], [150, 108, 78], [110, 92, 100], [128, 128, 118], [162, 142, 110], [92, 72, 60], [72, 82, 96], [148, 92, 70], [110, 120, 100], [178, 160, 128], [60, 64, 58]];
+        const nat = pick(NAT), col = mix(nat, pick(L.hue), 0.25 + r() * 0.3).map((v) => Math.round(Math.min(255, v)));
+        const col2 = mix(r() < 0.5 ? mul(col, 0.62) : mix(col, [235, 225, 200], 0.45), pick(L.hue), r() * 0.25).map((v) => Math.round(Math.min(255, v)));
+        const art = { draw: 'v4beast', w, h, mode, plan, col, col2, col3: pick([[226, 214, 190], [52, 44, 44], mix(col, [255, 255, 255], 0.45).map(Math.round), [150, 70, 50], [190, 160, 90]]),
           eye: pick([[255, 240, 120], [255, 90, 70], [120, 240, 255], [255, 255, 255], [200, 120, 255], [140, 255, 140]]), eyes: pick([1, 2, 2, 2, 3, 4]),
           tex: pick(['none', 'scales', 'stripes', 'spots', 'plates', 'fur', 'cracks']), spikes: r() < 0.45, horns: r() < 0.35, glow: li >= 3 && r() < 0.5, seed: Math.floor(r() * 1e9) };
         const id = 'v4b_' + li + '_' + k, size = (w * h) / 300, deep = li + 1;
@@ -117,8 +116,8 @@
   // (scales, stripes, spots, plates, fur, cracks), eyes, and outlined. Frame 2 moves the legs, wings, fins or tentacles.
   const LV = [-0.5, -0.62, 0.6];
   D.v4beast = function (a0) {
-    const S = a0.w * a0.h > 4200 ? 3 : a0.w * a0.h > 1100 ? 2 : 1; // chunkier pixels on the bigger ones (Caleb: pixelated)
-    const a = S > 1 ? Object.assign({}, a0, { w: Math.max(6, Math.round(a0.w / S)), h: Math.max(5, Math.round(a0.h / S)) }) : a0;
+    const S = a0.w * a0.h > 3600 ? 4 : a0.w * a0.h > 1400 ? 3 : a0.w * a0.h > 380 ? 2 : 1; // chunkier pixels on the bigger ones (Caleb: pixelated)
+    const a = S > 1 ? Object.assign({}, a0, { w: Math.max(7, Math.round(a0.w / S)), h: Math.max(6, Math.round(a0.h / S)) }) : a0;
     const out = [];
     for (let f = 0; f < 2; f++) {
       const W = a.w, H = a.h, r = rng(a.seed), buf = new Uint8ClampedArray(W * H * 4), zb = new Float32Array(W * H).fill(-1e9);
@@ -230,10 +229,10 @@
         if (P === 'bat') { tri([[bx - W * 0.06, by - H * 0.2], [bx - W * 0.04, by - H * 0.38], [bx - W * 0.01, by - H * 0.22]], R1, 6); tri([[bx + W * 0.01, by - H * 0.22], [bx + W * 0.04, by - H * 0.38], [bx + W * 0.06, by - H * 0.2]], R1, 6); }
         else { seg(bx - 1, by - H * 0.2, bx - W * 0.1, 1, 0.5, 0.5, R2, 6); seg(bx + 1, by - H * 0.2, bx + W * 0.1, 1, 0.5, 0.5, R2, 6); }
         eyes(bx + Math.max(1, W * 0.03), by - H * 0.08, Math.max(0.8, U * 0.06), 6);
-      } else if (P === 'wisp') { // a glowing orb with a flickering trail
-        for (let i = 0; i < 6; i++) blob(W * 0.5 - i * W * 0.07, H * 0.5 + Math.sin(i + f * 2) * H * 0.08, Math.max(0.8, W * (0.18 - i * 0.025)), Math.max(0.8, H * (0.18 - i * 0.025)), R2, 1 + i * 0.01, 'none');
-        blob(W * 0.6, H * 0.45, W * 0.26, H * 0.3, R3, 3, 'none'); blob(W * 0.62, H * 0.43, W * 0.14, H * 0.16, [[255, 255, 255], [255, 255, 255], R3[0], R3[1], R3[1]], 4, 'none');
-        eyes(W * 0.7, H * 0.42, Math.max(0.8, U * 0.06), 6);
+      } else if (P === 'wisp') { // a small glowing mote: a bright core, a soft halo and a few flickering tendrils
+        const cx = W * 0.55, cy = H * 0.45;
+        for (let i = 0; i < 3; i++) { let x = cx, y = cy; for (let j = 0; j < H * 0.5; j++) { x += Math.sin(j * 0.8 + i * 2 + f * 2) * 0.6 - 0.35; y += 0.6; setPx(x, y, j % 2 ? R2[1] : R2[2], 1); } }
+        blob(cx, cy, W * 0.3, H * 0.3, R2, 2, 'none'); blob(cx, cy, W * 0.18, H * 0.18, [[255, 255, 240], [255, 250, 220], a.eye, a.eye, a.eye], 3, 'none'); setPx(cx - 1, cy - 1, [255, 255, 255], 5);
       } else if (P === 'frog') { // a squat toad: wide mouth, bulging eyes, folded back legs
         const gy = H - 1, bx = W * 0.5, by = H * 0.6;
         for (const s2 of [-1, 1]) { leg(bx + s2 * W * 0.25, by + H * 0.1, bx + s2 * W * 0.4, by - H * (f ? 0.15 : 0.02), bx + s2 * W * 0.46, gy, Math.max(0.8, U * 0.08), R2, 1); seg(bx + s2 * W * 0.15, by + H * 0.15, bx + s2 * W * 0.18, gy, U * 0.05, U * 0.06, R1, 2); }
@@ -302,7 +301,7 @@
       if (a.glow) for (let i = 0; i < 4; i++) { const x = Math.floor(hsh(i, 3) * W), y = Math.floor(hsh(3, i) * H), j = (y * W + x) * 4; if (buf[j + 3]) setPx(x, y, mix(a.eye, [255, 255, 255], 0.4)); }
       const c = mk(W, H); c.ctx.putImageData(new ImageData(buf, W, H), 0, 0);
       A.outline(c, hexOf(mul(a.col, 0.22)));
-      if (S > 1) { const big = mk(a0.w, a0.h); big.ctx.imageSmoothingEnabled = false; big.ctx.drawImage(c, 0, 0, W, H, 0, 0, W * S, H * S); out.push(big); } else out.push(c);
+      if (S > 1) { const big = mk(a0.w, a0.h); big.ctx.imageSmoothingEnabled = false; big.ctx.drawImage(c, 0, 0, W, H, 0, 0, a0.w, a0.h); out.push(big); } else out.push(c);
     }
     return out;
   };
