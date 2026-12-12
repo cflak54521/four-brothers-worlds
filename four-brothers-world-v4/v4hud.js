@@ -43,10 +43,10 @@
   function gem(L, CX, CY, DW, DH, rot, tilt, rough) {
     rough = rough == null ? 1 : rough; // 0 = smooth and even, 1 = badly chipped
     // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
-    const N = 13, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const N = 20, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
     const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
     const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8 * rough) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42 * rough), yy = y + jit(3, j, k) * DH * 0.13 * rough; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
-    const R = [[-0.7, 0.3, h], [-0.42, 0.58, 0], [-0.16, 0.84, h], [0.1, 0.9, 0], [0.36, 0.64, h], [0.66, 0.34, 0]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const R = [-0.82, -0.64, -0.46, -0.28, -0.1, 0.08, 0.26, 0.44, 0.62, 0.8].map((y, j) => [y, 1 - Math.abs(y), j % 2 ? 0 : h]) /* many rings: lots of faces */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
     const top = [DW * 0.12 * rough, -DH * (1 - 0.03 * rough), DW * 0.05 * rough], bot = [-DW * 0.1 * rough, DH, -DW * 0.04 * rough];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
@@ -158,7 +158,7 @@
       const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
       if (P.maxBreath && P.breath < P.maxBreath - 0.01) rings.push({ f: Math.max(0, P.breath / P.maxBreath), col: [230, 240, 255], dark: [30, 34, 44], blink: P.breath <= 0 ? [255, 90, 90] : null });
       const per = hp / max < 0.25 ? 0.6 : 1.1, ph = (t % per) / per, beat = Math.max(0, 1 - ph / 0.12) + 0.6 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.08);
-      crystal(hpC, hp / max, RED, rings, st.hp, dt, { rough: 0.12 + 0.88 * Math.min(1, Math.max(0, 1 - hp / max) * 1.3), mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
+      crystal(hpC, hp / max, RED, rings, st.hp, dt, { rough: Math.min(1, Math.max(0, 1 - hp / max) * 1.3), mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
       if (magic) { const mm = P.maxMana ? P.maxMana() : 60, mv = Math.max(0, P.mana || 0); tickS(st.mp, dt); crystal(mpC, mv / mm, mix(BLUE, PURPLE, 0.5 + 0.5 * Math.sin(t * 0.45)), [], st.mp, dt, { hh: 0.3, mark: RUNE, markS: 2, markY: 0.05, markCol: [235, 250, 255], markDim: [70, 70, 110], markEdge: [30, 20, 80], orbit: 7, float: true }); }
       pt += dt; if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) b.classList.toggle('v4empty', !(document.getElementById('stats') || {}).childElementCount); }
     }
