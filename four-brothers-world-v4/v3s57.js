@@ -44,7 +44,7 @@
     fineK = new Uint8Array(L.length); natK = new Uint8Array(L.length);
     L.forEach((t, id) => {
       if (!t || !t.solid || t.decor || t.loot || t.storage || t.toggle || t.use || t.element || t.crop || t.tree || t.lockedMsg || t.platform || t.door || t.stair || t.fake) return;
-      if ((t.hard || 0) >= 50 || /seal|anchor|waystone|waygate|chest/.test(t.key || '')) return;
+      if (((t.hard || 0) >= 50 && t.key !== 'bedrock') || /anchor|waystone|waygate|chest/.test(t.key || '')) return;   // (this site, Caleb 2026-12-12) layer seals and the shell core split into small blocks too; they still need the right pickaxe
       fineK[id] = 1; if (NAT[t.tex]) natK[id] = 1;
     });
   };
