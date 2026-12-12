@@ -148,12 +148,31 @@
   const hurt = (S, v) => { if (S.last != null && v < S.last - 0.01) { S.flash = 0.12; S.shake = 0.2; } S.last = v; };
   const tickS = (S, dt) => { S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt); };
 
+  // a carved stone corner piece the gems sit in (Caleb 2026-12-11): a quarter-round slab, rough edge, the rings' groove cut into it
+  const CW = 84, CH = 52, CS = 3, corner = document.createElement('canvas'); corner.id = 'v4corner'; corner.className = 'v4crys'; corner.width = CW; corner.height = CH;
+  corner.style.cssText = 'left:0;bottom:0;width:' + CW * CS + 'px;height:' + CH * CS + 'px;z-index:5;pointer-events:none';
+  (function paintCorner() {
+    const g = corner.getContext('2d'), img = g.createImageData(CW, CH), d = img.data, hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
+    const HC = [23, 22], HR = 21, MC = [58, 19], MR = 15; // health and mana spots (corner pixels from the bottom left)
+    const inside = (x, y) => { const e = Math.pow(x / CW, 2.2) + Math.pow(y / CH, 2.2); return e < 1 - hsh(Math.floor(x / 3), Math.floor(y / 3)) * 0.06; };
+    for (let py = 0; py < CH; py++) for (let x = 0; x < CW; x++) { const y = CH - 1 - py; if (!inside(x, y)) continue;
+      const edge = !inside(x + 1, y) || !inside(x, y + 1) || !inside(x + 1, y + 1), rim = !inside(x + 2, y + 2) || !inside(x + 3, y);
+      const n = hsh(x, y) * 10 + hsh(Math.floor(x / 4), Math.floor(y / 4)) * 14; let c = [20 + n * 0.8, 18 + n * 0.8, 24 + n * 0.8];
+      if (rim) c = c.map((v) => v + 12); if (edge) c = [12, 10, 16];
+      if (hsh(x * 3, y * 5) > 0.93) c = c.map((v) => v - 10);                                    // pits in the stone
+      const dh = Math.hypot(x - HC[0], y - HC[1]), dm = Math.hypot(x - MC[0], y - MC[1]);
+      if (dh < HR - 1 || dm < MR - 1) c = c.map((v) => v * 0.55);                                 // the hollows the gems sit in
+      if (Math.abs(dh - HR) < 1 || Math.abs(dm - MR) < 1) c = [14, 12, 18];                       // carved groove
+      else if (Math.abs(dh - HR - 1.2) < 0.6 || Math.abs(dm - MR - 1.2) < 0.6) c = c.map((v) => v + 22); // its lit lip
+      const i = (py * CW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 245; }
+    g.putImageData(img, 0, 0);
+  })();
   function place() {
     const hb = document.getElementById('hotbar'); if (!hb) return false;
-    if (!hpC.parentNode) hb.parentNode.append(mpC, hpC);
+    if (!hpC.parentNode) hb.parentNode.append(corner, mpC, hpC);
     const rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect(), base = Math.max(2, pr.bottom - rc.bottom - 10);
-    hpC.style.right = 'auto'; hpC.style.left = 'calc(4px + env(safe-area-inset-left, 0px))'; hpC.style.bottom = 'calc(2px + env(safe-area-inset-bottom, 0px))'; // the bottom-left corner (Caleb 2026-12-11)
-    mpC.style.right = 'auto'; mpC.style.left = (hpC.offsetLeft + hpC.offsetWidth - 8) + 'px'; mpC.style.bottom = 'calc(10px + env(safe-area-inset-bottom, 0px))';
+    hpC.style.right = 'auto'; hpC.style.left = Math.round(23.5 * CS - hpC.offsetWidth / 2) + 'px'; hpC.style.bottom = Math.round(22.5 * CS - hpC.offsetHeight / 2) + 'px'; // set into the corner stone
+    mpC.style.right = 'auto'; mpC.style.left = Math.round(58.5 * CS - mpC.offsetWidth / 2) + 'px'; mpC.style.bottom = Math.round(19.5 * CS - mpC.offsetHeight / 2) + 'px';
     return true;
   }
   let lt = performance.now(), pt = 0;
@@ -161,7 +180,7 @@
     const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt;
     const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering);
     const magic = on && P.spells && P.spells.length > 0;
-    hpC.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
+    hpC.style.display = corner.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
     if (on && place()) {
       const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0); hurt(st.hp, hp); tickS(st.hp, dt);
       const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
