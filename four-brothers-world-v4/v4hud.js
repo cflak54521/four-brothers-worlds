@@ -41,7 +41,7 @@
     empty: [[40, 48, 72], [32, 38, 60], [26, 30, 50], [18, 22, 38]] };
 
   function make(id, L, SC) { const c = document.createElement('canvas'); c.id = id; c.className = 'v4crys'; c.width = L; c.height = L; c.style.width = c.style.height = L * SC + 'px'; return c; }
-  const hpC = make('v4crys', 96, 1.735), mpC = make('v4mana', 72, 1.735); // same size on screen, 4x the pixels (Caleb 2026-12-11)
+  const hpC = make('v4crys', 96, 1.35), mpC = make('v4mana', 72, 1.35); // same size on screen, 4x the pixels (Caleb 2026-12-11)
   const st = { hp: { shown: 1, last: null, flash: 0, shake: 0 }, mp: { shown: 1, last: null, flash: 0, shake: 0 } };
   let t = 0;
 
@@ -152,8 +152,8 @@
     const hb = document.getElementById('hotbar'); if (!hb) return false;
     if (!hpC.parentNode) hb.parentNode.append(mpC, hpC);
     const rc = hb.getBoundingClientRect(), pr = hb.parentNode.getBoundingClientRect(), base = Math.max(2, pr.bottom - rc.bottom - 10);
-    hpC.style.right = (pr.right - rc.left + 4) + 'px'; hpC.style.bottom = base + 'px';
-    mpC.style.right = (pr.right - rc.left + 4 + hpC.offsetWidth - 6) + 'px'; mpC.style.bottom = base + 'px';
+    hpC.style.right = 'auto'; hpC.style.left = 'calc(4px + env(safe-area-inset-left, 0px))'; hpC.style.bottom = 'calc(2px + env(safe-area-inset-bottom, 0px))'; // the bottom-left corner (Caleb 2026-12-11)
+    mpC.style.right = 'auto'; mpC.style.left = (hpC.offsetLeft + hpC.offsetWidth - 8) + 'px'; mpC.style.bottom = 'calc(10px + env(safe-area-inset-bottom, 0px))';
     return true;
   }
   let lt = performance.now(), pt = 0;
