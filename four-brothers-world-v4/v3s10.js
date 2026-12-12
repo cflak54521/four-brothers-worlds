@@ -16,7 +16,7 @@
   const LEV = 'gemscale_leviathan';
   const inRock = () => WD.def && WD.def.id === 'rock';
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
-  const worn = (id) => { const a = P.armor || {}; return a.trinket === id || a.trinket2 === id || a.trinket3 === id; };
+  const worn = (id) => { const a = P.armor || {}; return a.trinket === id || a.trinket2 === id || a.trinket3 === id || a.trinket4 === id || a.trinket5 === id; /* (this site) 5 trinket slots */ };
 
   // ================================ ITEMS ================================
   const Wp = (o) => R.item(Object.assign({ kind: 'weapon', stack: 1, tier: 'legendary', power: 1, knock: 6, v3loot: true }, o));

@@ -152,6 +152,23 @@ Ask Caleb lots of questions about each first, and send previews.
   Coralite bleed, Verdigrite heal in water, Cindrite hot water safe, Fossilite +5 armour/less knockback, Nullstone +20% dmg,
   Abyssite +25% mining. Compact bag: smaller slots, less gap, armour+trinkets in one thin column beside the bag, icon-only
   Sort/Quick-stack buttons.
+  2026-12-11: armour step 1 in `v4armour.js` (not live): Legs and Boots for 12 sets (half materials), defense split
+  25/40/25/10, 5 trinket slots (v3s7/v3s10/v3s34/v3s62 lists extended, marked '(this site)'), set bonuses (Caleb: even
+  stronger than the list; using hide +40% run & higher jump, scale swim x3, iron +12, bronze +50% mining, platinum +60% hp,
+  stygian glow, reef bleed 8/s 5s, frond heal 5/s in water, scald heat half, grave +18 & no knockback, null +60% dmg,
+  abyssite +90% mining +30% dmg), new helm/chest/legs/boots icons, leg plates and boots drawn on the rock.
+  Armour look: knight helm with visor slit (eyes glow through), chest plate with shoulders, trousers with belt, leg tubes
+  and knee pads (rock stands 3 px taller with trousers on), bigger boots with cuff/strap/toe/sole; more detailed icons.
+  Compact bag: 30 px slots, 1 px gaps, armour + 5 trinkets + sets in one thin column beside the bag, icon-only
+  sort/quick-stack/close buttons, set bonus note beside the column. Caleb: armour + compact bag go live together.
+  2026-12-12: Caleb OK'd the armour look. Set bonuses 1.5x stronger again (hide +60% run & 1.5x jump, scale swim x4,
+  iron +18, bronze +75% mining, platinum +90% hp, reef bleed 12/s 6s, frond heal 8/s, scald heat x0.25, grave +27,
+  null +90% dmg, abyssite +135% mining +45% dmg). Bag top row: pixel stone search box with a magnifier and pixel-icon
+  buttons (sort, quick-stack, trash, close). Not live yet: waiting for Caleb's OK on the bag.
+  Bag (2026-12-12): armour row + trinket row UNDER the bag, slots a little uneven, no box/labels, empty trinket slots hidden
+  until you own a trinket, F1-F3 in the bag's top row; crafting part smaller and more see-through.
+  CREATURES PLAN (Caleb): 15 a layer: 10 made-up per world (fully random looks) + 5 existing; made-up ones: 4 harmless,
+  6 attack (keep his 2:3 mix); each drops its own material that is used for ALL of: a trinket, a potion, a dye/decoration.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

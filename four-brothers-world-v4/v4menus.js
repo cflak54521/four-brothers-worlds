@@ -23,11 +23,11 @@ body.v4bagopen #inv .phead{position:static;padding:0 0 6px;display:flex;align-it
 body.v4bagopen #inv .phead .btn,body.v4bagopen #inv .phead input{font-size:12px;padding:2px 7px;height:auto}
 body.v4bagopen #inv .phead input{width:96px}
 body.v4bagopen #helpbtns{display:none}
-body.v4bagopen #invgrid{grid-template-columns:repeat(10,34px) !important;gap:3px !important}
-body.v4bagopen #inv .slot{width:34px !important;height:34px !important;background:rgba(14,12,19,.45) !important;border-color:rgba(70,64,82,.5) !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important}
-body.v4bagopen #inv .slot canvas{width:26px !important;height:26px !important}
+body.v4bagopen #invgrid{grid-template-columns:repeat(10,30px) !important;gap:1px !important}
+body.v4bagopen #inv .slot{width:30px !important;height:30px !important;background:rgba(14,12,19,.45) !important;border-color:rgba(70,64,82,.5) !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.35) !important}
+body.v4bagopen #inv .slot canvas{width:24px !important;height:24px !important}
 body.v4bagopen #inv .slot .n{font-size:11px}
-body.v4bagopen #statsbox .slot{width:34px !important;height:34px !important}
+body.v4bagopen #statsbox .slot{width:30px !important;height:30px !important}
 body.v4bagopen #v4rgrid .v4cell{--fill:rgba(24,21,30,.55);--ol:rgba(8,7,11,.5)}
 body.v4bagopen #v4rdet,body.v4bagopen #v4rcats .v4px{--fill:rgba(24,21,30,.55);--ol:rgba(8,7,11,.5)}
 body.v4bagopen #v4rgrid .v4cell.can,body.v4bagopen #v4rcats .v4px.on{--ol:#3c6440} body.v4bagopen #v4rgrid .v4cell.sel,body.v4bagopen #v4rcats .big .v4px.on{--ol:#9a7c40}
@@ -36,23 +36,63 @@ body.v4bagopen #inv #stash{width:auto}
 body.v4bagopen #inv #stash > .label,body.v4bagopen #inv #stash > .hint,body.v4bagopen #inv .v3hint,body.v4bagopen #inv #invtools{display:none !important}
 body.v4bagopen #inv #invgrid .v2hb,body.v4bagopen #inv #invgrid .v2sep{display:none}
 body.v4bagopen #inv #invgrid > .slot.v4hot{display:none}
-body.v4bagopen #inv #craft{width:330px;overflow:auto}
+body.v4bagopen #inv #craft{width:286px;overflow:auto;--fill:rgba(16,14,20,.32) !important;--ol:rgba(8,7,11,.35) !important}
+/* crafting a bit smaller and more see-through (Caleb 2026-12-12) */
+body.v4bagopen #v4rgrid{grid-template-columns:repeat(auto-fill,36px) !important;gap:4px 3px !important}
+body.v4bagopen #v4rgrid .v4cell{width:33px !important;height:33px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rgrid .v4cell canvas{width:26px !important;height:26px !important}
+body.v4bagopen #v4rcats .big button{width:32px !important;height:28px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rcats .big button canvas{width:18px !important;height:18px !important}
+body.v4bagopen #v4rcats .sub button{font-size:11px !important;padding:2px 7px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rdet{--fill:rgba(24,21,30,.35) !important;padding:5px 7px !important}
+body.v4bagopen #v4rdet .nm{font-size:14px !important} body.v4bagopen #v4rdet .chip2{font-size:12px !important}
+body.v4bagopen #v4rdet .v4b button{font-size:12px;padding:1px 7px !important}
+body.v4bagopen #cfilter input{font-size:12px !important;width:96px !important}
 body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direction:column;gap:8px}
-body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets){display:none}
+body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets):not(.v4setline){display:none}
 body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
 body.v4bagopen #hotbar{z-index:31;pointer-events:auto}
-body.v4bagopen #statsbox{width:240px !important}
+/* armour row and trinket row under the bag, not in perfect lines: each slot a little off, like stones (Caleb 2026-12-12) */
+body.v4bagopen #inv #statsbox{width:auto !important;max-width:none;padding:6px 10px 8px !important;gap:4px}
 body.v4bagopen #statsbox .v3equip{flex-direction:column;align-items:flex-start;gap:6px;background:none;border:0;padding:0}
 body.v4bagopen #statsbox .v3equip > b{display:none}
-body.v4bagopen #statsbox .v3equip .grp{flex-wrap:wrap}
-body.v4bagopen #statsbox .v3equip .grp span.lbl{width:100%}
-body.v4bagopen #statsbox .v4sets{background:none;padding:0}
+body.v4bagopen #statsbox .v3equip .grp{flex-direction:row;flex-wrap:nowrap;gap:3px;align-items:flex-start}
+body.v4bagopen #statsbox .v3equip .grp:nth-of-type(2){margin-left:14px}
+body.v4bagopen #statsbox .v3equip .grp span.lbl{display:none}
+body.v4bagopen #statsbox .v3equip .slot{translate:var(--jx,0) var(--jy,0);width:30px !important;height:30px !important;min-width:0 !important;min-height:0 !important;padding:0 !important}
+body.v4bagopen #statsbox .v3equip .slot canvas{width:22px !important;height:22px !important}
+body.v4bagopen #statsbox .v3equip .grp{background:none !important;border:0 !important;padding:0 !important;box-shadow:none !important}
+body.v4bagopen #statsbox .v3equip .slot .k{display:none}
+body.v4bagopen #inv #statsbox{background:none !important;clip-path:none !important;--ol:transparent;--fill:transparent}
+body.v4bagopen #inv #statsbox::before{display:none}
+body.v4bagopen #statsbox .v3equip .slot.v4hide{display:none}
+body.v4bagopen #inv .phead .v4sets{flex-direction:row;gap:2px;background:none;padding:0;margin-right:auto;font-size:10px}
+body.v4bagopen #inv .phead .v4sets > :not(button){display:none}
+body.v4bagopen #inv .phead .v4sets button{padding:0 5px;font-size:11px;height:22px}
+body.v4bagopen #statsbox .v3equip .label,body.v4bagopen #statsbox .v3equip .chip,body.v4bagopen #statsbox details{display:none}
+body.v4bagopen #statsbox .v4sets{background:none;padding:0 0 0 6px;flex-direction:column;gap:1px;font-size:9px;text-align:center;align-self:center}
+body.v4bagopen #statsbox .v4sets button{padding:0 4px;font-size:10px}
+body.v4bagopen #inv .v4setline{position:fixed;width:180px;padding:5px 9px;background:rgba(16,14,20,.78);font-size:12px;color:#e8c870;pointer-events:none}
+/* the bag's top row: pixel stone search box and buttons with pixel icons (Caleb 2026-12-12: 'look nicer') */
+body.v4bagopen #inv .phead .v4bar{gap:4px;margin-right:4px}
+body.v4bagopen #inv .phead input{width:104px !important;height:24px;box-sizing:border-box;font-size:13px;padding:2px 6px 2px 22px !important;border:0 !important;color:#e8dcc4;
+  background:#0c0a10 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%209%209%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%272%27%20y%3D%270%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%275%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%270%27%20y%3D%272%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%271%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%272%27%20y%3D%276%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3Crect%20x%3D%278%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a8078%27/%3E%3C/svg%3E") no-repeat 6px 50%/11px 11px !important;box-shadow:inset 0 2px 0 rgba(0,0,0,.6),inset 0 0 0 2px #2e2836;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+body.v4bagopen #inv .phead input::placeholder{color:#6a6070}
+body.v4bagopen #inv .phead input:focus{outline:none;box-shadow:inset 0 2px 0 rgba(0,0,0,.6),inset 0 0 0 2px #9a7c40}
+body.v4bagopen #inv .phead .btn.v4ico,body.v4bagopen #inv .phead .v4bar .slot{width:24px !important;height:24px !important;padding:0 !important;border:0 !important;font-size:0 !important;color:transparent;
+  background:#221e28 no-repeat center/13px 13px !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(0,0,0,.5) !important;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));cursor:pointer}
+body.v4bagopen #inv .phead .btn.v4ico:hover,body.v4bagopen #inv .phead .v4bar .slot:hover{background-color:#302a36 !important;box-shadow:inset 0 2px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5),inset 0 0 0 2px #9a7c40 !important}
+body.v4bagopen #inv .phead .btn.v4ico[data-v4ico=sort]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%209%209%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%272%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%275%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%271%27%20height%3D%275%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%275%27%20y%3D%277%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%276%27%20y%3D%278%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3C/svg%3E") !important}
+body.v4bagopen #inv .phead .btn.v4ico[data-v4ico=qs]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%209%209%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%274%27%20y%3D%270%27%20width%3D%271%27%20height%3D%274%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%275%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%273%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%274%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%270%27%20y%3D%276%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%278%27%20y%3D%276%27%20width%3D%271%27%20height%3D%273%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%270%27%20y%3D%278%27%20width%3D%279%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3C/svg%3E") !important}
+body.v4bagopen #inv .phead .btn.v4ico[data-v4ico=close]{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%209%209%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%276%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%277%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%277%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%272%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3Crect%20x%3D%271%27%20y%3D%277%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23e8dcc4%27/%3E%3C/svg%3E") !important}
+body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
 `;
   document.head.append(css);
 
   // everything that sits over the screen gets the pixel frame (from v4craft)
   const frame = (n) => { if (n && !n.classList.contains('v4px')) n.classList.add('v4px'); };
 
+  const isBlank = (c) => { try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return false; return true; } catch (e) { return true; } };
   function layout() {
     if (U.open !== 'inv') return;
     const Z = RW.v4uiZ || 1, R = (n) => { const r = n.getBoundingClientRect(); return { top: r.top / Z, bottom: r.bottom / Z }; }; // the screen is drawn at UI size Z
@@ -60,14 +100,24 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     const head = $('#inv .phead'), stash = $('#stash'), craft = $('#craft'), stats = $('#statsbox'), hb = $('#hotbar');
     if (stats && stash && stash.contains(stats)) $('#inv > .panel').append(stats); // a clipped frame would hide it
     if (head && stash && head.parentNode !== stash) stash.prepend(head);
-    [stash, craft, stats].forEach(frame);
+    [stash, craft].forEach(frame);
     if (stash) { stash.style.left = '12px'; stash.style.top = top0 + 'px'; }
     const sBot = stash ? R(stash).bottom : top0;
     const gemTop = ['#v4corner', '#v4crys', '#v4mana'].map((q) => $(q)).filter((n) => n && n.style.display !== 'none').map((n) => R(n).top);
     const floor = Math.min(hb ? R(hb).top - 8 : window.innerHeight / Z - 12, ...gemTop.map((v) => v - 8));
-    if (craft) { craft.style.left = '12px'; craft.style.top = (sBot + 6) + 'px'; const cm = Math.max(90, floor - sBot - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
+    let below = sBot;
+    if (stats && stash) { stats.style.right = 'auto'; stats.style.left = '12px'; stats.style.top = (sBot + 4) + 'px'; stats.style.maxHeight = 'none'; stats.style.overflow = 'visible';
+      // gear sets at the end of the armour row; every slot nudged a little so the rows aren't perfect lines
+      const sets = stats.querySelector('.v4sets'); if (sets && head) head.insertBefore(sets, head.firstChild); // gear sets in the bag's top row
+      // empty trinket slots only show once you own a trinket (Caleb 2026-12-12: less clutter)
+      const hasTrinket = P.inv.some((it) => it && RW.ITEMS[it.id] && RW.ITEMS[it.id].kind === 'armor' && /^trinket/.test(RW.ITEMS[it.id].slot || ''));
+      const grps = stats.querySelectorAll('.v3equip .grp'); if (grps[1]) grps[1].querySelectorAll('.slot').forEach((sl) => sl.classList.toggle('v4hide', !hasTrinket && !sl.querySelector('canvas[data-id]') && !sl.title.match(/click to take off/i) && !(sl.querySelector('canvas') && !isBlank(sl.querySelector('canvas')))));
+      stats.querySelectorAll('.v3equip .slot').forEach((sl, i) => { const h = Math.sin(i * 12.9898 + 3.1) * 43758.5, f = h - Math.floor(h), f2 = (h * 7.3) - Math.floor(h * 7.3);
+        sl.style.setProperty('--jx', Math.round((f - 0.5) * 4) + 'px'); sl.style.setProperty('--jy', Math.round((f2 - 0.5) * 6) + 'px'); });
+      below = R(stats).bottom;
+      const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = R(stats); sl.style.left = Math.round(stats.getBoundingClientRect().right / Z + 4) + 'px'; sl.style.top = Math.round(tr2.top) + 'px'; } }
+    if (craft) { craft.style.left = '12px'; craft.style.top = (below + 6) + 'px'; const cm = Math.max(90, floor - below - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
-    if (stats) { const tr = $('#topright') || $('#ui'); const rp = $('#rupees') || [...document.querySelectorAll('#hud *')].find((n) => /rupees/.test(n.textContent) && n.children.length < 3); const t = rp ? Math.round(R(rp).bottom) + 8 : 90; stats.style.right = '12px'; stats.style.top = t + 'px'; stats.style.maxHeight = (floor - t) + 'px'; stats.style.overflow = 'auto'; }
   }
 
   // the hotbar row of the bag is hidden; mark those slots so CSS can hide them
@@ -77,6 +127,9 @@ body.v4bagopen #statsbox .v4sets{background:none;padding:0}
     try {
       const slots = Array.from(document.querySelectorAll('#invgrid > .slot'));
       slots.forEach((s, i) => s.classList.toggle('v4hot', i < 10));
+      // icon-only buttons in the bag's top row (their names show when you point at them)
+      document.querySelectorAll('#inv .phead .btn').forEach((b) => { if (b.dataset.v4ico) return; const t = b.textContent.trim(), m = { 'Sort (R)': ['sort', 'Sort (R)'], 'Quick-stack (Q)': ['qs', 'Quick-stack into nearby chests (Q)'], 'Close (E)': ['close', 'Close (E)'] }[t];
+        if (m) { b.dataset.v4ico = m[0]; b.title = m[1]; b.classList.add('v4ico'); } });
       requestAnimationFrame(layout);
     } catch (e) { /* plain bag */ }
     return r;
