@@ -140,6 +140,9 @@ Ask Caleb lots of questions about each first, and send previews.
   Then: gems set into a carved stone corner piece (bottom-left), mana in its own hollow to the right.
   UI size (Settings > Video): Auto (by screen size), Small 75%, Normal 100%, Large 130%, Huge 160%; scales everything
   on screen but the game world (CSS zoom on #ui and the minimap; tooltips/held item counter-scaled; layout math / Z).
+  2026-12-11: LIVE again (main 74e5d5c): scrolls, gem, corner, minimap, hotbar, UI size (sizes a step smaller: Normal 85%).
+  Main menu worlds (`v4worlds.js`): 160x100 picture of the game where you last stood (taken every ~25 s, on Esc and on
+  leaving), last played, time played, deepest point per world; rock-world wording on the character/world screens.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
