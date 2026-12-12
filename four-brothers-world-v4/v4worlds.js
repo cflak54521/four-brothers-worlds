@@ -50,11 +50,11 @@
 #v3sel .box.v4stone{border:30px solid transparent !important;border-image:var(--v4frame) 12 / 30px / 0 round !important;image-rendering:pixelated;background:#0b0a10 padding-box !important;padding:10px 14px !important;box-shadow:0 10px 0 rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.6)}
 #v3sel .box.v4stone h2{color:#f0e6d2;text-shadow:2px 2px 0 #000;letter-spacing:2px}
 #v3sel .box.v4stone .sub{color:#a89c90}
-#v3sel .box.v4stone .v3row{border:0 !important;margin:8px 0;padding:12px 16px;position:relative;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
-  background:radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.06),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#3a3540,#2a2630);
+#v3sel .box.v4stone .v3row{border:0 !important;margin:10px 0;padding:14px 18px;position:relative;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px));
+  background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,255,255,.06),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#3a3540,#2a2630);
   box-shadow:inset 0 4px 0 rgba(255,255,255,.08),inset 0 -4px 0 rgba(0,0,0,.4),inset 4px 0 0 rgba(255,255,255,.04),inset -4px 0 0 rgba(0,0,0,.25)}
-#v3sel .box.v4stone .v3row:hover,#v3sel .box.v4stone .v3row.on{background:radial-gradient(ellipse at 25% 20%,rgba(255,230,170,.1),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#45404c,#322d39);
-  box-shadow:inset 0 4px 0 rgba(255,255,255,.1),inset 0 -4px 0 rgba(0,0,0,.4),inset 0 0 0 2px #9a7c40}
+#v3sel .box.v4stone .v3row:hover,#v3sel .box.v4stone .v3row.on{background:var(--v4spots,none),radial-gradient(ellipse at 25% 20%,rgba(255,230,170,.1),transparent 55%),repeating-linear-gradient(28deg,rgba(255,255,255,.025) 0 2px,transparent 2px 6px),repeating-linear-gradient(-61deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),linear-gradient(#45404c,#322d39);
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.1),inset 0 -4px 0 rgba(0,0,0,.4);filter:drop-shadow(0 0 0 #9a7c40) brightness(1.08)}
 #v3sel .box.v4stone .v3row .nm{color:#f0e6d2;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
 #v3sel .box.v4stone .btn{border:0 !important;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));background:#1e1a24 !important;color:#d8d0c4;box-shadow:inset 0 2px 0 rgba(255,255,255,.07),inset 0 -2px 0 rgba(0,0,0,.45) !important;padding:5px 12px;font-size:15px}
 #v3sel .box.v4stone .btn:hover{background:#2a2530 !important;color:#fff}
@@ -62,16 +62,34 @@
 #v3sel .box.v4stone .btn.del{color:#d89080}
 #v3sel .box.v4stone input{background:#120f16;border:0;color:#e8e0d0;padding:6px 10px;box-shadow:inset 0 2px 0 rgba(0,0,0,.5),inset 0 0 0 2px #2a2532;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}`;
   document.head.append(css);
+  // each slab its own rough, uneven outline and blotchy stone, slightly tilted (Caleb 2026-12-11: 'more organic')
+  function organic(box) {
+    Array.from(box.querySelectorAll('.v3row')).forEach((r, i) => { if (r.dataset.v4org) return; r.dataset.v4org = 1;
+      let h = (i + 1) * 9301 + 49297; const rnd = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
+      const pts = [], N = 14;
+      for (let k = 0; k <= N; k++) pts.push((k / N * 100).toFixed(1) + '% ' + Math.round(rnd() * 6) + 'px');
+      for (let k = 1; k <= 4; k++) pts.push('calc(100% - ' + Math.round(rnd() * 6) + 'px) ' + (k * 20) + '%');
+      for (let k = N; k >= 0; k--) pts.push((k / N * 100).toFixed(1) + '% calc(100% - ' + Math.round(rnd() * 6) + 'px)');
+      for (let k = 4; k >= 1; k--) pts.push(Math.round(rnd() * 6) + 'px ' + (k * 20) + '%');
+      r.style.clipPath = 'polygon(' + pts.join(',') + ')';
+      r.style.rotate = ((rnd() - 0.5) * 0.8).toFixed(2) + 'deg';
+      const sp = []; for (let k = 0; k < 6; k++) sp.push('radial-gradient(ellipse ' + Math.round(30 + rnd() * 80) + 'px ' + Math.round(14 + rnd() * 30) + 'px at ' + Math.round(rnd() * 100) + '% ' + Math.round(rnd() * 100) + '%,rgba(' + (rnd() > 0.5 ? '0,0,0,.18' : '255,255,255,.05') + '),transparent)');
+      if (rnd() > 0.35) sp.push('radial-gradient(ellipse 26px 8px at ' + Math.round(rnd() * 100) + '% 100%,rgba(70,110,60,.45),transparent)'); // a bit of moss
+      r.style.setProperty('--v4spots', sp.join(','));
+    });
+  }
   function frameUrl() { const p = document.querySelector('.modal > .panel.stone'); return p ? getComputedStyle(p).borderImageSource : 'none'; }
   function decorate(box) {
     const h = box.querySelector('h2'); if (!h) return;
     if (!box.classList.contains('v4stone')) { box.classList.add('v4stone'); const f = frameUrl(); if (f && f !== 'none') document.documentElement.style.setProperty('--v4frame', f); }
     const sub = box.querySelector('.sub');
+    if (h.textContent === 'Choose a character') organic(box);
     if (h.textContent === 'Choose a character' && sub && !sub.dataset.v4) { sub.dataset.v4 = 1; sub.textContent = 'Every hero here is a rock. Pick one, then pick a world to play in.'; }
     if (h.textContent !== 'Choose a world' || box.dataset.v4w) return; box.dataset.v4w = 1;
     if (sub) sub.textContent = 'A world keeps its caves, everything built in it and its bosses. Pick one or make a new one.';
     const list = (S.get('v3_worlds', []) || []).slice().sort((a, q) => (q.at || 0) - (a.at || 0));
     const rows = Array.from(box.querySelectorAll('.v3row')).filter((r) => !r.closest('[data-v3test]') && !r.hasAttribute('data-v3test'));
+    organic(box);
     rows.forEach((r, i) => { const w = list[i]; if (!w) return;
       const s = Object.assign({ time: 0, deep: 0, at: 0 }, S.get(statK(w.id), null) || {}), pic = S.get(picK(w.id), null);
       let im; if (pic) { im = el('img', 'v4wpic'); im.src = pic; im.alt = ''; } else im = el('div', 'v4wpic none', 'no picture yet');
