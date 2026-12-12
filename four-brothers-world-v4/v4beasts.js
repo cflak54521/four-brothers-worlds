@@ -72,9 +72,9 @@
         const harmless = k < 4;
         const mode = pick(['walker', 'walker', 'swimmer', 'flyer', 'climber']);
         const sz = r(); const big = sz < 0.6 ? 10 + r() * 14 : sz < 0.85 ? 24 + r() * 16 : sz < 0.95 ? 40 + r() * 24 : 64 + r() * 32; // tiny .. huge (5+ blocks)
-        const PLANS = { walker: ['insect', 'beast', 'crab', 'snail', 'golem', 'centipede', 'beetle', 'frog', 'turtle', 'lizard', 'scorpion', 'urchin', 'shroom'], swimmer: ['fish', 'eel', 'squid', 'jelly', 'ray', 'angler', 'seahorse', 'turtle'], flyer: ['bat', 'moth', 'wisp', 'jelly', 'bird'], climber: ['spider', 'centipede', 'crab', 'insect', 'lizard', 'scorpion'] };
-        const ASPECT = { insect: 1.7, beast: 1.35, crab: 1.7, snail: 1.4, golem: 0.95, centipede: 3, beetle: 1.5, fish: 2.1, eel: 3.4, squid: 0.8, jelly: 0.85, ray: 1.9, bat: 1.9, moth: 1.7, wisp: 1, spider: 1.7, frog: 1.3, turtle: 1.6, lizard: 2.6, scorpion: 1.6, angler: 1.4, seahorse: 0.6, urchin: 1, shroom: 0.9, bird: 1.3 };
-        let plan = pick(PLANS[mode]); if (plan === 'wisp' && big > 22) plan = pick(['bat', 'moth', 'bird']); const asp = ASPECT[plan] * (0.85 + r() * 0.3);
+        const PLANS = { walker: ['insect', 'beast', 'crab', 'snail', 'golem', 'centipede', 'beetle', 'frog', 'turtle', 'lizard', 'scorpion', 'urchin', 'shroom'], swimmer: ['fish', 'eel', 'squid', 'jelly', 'ray', 'angler', 'seahorse', 'turtle'], flyer: ['bat', 'moth', 'wisp', 'jelly', 'bird', 'eye', 'drake', 'wraith'], climber: ['spider', 'centipede', 'crab', 'insect', 'lizard', 'scorpion'] };
+        const ASPECT = { insect: 1.7, beast: 1.35, crab: 1.7, snail: 1.4, golem: 0.95, centipede: 3, beetle: 1.5, fish: 2.1, eel: 3.4, squid: 0.8, jelly: 0.85, ray: 1.9, bat: 1.9, moth: 1.7, wisp: 1, spider: 1.7, frog: 1.3, turtle: 1.6, lizard: 2.6, scorpion: 1.6, angler: 1.4, seahorse: 0.6, urchin: 1, shroom: 0.9, bird: 1.3, eye: 1.1, drake: 2, wraith: 0.75 };
+        let plan = pick(PLANS[mode]); if (plan === 'wisp' && big > 22) plan = pick(['bat', 'moth', 'bird', 'eye', 'wraith']); const asp = ASPECT[plan] * (0.85 + r() * 0.3);
         const w = Math.max(10, Math.round(big * Math.sqrt(asp))), h = Math.max(8, Math.round(big / Math.sqrt(asp)));
         // natural colours (Caleb 2026-12-12): earthy browns, greys, olives, rust, sand and slate, tinted toward the layer
         const NAT = [[120, 100, 80], [92, 82, 72], [140, 120, 90], [100, 110, 78], [80, 96, 90], [150, 108, 78], [110, 92, 100], [128, 128, 118], [162, 142, 110], [92, 72, 60], [72, 82, 96], [148, 92, 70], [110, 120, 100], [178, 160, 128], [60, 64, 58]];
@@ -306,6 +306,35 @@
         tri([[bx + W * 0.3, by - H * 0.2], [W - 1, by - H * 0.1], [bx + W * 0.3, by - H * 0.05]], R3, 5);
         seg(bx, by + H * 0.22, bx - 1, H - 1, 0.6, 0.6, R3, 2); seg(bx + W * 0.06, by + H * 0.22, bx + W * 0.08, H - 1, 0.6, 0.6, R3, 2);
         eyes(bx + W * 0.24, by - H * 0.2, Math.max(0.8, U * 0.06), 6);
+      } else if (P === 'eye') { // a floating eye (Caleb 2026-12-12): a veined eyeball, a heavy lid, trailing nerve tendrils
+        const cx = W * 0.5, cy = H * 0.42, rr = Math.min(W, H) * 0.36;
+        for (let i = 0; i < 4; i++) { let x = cx + (i - 1.5) * rr * 0.35, y = cy + rr * 0.8; for (let j = 0; j < H * 0.45; j++) { x += Math.sin(j * 0.5 + i * 1.7 + f * 1.8) * 0.5; y += 0.7; setPx(x, y, j % 3 ? R2[2] : R2[3], 1); } }
+        blob(cx, cy, rr, rr, ramp(mix([228, 220, 206], a.col, 0.25)), 3, 'none');
+        for (let i = 0; i < 6; i++) { let x = cx + Math.cos(i * 1.1) * rr * 0.95, y = cy + Math.sin(i * 1.1) * rr * 0.95; for (let j = 0; j < rr * 0.5; j++) { x += (cx - x) * 0.12 + Math.sin(j + i) * 0.4; y += (cy - y) * 0.12; setPx(x, y, [170, 50, 50], 4.5); } }
+        const lx = cx + rr * 0.25, irisR = Math.max(1, rr * 0.42);
+        blob(lx, cy, irisR, irisR, [a.eye, a.eye, mul(a.eye, 0.85), mul(a.eye, 0.65), mul(a.eye, 0.45)], 5, 'none'); blob(lx + 0.4, cy, Math.max(0.8, irisR * 0.45), Math.max(0.8, irisR * 0.7), [[14, 10, 14], [14, 10, 14], [14, 10, 14], [14, 10, 14], [14, 10, 14]], 6, 'none'); setPx(lx - irisR * 0.4, cy - irisR * 0.5, [255, 255, 255], 7);
+        for (let x = cx - rr; x <= cx + rr; x++) { const k = (x - cx) / rr, top = cy - Math.sqrt(Math.max(0, 1 - k * k)) * rr; for (let y = top; y < top + rr * (f ? 0.35 : 0.28); y++) setPx(x, y, (y - top) < 1 ? R1[1] : R1[3], 8); }
+      } else if (P === 'drake') { // a winged lizard (Caleb 2026-12-12): long neck and tail, bat wings, horns, clawed feet
+        const by = H * 0.55, bx = W * 0.45, up = f ? -1 : 1;
+        tri([[bx - W * 0.05, by - H * 0.1], [bx - W * 0.25, by - up * H * 0.5], [bx + W * 0.15, by - up * H * 0.42], [bx + W * 0.12, by - H * 0.08]], R2, 1);
+        seg(bx - W * 0.05, by - H * 0.1, bx - W * 0.25, by - up * H * 0.5, 0.6, 0.5, R1.map((c) => mul(c, 0.6)), 1.5);
+        seg(bx - W * 0.15, by, 1, by - H * 0.1 + (f ? 1 : -1) * H * 0.08, U * 0.12, U * 0.04, R1, 2); tri([[2, by - H * 0.2], [0, by - H * 0.05], [5, by - H * 0.05]], R3, 2.5);
+        for (const s2 of [0, 1]) seg(bx + W * (s2 ? 0.1 : -0.06), by + H * 0.12, bx + W * (s2 ? 0.12 : -0.04) + (f ? 1 : -1), H - 2, Math.max(0.6, U * 0.06), Math.max(0.6, U * 0.04), s2 ? R1 : R2, s2 ? 5 : 1);
+        blob(bx, by, W * 0.2, H * 0.17, R1, 3, a.tex === 'none' ? 'scales' : a.tex);
+        for (let x = bx - W * 0.16; x < bx + W * 0.18; x++) setPx(x, by + H * 0.1, R3[1], 3.5);
+        seg(bx + W * 0.15, by - H * 0.05, W * 0.8, by - H * 0.3, U * 0.1, U * 0.08, R1, 4); blob(W * 0.86, by - H * 0.32, W * 0.08, H * 0.1, R1, 5); tri([[W * 0.9, by - H * 0.36], [W - 1, by - H * 0.3], [W * 0.9, by - H * 0.24]], R1, 5);
+        seg(W * 0.82, by - H * 0.4, W * 0.74, by - H * 0.56, 0.7, 0.5, R3, 6);
+        tri([[bx + W * 0.05, by - H * 0.1], [bx + W * 0.3, by - up * H * 0.45], [bx + W * 0.4, by - up * H * 0.3], [bx + W * 0.2, by - H * 0.05]], R1, 7);
+        seg(bx + W * 0.05, by - H * 0.1, bx + W * 0.3, by - up * H * 0.45, 0.6, 0.5, R1.map((c) => mul(c, 0.6)), 7.5);
+        eyes(W * 0.88, by - H * 0.36, Math.max(0.8, U * 0.05), 6);
+      } else if (P === 'wraith') { // a ghostly wraith (Caleb 2026-12-12): a hood, a tattered trailing cloak, thin arms, two eyes burning in the dark
+        const cx = W * 0.5;
+        for (let y = Math.floor(H * 0.2); y < H; y++) { const k = (y - H * 0.2) / (H * 0.8), half = W * (0.22 + k * 0.2); for (let x = Math.floor(cx - half); x <= Math.ceil(cx + half); x++) {
+          const tear = y > H * 0.78 && hsh(Math.floor(x / 2), f) * H * 0.22 < y - H * 0.78; if (tear) continue;
+          const sx = (x - cx) / half, t2 = sx < -0.55 ? 1 : sx < 0.4 ? 2 : 3; setPx(x + Math.sin(y * 0.3 + f * 2) * k * 1.5, y, R1[Math.min(4, t2 + (y % 5 === 0 ? 1 : 0))], 2); } }
+        blob(cx, H * 0.2, W * 0.26, H * 0.18, R1, 3, 'none'); blob(cx + W * 0.04, H * 0.23, W * 0.16, H * 0.12, [[10, 8, 14], [10, 8, 14], [14, 10, 18], [10, 8, 14], [6, 4, 8]], 4, 'none');
+        for (const s2 of [-1, 1]) setPx(cx + W * 0.04 + s2 * Math.max(1, W * 0.07), H * 0.22, a.eye, 6);
+        for (const s2 of [-1, 1]) seg(cx + s2 * W * 0.2, H * 0.38, cx + s2 * W * 0.42, H * (0.5 + (f ? 0.05 : -0.04)), 0.6, 0.5, R2, 5);
       } else { // spider: a round body, a small head and eight long jointed legs
         const bx = W * 0.45, by = H * 0.45;
         for (let i = 0; i < 4; i++) for (const s2 of [-1, 1]) { const d = (i + f) % 2 ? 1 : -1, ax = bx + s2 * W * 0.04 * i; leg(ax, by, ax + s2 * W * (0.18 + i * 0.05), by - H * 0.3 + d, ax + s2 * W * (0.28 + i * 0.06), H - 1, Math.max(0.6, U * 0.04), R2, 1); }
