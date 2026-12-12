@@ -177,7 +177,7 @@
       band: addTile({ key: k('band'), name: c.bandName, solid: true, hard: c.hard, time: 1.0, drop: k('band'), colors: c.band, tex: 'layer' }),
       crust: addTile({ key: k('crust'), name: c.gemName + ' Crust', solid: true, hard: c.hard, time: 1.1, drop: k('crust'), colors: [p[2], p[1], p[3]], tex: 'facet' }),
       deep: addTile({ key: k('deep'), name: 'Deep ' + c.gemName, solid: true, hard: c.hard, time: 1.2, drop: c.gem, colors: [p[3], p[2], shade(p[3], -0.3)], tex: 'facet' }),
-      crystal: addTile({ key: k('crystal'), name: c.gemName + ' Crystal', solid: true, hard: c.hard, time: 1.4, drop: c.gem, colors: [p[1], p[0], p[2]], tex: 'facet', light: c.light }),
+      crystal: addTile({ key: k('crystal'), name: c.gemName + ' Crystal', solid: true, hard: c.hard, time: 1.4, drop: c.gem, colors: [p[1], p[0], p[2]], tex: 'facet', light: c.light.map((v) => Math.min(0.5, v * 1.8)) }),
       bricks: addTile({ key: k('bricks'), name: c.gemName + ' Bricks', solid: true, hard: 3, time: 0.9, drop: k('bricks'), colors: [p[2], p[1], p[3]], tex: 'brick' }),
       cluster: addTile({ key: k('cluster'), name: c.gemName + ' Cluster', solid: false, hard: 1, time: 0.3, drop: c.gem, decor: 'v4bio', v4bio: 'amcluster', pal: p, light: c.light.map((v) => v * 0.6) }),
       clusterD: addTile({ key: k('clusterd'), name: c.gemName + ' Cluster', solid: false, hard: 1, time: 0.3, drop: c.gem, decor: 'v4bio', v4bio: 'amcluster', flip: true, pal: p, light: c.light.map((v) => v * 0.6) }),
@@ -287,24 +287,28 @@
       // where each layer's biomes can go (rows), avoiding the seals
       const band = (layer) => layer === 0 ? [seaFloor + 20, TOP[0] - 6] : [TOP[layer - 1] + 6, (TOP[layer] || H - 10) - 6];
       const avoid = []; (m.caverns || []).forEach((c) => avoid.push([c.x, c.y, (c.w || 60) / 2 + 30])); (m.towns || []).forEach((c) => avoid.push([c.x, c.y, 100])); (m.v3structs || []).forEach((c) => avoid.push([c.x, c.y, 30]));
-      (m.v3lairs || []).forEach((l) => avoid.push([l.x, l.y, Math.max(l.rx || 30, l.ry || 30) + 20])); (m.v4falls || []).forEach((f) => avoid.push([f.x, (f.y + f.fy) / 2, 40]));
+      (m.v3lairs || []).forEach((l) => avoid.push([l.x, l.y, Math.max(l.rx || 30, l.ry || 30) + 6])); (m.v4falls || []).forEach((f) => avoid.push([f.x, (f.y + f.fy) / 2, 40]));
       avoid.push([L.CX + 120, TOP[0] - 20, 30]); // the shaft down from the Hollow
       const placed = [];
-      LIST.forEach((b) => {
+      // a different order every world, so when a layer is too full it isn't always the same biome left out
+      const order = LIST.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      order.forEach((b) => {
         const ch = b.chance[0] + rnd() * (b.chance[1] - b.chance[0]); if (rnd() > ch && !window.__v4allBiomes) return; // this world doesn't have it
         const [y0, y1] = band(b.layer), rx = Math.round(b.w / 2), ry = Math.min(Math.round(b.h / 2), Math.floor((y1 - y0) / 2) - 2); if (ry < 20) return;
+        const why = { avoid: 0, overlap: 0, zone: 0 }; let ok = false;
         for (let tries = 0; tries < 300; tries++) {
           const cx = Math.round(rx + 10 + rnd() * (W - 2 * rx - 20)), cy = Math.round(y0 + ry + rnd() * Math.max(0, y1 - y0 - 2 * ry));
-          if (avoid.some(([ax, ay, r]) => Math.abs(ax - cx) < rx + r && Math.abs(ay - cy) < ry + r)) continue;
-          if (placed.some((p) => Math.abs(p.x - cx) < p.rx + rx + 10 && Math.abs(p.y - cy) < p.ry + ry + 10)) continue;
+          if (avoid.some(([ax, ay, r]) => Math.abs(ax - cx) < rx + r && Math.abs(ay - cy) < ry + r)) { why.avoid++; continue; }
+          if (placed.some((p) => Math.abs(p.x - cx) < p.rx + rx + 3 && Math.abs(p.y - cy) < p.ry + ry + 3)) { why.overlap++; continue; }
           // stay out of towns and other named places: every sample point must be in this layer's own zone
           const ZN = [['caves', 'r_shell'], ['r_coral'], ['r_kelp'], ['r_heat'], ['r_bone'], ['r_void']][b.layer], zAt = (RW.WORLDS.rock && RW.WORLDS.rock.zoneAt) || null;
-          if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 0.95 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) continue; }
+          if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 0.95 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) { why.zone++; continue; } }
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
           const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater }; b.build(ctx);
           const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
-          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]] }); break;
+          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]] }); ok = true; break;
         }
+        if (!ok && window.__v4allBiomes) console.warn('v4biomes: no room for ' + b.id, JSON.stringify(why));
       });
       m.v4biomes = placed;
     } catch (e) { console.warn('v4biomes', e); }
