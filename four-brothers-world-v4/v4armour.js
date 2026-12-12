@@ -134,6 +134,18 @@
   const dCache = {};
   const bDressed = A.dressed;
   const hex = (h) => RW.hexToRgb(h);
+  function longerLegs(f, n) {
+    const W = f.width, H = f.height, src = f.getContext('2d').getImageData(0, 0, W, H).data, on = (x, y) => src[(y * W + x) * 4 + 3] > 40;
+    let b0 = -1; for (let y = H - 1; y >= 0 && b0 < 0; y--) for (let x = 0; x < W; x++) if (on(x, y)) { b0 = y; break; }
+    if (b0 < 0) return f;
+    const runs = (y) => { let k = 0, inR = false; for (let x = 0; x < W; x++) { const o = on(x, y); if (o && !inR) k++; inR = o; } return k; };
+    let ft = b0; while (ft - 1 >= 0 && runs(ft - 1) >= 2) ft--;               // the first row of the separate feet
+    const c = document.createElement('canvas'); c.width = W; c.height = H + n; const g = c.getContext('2d');
+    g.drawImage(f, 0, 0, W, ft, 0, 0, W, ft);                                  // body, moved up
+    for (let k = 0; k < n; k++) g.drawImage(f, 0, ft, W, 1, 0, ft + k, W, 1); // the top row of the feet, repeated: longer legs
+    g.drawImage(f, 0, ft, W, H - ft, 0, ft + n, W, H - ft);                    // the feet
+    return c;
+  }
   A.dressed = function (species, look, armor) {
     armor = armor || [];
     const ids = [armor[0], armor[1], armor[2], armor[3]].map((id) => RW.ITEMS[id] || null);
@@ -143,7 +155,8 @@
     const lk = Object.assign({}, look || {}); if (ids[0]) { lk.hat = 'none'; lk.topper = 'none'; }
     const plain = bDressed.call(this, species, lk, []);
     const out = plain.map((pair) => {
-      const f = pair[0], W = f.width, H = f.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(f, 0, 0);
+      // trousers on: the rock stands a little taller, its legs 3 px longer, so the trousers show (Caleb 2026-12-11)
+      const f = ids[2] ? longerLegs(pair[0], 3) : pair[0], W = f.width, H = f.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(f, 0, 0);
       const d = g.getImageData(0, 0, W, H), p = d.data, A_ = (x, y) => x >= 0 && y >= 0 && x < W && y < H && p[(y * W + x) * 4 + 3] > 40;
       let t0 = H, b0 = 0, eT = H, eB = -1; const ext = [];
       for (let y = 0; y < H; y++) { let l = -1, r = -1, runs = 0, inR = false;
