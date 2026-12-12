@@ -165,6 +165,10 @@ Ask Caleb lots of questions about each first, and send previews.
   iron +18, bronze +75% mining, platinum +90% hp, reef bleed 12/s 6s, frond heal 8/s, scald heat x0.25, grave +27,
   null +90% dmg, abyssite +135% mining +45% dmg). Bag top row: pixel stone search box with a magnifier and pixel-icon
   buttons (sort, quick-stack, trash, close). Not live yet: waiting for Caleb's OK on the bag.
+  Bag (2026-12-12): armour row + trinket row UNDER the bag, slots a little uneven, no box/labels, empty trinket slots hidden
+  until you own a trinket, F1-F3 in the bag's top row; crafting part smaller and more see-through.
+  CREATURES PLAN (Caleb): 15 a layer: 10 made-up per world (fully random looks) + 5 existing; made-up ones: 4 harmless,
+  6 attack (keep his 2:3 mix); each drops its own material that is used for ALL of: a trinket, a potion, a dye/decoration.
   NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

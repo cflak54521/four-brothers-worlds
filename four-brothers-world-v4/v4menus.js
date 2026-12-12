@@ -36,7 +36,18 @@ body.v4bagopen #inv #stash{width:auto}
 body.v4bagopen #inv #stash > .label,body.v4bagopen #inv #stash > .hint,body.v4bagopen #inv .v3hint,body.v4bagopen #inv #invtools{display:none !important}
 body.v4bagopen #inv #invgrid .v2hb,body.v4bagopen #inv #invgrid .v2sep{display:none}
 body.v4bagopen #inv #invgrid > .slot.v4hot{display:none}
-body.v4bagopen #inv #craft{width:330px;overflow:auto}
+body.v4bagopen #inv #craft{width:286px;overflow:auto;--fill:rgba(16,14,20,.32) !important;--ol:rgba(8,7,11,.35) !important}
+/* crafting a bit smaller and more see-through (Caleb 2026-12-12) */
+body.v4bagopen #v4rgrid{grid-template-columns:repeat(auto-fill,36px) !important;gap:4px 3px !important}
+body.v4bagopen #v4rgrid .v4cell{width:33px !important;height:33px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rgrid .v4cell canvas{width:26px !important;height:26px !important}
+body.v4bagopen #v4rcats .big button{width:32px !important;height:28px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rcats .big button canvas{width:18px !important;height:18px !important}
+body.v4bagopen #v4rcats .sub button{font-size:11px !important;padding:2px 7px !important;--fill:rgba(24,21,30,.35) !important}
+body.v4bagopen #v4rdet{--fill:rgba(24,21,30,.35) !important;padding:5px 7px !important}
+body.v4bagopen #v4rdet .nm{font-size:14px !important} body.v4bagopen #v4rdet .chip2{font-size:12px !important}
+body.v4bagopen #v4rdet .v4b button{font-size:12px;padding:1px 7px !important}
+body.v4bagopen #cfilter input{font-size:12px !important;width:96px !important}
 body.v4bagopen #inv #statsbox{width:auto;max-width:420px;display:flex;flex-direction:column;gap:8px}
 body.v4bagopen #inv #statsbox > div:not(.v3equip):not(.v4sets):not(.v4setline){display:none}
 body.v4bagopen #v3mini,body.v4bagopen #v3minibtn,body.v4bagopen #v4depth{visibility:hidden}
