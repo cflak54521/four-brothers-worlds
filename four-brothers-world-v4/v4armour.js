@@ -48,23 +48,28 @@
   // ---------------- icons ----------------
   const I = A.iconExtra, px = A.px, rect = A.rect, sh = (c, k) => RW.shade(c, k);
   const OL = '#141118';
-  I.v4helm = function (g, a, b) { // a rounded helm with a dark eye slit and a ridge
-    rect(g, 4, 3, 8, 1, OL); rect(g, 3, 4, 10, 1, OL); rect(g, 2, 5, 12, 7, OL); rect(g, 3, 12, 3, 1, OL); rect(g, 10, 12, 3, 1, OL);
-    rect(g, 4, 4, 8, 1, sh(a, 0.25)); rect(g, 3, 5, 10, 6, a); rect(g, 3, 11, 3, 1, b); rect(g, 10, 11, 3, 1, b);
-    rect(g, 9, 5, 4, 6, b); rect(g, 7, 3, 2, 8, sh(a, 0.35)); px(g, 7, 3, '#ffffff');
-    rect(g, 4, 8, 3, 1, OL); rect(g, 9, 8, 3, 1, OL); px(g, 5, 6, sh(a, 0.45)); };
-  I.v4chest = function (g, a, b) { // a breastplate with shoulders and a centre line
-    rect(g, 2, 3, 12, 11, OL); rect(g, 1, 4, 14, 4, OL);
-    rect(g, 2, 4, 3, 3, sh(a, 0.2)); rect(g, 11, 4, 3, 3, b); rect(g, 3, 4, 10, 9, a); rect(g, 9, 4, 4, 9, b);
-    rect(g, 6, 3, 4, 1, OL); rect(g, 7, 5, 2, 7, sh(a, 0.3)); rect(g, 4, 10, 8, 1, sh(b, -0.2)); px(g, 4, 5, '#ffffff'); rect(g, 3, 13, 10, 1, OL); };
-  I.v4legs = function (g, a, b) { // two leg plates joined by a belt
-    rect(g, 3, 2, 10, 3, OL); rect(g, 4, 3, 8, 1, sh(b, -0.1)); px(g, 8, 3, '#e8d08a');
-    rect(g, 3, 5, 4, 10, OL); rect(g, 9, 5, 4, 10, OL); rect(g, 4, 5, 2, 9, a); rect(g, 10, 5, 2, 9, b); rect(g, 6, 5, 1, 9, sh(a, -0.15)); rect(g, 9, 5, 1, 9, sh(b, 0.1));
-    rect(g, 4, 9, 3, 1, sh(a, 0.3)); rect(g, 10, 9, 2, 1, sh(b, 0.25)); px(g, 4, 6, '#ffffff'); };
-  I.v4boots = function (g, a, b) { // a pair of boots, side on
-    rect(g, 2, 5, 5, 9, OL); rect(g, 2, 11, 7, 3, OL); rect(g, 8, 5, 5, 9, OL); rect(g, 8, 11, 7, 3, OL);
-    rect(g, 3, 6, 3, 6, a); rect(g, 3, 12, 5, 1, sh(a, -0.25)); rect(g, 9, 6, 3, 6, b); rect(g, 9, 12, 5, 1, sh(b, -0.25));
-    rect(g, 3, 6, 3, 1, sh(a, 0.35)); rect(g, 9, 6, 3, 1, sh(b, 0.3)); px(g, 3, 7, '#ffffff'); };
+  const ramp = (a) => ({ hi: sh(a, 0.42), lt: sh(a, 0.2), md: a, dk: sh(a, -0.25), dd: sh(a, -0.45) });
+  I.v4helm = function (g, a) { const c = ramp(a); // a rounded helm: dome, crest, rim, cheek guards
+    rect(g, 5, 2, 6, 1, OL); rect(g, 3, 3, 10, 1, OL); rect(g, 2, 4, 12, 8, OL); rect(g, 1, 10, 14, 2, OL); rect(g, 2, 12, 3, 2, OL); rect(g, 11, 12, 3, 2, OL);
+    rect(g, 5, 3, 6, 1, c.hi); rect(g, 3, 4, 10, 6, c.md); rect(g, 3, 4, 4, 5, c.lt); rect(g, 10, 4, 3, 6, c.dk); rect(g, 12, 5, 1, 5, c.dd);
+    rect(g, 7, 2, 2, 8, c.hi); px(g, 7, 2, '#ffffff'); px(g, 4, 5, '#ffffff');
+    rect(g, 2, 10, 12, 1, c.dk); rect(g, 2, 11, 12, 1, c.dd); rect(g, 3, 12, 1, 1, c.dk); rect(g, 12, 12, 1, 1, c.dd); px(g, 4, 10, c.lt); px(g, 11, 10, c.lt); };
+  I.v4chest = function (g, a) { const c = ramp(a); // a breastplate with shoulder pieces, ridge and rivets
+    rect(g, 1, 3, 14, 4, OL); rect(g, 2, 3, 12, 11, OL); rect(g, 5, 2, 6, 1, OL);
+    rect(g, 2, 4, 3, 2, c.hi); rect(g, 11, 4, 3, 2, c.dk); rect(g, 3, 4, 10, 9, c.md); rect(g, 3, 6, 3, 6, c.lt); rect(g, 10, 6, 3, 7, c.dk);
+    rect(g, 6, 3, 4, 1, c.dd); rect(g, 7, 4, 2, 8, c.hi); rect(g, 8, 5, 1, 7, c.lt);
+    rect(g, 3, 10, 10, 1, c.dd); px(g, 4, 7, '#ffffff'); px(g, 4, 5, c.hi); px(g, 11, 5, c.lt); px(g, 5, 8, c.hi); px(g, 11, 8, c.md); rect(g, 3, 13, 10, 1, OL); rect(g, 3, 12, 10, 1, c.dk); };
+  I.v4legs = function (g, a) { const c = ramp(a); // trousers: belt with buckle, two legs with knee plates
+    rect(g, 2, 2, 12, 3, OL); rect(g, 3, 3, 10, 1, '#4a3420'); px(g, 8, 3, '#f0d070'); px(g, 7, 3, '#b08a40');
+    rect(g, 2, 5, 5, 10, OL); rect(g, 9, 5, 5, 10, OL); rect(g, 7, 5, 2, 3, OL);
+    rect(g, 3, 5, 3, 9, c.md); rect(g, 3, 5, 1, 9, c.lt); rect(g, 5, 5, 1, 9, c.dk); rect(g, 7, 5, 2, 2, c.dk);
+    rect(g, 10, 5, 3, 9, c.dk); rect(g, 10, 5, 1, 9, c.md); rect(g, 12, 5, 1, 9, c.dd);
+    rect(g, 3, 9, 3, 2, c.hi); px(g, 3, 9, '#ffffff'); rect(g, 10, 9, 3, 2, c.lt); rect(g, 3, 13, 3, 1, c.dd); rect(g, 10, 13, 3, 1, c.dd); };
+  I.v4boots = function (g, a) { const c = ramp(a); // a pair of boots: cuff, shin, toe cap, sole
+    rect(g, 1, 3, 6, 11, OL); rect(g, 1, 10, 8, 4, OL); rect(g, 8, 4, 6, 10, OL); rect(g, 8, 10, 8, 4, OL);
+    rect(g, 2, 4, 4, 1, c.hi); rect(g, 2, 5, 4, 6, c.md); rect(g, 2, 5, 1, 6, c.lt); rect(g, 2, 11, 6, 1, c.md); rect(g, 6, 11, 2, 1, c.hi); rect(g, 2, 12, 6, 1, c.dd);
+    rect(g, 9, 5, 4, 1, c.lt); rect(g, 9, 6, 4, 5, c.dk); rect(g, 9, 6, 1, 5, c.md); rect(g, 9, 11, 6, 1, c.dk); rect(g, 13, 11, 2, 1, c.lt); rect(g, 9, 12, 6, 1, c.dd);
+    px(g, 3, 6, '#ffffff'); rect(g, 2, 8, 4, 1, c.dk); rect(g, 9, 8, 4, 1, c.dd); };
 
   // ---------------- slots ----------------
   P.armor = P.armor || {};
@@ -122,27 +127,68 @@
     requestAnimationFrame(tick);
   })(lt);
 
-  // ---------------- leg plates and boots on your rock ----------------
+  // ---------------- armour drawn on your rock (all four pieces, Caleb 2026-12-11) ----------------
+  // The plain rock is drawn first, then each piece is painted over its part of the body:
+  // a helmet over the top (stopping above the eyes), a chest plate with shoulder pieces, trousers with a belt and a split
+  // between the legs, and boots over each foot.
   const dCache = {};
   const bDressed = A.dressed;
+  const hex = (h) => RW.hexToRgb(h);
   A.dressed = function (species, look, armor) {
-    const frames = bDressed.apply(this, arguments);
-    const legs = armor && RW.ITEMS[armor[2]], boots = armor && RW.ITEMS[armor[3]];
-    if (!legs && !boots) return frames;
-    const key = species + '|' + JSON.stringify(look || {}) + '|' + (armor || []).join(',');
+    armor = armor || [];
+    const ids = [armor[0], armor[1], armor[2], armor[3]].map((id) => RW.ITEMS[id] || null);
+    if (!ids.some(Boolean) || species !== 'rock') return bDressed.apply(this, arguments);
+    const key = species + '|' + JSON.stringify(look || {}) + '|' + armor.join(',');
     if (dCache[key]) return dCache[key];
-    const out = frames.map((pair) => {
-      const f = pair[0], W = f.width, H = f.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f, 0, 0);
-      const d = g.getImageData(0, 0, W, H), p = d.data; let t0 = H, b0 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p[(y * W + x) * 4 + 3] > 40) { t0 = Math.min(t0, y); b0 = Math.max(b0, y); }
-      const h = b0 - t0 + 1, lA = t0 + Math.round(h * 0.68), lB = t0 + Math.round(h * 0.88), bA = lB + 1;
-      const col = (hex) => RW.hexToRgb(hex);
-      const paintBand = (ya, yb, it, k, alpha) => { const cc = col(it.tint), hi = col(RW.shade(it.tint, 0.3)), lo = col(RW.shade(it.tint, -0.35));
-        for (let y = ya; y <= yb; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (p[i + 3] <= 40) continue;
-          const edge = !(p[((y) * W + x - 1) * 4 + 3] > 40) || !(p[((y) * W + x + 1) * 4 + 3] > 40);
-          let q = y === ya ? hi : edge ? lo : cc; if (k && y === Math.round((ya + yb) / 2)) q = lo; // a plate seam
-          for (let n = 0; n < 3; n++) p[i + n] = p[i + n] * (1 - alpha) + q[n] * alpha; } };
-      if (legs) paintBand(lA, lB, legs, true, 0.78);
-      if (boots) paintBand(bA, b0, Object.assign({}, boots, { tint: RW.shade(boots.tint, -0.15) }), false, 0.92);
+    const lk = Object.assign({}, look || {}); if (ids[0]) { lk.hat = 'none'; lk.topper = 'none'; }
+    const plain = bDressed.call(this, species, lk, []);
+    const out = plain.map((pair) => {
+      const f = pair[0], W = f.width, H = f.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(f, 0, 0);
+      const d = g.getImageData(0, 0, W, H), p = d.data, A_ = (x, y) => x >= 0 && y >= 0 && x < W && y < H && p[(y * W + x) * 4 + 3] > 40;
+      let t0 = H, b0 = 0, eT = H, eB = -1; const ext = [];
+      for (let y = 0; y < H; y++) { let l = -1, r = -1, runs = 0, inR = false;
+        for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, on = p[i + 3] > 40; if (on) { if (l < 0) l = x; r = x; if (!inR) runs++; } inR = on;
+          if (on && p[i] + p[i + 1] > 330 && Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2]) > 70) { eT = Math.min(eT, y); eB = Math.max(eB, y); } }
+        ext[y] = { l, r, runs }; if (l >= 0) { t0 = Math.min(t0, y); b0 = Math.max(b0, y); } }
+      if (b0 <= t0) return pair;
+      const h = b0 - t0 + 1; if (eB < 0) { eT = t0 + Math.round(h * 0.4); eB = eT + 1; }
+      let feetTop = b0; while (feetTop - 1 > eB + 3 && ext[feetTop - 1].runs >= 2) feetTop--;
+      if (feetTop === b0 && ext[b0].runs < 2) feetTop = b0 - 1;
+      const torsoTop = eB + 2, legsBot = feetTop - 1, belt = torsoTop + Math.max(2, Math.round((legsBot - torsoTop) * 0.5));
+      const put = (x, y, q, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; a = a == null ? 1 : a; for (let n = 0; n < 3; n++) p[i + n] = p[i + n] * (1 - a) + q[n] * a; p[i + 3] = Math.max(p[i + 3], 255 * a); };
+      const shades = (it, k) => { const b = it.tint; return { hi: hex(RW.shade(b, 0.38 + k)), lt: hex(RW.shade(b, 0.15 + k)), md: hex(RW.shade(b, k)), dk: hex(RW.shade(b, -0.28 + k)), ol: hex(RW.shade(b, -0.62)) }; };
+      // fill a band of rows over the body, shaded left (lit) to right (shadow), outlined
+      const band = (ya, yb, S, opts) => { opts = opts || {};
+        for (let y = ya; y <= yb; y++) { const e = ext[y]; if (!e || e.l < 0) continue;
+          for (let x = e.l; x <= e.r; x++) { if (!A_(x, y)) continue; const u = (x - e.l) / Math.max(1, e.r - e.l);
+            let q = u < 0.3 ? S.lt : u > 0.72 ? S.dk : S.md; if (y === ya) q = S.hi; if (y === yb) q = S.dk;
+            if (!A_(x - 1, y) || !A_(x + 1, y) || (opts.outlineBottom && y === yb)) q = S.ol; put(x, y, q); } } };
+      // the chest plate
+      if (ids[1]) { const S = shades(ids[1], 0), ya = torsoTop, yb = belt - 1; band(ya, yb, S, { outlineBottom: true });
+        const e = ext[ya], mid = Math.round((e.l + e.r) / 2);
+        for (let y = ya + 1; y < yb; y++) put(mid, y, S.hi, 0.7);                                           // the centre ridge
+        put(e.l + 2, ya + 1, S.hi); put(e.r - 2, ya + 1, S.hi);                                              // rivets
+        [[e.l - 1, 1], [e.r + 1, -1]].forEach(([x, s2]) => { put(x, ya, S.ol); put(x, ya + 1, S.ol); put(x + s2, ya, s2 > 0 ? S.hi : S.md); }); // shoulder pieces
+        if (ids[1].glow) put(mid, ya + 2, hex(ids[1].glow)); }
+      // trousers
+      if (ids[2]) { const S = shades(ids[2], -0.08), ya = belt, yb = legsBot; band(ya, yb, S);
+        const e = ext[ya], mid = Math.round((e.l + e.r) / 2);
+        for (let x = e.l; x <= e.r; x++) if (A_(x, ya)) put(x, ya, x === mid ? [232, 192, 96] : [58, 40, 26]);   // belt and buckle
+        for (let y = ya + 2; y <= yb; y++) put(mid, y, S.ol);                                                // the split between the legs
+        const ky = Math.round((ya + yb) / 2) + 1; put(Math.round((e.l + mid) / 2), ky, S.hi); put(Math.round((mid + e.r) / 2), ky, S.lt); } // knees
+      // boots
+      if (ids[3]) { const S = shades(ids[3], -0.18);
+        for (let y = feetTop; y <= b0; y++) { let x = 0; while (x < W) { if (!A_(x, y)) { x++; continue; } let r = x; while (r + 1 < W && A_(r + 1, y)) r++;
+            for (let q = x; q <= r; q++) { let col = q === x ? S.ol : q === r ? S.md : S.md; if (y === feetTop) col = S.hi; if (y === b0) col = S.ol; if (q === r && y === b0 - 1) col = S.lt; put(q, y, col); }
+            x = r + 1; } } }
+      // the helmet: over the top of the head, stopping just above the eyes
+      if (ids[0]) { const S = shades(ids[0], 0.04), yb = Math.max(t0 + 2, eT - 2);
+        band(t0, yb, S);
+        const e0 = ext[t0]; for (let x = e0.l + 1; x < e0.r; x++) put(x, t0 - 1, x < (e0.l + e0.r) / 2 ? S.hi : S.lt);   // a rounded top
+        put(e0.l, t0 - 1, S.ol); put(e0.r, t0 - 1, S.ol); for (let x = e0.l + 1; x < e0.r; x++) put(x, t0 - 2, S.ol);
+        const eb = ext[yb]; for (let x = eb.l - 1; x <= eb.r + 1; x++) put(x, yb, x === eb.l - 1 || x === eb.r + 1 ? S.ol : S.dk); // the rim
+        const mid = Math.round((e0.l + e0.r) / 2); for (let y = t0 - 1; y < yb; y++) put(mid, y, S.hi, 0.8);                // crest line
+        if (ids[0].glow) { put(mid - 3, t0 + 2, hex(ids[0].glow)); put(mid + 3, t0 + 2, hex(ids[0].glow)); } }
       g.putImageData(d, 0, 0);
       const m = document.createElement('canvas'); m.width = W; m.height = H; const mg = m.getContext('2d'); mg.translate(W, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0);
       return [c, m];
