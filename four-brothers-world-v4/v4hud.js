@@ -3,6 +3,7 @@
 //  * Health is a big glowing red 3D gem that slowly turns (lit from the top left, a shadow under it) left of the hotbar (about 190 px): it drains from the top down and goes dark.
 //    Rings around it: stamina (yellow) and, when you're under water and losing air, air (white).
 //    A little heart glows inside it and the crystal beats like a heart (faster when you're low).
+//    Smooth and even at full health; the more you're hurt, the more chipped, cloudy and uneven it gets (Caleb 2026-12-11).
 //  * Mana is its own smaller diamond beside it, only once you have magic: blue shifting to purple, a glowing rune inside,
 //    tiny sparkles orbiting it, and it floats gently up and down.
 //  * Numbers show when you point at them. Getting hurt: a quick white flash and a tiny shake.
@@ -39,13 +40,14 @@
   const LV = (() => { const v = [-0.55, -0.65, -0.55], n = Math.hypot(...v); return v.map((c) => c / n); })();
   // a diamond: points at the top and bottom, widest in the middle (a tall square on its corner), cut into many facets:
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
-  function gem(L, CX, CY, DW, DH, rot, tilt) {
+  function gem(L, CX, CY, DW, DH, rot, tilt, rough) {
+    rough = rough == null ? 1 : rough; // 0 = smooth and even, 1 = badly chipped
     // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
     const N = 13, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
     const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
-    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42), yy = y + jit(3, j, k) * DH * 0.13; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
+    const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8 * rough) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42 * rough), yy = y + jit(3, j, k) * DH * 0.13 * rough; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
     const R = [[-0.7, 0.3, h], [-0.42, 0.58, 0], [-0.16, 0.84, h], [0.1, 0.9, 0], [0.36, 0.64, h], [0.66, 0.34, 0]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
-    const top = [DW * 0.12, -DH * 0.97, DW * 0.05], bot = [-DW * 0.1, DH, -DW * 0.04];
+    const top = [DW * 0.12 * rough, -DH * (1 - 0.03 * rough), DW * 0.05 * rough], bot = [-DW * 0.1 * rough, DH, -DW * 0.04 * rough];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
     const RL = R.length - 1;
@@ -82,7 +84,7 @@
     const PX = L / 48, R0 = HH + 1.6 * PX, ringW = 2.4 * PX, gap = 0.6 * PX; // PX: how many pixels one old pixel is now
     const mark = o.mark, MW = mark ? mark[0].length : 0, MH = mark ? mark.length : 0, MS = (o.markS || 2) * PX | 0, MX = Math.round(CX - MW * MS / 2), MY = Math.round(CY + HH * (o.markY || 0) - MH * MS / 2);
     const sx = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, sy = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0; // hurt: only the gem shakes
-    const G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08), ID = G3.id, BR = G3.br;
+    const rough = o.rough == null ? 1 : o.rough, G3 = gem(L, CX + sx, CY + sy, DW, DH, S.rot, 0.08, rough), ID = G3.id, BR = G3.br;
     const at3 = (x, y) => (x < 0 || y < 0 || x >= L || y >= L ? -1 : ID[y * L + x]);
     const shade = (pal2, b) => { const P4 = pal2; // 0 = brightest .. 3 = darkest, blended smoothly in 6 steps
       const i0 = Math.max(0, Math.min(3, Math.round((1 - b) * 3))); return P4[i0].slice(); }; // flat faces: one of 4 shades each
@@ -103,9 +105,9 @@
       let c = shade(full ? pal.full : pal.empty, b);
       // not a pure stone (Caleb 2026-12-11): each face a slightly different tint, cloudy patches and a few dark flecks inside
       { const hsh = (a, b2) => { const v = Math.sin(a * 91.7 + b2 * 47.3) * 43758.5; return v - Math.floor(v); };
-        const tint = (hsh(f, 3) - 0.5) * 0.22; c = [c[0] * (1 + tint), c[1] * (1 - tint * 0.6), c[2] * (1 + tint * 0.4)];
-        const cloud = Math.sin(px * 0.55 + f * 1.3) + Math.sin(py * 0.47 - f * 0.9); if (cloud > 1.25) c = c.map((v, k) => v + ((full ? pal.full[0] : pal.empty[0])[k] - v) * 0.3);
-        if (hsh(x * 13 + f, y * 7) > 0.965) c = c.map((v) => v * 0.45); }
+        const tint = (hsh(f, 3) - 0.5) * (0.06 + 0.16 * rough); c = [c[0] * (1 + tint), c[1] * (1 - tint * 0.6), c[2] * (1 + tint * 0.4)];
+        const cloud = Math.sin(px * 0.55 + f * 1.3) + Math.sin(py * 0.47 - f * 0.9); if (cloud > 1.25 + (1 - rough) * 0.6) c = c.map((v, k) => v + ((full ? pal.full[0] : pal.empty[0])[k] - v) * 0.3);
+        if (hsh(x * 13 + f, y * 7) > 0.965 + (1 - rough) * 0.03) c = c.map((v) => v * 0.45); }
       if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
       else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * 0.4); // ...and a light one, so each face stands out
       if (full) {
@@ -156,7 +158,7 @@
       const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
       if (P.maxBreath && P.breath < P.maxBreath - 0.01) rings.push({ f: Math.max(0, P.breath / P.maxBreath), col: [230, 240, 255], dark: [30, 34, 44], blink: P.breath <= 0 ? [255, 90, 90] : null });
       const per = hp / max < 0.25 ? 0.6 : 1.1, ph = (t % per) / per, beat = Math.max(0, 1 - ph / 0.12) + 0.6 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.08);
-      crystal(hpC, hp / max, RED, rings, st.hp, dt, { mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
+      crystal(hpC, hp / max, RED, rings, st.hp, dt, { rough: 0.12 + 0.88 * Math.min(1, Math.max(0, 1 - hp / max) * 1.3), mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
       if (magic) { const mm = P.maxMana ? P.maxMana() : 60, mv = Math.max(0, P.mana || 0); tickS(st.mp, dt); crystal(mpC, mv / mm, mix(BLUE, PURPLE, 0.5 + 0.5 * Math.sin(t * 0.45)), [], st.mp, dt, { hh: 0.3, mark: RUNE, markS: 2, markY: 0.05, markCol: [235, 250, 255], markDim: [70, 70, 110], markEdge: [30, 20, 80], orbit: 7, float: true }); }
       pt += dt; if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) b.classList.toggle('v4empty', !(document.getElementById('stats') || {}).childElementCount); }
     }
