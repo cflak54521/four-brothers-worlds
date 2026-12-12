@@ -165,8 +165,9 @@
   // ray, bat, moth, wisp, spider). Each part is shaded like a little 3D shape lit from the top left, then given a texture
   // (scales, stripes, spots, plates, fur, cracks), eyes, and outlined. Frame 2 moves the legs, wings, fins or tentacles.
   const LV = [-0.5, -0.62, 0.6];
+  const beastPix = (area) => (area > 2400 ? 4 : area > 500 ? 3 : 2);
   D.v4beast = function (a0) {
-    const S = a0.w * a0.h > 3600 ? 3 : a0.w * a0.h > 160 ? 2 : 1; // chunky 2x2 pixels like Terraria // chunkier pixels on the bigger ones (Caleb: pixelated)
+    const S = beastPix(a0.w * a0.h); /* chunky pixels; chunkier again (Caleb 2026-12-12: more pixelated) */
     const a = S > 1 ? Object.assign({}, a0, { w: Math.max(7, Math.round(a0.w / S)), h: Math.max(6, Math.round(a0.h / S)) }) : a0;
     const out = [];
     for (let f = 0; f < 2; f++) {
@@ -511,7 +512,7 @@
   // ---------------- drawing them: a 4-step walk / swim / flap, breathing, wind-up crouch, lunge stretch, hurt squash ----------------
   function drawBeast(g, e, ox, oy) {
     const sp = RW.SPECIES[e.sp]; if (!sp) return;
-    const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = sp.art.w * sp.art.h > 3600 ? 3 : sp.art.w * sp.art.h > 160 ? 2 : 1;
+    const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = beastPix(sp.art.w * sp.art.h);
     let f = 0, sx = 1, sy = 1, bob = 0, shake = 0, lean = 0, tint = null;
     if (e.moving) { const st = Math.floor(e.ac) % 4; f = st < 2 ? 0 : 1; bob = st % 2 ? -S : 0; if (sp.art.mode === 'flyer') bob = st % 2 ? -S : S; }
     else { f = 0; if (Math.sin(e.t * 2.4 + e.x) > 0.2) sy = 1 + S / Math.max(8, fs[0][0].height); } // breathing: 1 pixel taller

@@ -51,7 +51,7 @@
     put('banner_r', 6, 10); put('window', 9, 10); put('window', 10, 10); put('torchwall', 4, 11);
     put('forge', 29, 15); put('stonechest', 32, 15); put('v3cauldron', 34, 15); put('bookshelf', 37, 15); put('bookshelf', 37, 14); put('banner_r', 31, 12); put('window', 34, 12); put('window', 35, 12); put('torchwall', 29, 13);
     [[4, 11], [29, 13], [29, 15]].forEach((q) => lanterns.push(q));
-    const walk = (xa, xb, ya, yb) => { for (let x = xa; x <= xb; x++) { const y = Math.round(ya + (yb - ya) * (x - xa) / Math.max(1, xb - xa)); set(x, y, T.walkway); if (x === xa || x === xb || x === Math.round((xa + xb) / 2)) for (let yy = roofY[x] + 1; yy < y; yy++) if (fg[yy * MW + x] === -1) set(x, yy, T.chain); } };
+    const bridges = []; const walk = (xa, xb, ya, yb) => { bridges.push([xa, xb, ya, yb]); for (let x = xa; x <= xb; x++) { const y = Math.round(ya + (yb - ya) * (x - xa) / Math.max(1, xb - xa)); if (x === xa || x === xb || x === Math.round((xa + xb) / 2)) for (let yy = roofY[x] + 1; yy < y; yy++) if (fg[yy * MW + x] === -1) set(x, yy, T.chain); } };
     walk(15, 26, 14, 16); walk(0, 1, 14, 14); walk(40, 47, 16, 16);
     // a stalagmite from below with a little farm ledge
     for (let y = 18; y < MH; y++) { const w = Math.round((y - 18) * 0.35); for (let dx = -w; dx <= w; dx++) set(22 + dx, y, T.spire); }
@@ -68,6 +68,15 @@
         const X = Math.ceil(cx * 16 / 3), Y = Math.ceil(cy * 16 / 3), X2 = Math.ceil((cx + 1) * 16 / 3), Y2 = Math.ceil((cy + 1) * 16 / 3);
         g.drawImage(im, (i * 16 / 3) | 0, (j * 16 / 3) | 0, 5, 5, X, Y, X2 - X, Y2 - Y); } }
     const decor = [];
+    // (Caleb 2026-12-12) bridges are one smooth sloped plank, not separate big-block pieces with steps between them
+    bridges.forEach(([xa, xb, ya, yb]) => { const X0 = xa * TS, X1 = (xb + 1) * TS, Y0 = ya * TS, Y1 = yb * TS;
+      for (let X = X0; X < X1; X++) { const k = (X - X0) / Math.max(1, X1 - X0 - 1), Y = Math.round(Y0 + (Y1 - Y0) * k), seam = (X - X0) % 9 === 0, end = X === X0 || X === X1 - 1;
+        g.fillStyle = '#1c1a20'; g.fillRect(X, Y - 1, 1, 6);
+        if (end) continue;
+        g.fillStyle = seam ? '#4a4652' : '#8a8490'; g.fillRect(X, Y, 1, 1);
+        g.fillStyle = seam ? '#3a3640' : '#6a6470'; g.fillRect(X, Y + 1, 1, 2);
+        g.fillStyle = '#3a3640'; g.fillRect(X, Y + 3, 1, 1);
+        if (H(X, 3, 14) < 0.12) { g.fillStyle = '#5a5660'; g.fillRect(X, Y + 1, 1, 1); } } });
     // natural rock as V4 draws it: made of small blocks (3 across a big block's space), ragged at open edges, each a tiny copy of the stone's picture
     const NAT = new Set([T.stone, T.deepstone, T.spire, T.soil]), solidAt = (x, y) => { if (x < 0 || x >= MW) return true; if (y < 0) return true; if (y >= MH) return false; const t = fg[y * MW + x]; return t >= 0 && !(TL[t] && TL[t].decor); };
     const cell = new Uint8Array(MW * 3 * MH * 3), cid = new Int16Array(MW * 3 * MH * 3).fill(-1), CW3 = MW * 3;
