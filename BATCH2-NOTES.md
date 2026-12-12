@@ -131,7 +131,9 @@ Ask Caleb lots of questions about each first, and send previews.
   Menu sounds: pebble tick on hover, stone knock on click (through the Menu clicks volume).
   2026-12-09 later: gems more faces + more pixelated (48 px drawn, bigger pixels). Settings: rock controls only, pixel
   stone switch checkboxes, sections as separate cards, tabs that look like real tabs joined to the panel (not yet previewed).
-  NEXT: preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
+  2026-12-11: BATCH 2 IS LIVE (merged to main 775491c). Then: settings as parchment-like dark cards with a thin gold
+  edge, one column; gems with more faces and 'less pure' (tinted faces, cloudy patches, dark flecks). On wip, not live yet.
+  NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
   see-through pixel hotbar, then the rest of 2c (sounds, tooltip compare, UI size, settings tabs, shops, chest names...).

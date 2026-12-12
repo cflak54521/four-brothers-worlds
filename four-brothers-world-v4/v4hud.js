@@ -41,10 +41,10 @@
   // ten sides, and a ring of smaller facets halfway up and halfway down, so the outline stays a clean diamond
   function gem(L, CX, CY, DW, DH, rot, tilt) {
     // rough-cut, not perfect: each corner is nudged a little (always the same way), like a stone chipped by hand
-    const N = 11, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
+    const N = 13, h = Math.PI / N, cr = Math.cos(tilt), sr = Math.sin(tilt);
     const jit = (i, j, k) => { const v = Math.sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v) - 0.5; };
     const ringAt = (j, y, r, off) => { const o = []; for (let k = 0; k < N; k++) { const a = rot + off + (k + jit(1, j, k) * 0.8) * Math.PI * 2 / N, rr = r * (1 + jit(2, j, k) * 0.42), yy = y + jit(3, j, k) * DH * 0.13; /* rougher (Caleb 2026-12-09) */ o.push([Math.cos(a) * rr, yy, Math.sin(a) * rr]); } return o; };
-    const R = [[-0.62, 0.38, h], [-0.25, 0.75, 0], [0, 1, h], [0.3, 0.7, 0], [0.62, 0.38, h]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
+    const R = [[-0.7, 0.3, h], [-0.42, 0.58, 0], [-0.16, 0.84, h], [0.1, 0.9, 0], [0.36, 0.64, h], [0.66, 0.34, 0]] /* more faces, still uneven */.map(([y, r, off], j) => ringAt(j, DH * y, DW * r, off));
     const top = [DW * 0.12, -DH * 0.97, DW * 0.05], bot = [-DW * 0.1, DH, -DW * 0.04];
     const tf = (p) => [p[0], p[1] * cr - p[2] * sr, p[1] * sr + p[2] * cr];
     const faces = [], tri = (a, b, c) => faces.push([tf(a), tf(b), tf(c)]);
@@ -101,6 +101,11 @@
       if (at3(x - 1, y) < 0 || at3(x + 1, y) < 0 || at3(x, y - 1) < 0 || at3(x, y + 1) < 0) { put(x, y, pal.edge, 255); continue; } // outline
       const full = py >= lvl, b = Math.max(0, Math.min(1, (BR[y * L + x] - 0.2) / 0.7)); // stretched: strong light and shadow
       let c = shade(full ? pal.full : pal.empty, b);
+      // not a pure stone (Caleb 2026-12-11): each face a slightly different tint, cloudy patches and a few dark flecks inside
+      { const hsh = (a, b2) => { const v = Math.sin(a * 91.7 + b2 * 47.3) * 43758.5; return v - Math.floor(v); };
+        const tint = (hsh(f, 3) - 0.5) * 0.22; c = [c[0] * (1 + tint), c[1] * (1 - tint * 0.6), c[2] * (1 + tint * 0.4)];
+        const cloud = Math.sin(px * 0.55 + f * 1.3) + Math.sin(py * 0.47 - f * 0.9); if (cloud > 1.25) c = c.map((v, k) => v + ((full ? pal.full[0] : pal.empty[0])[k] - v) * 0.3);
+        if (hsh(x * 13 + f, y * 7) > 0.965) c = c.map((v) => v * 0.45); }
       if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
       else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * 0.4); // ...and a light one, so each face stands out
       if (full) {
