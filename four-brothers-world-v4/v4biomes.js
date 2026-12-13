@@ -356,7 +356,7 @@
       let sp = cache.get(key); if (sp) return sp;
       const [x, y, ux, uy, L, w] = cr, U = 16, bx = x * U, by = y * U, len = L * U, hw0 = (w + 0.35) * U, s0 = -0.8 * U, sh = 0.62 * len;
       const nx = -uy, ny = ux, lit = nx * -0.6 + ny * -0.8 > 0 ? 1 : -1;   // which side faces the light (top left)
-      const P = pal.map(hex).map((c) => { const gr = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.round((v + (gr - v) * 0.4) * 0.7)); }), lightC = mixc(P[1], [255, 255, 255], 0.1), midC = P[2], darkC = mixc(P[3], [0, 0, 0], 0.25),   /* strong faces */ edge = mixc(P[3], [0, 0, 0], 0.55), white = [255, 255, 255];
+      const P = pal.map(hex).map((c) => { const gr = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.round(Math.min(255, (v + (gr - v) * 0.3) * 1.05))); }), lightC = mixc(P[1], [255, 255, 255], 0.1), midC = P[2], darkC = mixc(P[3], [0, 0, 0], 0.25),   /* strong faces */ edge = mixc(P[3], [0, 0, 0], 0.55), white = [255, 255, 255];
       const pts = [[s0, -hw0], [sh, -hw0], [len, 0], [sh, hw0], [s0, hw0]].map(([a, b2]) => [bx + ux * a + nx * b2, by + uy * a + ny * b2]);
       const G = 1.5 * PX, x0 = Math.floor((Math.min(...pts.map((q) => q[0])) - G) / PX) * PX, y0 = Math.floor((Math.min(...pts.map((q) => q[1])) - G) / PX) * PX;
       const x1 = Math.ceil((Math.max(...pts.map((q) => q[0])) + G) / PX) * PX, y1 = Math.ceil((Math.max(...pts.map((q) => q[1])) + G) / PX) * PX;
@@ -388,8 +388,8 @@
     function wetSprite(key, sp) { let c = wetCache.get(key); if (c) return c; c = document.createElement('canvas'); c.width = sp.c.width; c.height = sp.c.height; const q = c.getContext('2d');
       q.drawImage(sp.c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#2a6a8a'; q.fillRect(0, 0, c.width, c.height);
       wetCache.set(key, c); if (wetCache.size > 120) wetCache.delete(wetCache.keys().next().value); return c; }
-    if (WD.drawLight) { const bt = WD.drawLight; WD.drawLight = function (g, cam) {
-      const r = bt.apply(this, arguments); const vw = RW.view.w, vh = RW.view.h;   // over the light: they glow a little on their own (muted so they fit)
+    if (WD.drawTiles) { const bt = WD.drawTiles; WD.drawTiles = function (g, cam, vw, vh) {
+      const r = bt.apply(this, arguments);   // (Caleb) under the light, so the cave's light falls on them like on the rock
       try { const m = WD.meta, list = m && m.v4biomes; if (!list || !WD.def || WD.def.id !== 'rock') return r;
         const X0 = cam.x / TS - 30, X1 = (cam.x + vw) / TS + 30, Y0 = cam.y / TS - 30, Y1 = (cam.y + vh) / TS + 30;
         list.forEach((b, bi) => { const d = B[b.id]; if (!d || !d.crys || !b.crystals || b.x + b.rx < X0 || b.x - b.rx > X1 || b.y + b.ry < Y0 || b.y - b.ry > Y1) return;
@@ -403,7 +403,7 @@
             if (wet) { const wsp = wetSprite(bi + ':' + k, sp); g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.28; g.drawImage(wsp, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h);
               // (Caleb) moving ripples of light across it, only inside its shape
               const rp = ripple(wsp, performance.now() / 1000 + k); g.globalAlpha = 0.5; g.drawImage(rp, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h); g.restore(); }
-            if (RW.fx && RW.fx.light) { RW.fx.light(sp.mid[0], sp.mid[1], lc[0] * 1.4, lc[1] * 1.4, lc[2] * 1.4); RW.fx.light(sp.tip[0], sp.tip[1], lc[0] * 2, lc[1] * 2, lc[2] * 2); } }); });
+            if (RW.fx && RW.fx.light) { RW.fx.light(sp.mid[0], sp.mid[1], lc[0] * 1.8, lc[1] * 1.8, lc[2] * 1.8); RW.fx.light(sp.tip[0], sp.tip[1], lc[0] * 2.2, lc[1] * 2.2, lc[2] * 2.2); } }); });
       } catch (e) { /* only a look */ }
       return r; }; }
   }
