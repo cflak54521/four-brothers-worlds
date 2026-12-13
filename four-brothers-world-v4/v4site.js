@@ -28,7 +28,7 @@
   document.head.appendChild(st);
   // ---------------- Stalagmere as it looks in the game, close up: built from the game's own block pictures and townsfolk ----------------
   const TS = 16, MW = 48, MH = 26;
-  const bridgeY = (xa, xb, ya, yb, x) => { const dy = yb - ya, st = Math.min(Math.abs(dy), xb - xa); return dy >= 0 ? ya + Math.max(0, st - (xb - x)) : yb + Math.max(0, st - (x - xa)); };
+  const bridgeY = (xa, xb, ya, yb, x) => { const dy = yb - ya, st = Math.min(Math.abs(dy), xb - xa), s0 = xa + Math.floor((xb - xa - st) / 2); return ya + Math.sign(dy) * Math.max(0, Math.min(st, x - s0)); };   // stairs in the middle
 
   let tw = null;
   function buildTown() {
