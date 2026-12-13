@@ -18,7 +18,8 @@
   'use strict';
   const def = RW.WORLDS && RW.WORLDS.rock, N = RW.net;
   if (!def || !def.generate) return;
-  const W = 1280, H = 700, SEA = 70;
+  let W = 1280; const H = 700, SEA = 70;   // (this site, Caleb 2026-12-12) new worlds are twice as wide: 2560 (RW.v4bigOn)
+  RW.v4bigOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4bigHost != null) return !!RW.v4bigHost; if (window.__v4big) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_big@w' + w, 0)); };
   const CAV0 = 210, CAV1 = 432, TUBE0 = 440, TUBE1 = 566;
 
   // ---------------- new tiles ----------------
@@ -65,7 +66,7 @@
 
     // ---------- 1. sea, sea floor, rock ----------
     const floorY = new Int16Array(W);
-    const trench = [rr(100, 400), rr(500, 800), rr(880, 1180)];
+    const K = W / 1280, trench = []; for (let s0 = 0; s0 < K; s0++) trench.push(s0 * 1280 + rr(100, 400), s0 * 1280 + rr(500, 800), s0 * 1280 + rr(880, 1180));
     for (let x = 0; x < W; x++) {
       let f = 128 + (Nz(x / 60, 0.5, 3, 3) - 0.5) * 40 + (Nz(x / 14, 2.5, 4, 2) - 0.5) * 9;
       trench.forEach((tx) => { const d = (x - tx) / 26; f += Math.exp(-d * d) * 18; });
@@ -97,8 +98,8 @@
         x = RW.clamp(x, 5, W - 6);
       }
     };
-    for (let i = 0; i < 18; i++) worm(rr(10, W - 10), rr(CR0 + 4, CR1 - 3), rng() * 6.28, rr(80, 200), rr(1.4, 2.4), CR0 + 2, CR1 - 2);
-    worm(12, (CR0 + CR1) / 2, 0, 1300, 2.2, CR0 + 3, CR1 - 3, 0.22); // one long dry gallery so the crust links up end to end
+    for (let i = 0; i < 18 * K; i++) worm(rr(10, W - 10), rr(CR0 + 4, CR1 - 3), rng() * 6.28, rr(80, 200), rr(1.4, 2.4), CR0 + 2, CR1 - 2);
+    worm(12, (CR0 + CR1) / 2, 0, 1300 * K, 2.2, CR0 + 3, CR1 - 3, 0.22); // one long dry gallery so the crust links up end to end
 
     // ---------- 3. the cavern band ----------
     const cav = [];
@@ -110,15 +111,15 @@
       }
       return null;
     };
-    const VIL = place('village', 104, 60, 800, [300, 980]) || (cav.push({ kind: 'village', cx: 640, cy: 320, rx: 104, ry: 60 }), cav[cav.length - 1]); // about 100 blocks floor to roof
+    const VIL = place('village', 104, 60, 800, [W / 2 - 340, W / 2 + 340]) || (cav.push({ kind: 'village', cx: W / 2, cy: 320, rx: 104, ry: 60 }), cav[cav.length - 1]);   // (this site) in the middle // about 100 blocks floor to roof
     const CRY = place('crystal', 92, 56, 800) || place('crystal', 70, 46, 800);
-    const nTowns = ri(3, 5), names = new Set(['Stalagmere']);
+    const nTowns = Math.round(ri(3, 5) * K), names = new Set(['Stalagmere']);
     for (let i = 0; i < nTowns; i++) {
       const c = place('town', ri(64, 82), ri(40, 50), 600) || place('town', 52, 36, 600); if (!c) continue;
       let nm; for (let k = 0; k < 30; k++) { nm = NAME_A[ri(0, NAME_A.length - 1)] + NAME_B[ri(0, NAME_B.length - 1)]; if (!names.has(nm)) break; }
       names.add(nm); c.name = nm; c.zone = 'town' + meta.towns.length; meta.towns.push(c);
     }
-    for (let i = 0; i < 8; i++) place('wild', ri(36, 66), ri(26, 42), 300);
+    for (let i = 0; i < 8 * K; i++) place('wild', ri(36, 66), ri(26, 42), 300);
     // carve them: noisy walls, a pool in the low part
     cav.forEach((c, ci) => {
       const wall = c.kind === 'crystal' ? WL.crystal : WL.cave;
@@ -139,7 +140,7 @@
     });
 
     // ---------- 4. the water tubes and the Heart Chamber ----------
-    const CORE = { cx: Math.round(rr(470, 810)), cy: 503, rx: 214, ry: 50 };
+    const CORE = { cx: Math.round(W / 2 + rr(-170, 170)), cy: 503, rx: 214, ry: 50 };
     const tube = (x, y, ang, len, r) => {
       for (let i = 0; i < len; i++) {
         disc(x, y, r, T.water, (t) => t !== T.bedrock);
@@ -149,7 +150,7 @@
         if (x < 8 || x > W - 8) { ang = Math.PI - ang; x = RW.clamp(x, 8, W - 8); }
       }
     };
-    for (let i = 0; i < 16; i++) tube(rr(20, W - 20), TUBE0 + 6 + i * 7, rng() < 0.5 ? 0 : Math.PI, rr(300, 600), rr(2.2, 3.6));
+    for (let i = 0; i < 16; i++) tube(rr(20, W - 20), TUBE0 + 6 + i * 7, rng() < 0.5 ? 0 : Math.PI, rr(300, 600) * K, rr(2.2, 3.6));
     for (let y = CORE.cy - CORE.ry - 5; y <= CORE.cy + CORE.ry + 5; y++) for (let x = CORE.cx - CORE.rx - 5; x <= CORE.cx + CORE.rx + 5; x++) {
       const dx = (x - CORE.cx) / CORE.rx, dy = (y - CORE.cy) / CORE.ry;
       if (dx * dx + dy * dy < 1 + (Nz(x / 11, y / 7, 51, 2) - 0.5) * 0.1) { set(x, y, T.water); setb(x, y, WL.deep); } // flooded to the roof
@@ -164,9 +165,9 @@
         if (x < 8 || x > W - 8) { ang = Math.PI - ang; x = RW.clamp(x, 8, W - 8); }
       }
     };
-    for (let i = 0; i < 14; i++) vein(rr(20, W - 20), rr(TUBE1 + 8, H - 30), rng() * 6.28, rr(180, 360), rr(1.3, 2.2));
+    for (let i = 0; i < 14 * K; i++) vein(rr(20, W - 20), rr(TUBE1 + 8, H - 30), rng() * 6.28, rr(180, 360), rr(1.3, 2.2));
     // dry pockets above the tubes (ember crawler nests)
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 14 * K; i++) {
       const px = rr(30, W - 30), py = rr(TUBE0 + 4, TUBE0 + 70);
       for (let y = py - 4; y <= py + 3; y++) for (let x = px - 9; x <= px + 9; x++) {
         const X = Math.round(x), Y = Math.round(y), dx = (x - px) / 9, dy = (y - py) / 4;
@@ -214,7 +215,7 @@
 
     // ---------- 7. ores, flint, gravel ----------
     const blob = (cx, cy, r, tile, allow) => disc(cx, cy, r, tile, (t) => allow.includes(t));
-    for (let i = 0; i < 11000; i++) {
+    for (let i = 0; i < 11000 * K; i++) {
       const x = 3 + Math.floor(rng() * (W - 6)), y = 150 + Math.floor(rng() * (H - 160)); const r = rng(); const t = get(x, y);
       if (t !== T.stone && t !== T.deepstone) continue;
       if (y < CAV1 && r < 0.30) blob(x, y, 1.2 + rng() * 1.6, T.gravel, [T.stone]);
@@ -269,7 +270,7 @@
       shaft(x, CR0 + 6, roof + 1, 2, { keepWater: true });
     });
     // sea-floor vents (water, dead ends, for kelp and fish)
-    for (let i = 0; i < 6; i++) { const x = ri(30, W - 30); shaft(x, floorY[x] - 1, floorY[x] + ri(14, 30), 1, { fill: T.water }); }
+    for (let i = 0; i < 6 * K; i++) { const x = ri(30, W - 30); shaft(x, floorY[x] - 1, floorY[x] + ri(14, 30), 1, { fill: T.water }); }
 
     // ---------- 10. home cave, and its shaft into Stalagmere ----------
     const hx = Math.round(VIL.cx - VIL.rx * 0.55), hy = CR1 - 6;
@@ -494,6 +495,7 @@
   let oldCache = null;
   def.generate = function () {
     const seed = RW.v2rockSeed();
+    W = RW.v4bigOn() ? 2560 : 1280; def.size = [W, H];
     if (!oldCache) { try { oldCache = oldGen.apply(this, arguments); } catch (e) { oldCache = null; } } // once: the old chain sets up its carvings
     const gen = build(seed);
     try { extras(gen, oldCache); } catch (e) { console.warn('rock extras', e); }
