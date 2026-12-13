@@ -45,11 +45,11 @@
   {
     const pal = ['#f0d8ff', '#c890f8', '#8a4ad0', '#4a2280'];
     const t = {
-      shell: addTile({ key: 'v4b_geoshell', name: 'Geode Shell', solid: true, hard: 4, time: 1.0, drop: 'v4b_geoshell', colors: ['#4a4450', '#5c5664', '#36323c'], tex: 'nodule', nod: '#8a8494' }),
-      quartz: addTile({ key: 'v4b_quartz', name: 'Geode Quartz', solid: true, hard: 4, time: 1.0, drop: 'v4b_quartz', colors: ['#c8c0d8', '#ece6f6', '#9a92ac'], tex: 'facet' }),
-      agate: addTile({ key: 'v4b_agate', name: 'Banded Agate', solid: true, hard: 4, time: 1.0, drop: 'v4b_agate', colors: ['#7a5a8a', '#a07ab0', '#56406a'], tex: 'layer' }),
+      shell: addTile({ key: 'v4b_geoshell', name: 'Geode Shell', solid: true, hard: 4, time: 1.0, drop: 'v4b_geoshell', colors: ['#2e2a34', '#3a3640', '#221f28'], tex: 'nodule', nod: '#5a5664' }),
+      quartz: addTile({ key: 'v4b_quartz', name: 'Geode Quartz', solid: true, hard: 4, time: 1.0, drop: 'v4b_quartz', colors: ['#8a8498', '#a49eb4', '#6a647a'], tex: 'facet' }),
+      agate: addTile({ key: 'v4b_agate', name: 'Banded Agate', solid: true, hard: 4, time: 1.0, drop: 'v4b_agate', colors: ['#4e3a5a', '#664c74', '#382a44'], tex: 'layer' }),
       deepam: addTile({ key: 'v4b_deepam', name: 'Deep Amethyst', solid: true, hard: 4, time: 1.2, drop: 'v4gem_amethyst', colors: ['#4a2478', '#6a3aa0', '#2e1450'], tex: 'facet' }),
-      crust: addTile({ key: 'v4b_amcrust', name: 'Amethyst Crust', solid: true, hard: 4, time: 1.1, drop: 'v4b_amcrust', colors: ['#5a3a8a', '#7a52b0', '#3a2260'], tex: 'facet' }),
+      crust: addTile({ key: 'v4b_amcrust', name: 'Amethyst Crust', solid: true, hard: 4, time: 1.1, drop: 'v4b_amcrust', colors: ['#3a2460', '#4a3478', '#26163e'], tex: 'facet' }),
       crystal: addTile({ key: 'v4b_amcrystal', name: 'Amethyst Crystal', solid: true, hard: 4, time: 1.4, drop: 'v4gem_amethyst', colors: ['#a870f0', '#e0c8ff', '#6a38b8'], tex: 'facet', light: [0.14, 0.05, 0.22] }),
       floor: addTile({ key: 'v4b_amfloor', name: 'Crystal Floor', solid: true, hard: 4, time: 1.0, drop: 'v4b_amfloor', colors: ['#8a5ad0', '#c8a8f8', '#5a3290'], tex: 'facet', light: [0.07, 0.03, 0.11] }),
       bricks: addTile({ key: 'v4b_ambricks', name: 'Amethyst Bricks', solid: true, hard: 3, time: 0.9, drop: 'v4b_ambricks', colors: ['#6a48a0', '#8a68c0', '#4a2e78'], tex: 'brick' }),
@@ -66,7 +66,7 @@
     recipe({ out: 'v4b_amfloor', n: 4, in: { v4gem_amethyst: 1, v4b_amcrust: 4 } });
     recipe({ out: 'v4gem_amethyst', in: { crystal_purple: 1, stone: 10, glow_mushroom: 1 }, at: 'forge' }); // if your world has no geode
     RW.LOOT && (RW.LOOT.v4geode = [['v4gem_amethyst', 3, 8, 1], ['crystal_purple', 1, 2, 0.6], ['iron_bar', 2, 5, 0.6], ['bronze_bar', 1, 3, 0.4], ['glow_mushroom', 2, 4, 0.5], ['v4b_ambricks', 8, 16, 0.4]]);
-    B.geode = { id: 'geode', name: 'Amethyst Geode', layer: 0, tiles: t, w: 150, h: 84, chance: [0.3, 0.9], glow: '#b070ff', amb: 0.62, tint: [1.15, 0.7, 1.6], motes: ['#e8c8ff', '#b070ff'], wall: 'v4amwall',
+    B.geode = { id: 'geode', name: 'Amethyst Geode', layer: 0, tiles: t, crys: pal, w: 150, h: 84, chance: [0.3, 0.9], glow: '#b070ff', amb: 0.62, tint: [1.15, 0.7, 1.6], motes: ['#e8c8ff', '#b070ff'], wall: 'v4amwall',
       build(ctx) {
         // (look pass 2) not one empty egg but a cluster of 5-8 crystal-lined chambers joined together, so wherever you
         // stand you can see crystal walls, giant crystals and glowing floors
@@ -88,8 +88,9 @@
         ch.forEach((c) => { for (let x = Math.round(c.x - c.rx); x <= c.x + c.rx; x++) { let y = Math.round(c.y + c.ry * 0.45); if (!isAir(x, y)) continue; while (isAir(x, y + 1) && y < c.y + c.ry + 4) y++; if (!isAir(x, y + 1)) set(x, y + 1, t.floor); } });
         // giant crystals growing in from the walls, toward the middle of their chamber
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-          if (get(x, y) !== t.crust || rnd() > 0.2) continue; const c = near(x, y); if (!c) continue;
-          const d = Math.hypot(c.x - x, c.y - y) || 1, ux = (c.x - x) / d + (rnd() - 0.5) * 0.5, uy = (c.y - y) / d + (rnd() - 0.5) * 0.5, big = rnd() < 0.45, L = big ? 8 + rnd() * 8 : 4 + rnd() * 5, w0 = big ? 2.4 + rnd() * 1.6 : 1.3 + rnd() * 0.8;
+          if (get(x, y) !== t.crust || rnd() > 0.07) continue; const c = near(x, y); if (!c) continue;
+          let ux = (c.x - x) + (rnd() - 0.5) * 6, uy = (c.y - y) + (rnd() - 0.5) * 6; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger, fewer */
+          (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // crystal pillars joining floor and roof, and floating crystal formations in the bigger chambers
         ch.forEach((c) => { const np = 1 + Math.floor(rnd() * 2); for (let i = 0; i < np; i++) { const x0 = Math.round(c.x + (rnd() - 0.5) * c.rx); let top = c.y, bot = c.y; while (isAir(x0, top - 1) && top > c.y - c.ry - 4) top--; while (isAir(x0, bot + 1) && bot < c.y + c.ry + 4) bot++;
@@ -173,9 +174,9 @@
   function makeGeode(c) {
     const p = c.pal, k = (s) => 'v4b_' + c.key + '_' + s, deep = c.layer > 0;
     const t = {
-      shell: addTile({ key: k('shell'), name: c.name.replace(' Geode', '') + ' Shell', solid: true, hard: c.hard, time: 1.1, drop: k('shell'), colors: c.shell, tex: 'nodule', nod: c.shell[1] }),
-      band: addTile({ key: k('band'), name: c.bandName, solid: true, hard: c.hard, time: 1.0, drop: k('band'), colors: c.band, tex: 'layer' }),
-      crust: addTile({ key: k('crust'), name: c.gemName + ' Crust', solid: true, hard: c.hard, time: 1.1, drop: k('crust'), colors: [p[2], p[1], p[3]], tex: 'facet' }),
+      shell: addTile({ key: k('shell'), name: c.name.replace(' Geode', '') + ' Shell', solid: true, hard: c.hard, time: 1.1, drop: k('shell'), colors: c.shell.map((q) => shade(q, -0.3)), tex: 'nodule', nod: c.shell[1] }),
+      band: addTile({ key: k('band'), name: c.bandName, solid: true, hard: c.hard, time: 1.0, drop: k('band'), colors: c.band.map((q) => shade(q, -0.35)), tex: 'layer' }),
+      crust: addTile({ key: k('crust'), name: c.gemName + ' Crust', solid: true, hard: c.hard, time: 1.1, drop: k('crust'), colors: [shade(p[3], -0.1), shade(p[2], -0.2), shade(p[3], -0.35)], tex: 'facet' }),   /* darker walls so crystals pop */
       deep: addTile({ key: k('deep'), name: 'Deep ' + c.gemName, solid: true, hard: c.hard, time: 1.2, drop: c.gem, colors: [p[3], p[2], shade(p[3], -0.3)], tex: 'facet' }),
       crystal: addTile({ key: k('crystal'), name: c.gemName + ' Crystal', solid: true, hard: c.hard, time: 1.4, drop: c.gem, colors: [p[1], p[0], p[2]], tex: 'facet', light: c.light.map((v) => Math.min(0.5, v * 1.8)) }),
       bricks: addTile({ key: k('bricks'), name: c.gemName + ' Bricks', solid: true, hard: 3, time: 0.9, drop: k('bricks'), colors: [p[2], p[1], p[3]], tex: 'brick' }),
@@ -192,7 +193,7 @@
     trinket(c.heart[0], c.heart[1], p[1], c.heart[2], c.heart[3], 'a ' + c.name);
     if (RW.LOOT) RW.LOOT['v4' + c.key] = [[c.heart[0], 1, 1, 1], [c.gem, 3, 8, 1], [c.bar, 3, 8, 0.6], ['moss_bandage', 2, 4, 0.5], ['torch', 6, 12, 0.6], [c.ore, 4, 10, 0.5]];
     addWall({ key: k('wall'), colors: c.wall });
-    B[c.key] = { id: c.key, name: c.name, layer: c.layer, tiles: t, w: 150, h: c.h || 84, chance: [0.3, 0.9], glow: p[1], amb: c.amb * 0.8, tint: c.tint.map((v, i) => v * 0.35 + [0.95, 0.92, 1.1][i] * 0.65),   /* (Caleb) less coloured, more normal-looking */ motes: [p[0], p[1]], wall: k('wall'), water: null,
+    B[c.key] = { id: c.key, name: c.name, layer: c.layer, tiles: t, crys: p, w: 150, h: c.h || 84, chance: [0.3, 0.9], glow: p[1], amb: c.amb * 0.8, tint: c.tint.map((v, i) => v * 0.35 + [0.95, 0.92, 1.1][i] * 0.65),   /* (Caleb) less coloured, more normal-looking */ motes: [p[0], p[1]], wall: k('wall'), water: null,
       build(ctx) {
         const { set, get, cx, cy, rx, ry, noise, rnd } = ctx, OPEN = deep ? T.water : T.air, isOpen = (x, y) => get(x, y) === OPEN;
         const S = c.shape(ctx, t, OPEN);   // { field(x, y): < 0.9 open, ~1 the wall; spots; after() }
@@ -206,8 +207,9 @@
         if (S.after) S.after();
         // crystal points growing out of the walls
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-          if (get(x, y) !== t.crust || rnd() > 0.3) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
-          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.55, L = big ? 9 + rnd() * 9 : 4 + rnd() * 5, w0 = big ? 2.6 + rnd() * 1.6 : 1.4 + rnd() * 0.8;   /* (Caleb) many more, bigger */
+          if (get(x, y) !== t.crust || rnd() > 0.08) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
+          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger */
+          (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (S.field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // small clusters in open space, never in one-block holes
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isOpen(x, y)) continue; const o3 = isOpen(x - 1, y) && isOpen(x + 1, y);
@@ -313,7 +315,7 @@
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
           const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater }; b.build(ctx);
           const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
-          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]] }); ok = true; break;
+          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [] }); ok = true; break;
         }
         if (!ok && window.__v4allBiomes) console.warn('v4biomes: no room for ' + b.id, JSON.stringify(why));
       });
@@ -334,6 +336,55 @@
         const d = B[b.id]; if (!d || !d.amb) continue; const k = 1 - q * q; tintNow = d.tint; return Math.max(a, d.amb * k); }
       return a; };
     Object.defineProperty(def, 'ambientColor', { configurable: true, get() { return tintNow || baseCol; }, set(v) { /* keep */ } });
+  }
+
+  // ---------------- giant crystals drawn as real pointed crystals (Caleb 2026-12-12) ----------------
+  // Each big crystal in a geode is also stored as a shape (where it grows from, which way, how long, how wide). Over the
+  // crystal blocks it is drawn as a six-sided crystal in chunky pixels: a lit face, a middle face and a shadowed face, an
+  // edge line, a nearly white tip and a soft glow round it. Mine its root block and the shape is gone (the blocks stay
+  // to mine for gems).
+  { const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k)), css = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')';
+    const cache = new Map(), PX = 2;
+    function sprite(key, cr, pal) {
+      let sp = cache.get(key); if (sp) return sp;
+      const [x, y, ux, uy, L, w] = cr, U = 16, bx = x * U, by = y * U, len = L * U, hw0 = (w + 0.35) * U, s0 = -0.8 * U, sh = 0.62 * len;
+      const nx = -uy, ny = ux, lit = nx * -0.6 + ny * -0.8 > 0 ? 1 : -1;   // which side faces the light (top left)
+      const P = pal.map(hex), lightC = mixc(P[1], [255, 255, 255], 0.22), midC = P[2], darkC = mixc(P[3], [0, 0, 0], 0.25),   /* strong faces */ edge = mixc(P[3], [0, 0, 0], 0.55), white = [255, 255, 255];
+      const pts = [[s0, -hw0], [sh, -hw0], [len, 0], [sh, hw0], [s0, hw0]].map(([a, b2]) => [bx + ux * a + nx * b2, by + uy * a + ny * b2]);
+      const G = 3 * PX, x0 = Math.floor((Math.min(...pts.map((q) => q[0])) - G) / PX) * PX, y0 = Math.floor((Math.min(...pts.map((q) => q[1])) - G) / PX) * PX;
+      const x1 = Math.ceil((Math.max(...pts.map((q) => q[0])) + G) / PX) * PX, y1 = Math.ceil((Math.max(...pts.map((q) => q[1])) + G) / PX) * PX;
+      const cw = (x1 - x0) / PX, ch = (y1 - y0) / PX, c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+      const hwAt = (a) => (a < sh ? hw0 : hw0 * Math.max(0, (len - a) / (len - sh)));
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const wx = x0 + (i + 0.5) * PX - bx, wy = y0 + (j + 0.5) * PX - by, a = wx * ux + wy * uy, v = wx * nx + wy * ny, hw = hwAt(a);
+        const inside = a >= s0 && a <= len && Math.abs(v) <= hw;
+        if (!inside) { // the soft glow round it
+          const dv = Math.max(0, Math.abs(v) - hw), da = Math.max(0, s0 - a, a - len), d = Math.hypot(dv, da); if (d < G) { g.fillStyle = css(lightC, (0.22 * (1 - d / G)).toFixed(3)); g.fillRect(i, j, 1, 1); } continue; }
+        const isEdge = Math.abs(v) > hw - PX * 1.1 || a < s0 + PX;
+        let col = v * lit < -hw / 3 ? lightC : v * lit > hw / 3 ? darkC : midC;
+        if (Math.abs(Math.abs(v) - hw / 3) < PX * 0.55 && a < sh) col = mixc(col, white, 0.25);      // the facet lines
+        if (a > sh * 0.55) col = mixc(col, P[0], Math.min(1, (a - sh * 0.55) / (len - sh * 0.55)) * 0.7);
+        if (a > sh) col = mixc(col, white, Math.min(0.85, (a - sh) / (len - sh) * 0.95));               // a nearly white tip
+        if (isEdge) col = a > sh ? mixc(edge, P[1], 0.5) : edge;
+        g.fillStyle = css(col); g.fillRect(i, j, 1, 1);
+      }
+      sp = { c, x0, y0, w: cw * PX, h: ch * PX, mid: [bx + ux * len * 0.5, by + uy * len * 0.5], tip: [bx + ux * len * 0.9, by + uy * len * 0.9] };
+      cache.set(key, sp); if (cache.size > 160) cache.delete(cache.keys().next().value); return sp;
+    }
+    // drawn over the light layer: crystals glow with their own light, so the blocky light underneath doesn't show through them
+    if (WD.drawLight) { const bt = WD.drawLight; WD.drawLight = function (g, cam) {
+      const r = bt.apply(this, arguments); const vw = RW.view.w, vh = RW.view.h;
+      try { const m = WD.meta, list = m && m.v4biomes; if (!list || !WD.def || WD.def.id !== 'rock') return r;
+        const X0 = cam.x / TS - 30, X1 = (cam.x + vw) / TS + 30, Y0 = cam.y / TS - 30, Y1 = (cam.y + vh) / TS + 30;
+        list.forEach((b, bi) => { const d = B[b.id]; if (!d || !d.crys || !b.crystals || b.x + b.rx < X0 || b.x - b.rx > X1 || b.y + b.ry < Y0 || b.y - b.ry > Y1) return;
+          const cid = d.tiles.crystal, lc = d.light || (d.tiles && RW.TILES[cid] && RW.TILES[cid].light) || [0.2, 0.1, 0.3];
+          b.crystals.forEach((cr, k) => { if (cr[0] < X0 || cr[0] > X1 || cr[1] < Y0 || cr[1] > Y1) return;
+            if (WD.get(Math.floor(cr[0] + cr[2] * 1.2), Math.floor(cr[1] + cr[3] * 1.2)) !== cid) return;   // its root was mined
+            const sp = sprite(bi + ':' + k, cr, d.crys); g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.92; g.drawImage(sp.c, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h); g.restore();
+            if (RW.fx && RW.fx.light) { RW.fx.light(sp.mid[0], sp.mid[1], lc[0] * 1.4, lc[1] * 1.4, lc[2] * 1.4); RW.fx.light(sp.tip[0], sp.tip[1], lc[0] * 2, lc[1] * 2, lc[2] * 2); } }); });
+      } catch (e) { /* only a look */ }
+      return r; }; }
   }
 
   // ---------------- glowing water: a soft moving shimmer over the water of a biome that has it (Sunken Lagoon) ----------------
