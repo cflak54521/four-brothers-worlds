@@ -101,7 +101,7 @@
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
       const rdx = x + 0.5 - CX, rdy = y + 0.5 - CY, r = Math.hypot(rdx, rdy);
       const px = x + 0.5 - sx, py = y + 0.5 - sy, dx = px - CX, dy = py - CY, e = Math.abs(dx) / DW + Math.abs(dy) / DH;
-      if (r < R0 - 0.5) { const gl = Math.max(0, 1 - r / (R0 - 0.5)) * S.shown * pulse; if (gl > 0.04) put(x, y, pal.glow, Math.round(Math.round(gl * 4) / 4 * 85)); } // round soft glow
+      if (r < R0 - 0.5) { const gl = Math.max(0, 1 - r / (R0 - 0.5)) * S.shown * pulse; if (gl > 0.04) put(x, y, pal.glow, Math.round(Math.round(gl * 4) / 4 * (pal === RED ? 45 : 85))); } // round soft glow
       // a soft shadow under the point
       { const ex = (px - CX) / (DW * 0.9), ey = (py - (CY + DH + 1.2 * PX)) / (1.6 * PX); if (ex * ex + ey * ey < 1) put(x, y, [0, 0, 0], 120); }
       rings.forEach((rg, k) => { const a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) return;
@@ -119,14 +119,14 @@
         const cloud = Math.sin(px * 0.55 + f * 1.3) + Math.sin(py * 0.47 - f * 0.9); if (cloud > 1.25 + (1 - rough) * 0.6) c = c.map((v, k) => v + ((full ? pal.full[0] : pal.empty[0])[k] - v) * 0.3);
         if (hsh(x * 13 + f, y * 7) > 0.965 + (1 - rough) * 0.03) c = c.map((v) => v * 0.45); }
       if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
-      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * 0.4); // ...and a light one, so each face stands out
+      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * (pal === RED ? 0.18 : 0.4)); // ...and a light one, so each face stands out
       if (full) {
-        if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.75);                            // a face turned right at the light
-        if (b > 0.99) c = [255, 255, 255];                                                          // the shiny spot
-        const fire = Math.sin(px * 1.7 + t * 2) + Math.sin(py * 1.3 - t * 1.4); if (f % 2 === 1 && fire > 1.6 && (x + y) % 2 === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * 0.4); // inner fire
+        if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * (pal === RED ? 0.3 : 0.75));   /* (Caleb 2026-12-12) health gem less shiny */                            // a face turned right at the light
+        if (b > 0.99 && pal !== RED) c = [255, 255, 255];                                                          // the shiny spot
+        const fire = Math.sin(px * 1.7 + t * 2) + Math.sin(py * 1.3 - t * 1.4); if (f % 2 === 1 && fire > 1.6 && (x + y) % 2 === 0) c = c.map((v, k) => v + (pal.lit[k] - v) * (pal === RED ? 0.12 : 0.4)); // inner fire
         if (py < lvl + PX) c = pal.line.slice();                                                      // the surface line
-        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4 * PX) c = [255, 240, 236]; // a glint
-        if ((x * 7 + y * 13) % 41 === 0 && Math.sin(t * 3 + x) > 0.6) c = [255, 255, 255];             // tiny sparkles
+        const sh = ((px - py * 0.6 - t * 11) % (L * 0.7) + L * 0.7) % (L * 0.7); if (sh < 1.4 * PX && pal !== RED) c = [255, 240, 236]; // a glint
+        if (pal !== RED && (x * 7 + y * 13) % 41 === 0 && Math.sin(t * 3 + x) > 0.6) c = [255, 255, 255];             // tiny sparkles
         c = c.map((v) => v * low + (1 - low) * v * 0.6);
       }
       if (mark) { const mx = Math.floor((x - sx - MX) / MS), my = Math.floor((y - sy - MY) / MS);
