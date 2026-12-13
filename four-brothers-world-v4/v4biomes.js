@@ -192,7 +192,7 @@
     trinket(c.heart[0], c.heart[1], p[1], c.heart[2], c.heart[3], 'a ' + c.name);
     if (RW.LOOT) RW.LOOT['v4' + c.key] = [[c.heart[0], 1, 1, 1], [c.gem, 3, 8, 1], [c.bar, 3, 8, 0.6], ['moss_bandage', 2, 4, 0.5], ['torch', 6, 12, 0.6], [c.ore, 4, 10, 0.5]];
     addWall({ key: k('wall'), colors: c.wall });
-    B[c.key] = { id: c.key, name: c.name, layer: c.layer, tiles: t, w: 150, h: c.h || 84, chance: [0.3, 0.9], glow: p[1], amb: c.amb, tint: c.tint, motes: [p[0], p[1]], wall: k('wall'), water: deep ? c.water : null,
+    B[c.key] = { id: c.key, name: c.name, layer: c.layer, tiles: t, w: 150, h: c.h || 84, chance: [0.3, 0.9], glow: p[1], amb: c.amb * 0.8, tint: c.tint.map((v, i) => v * 0.35 + [0.95, 0.92, 1.1][i] * 0.65),   /* (Caleb) less coloured, more normal-looking */ motes: [p[0], p[1]], wall: k('wall'), water: null,
       build(ctx) {
         const { set, get, cx, cy, rx, ry, noise, rnd } = ctx, OPEN = deep ? T.water : T.air, isOpen = (x, y) => get(x, y) === OPEN;
         const S = c.shape(ctx, t, OPEN);   // { field(x, y): < 0.9 open, ~1 the wall; spots; after() }
@@ -206,8 +206,8 @@
         if (S.after) S.after();
         // crystal points growing out of the walls
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
-          if (get(x, y) !== t.crust || rnd() > 0.16) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
-          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.4, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 2.2 + rnd() * 1.4 : 1.2 + rnd() * 0.7;
+          if (get(x, y) !== t.crust || rnd() > 0.3) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
+          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.55, L = big ? 9 + rnd() * 9 : 4 + rnd() * 5, w0 = big ? 2.6 + rnd() * 1.6 : 1.4 + rnd() * 0.8;   /* (Caleb) many more, bigger */
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (S.field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // small clusters in open space, never in one-block holes
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isOpen(x, y)) continue; const o3 = isOpen(x - 1, y) && isOpen(x + 1, y);
@@ -238,9 +238,16 @@
     ribs(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, set, get, noise } = ctx;
       const field = (x, y) => { const py = cy + Math.sin(x / 19) * ry * 0.2, h = ry * 0.55 + (noise(x / 11, 5) - 0.5) * 8; return Math.abs(y - py) / h + Math.max(0, Math.abs(x - cx) - rx * 0.88) / 4; };
       const sp = []; for (let x = cx - rx * 0.8; x <= cx + rx * 0.8; x += 15) sp.push([Math.round(x), Math.round(cy + Math.sin(x / 19) * ry * 0.2 + ry * 0.3)]);
-      return { field, spots: sp, after() { for (let x0 = cx - rx * 0.78; x0 <= cx + rx * 0.78; x0 += 9 + rnd() * 5) { const py = cy + Math.sin(x0 / 19) * ry * 0.2, h = ry * 0.55;
-        // a rib: a curved bone-white band from the floor, up over the roof and down again, leaning a little
-        for (let a = 0; a <= Math.PI; a += 0.03) { const x = Math.round(x0 + Math.cos(a) * 4 + Math.sin(a) * 3), y = Math.round(py + h * 0.95 - Math.sin(a) * h * 1.9); for (let o = 0; o < 2; o++) if (get(x + o, y) === OPEN && (a < 0.5 || a > 2.6 || rnd() < 0.95)) set(x + o, y, a < 0.35 || a > 2.8 ? t.crust : t.crystal); } } } }; },
+      return { field, spots: sp, after() {
+        // (Caleb: ribs looked wrong) a giant ribcage seen from the side: a thick spine along the roof, and ribs curving
+        // down from it like ")" shapes, ending above the floor so you can walk under them
+        const roof = (x) => { let y = Math.round(cy + Math.sin(x / 19) * ry * 0.2); while (get(x, y - 1) === OPEN && y > cy - ry) y--; return y; };
+        const floor = (x) => { let y = Math.round(cy + Math.sin(x / 19) * ry * 0.2); while (get(x, y + 1) === OPEN && y < cy + ry) y++; return y; };
+        for (let x = Math.round(cx - rx * 0.85); x <= cx + rx * 0.85; x++) { const r0 = roof(x); for (let k2 = 0; k2 < 3; k2++) if (get(x, r0 + k2) === OPEN) set(x, r0 + k2, k2 === 2 ? t.crust : t.crystal); }   // the spine
+        for (let x0 = cx - rx * 0.8; x0 <= cx + rx * 0.8; x0 += 7 + rnd() * 3) { const xr = Math.round(x0), top = roof(xr) + 2, bot = floor(xr) - 4, L = bot - top; if (L < 6) continue;
+          const bulge = 4 + rnd() * 3, th = 1.6 + rnd() * 0.6;
+          for (let s2 = 0; s2 <= L; s2 += 0.5) { const q = s2 / L, xx = x0 + Math.sin(q * Math.PI) * bulge - q * 2, yy = top + s2, w = th * (1 - q * 0.5);
+            for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) if (Math.abs(o) <= w && get(Math.round(xx + o), Math.round(yy)) === OPEN) set(Math.round(xx + o), Math.round(yy), Math.abs(o) > w - 0.8 ? t.crust : t.crystal); } } } }; },
     // one big dark round hollow with crystal shards floating in it
     shards(ctx, t, OPEN) { const { cx, cy, rx, ry, rnd, set, get } = ctx, R2 = Math.min(rx, ry * 1.6) * 0.88;
       const field = (x, y) => Math.hypot((x - cx) / (rx * 0.9), (y - cy) / (ry * 0.9));
