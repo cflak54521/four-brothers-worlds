@@ -407,7 +407,7 @@
   // ---------------- pixel mode (v3s2 sizes the canvas one pixel per world pixel) ----------------
   F.pixel = RW.store ? RW.store.get('v3_pixmode', true) !== false : true;
   // McKay: a setting to switch it (Settings > Look), on by default, in every Rock World
-  RW.v3pixMode = () => { if (!F.pixel || !(WD.def && WD.def.id === 'rock') || !(RW.game && RW.game.playing)) return 0; const z = (RW.v3zoom ? RW.v3zoom.get() : 1) / (RW.v3camZoom || 1); return z <= 1.6 ? z : 0; };
+  RW.v3pixMode = () => { if (!F.pixel || !(WD.def && WD.def.id === 'rock') || !(RW.game && RW.game.playing)) return 0; const z = (RW.v3zoom ? RW.v3zoom.get() : 1) / (RW.v3camZoom || 1); return z; };   // (this site, Caleb 2026-12-12) every zoom; past 1.6 it used to fall back to a path that drew the world as a small box in the corner
 
 
   { const U = RW.ui, bo = U && U.renderOpts; if (bo) U.renderOpts = function () {
