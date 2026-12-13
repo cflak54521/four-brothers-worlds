@@ -89,7 +89,7 @@
         // giant crystals growing in from the walls, toward the middle of their chamber
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
           if (get(x, y) !== t.crust || rnd() > 0.07) continue; const c = near(x, y); if (!c) continue;
-          let ux = (c.x - x) + (rnd() - 0.5) * 6, uy = (c.y - y) + (rnd() - 0.5) * 6; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 10 + rnd() * 12 : 5 + rnd() * 5, w0 = big ? 2.6 + rnd() * 1.8 : 1.5 + rnd() * 0.8;   /* (Caleb) much larger, fewer */
+          let ux = (c.x - x) + (rnd() - 0.5) * 6, uy = (c.y - y) + (rnd() - 0.5) * 6; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger, fewer */
           (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // crystal pillars joining floor and roof, and floating crystal formations in the bigger chambers
@@ -208,7 +208,7 @@
         // crystal points growing out of the walls
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
           if (get(x, y) !== t.crust || rnd() > 0.08) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
-          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 10 + rnd() * 12 : 5 + rnd() * 5, w0 = big ? 2.6 + rnd() * 1.8 : 1.5 + rnd() * 0.8;   /* (Caleb) much larger */
+          const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger */
           (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (S.field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // small clusters in open space, never in one-block holes
@@ -336,6 +336,55 @@
         const d = B[b.id]; if (!d || !d.amb) continue; const k = 1 - q * q; tintNow = d.tint; return Math.max(a, d.amb * k); }
       return a; };
     Object.defineProperty(def, 'ambientColor', { configurable: true, get() { return tintNow || baseCol; }, set(v) { /* keep */ } });
+  }
+
+  // ---------------- giant crystals drawn as real pointed crystals (Caleb 2026-12-12) ----------------
+  // Each big crystal in a geode is also stored as a shape (where it grows from, which way, how long, how wide). Over the
+  // crystal blocks it is drawn as a six-sided crystal in chunky pixels: a lit face, a middle face and a shadowed face, an
+  // edge line, a nearly white tip and a soft glow round it. Mine its root block and the shape is gone (the blocks stay
+  // to mine for gems).
+  { const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k)), css = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')';
+    const cache = new Map(), PX = 2;
+    function sprite(key, cr, pal) {
+      let sp = cache.get(key); if (sp) return sp;
+      const [x, y, ux, uy, L, w] = cr, U = 16, bx = x * U, by = y * U, len = L * U, hw0 = (w + 0.35) * U, s0 = -0.8 * U, sh = 0.62 * len;
+      const nx = -uy, ny = ux, lit = nx * -0.6 + ny * -0.8 > 0 ? 1 : -1;   // which side faces the light (top left)
+      const P = pal.map(hex), lightC = mixc(P[1], [255, 255, 255], 0.22), midC = P[2], darkC = mixc(P[3], [0, 0, 0], 0.25),   /* strong faces */ edge = mixc(P[3], [0, 0, 0], 0.55), white = [255, 255, 255];
+      const pts = [[s0, -hw0], [sh, -hw0], [len, 0], [sh, hw0], [s0, hw0]].map(([a, b2]) => [bx + ux * a + nx * b2, by + uy * a + ny * b2]);
+      const G = 3 * PX, x0 = Math.floor((Math.min(...pts.map((q) => q[0])) - G) / PX) * PX, y0 = Math.floor((Math.min(...pts.map((q) => q[1])) - G) / PX) * PX;
+      const x1 = Math.ceil((Math.max(...pts.map((q) => q[0])) + G) / PX) * PX, y1 = Math.ceil((Math.max(...pts.map((q) => q[1])) + G) / PX) * PX;
+      const cw = (x1 - x0) / PX, ch = (y1 - y0) / PX, c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+      const hwAt = (a) => (a < sh ? hw0 : hw0 * Math.max(0, (len - a) / (len - sh)));
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const wx = x0 + (i + 0.5) * PX - bx, wy = y0 + (j + 0.5) * PX - by, a = wx * ux + wy * uy, v = wx * nx + wy * ny, hw = hwAt(a);
+        const inside = a >= s0 && a <= len && Math.abs(v) <= hw;
+        if (!inside) { // the soft glow round it
+          const dv = Math.max(0, Math.abs(v) - hw), da = Math.max(0, s0 - a, a - len), d = Math.hypot(dv, da); if (d < G) { g.fillStyle = css(lightC, (0.22 * (1 - d / G)).toFixed(3)); g.fillRect(i, j, 1, 1); } continue; }
+        const isEdge = Math.abs(v) > hw - PX * 1.1 || a < s0 + PX;
+        let col = v * lit < -hw / 3 ? lightC : v * lit > hw / 3 ? darkC : midC;
+        if (Math.abs(Math.abs(v) - hw / 3) < PX * 0.55 && a < sh) col = mixc(col, white, 0.25);      // the facet lines
+        if (a > sh * 0.55) col = mixc(col, P[0], Math.min(1, (a - sh * 0.55) / (len - sh * 0.55)) * 0.7);
+        if (a > sh) col = mixc(col, white, Math.min(0.85, (a - sh) / (len - sh) * 0.95));               // a nearly white tip
+        if (isEdge) col = a > sh ? mixc(edge, P[1], 0.5) : edge;
+        g.fillStyle = css(col); g.fillRect(i, j, 1, 1);
+      }
+      sp = { c, x0, y0, w: cw * PX, h: ch * PX, mid: [bx + ux * len * 0.5, by + uy * len * 0.5], tip: [bx + ux * len * 0.9, by + uy * len * 0.9] };
+      cache.set(key, sp); if (cache.size > 160) cache.delete(cache.keys().next().value); return sp;
+    }
+    // drawn over the light layer: crystals glow with their own light, so the blocky light underneath doesn't show through them
+    if (WD.drawLight) { const bt = WD.drawLight; WD.drawLight = function (g, cam) {
+      const r = bt.apply(this, arguments); const vw = RW.view.w, vh = RW.view.h;
+      try { const m = WD.meta, list = m && m.v4biomes; if (!list || !WD.def || WD.def.id !== 'rock') return r;
+        const X0 = cam.x / TS - 30, X1 = (cam.x + vw) / TS + 30, Y0 = cam.y / TS - 30, Y1 = (cam.y + vh) / TS + 30;
+        list.forEach((b, bi) => { const d = B[b.id]; if (!d || !d.crys || !b.crystals || b.x + b.rx < X0 || b.x - b.rx > X1 || b.y + b.ry < Y0 || b.y - b.ry > Y1) return;
+          const cid = d.tiles.crystal, lc = d.light || (d.tiles && RW.TILES[cid] && RW.TILES[cid].light) || [0.2, 0.1, 0.3];
+          b.crystals.forEach((cr, k) => { if (cr[0] < X0 || cr[0] > X1 || cr[1] < Y0 || cr[1] > Y1) return;
+            if (WD.get(Math.floor(cr[0] + cr[2] * 1.2), Math.floor(cr[1] + cr[3] * 1.2)) !== cid) return;   // its root was mined
+            const sp = sprite(bi + ':' + k, cr, d.crys); g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.92; g.drawImage(sp.c, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h); g.restore();
+            if (RW.fx && RW.fx.light) { RW.fx.light(sp.mid[0], sp.mid[1], lc[0] * 1.4, lc[1] * 1.4, lc[2] * 1.4); RW.fx.light(sp.tip[0], sp.tip[1], lc[0] * 2, lc[1] * 2, lc[2] * 2); } }); });
+      } catch (e) { /* only a look */ }
+      return r; }; }
   }
 
   // ---------------- glowing water: a soft moving shimmer over the water of a biome that has it (Sunken Lagoon) ----------------
