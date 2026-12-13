@@ -314,3 +314,19 @@ body:has(.modal:not(.hidden-ui)) #v3minibtn{visibility:hidden}
     hidden = false; if (!box) { log.length || log.push({ kind: 'info', s: 'no problems logged', n: 1, t: new Date().toLocaleTimeString() }); show(true); } else show(true); });
   window.V4Errors = { log };
 })();
+
+// ---------------- zooming keeps you in the middle (Caleb 2026-12-12) ----------------
+// The camera is kept by its top-left corner, so when zooming changed the view's size the picture jumped toward the upper
+// left and slid back. Now, when the view changes size, the camera moves by half the change, so the middle stays put.
+(function () {
+  'use strict';
+  const RW = window.RW, WD = RW && RW.world; if (!WD || !WD.drawBackdrop) return;
+  const b = WD.drawBackdrop; let lw = 0, lh = 0;
+  WD.drawBackdrop = function (g, cam) {
+    try { const v = RW.view; if (RW.v2hdApply) RW.v2hdApply(false);   // size the view for this frame first
+      if (lw && lh && (v.w !== lw || v.h !== lh) && RW.game && RW.game.playing) { const dx = (lw - v.w) / 2, dy = (lh - v.h) / 2;
+        RW.cam.x += dx; RW.cam.y += dy; if (cam && cam !== RW.cam) { cam.x = Math.round(cam.x + dx); cam.y = Math.round(cam.y + dy); } }
+      lw = v.w; lh = v.h; } catch (e) { /* keep drawing */ }
+    return b.apply(this, arguments);
+  };
+})();
