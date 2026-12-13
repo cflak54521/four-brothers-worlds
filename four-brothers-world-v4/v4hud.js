@@ -115,11 +115,11 @@
       let c = shade(full ? pal.full : pal.empty, b);
       // not a pure stone (Caleb 2026-12-11): each face a slightly different tint, cloudy patches and a few dark flecks inside
       { const hsh = (a, b2) => { const v = Math.sin(a * 91.7 + b2 * 47.3) * 43758.5; return v - Math.floor(v); };
-        const tint = (hsh(f, 3) - 0.5) * (0.06 + 0.16 * rough); c = [c[0] * (1 + tint), c[1] * (1 - tint * 0.6), c[2] * (1 + tint * 0.4)];
+        const tint = (hsh(f, 3) - 0.5) * (0.06 + 0.16 * rough) * (pal === RED ? 0.5 : 1); c = [c[0] * (1 + tint), c[1] * (1 - tint * 0.6), c[2] * (1 + tint * 0.4)];
         const cloud = Math.sin(px * 0.55 + f * 1.3) + Math.sin(py * 0.47 - f * 0.9); if (cloud > 1.25 + (1 - rough) * 0.6) c = c.map((v, k) => v + ((full ? pal.full[0] : pal.empty[0])[k] - v) * 0.3);
         if (hsh(x * 13 + f, y * 7) > 0.965 + (1 - rough) * 0.03) c = c.map((v) => v * 0.45); }
-      if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (full ? 0.5 : 0.65));      // facet edges: a dark line...
-      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * (pal === RED ? 0.18 : 0.4)); // ...and a light one, so each face stands out
+      if (at3(x - 1, y) !== f || at3(x, y - 1) !== f) c = c.map((v) => v * (pal === RED ? (full ? 0.84 : 0.88) : (full ? 0.5 : 0.65)));   /* (Caleb) health gem: softer face edges */      // facet edges: a dark line...
+      else if (at3(x + 1, y) !== f || at3(x, y + 1) !== f) c = c.map((v, k) => v + ((full ? pal.lit : pal.empty[0])[k] - v) * (pal === RED ? 0.06 : 0.4)); // ...and a light one, so each face stands out
       if (full) {
         if (b > 0.9) c = c.map((v, k) => v + (pal.lit[k] - v) * (pal === RED ? 0.3 : 0.75));   /* (Caleb 2026-12-12) health gem less shiny */                            // a face turned right at the light
         if (b > 0.99 && pal !== RED) c = [255, 255, 255];                                                          // the shiny spot
