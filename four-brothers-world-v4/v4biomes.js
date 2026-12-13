@@ -38,6 +38,12 @@
     return baseDecor.apply(this, arguments);
   };
 
+  // a crystal shape for the overlay, and (Caleb 2026-12-12) often a cluster: 1-3 smaller ones fanning out from the same root
+  function addCrystal(ctx, x, y, ux, uy, L, w0, rnd) {
+    const list = ctx.crystals || (ctx.crystals = []), put = (a, l2, w2) => list.push([x + 0.5, y + 0.5, +Math.cos(a).toFixed(3), +Math.sin(a).toFixed(3), +l2.toFixed(1), +w2.toFixed(2)]);
+    const a0 = Math.atan2(uy, ux); put(a0, L, w0);
+    if (rnd() < 0.55) { const n = 1 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; put(a0 + side * (0.3 + rnd() * 0.4) * (1 + Math.floor(i / 2) * 0.6), L * (0.45 + rnd() * 0.35), w0 * (0.5 + rnd() * 0.3)); } }
+  }
   // ---------------- the biomes ----------------
   // layer: 0 Hollow, 1 Coral, 2 Kelp, 3 Scald, 4 Bone, 5 Hollow Dark
   const B = {};
@@ -90,7 +96,7 @@
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
           if (get(x, y) !== t.crust || rnd() > 0.07) continue; const c = near(x, y); if (!c) continue;
           let ux = (c.x - x) + (rnd() - 0.5) * 6, uy = (c.y - y) + (rnd() - 0.5) * 6; const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger, fewer */
-          (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
+          addCrystal(ctx, x, y, ux, uy, L, w0, rnd);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // crystal pillars joining floor and roof, and floating crystal formations in the bigger chambers
         ch.forEach((c) => { const np = 1 + Math.floor(rnd() * 2); for (let i = 0; i < np; i++) { const x0 = Math.round(c.x + (rnd() - 0.5) * c.rx); let top = c.y, bot = c.y; while (isAir(x0, top - 1) && top > c.y - c.ry - 4) top--; while (isAir(x0, bot + 1) && bot < c.y + c.ry + 4) bot++;
@@ -209,7 +215,7 @@
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) {
           if (get(x, y) !== t.crust || rnd() > 0.08) continue; let ux = 0, uy = 0; for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * 0.785)), dy = Math.round(Math.sin(a * 0.785)); if (isOpen(x + dx * 2, y + dy * 2)) { ux += dx; uy += dy; } }
           const d = Math.hypot(ux, uy); if (!d) continue; ux /= d; uy /= d; const big = rnd() < 0.5, L = big ? 7 + rnd() * 7 : 3 + rnd() * 4, w0 = big ? 1.7 + rnd() * 1 : 1 + rnd() * 0.5;   /* (Caleb) larger */
-          (ctx.crystals || (ctx.crystals = [])).push([x + 0.5, y + 0.5, +ux.toFixed(3), +uy.toFixed(3), +L.toFixed(1), +w0.toFixed(2)]);
+          addCrystal(ctx, x, y, ux, uy, L, w0, rnd);
           for (let s2 = 0; s2 <= L; s2 += 0.5) { const w = w0 * (1 - s2 / L * 0.9), x0 = x + ux * s2, y0 = y + uy * s2; for (let o = -Math.ceil(w); o <= Math.ceil(w); o++) { if (Math.abs(o) > w) continue; const xx = Math.round(x0 - uy * o), yy = Math.round(y0 + ux * o); if (S.field(xx, yy) < 1) set(xx, yy, t.crystal); } } }
         // small clusters in open space, never in one-block holes
         for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!isOpen(x, y)) continue; const o3 = isOpen(x - 1, y) && isOpen(x + 1, y);
@@ -373,6 +379,11 @@
       cache.set(key, sp); if (cache.size > 160) cache.delete(cache.keys().next().value); return sp;
     }
     // drawn over the light layer: crystals glow with their own light, so the blocky light underneath doesn't show through them
+    const wetCache = new Map();
+    function wetSprite(key, sp) { let c = wetCache.get(key); if (c) return c; c = document.createElement('canvas'); c.width = sp.c.width; c.height = sp.c.height; const q = c.getContext('2d');
+      q.drawImage(sp.c, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#2a6a8a'; q.fillRect(0, 0, c.width, c.height);
+      q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#7ac8e0'; for (let y = 1; y < c.height; y += 5) q.fillRect(((y * 7) % 5), y, c.width, 1);
+      wetCache.set(key, c); if (wetCache.size > 120) wetCache.delete(wetCache.keys().next().value); return c; }
     if (WD.drawLight) { const bt = WD.drawLight; WD.drawLight = function (g, cam) {
       const r = bt.apply(this, arguments); const vw = RW.view.w, vh = RW.view.h;
       try { const m = WD.meta, list = m && m.v4biomes; if (!list || !WD.def || WD.def.id !== 'rock') return r;
@@ -381,7 +392,11 @@
           const cid = d.tiles.crystal, lc = d.light || (d.tiles && RW.TILES[cid] && RW.TILES[cid].light) || [0.2, 0.1, 0.3];
           b.crystals.forEach((cr, k) => { if (cr[0] < X0 || cr[0] > X1 || cr[1] < Y0 || cr[1] > Y1) return;
             if (WD.get(Math.floor(cr[0] + cr[2] * 1.2), Math.floor(cr[1] + cr[3] * 1.2)) !== cid) return;   // its root was mined
-            const sp = sprite(bi + ':' + k, cr, d.crys); g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.92; g.drawImage(sp.c, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h); g.restore();
+            const sp = sprite(bi + ':' + k, cr, d.crys), clear = ((k * 2654435761) >>> 0) % 100 < 38;   // some crystals are see-through
+            const wet = WD.get(Math.floor(sp.mid[0] / TS), Math.floor(sp.mid[1] / TS)) === T.water;            // under water: water tints it
+            g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = (clear ? 0.55 : 0.92) * (wet ? 0.8 : 1); g.drawImage(sp.c, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h);
+            if (wet) { g.globalAlpha = 0.28; g.globalCompositeOperation = 'source-atop'; } g.restore();
+            if (wet) { const wsp = wetSprite(bi + ':' + k, sp); g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.3; g.drawImage(wsp, Math.round(sp.x0 - cam.x), Math.round(sp.y0 - cam.y), sp.w, sp.h); g.restore(); }
             if (RW.fx && RW.fx.light) { RW.fx.light(sp.mid[0], sp.mid[1], lc[0] * 1.4, lc[1] * 1.4, lc[2] * 1.4); RW.fx.light(sp.tip[0], sp.tip[1], lc[0] * 2, lc[1] * 2, lc[2] * 2); } }); });
       } catch (e) { /* only a look */ }
       return r; }; }
