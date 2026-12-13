@@ -50,6 +50,13 @@
     // (this site, Caleb) a smooth slope instead of little steps: the plank's top runs straight from one row to the next, where your feet go
     const slope = (g, k, sx, sy, dir) => { const c = COLS[k]; for (let i = 0; i < TS; i++) { const top = Math.round(dir > 0 ? sy - TS + i + 1 : sy + TS - i - 1);
       g.fillStyle = c[1]; g.fillRect(sx + i, top, 1, 1); g.fillStyle = c[0]; g.fillRect(sx + i, top + 1, 1, 3); g.fillStyle = c[2]; g.fillRect(sx + i, top + 4, 1, 1); if ((i & 3) === 0) { g.fillStyle = c[2]; g.fillRect(sx + i, top + 1, 1, 3); } } };
+    // (this site, Caleb 2026-12-12) real stairs: 4 steps a block, each with a lit tread and a dark riser; your feet stand
+    // on the steps (see walking below), so what you see is what you stand on
+    const SN = 4, SS = TS / SN;
+    const stairs = (g, k, sx, sy, dir) => { const c = COLS[k]; for (let i = 0; i < SN; i++) { const x0 = sx + i * SS, y = dir > 0 ? sy - TS + (i + 1) * SS : sy + TS - (i + 1) * SS;
+      g.fillStyle = c[0]; g.fillRect(x0, y, SS, 4); g.fillStyle = c[1]; g.fillRect(x0, y, SS, 1); g.fillStyle = c[2]; g.fillRect(x0, y + 4, SS, 1);
+      g.fillStyle = c[2]; if (dir > 0) g.fillRect(x0, y - SS + 1, 1, SS + 3); else g.fillRect(x0 + SS - 1, y, 1, SS + 3); } };
+    RW.v3stairStep = (frac) => Math.min(SN, Math.floor(frac * SN) + 1) * SS;
     RW.v3stairAt = (x, y) => (at(x, y) ? fromLeft(x, y) : 0);
     const baseDecor = A.drawDecor, stepPics = new Map();
     A.drawDecor = function (g, t, sx, sy, time, stage, x, y) {
@@ -59,7 +66,7 @@
       if (dir) {
         // a column with stairs never shows its flat plank too: that made a ledge behind the steps (McKay 3.30.5); the last step
         // lands exactly at the next piece's height, so the walkway carries straight on
-        { const key = k + dir; let pic = stepPics.get(key); if (!pic) { pic = document.createElement('canvas'); pic.width = TS; pic.height = TS * 3; slope(pic.getContext('2d'), k, 0, TS, dir); stepPics.set(key, pic); }
+        { const key = k + dir; let pic = stepPics.get(key); if (!pic) { pic = document.createElement('canvas'); pic.width = TS; pic.height = TS * 3; stairs(pic.getContext('2d'), k, 0, TS, dir); stepPics.set(key, pic); }
           g.drawImage(pic, Math.round(sx), Math.round(sy) - TS); }   // (this site, less lag) drawn once, reused
         void next; return;
       }
@@ -76,7 +83,7 @@
       for (let ry = Math.floor(feet / TS) - 1; ry <= Math.floor(feet / TS) + 2; ry++) {
         if (!at(cx, ry)) continue;
         const dir = fromLeft(cx, ry); if (!dir) continue;
-        const surf = dir > 0 ? (ry - 1) * TS + frac * TS : (ry + 1) * TS - frac * TS;   // down-right: from the row above to this one; up-right: from the row below
+        const st = RW.v3stairStep ? RW.v3stairStep(dir > 0 ? frac : 1 - frac) : frac * TS, surf = dir > 0 ? (ry - 1) * TS + st : (ry + 1) * TS - (RW.v3stairStep ? RW.v3stairStep(frac) : frac * TS);   // (this site) on the steps   // down-right: from the row above to this one; up-right: from the row below
         if (feet > surf - 12 && feet < surf + 20 && !WD.solid(cx, Math.floor((surf - o.h) / TS))) { o.y = surf - o.h - 0.01; o.vy = 0; if (r) r.ground = true; o.ground = true; break; }
       }
       return r;

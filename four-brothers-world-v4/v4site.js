@@ -28,7 +28,7 @@
   document.head.appendChild(st);
   // ---------------- Stalagmere as it looks in the game, close up: built from the game's own block pictures and townsfolk ----------------
   const TS = 16, MW = 48, MH = 26;
-  const bridgeY = (xa, xb, ya, yb, x) => { const dy = yb - ya, st = Math.min(Math.abs(dy), xb - xa); return dy >= 0 ? ya + Math.max(0, st - (xb - x)) : yb + Math.max(0, st - (x - xa)); };
+  const bridgeY = (xa, xb, ya, yb, x) => { const dy = yb - ya, st = Math.min(Math.abs(dy), xb - xa), s0 = xa + Math.floor((xb - xa - st) / 2); return ya + Math.sign(dy) * Math.max(0, Math.min(st, x - s0)); };   // stairs in the middle
 
   let tw = null;
   function buildTown() {
@@ -283,11 +283,14 @@ body:has(.modal:not(.hidden-ui)) #v3minibtn{visibility:hidden}
 
 // ---------------- problem catcher (Caleb 2026-12-12: a screen glitch on Safari we can't see here) ----------------
 // Any error, or a warning carrying an error, is kept and shown in a small box in the corner, so a screenshot of it tells
-// us what broke. Press F8 to show or hide the box; the Copy button puts the text on the clipboard.
+// us what broke. Press F8 to show or hide the box (it also shows the screen and canvas sizes); the Copy button puts the text on the clipboard.
 (function () {
   'use strict';
   const log = [], add = (kind, args) => { try { const s = Array.from(args).map((a) => (a && a.stack) ? String(a.stack).split('\n').slice(0, 3).join(' | ') : typeof a === 'object' ? (() => { try { return JSON.stringify(a); } catch (e) { return String(a); } })() : String(a)).join(' ').slice(0, 400);
       if (/willReadFrequently/.test(s)) return; const last = log[log.length - 1]; if (last && last.s === s) { last.n++; } else { log.push({ kind, s, n: 1, t: new Date().toLocaleTimeString() }); if (log.length > 30) log.shift(); } show(kind === 'error' || /Error|TypeError|undefined|null/.test(s)); } catch (e) { /* never break the game */ } };
+  // count the canvases the game makes and how many pixels they hold (Safari has a limit)
+  try { const list = []; const bc = document.createElement.bind(document); document.createElement = function (t) { const el = bc.apply(document, arguments); if (String(t).toLowerCase() === 'canvas') { list.push(new WeakRef(el)); if (list.length > 20000) list.splice(0, 5000); } return el; };
+    window.__v4cv = { get n() { return list.filter((w) => w.deref()).length; }, area: () => list.reduce((a, w) => { const c = w.deref(); return a + (c ? c.width * c.height : 0); }, 0) }; } catch (e) { /* no counting */ }
   const bw = console.warn, be = console.error;
   console.warn = function () { add('warn', arguments); return bw.apply(console, arguments); };
   console.error = function () { add('error', arguments); return be.apply(console, arguments); };
@@ -297,13 +300,17 @@ body:has(.modal:not(.hidden-ui)) #v3minibtn{visibility:hidden}
   function show(auto) {
     if (auto === false && !box) return; if (hidden && auto) return;
     if (!box) { box = document.createElement('div'); box.id = 'v4errors'; box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;max-width:min(560px,90vw);max-height:40vh;overflow:auto;background:rgba(20,8,10,.92);border:2px solid #a03a3a;color:#ffd8d0;font:12px/1.35 monospace;padding:8px 10px;white-space:pre-wrap';
-      const head = document.createElement('div'); head.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;color:#fff'; head.innerHTML = '<b style="flex:1">Something went wrong (take a screenshot of this)</b>';
+      const head = document.createElement('div'); head.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;color:#fff'; head.innerHTML = '<b style="flex:1">Problem box: take a screenshot of this</b>';
       const cp = document.createElement('button'); cp.textContent = 'Copy'; cp.onclick = () => { try { navigator.clipboard.writeText(navigator.userAgent + '\n' + log.map((l) => l.t + ' ' + l.kind + ' x' + l.n + ': ' + l.s).join('\n')); cp.textContent = 'Copied'; } catch (e) { /* no clipboard */ } };
       const x = document.createElement('button'); x.textContent = 'Hide (F8)'; x.onclick = () => { hidden = true; box.style.display = 'none'; };
       head.append(cp, x); box.appendChild(head); const body = document.createElement('div'); body.className = 'b'; box.appendChild(body); document.body.appendChild(box); }
-    box.querySelector('.b').textContent = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') + '\n' + log.map((l) => l.t + ' ' + l.kind + (l.n > 1 ? ' x' + l.n : '') + ': ' + l.s).join('\n');
+    let diag = ''; try { const c = document.getElementById('game'), r = c.getBoundingClientRect(), RWd = window.RW, v = RWd && RWd.view, hd = RWd && RWd.v2hd;
+      diag = 'screen ' + innerWidth + 'x' + innerHeight + ' dpr ' + devicePixelRatio + ' | game canvas ' + c.width + 'x' + c.height + ' shown ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' | view ' + (v && Math.round(v.w) + 'x' + Math.round(v.h) + ' scale ' + v.scale) + ' | hd ' + (hd && hd.scale + ' k' + hd.k) + ' | pix ' + (RWd && RWd.v3pixMode ? RWd.v3pixMode() : '-') + ' | canvases ' + (window.__v4cv ? window.__v4cv.n + ' (' + Math.round(window.__v4cv.area() / 1e6) + ' Mpx)' : '?') + '\n'; } catch (e) { diag = 'diag failed ' + e + '\n'; }
+    box.querySelector('.b').textContent = diag + navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') + '\n' + log.map((l) => l.t + ' ' + l.kind + (l.n > 1 ? ' x' + l.n : '') + ': ' + l.s).join('\n');
     if (!hidden) box.style.display = 'block';
   }
-  window.addEventListener('keydown', (e) => { if (e.code !== 'F8') return; hidden = !hidden; if (!box) show(false); if (box) box.style.display = hidden ? 'none' : 'block'; if (!hidden) show(false); });
+  window.addEventListener('keydown', (e) => { if (e.code !== 'F8') return; e.preventDefault();
+    const open = box && box.style.display !== 'none'; if (open) { hidden = true; box.style.display = 'none'; return; }
+    hidden = false; if (!box) { log.length || log.push({ kind: 'info', s: 'no problems logged', n: 1, t: new Date().toLocaleTimeString() }); show(true); } else show(true); });
   window.V4Errors = { log };
 })();
