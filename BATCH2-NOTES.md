@@ -216,6 +216,16 @@ Ask Caleb lots of questions about each first, and send previews.
   dome, each built at random, about 50 wide; stone seals slam shut when you walk in, open slowly when it's beaten; die or get
   out and it goes away (full health next time). Older big worlds keep their lairs. Mini-bosses: finer pixels (3 not 4).
   Every creature: two colour patterns each (bands, patches, other-coloured legs, other-coloured head, front/back split).
+- 2026-12-17 PLAN (Caleb's answers, previews sent, nothing built yet): each mini-boss's special material makes one weapon class
+  (8 classes: melee, ranged, magic, healer, summoner, tank, trapper, thrower; several weapons each, Terraria-like but distinct;
+  powers from the mini-boss: poison/burn, stomp shockwave, lunge/dash), about 15% stronger than the layer's best gear. Names: mix
+  of the mini-boss's name and made-up. Armour: one piece per mini-boss (10). Rune upgrade: +10% mining each, up to 10.
+  Building blocks from the materials too. Crafted at a layer forge: 2 boss material + 8 layer bars (option A).
+  Forge chain: Coral 'Wreck Forge' from a sunken wreck, found by a mysterious note in the first arena chest you open (riddle
+  only, no map mark). Each deeper forge is an upgrade of the one before (it changes, still makes older weapons), done with a
+  strange living part grown from a seed planted only in the right biome (10 minutes, visible stages): Heart of Tides (Kelp),
+  Ashborn Seed (Scald), Ossuary Root (Boneyard), Voidbloom (Hollow Dark). Seeds come from 'another way' (still to decide).
+  Forges look like a normal forge in the layer's rock and colours. Arena fight tune: fades in/out over 2 s (done).
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

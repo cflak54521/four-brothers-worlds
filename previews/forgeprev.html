@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#141018;color:#e8e0d0;font:16px monospace;padding:18px;width:1240px}h2{margin:18px 0 6px;font-size:18px;color:#ffd890}.row{display:flex;gap:26px;align-items:flex-end;flex-wrap:wrap}.c{text-align:center;font-size:13px;color:#c8c0b0}canvas{image-rendering:pixelated;display:block;margin:0 auto 4px}.note{background:#d8c8a0;color:#3a2e20;padding:14px 18px;width:420px;font:italic 15px Georgia,serif;line-height:1.45;border:3px solid #8a7450;box-shadow:inset 0 0 30px #a08858}</style></head><body>
+<h2>The forge chain: one forge, changing as you go deeper (it still makes the older weapons)</h2><div class="row" id="forges"></div>
+<h2>Living parts that upgrade it (grown from a seed in the right biome, 10 minutes, 3 stages)</h2><div class="row" id="parts"></div>
+<h2>The sunken wreck (Coral Caverns) and the note from the first arena chest</h2><div class="row" id="wreck"></div>
+<script>
+const S = 5;
+function cv(w, h) { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; const g = c.getContext('2d'); g.scale(S, S); return [c, (x, y, w2, h2, col) => { g.fillStyle = col; g.fillRect(x, y, w2, h2); }]; }
+function cell(parent, c, label) { const d = document.createElement('div'); d.className = 'c'; d.append(c); d.append(label); document.getElementById(parent).append(d); }
+// a forge in the layer's rock and colours: stone body, chimney, glowing mouth, anvil beside it
+const L = [
+  { n: 'Coral Caverns: Wreck Forge', rock: ['#6e7c82', '#56646a', '#3a464c', '#2e3840'], acc: '#f08a6a', dk: '#8a3a30', glow: ['#fff0c0', '#ffb070', '#e06030'] },
+  { n: 'Kelp Grottos: Tidewoven Forge', rock: ['#56685a', '#3e4e40', '#2c382e', '#222c24'], acc: '#5ad8a0', dk: '#1e5a3a', glow: ['#e0fff0', '#8af0c0', '#2ea878'] },
+  { n: 'Scald Vents: Ashborn Forge', rock: ['#4a3e40', '#2c2628', '#1e1a1c', '#141012'], acc: '#ff8a3a', dk: '#6a1e10', glow: ['#fff4b0', '#ffb040', '#e04010'] },
+  { n: 'Boneyard Hollows: Ossuary Forge', rock: ['#a8a290', '#8a8472', '#6a665a', '#4e4a42'], acc: '#e8e0b0', dk: '#6a665a', glow: ['#f0fff0', '#b8f0c8', '#5ab890'] },
+  { n: 'Hollow Dark: Voidbloom Forge', rock: ['#2e2638', '#1e1828', '#16121e', '#0a080e'], acc: '#7a5ad8', dk: '#2a1e4a', glow: ['#f0e8ff', '#b898ff', '#6a3ad8'] },
+];
+L.forEach((l, i) => { const [c, p] = cv(40, 34), r = l.rock;
+  p(2, 30, 36, 4, r[3]); // floor
+  p(6, 10, 22, 20, r[2]); p(7, 10, 20, 19, r[1]); p(7, 10, 20, 2, r[0]); // body
+  for (let y = 13; y < 29; y += 4) for (let x = 7 + (y % 8 ? 0 : 3); x < 26; x += 6) p(x, y, 5, 1, r[2]); // stone courses
+  p(18, 1, 6, 10, r[2]); p(19, 1, 4, 9, r[1]); p(18, 0, 6, 2, r[0]); // chimney
+  p(11, 19, 12, 9, r[3]); p(12, 20, 10, 8, l.glow[2]); p(13, 22, 8, 6, l.glow[1]); p(15, 24, 4, 4, l.glow[0]); // glowing mouth
+  p(11, 18, 12, 1, l.acc); p(6, 9, 22, 1, l.acc); // trim in the layer's colour
+  // what each upgrade added
+  if (i === 0) { p(4, 14, 3, 12, '#5a3a22'); p(4, 14, 3, 1, '#8a6040'); p(26, 22, 6, 1, '#5a3a22'); p(25, 12, 2, 2, '#c8a870'); } // ship timbers and a porthole rivet
+  if (i === 1) { for (let k = 0; k < 4; k++) { p(6 + k * 6, 6 - (k % 2), 1, 5, l.acc); p(7 + k * 6, 4 - (k % 2), 1, 3, l.dk); } p(26, 14, 2, 12, l.dk); p(26, 14, 1, 12, l.acc); } // kelp grown over it
+  if (i === 2) { p(16, 6, 1, 3, '#ffb040'); p(20, -1, 2, 2, '#ffd070'); p(22, 2, 1, 1, '#ff8a3a'); p(5, 24, 2, 6, '#ff5a20'); p(27, 20, 2, 10, '#ff5a20'); } // embers, lava cracks
+  if (i === 3) { for (let k = 0; k < 5; k++) p(7 + k * 4, 7, 2, 3, '#e8e0b0'); p(5, 12, 2, 16, '#d8d0b0'); p(27, 12, 2, 16, '#d8d0b0'); p(14, 4, 6, 4, '#e8e0b0'); p(15, 5, 1, 1, '#2a2a20'); p(18, 5, 1, 1, '#2a2a20'); } // ribs and a skull on top
+  if (i === 4) { p(15, 3, 4, 4, '#3a2a5a'); p(16, 4, 2, 2, '#f0e8ff'); p(16, 5, 1, 1, '#140a20'); [[10, 5], [24, 6], [12, 2]].forEach(([x, y]) => p(x, y, 1, 1, '#b898ff')); } // the bloom's eye
+  // anvil
+  p(30, 25, 8, 2, '#4a4a52'); p(32, 27, 4, 3, '#3a3a40'); p(30, 25, 8, 1, '#7a7a84'); p(37, 24, 2, 1, '#4a4a52');
+  cell('forges', c, l.n); });
+// living parts: three growth stages each
+const P = [
+  { n: 'Heart of Tides (Kelp)', f: (p, s) => { p(9, 26, 6, 2, '#2c382e'); p(11, 26 - s * 6, 2, s * 6, '#2ea878'); if (s >= 1) { p(8, 20 - s * 3, 3, 1, '#5ad8a0'); p(13, 18 - s * 3, 3, 1, '#5ad8a0'); } if (s >= 2) { p(8, 6, 8, 8, '#1e5a3a'); p(9, 7, 6, 6, '#3ec08a'); p(10, 8, 3, 3, '#8af0c0'); p(11, 9, 1, 1, '#e0fff0'); p(7, 9, 1, 3, '#5ad8a0'); p(16, 9, 1, 3, '#5ad8a0'); } } },
+  { n: 'Ashborn Seed (Scald)', f: (p, s) => { p(8, 26, 8, 2, '#1e1a1c'); p(10, 25, 4, 1, '#6a1e10'); if (s >= 0) p(11, 23, 2, 2, '#ff5a20'); if (s >= 1) { p(11, 15, 2, 8, '#4a2a20'); p(9, 17, 2, 1, '#ff8a3a'); p(13, 15, 2, 1, '#ff8a3a'); } if (s >= 2) { p(9, 6, 6, 9, '#6a1e10'); p(10, 7, 4, 7, '#e04010'); p(11, 8, 2, 4, '#ffb040'); p(11, 9, 1, 2, '#fff4b0'); p(12, 3, 1, 2, '#ffd070'); p(10, 4, 1, 1, '#ff8a3a'); } } },
+  { n: 'Ossuary Root (Boneyard)', f: (p, s) => { p(6, 26, 12, 2, '#4e4a42'); p(11, 24, 2, 2, '#d8d0b0'); if (s >= 1) { p(11, 16, 2, 8, '#d8d0b0'); p(8, 18, 3, 1, '#d8d0b0'); p(13, 20, 3, 1, '#d8d0b0'); p(7, 24, 1, 2, '#d8d0b0'); p(16, 24, 1, 2, '#d8d0b0'); } if (s >= 2) { p(8, 7, 8, 7, '#e8e0b0'); p(9, 9, 2, 2, '#2a2a20'); p(13, 9, 2, 2, '#2a2a20'); p(10, 12, 4, 1, '#6a665a'); p(9, 9, 1, 1, '#b8f0c8'); p(13, 9, 1, 1, '#b8f0c8'); p(6, 14, 12, 2, '#d8d0b0'); } } },
+  { n: 'Voidbloom (Hollow Dark)', f: (p, s) => { p(8, 26, 8, 2, '#16121e'); p(11, 25 - s * 5, 2, 1 + s * 5, '#2a1e4a'); if (s >= 1) { p(9, 18, 2, 1, '#7a5ad8'); p(13, 16, 2, 1, '#7a5ad8'); } if (s >= 2) { [[6, 8], [14, 8], [10, 4], [10, 12]].forEach(([x, y]) => { p(x, y, 4, 4, '#3a2a6a'); p(x + 1, y + 1, 2, 2, '#7a5ad8'); }); p(10, 8, 4, 4, '#f0e8ff'); p(11, 9, 2, 2, '#140a20'); p(11, 9, 1, 1, '#b898ff'); } } },
+];
+P.forEach((q) => { const d = document.createElement('div'); d.style.display = 'flex'; d.style.gap = '6px'; for (let s = 0; s < 3; s++) { const [c, p] = cv(24, 28); q.f(p, s); const e = document.createElement('div'); e.className = 'c'; e.append(c); e.append(['seed', 'growing', 'grown'][s]); d.append(e); }
+  const w = document.createElement('div'); w.className = 'c'; w.append(d); w.append(q.n); document.getElementById('parts').append(w); });
+// the wreck: a broken hull on its side, a snapped mast, the forge glowing in its belly
+{ const [c, p] = cv(90, 46);
+  p(0, 40, 90, 6, '#2e3840'); p(0, 39, 90, 1, '#56646a');
+  for (let x = 6; x < 80; x++) { const y = 26 + Math.round(Math.pow((x - 43) / 37, 2) * 12) - 0; p(x, y, 1, 40 - y, x % 6 === 0 ? '#3a2416' : '#5a3a22'); p(x, y, 1, 1, '#8a6040'); }
+  p(10, 26, 70, 2, '#6a4628'); for (let x = 14; x < 76; x += 9) p(x, 28, 1, 10, '#3a2416');
+  p(46, 30, 12, 8, '#1a1210'); p(48, 32, 8, 6, '#e06030'); p(50, 34, 4, 4, '#ffb070'); p(51, 35, 2, 2, '#fff0c0'); // the forge in the hold
+  for (let i = 0; i < 22; i++) p(30 + i, 25 - i, 2, 2, '#4a3020'); p(52, 3, 6, 1, '#4a3020'); // snapped mast, leaning
+  p(55, 4, 1, 8, '#a89878'); p(56, 6, 6, 5, '#c8b898'); p(57, 7, 4, 3, '#b0a080'); // torn sail rag
+  [[20, 34], [70, 33], [64, 37]].forEach(([x, y]) => { p(x, y, 3, 3, '#1a1210'); p(x + 1, y + 1, 1, 1, '#8a6040'); }); // portholes
+  [[8, 37], [12, 35], [82, 36], [78, 38]].forEach(([x, y]) => { p(x, y, 2, 4, '#f08a6a'); p(x, y, 2, 1, '#ffc0a0'); }); // coral growing on it
+  cell('wreck', c, 'The Sunken Wreck: the Wreck Forge sleeps in its hold'); }
+{ const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<b>A water-stained note</b><br><br>"We never reached the shore. The coral drinks what is left of her now, but the fire in her belly did not go out.<br><br>Find where the reef grows over a broken mast. Wake the cold fire, and the deep will begin to give up its secrets. Nothing below will open to a hand without it."<br><br><span style="font-size:12px">(no map mark: the note is the only hint)</span>'; document.getElementById('wreck').append(n); }
+</script></body></html>

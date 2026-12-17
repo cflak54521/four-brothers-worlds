@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#141018;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:4px 0 12px;font-size:18px;color:#ffd890}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}.a{background:#1e1a26;border:1px solid #3a3448;padding:10px;text-align:center}.a b{display:block;color:#f0e8d8;margin:6px 0 3px}.a span{color:#a8a090}canvas{image-rendering:pixelated}</style></head><body>
+<h2>Boss armour: one piece per mini-boss (10 per world), in its darker, older colours, with its glowing eye colour</h2><div class="g" id="g"></div>
+<script>
+const S = 5;
+const px = (g) => (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+const SHAPES = {
+  helm: (p, a, e) => { p(4, 4, 12, 10, shade(a, 0.6)); p(5, 5, 10, 8, a); p(5, 5, 10, 2, shade(a, 1.3)); p(6, 9, 8, 2, '#140e12'); p(7, 9, 2, 1, e); p(11, 9, 2, 1, e); p(3, 2, 2, 5, '#e8e0c8'); p(15, 2, 2, 5, '#e8e0c8'); p(9, 1, 2, 4, '#e8e0c8'); },
+  chest: (p, a, e) => { p(3, 3, 14, 14, shade(a, 0.6)); p(4, 4, 12, 12, a); p(4, 4, 12, 3, '#d8ccb0'); for (let x = 5; x < 15; x += 3) p(x, 4, 1, 3, '#8a8068'); p(9, 9, 2, 5, shade(a, 0.7)); p(7, 11, 6, 1, e); p(1, 3, 3, 5, '#d8ccb0'); p(16, 3, 3, 5, '#d8ccb0'); },
+  legs: (p, a, e) => { p(4, 2, 12, 4, shade(a, 0.6)); p(5, 3, 10, 2, a); p(4, 6, 5, 12, shade(a, 0.6)); p(11, 6, 5, 12, shade(a, 0.6)); p(5, 7, 3, 10, a); p(12, 7, 3, 10, a); p(5, 10, 3, 2, '#d8ccb0'); p(12, 10, 3, 2, '#d8ccb0'); p(6, 14, 1, 1, e); p(13, 14, 1, 1, e); },
+  boots: (p, a, e) => { p(3, 6, 5, 10, shade(a, 0.6)); p(12, 6, 5, 10, shade(a, 0.6)); p(4, 7, 3, 8, a); p(13, 7, 3, 8, a); p(2, 15, 7, 3, '#d8ccb0'); p(11, 15, 7, 3, '#d8ccb0'); p(5, 9, 1, 1, e); p(14, 9, 1, 1, e); },
+  gloves: (p, a, e) => { p(3, 5, 6, 10, shade(a, 0.6)); p(4, 6, 4, 8, a); p(11, 5, 6, 10, shade(a, 0.6)); p(12, 6, 4, 8, a); for (let k = 0; k < 3; k++) { p(3 + k * 2, 3, 1, 2, '#d8ccb0'); p(11 + k * 2, 3, 1, 2, '#d8ccb0'); } p(5, 10, 2, 1, e); p(13, 10, 2, 1, e); },
+  mantle: (p, a, e) => { p(2, 6, 16, 5, shade(a, 0.6)); p(3, 7, 14, 3, a); for (let x = 3; x < 17; x += 3) { p(x, 3, 2, 4, '#d8ccb0'); p(x, 3, 1, 1, '#f8f0e0'); } p(4, 11, 12, 6, shade(a, 0.45)); p(9, 12, 2, 2, e); },
+};
+const L = [['Coral', '#a85a48', '#ff6a50'], ['Coral', '#6a7480', '#78ffd0'], ['Kelp', '#4a6a4a', '#ffd850'], ['Kelp', '#5a5a42', '#c088ff'], ['Scald', '#6a3020', '#ff6a50'], ['Scald', '#4a3a38', '#78ffd0'], ['Boneyard', '#8a8470', '#ffd850'], ['Boneyard', '#6a5a5a', '#c088ff'], ['Hollow Dark', '#3a2e50', '#ff6a50'], ['Hollow Dark', '#2a3040', '#78ffd0']];
+const PIECES = [['helm', 'Crown', '+6 armour, +10% crit'], ['chest', 'Carapace', '+9 armour, hits back for 10%'], ['legs', 'Greaves', '+7 armour, +10% speed'], ['mantle', 'Mantle', '+5 armour, stomp when you land'], ['gloves', 'Grips', '+4 armour, +12% mining'], ['boots', 'Treads', '+4 armour, walk on lava 3 s'], ['helm', 'Visage', '+7 armour, see in deep water'], ['chest', 'Ribplate', '+10 armour, poison immunity'], ['mantle', 'Shroud', '+6 armour, enemies notice you later'], ['legs', 'Stalkers', '+7 armour, a dash on double-tap']];
+const NAMES = ['Brinefin', 'Silthopper', 'Murkling', 'Wharlbeak', 'Quilllurk', 'Blightsnap', 'Tidefin', 'Palehopper', 'Clatterflitter', 'Gloamcrawl'];
+PIECES.forEach(([k, nm, fx], i) => { const d = document.createElement('div'); d.className = 'a'; const c = document.createElement('canvas'); c.width = c.height = 20 * S; const g = c.getContext('2d'); g.scale(S, S); SHAPES[k](px(g), L[i][1], L[i][2]); d.append(c);
+  d.insertAdjacentHTML('beforeend', '<b>' + NAMES[i] + ' ' + nm + '</b><span>' + L[i][0] + ' mini-boss<br>' + fx + '</span>'); document.getElementById('g').append(d); });
+</script></body></html>

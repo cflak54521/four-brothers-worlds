@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#141018;color:#e8e0d0;font:14px monospace;padding:16px;width:1250px}h2{margin:4px 0 10px;font-size:18px;color:#ffd890}.cls{display:flex;gap:14px;align-items:flex-start;margin:10px 0;border-top:1px solid #2e2838;padding-top:10px}.cn{width:150px;color:#ffd890;font-size:15px}.cn small{display:block;color:#a8a090;font-size:12px;margin-top:4px}.w{width:330px;display:flex;gap:10px}.w div{font-size:12px;color:#c8c0b0}.w b{color:#f0e8d8;font-size:13px;display:block}canvas{image-rendering:pixelated;flex:none;background:#1e1a26;border:1px solid #3a3448}</style></head><body>
+<h2>Boss weapons: 8 classes, each mini-boss's material makes one class (3 weapons each; their powers come from the mini-boss)</h2>
+<div id="out"></div>
+<script>
+const S = 4, Z = 18;
+function icon(draw, a, b) { const c = document.createElement('canvas'); c.width = c.height = Z * S; const g = c.getContext('2d'); g.scale(S, S); const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }; draw(p, a, b); return c; }
+const diag = (p, x0, y0, n, w, col) => { for (let i = 0; i < n; i++) p(x0 + i, y0 - i, w, w, col); };
+const D = {
+  sword: (p, a, b) => { diag(p, 3, 14, 11, 2, a); diag(p, 4, 13, 10, 1, '#f8f0e0'); p(2, 12, 5, 2, b); p(3, 11, 2, 5, b); p(1, 15, 3, 2, '#5a3a22'); },
+  hammer: (p, a, b) => { diag(p, 3, 15, 9, 1, '#6a4628'); p(9, 2, 7, 6, b); p(10, 3, 5, 4, a); p(9, 2, 7, 1, '#f0e8d8'); },
+  hook: (p, a, b) => { p(8, 3, 2, 13, '#6a4628'); p(4, 2, 8, 2, a); p(3, 3, 2, 5, a); p(4, 7, 2, 1, b); p(4, 2, 8, 1, '#f0e8d8'); },
+  crossbow: (p, a, b) => { p(3, 8, 12, 2, '#6a4628'); p(8, 3, 2, 12, a); p(7, 3, 1, 2, b); p(7, 13, 1, 2, b); p(10, 8, 6, 1, '#f0e8d8'); p(15, 7, 2, 3, b); },
+  sling: (p, a, b) => { p(6, 4, 2, 10, '#6a4628'); p(10, 4, 2, 10, '#6a4628'); p(6, 13, 6, 3, '#6a4628'); p(7, 3, 4, 1, a); p(8, 1, 2, 2, b); },
+  harpoon: (p, a, b) => { p(2, 14, 13, 1, '#6a4628'); diag(p, 2, 15, 12, 1, '#6a4628'); p(13, 2, 3, 3, a); p(12, 4, 1, 2, b); p(15, 1, 1, 1, '#f0e8d8'); },
+  staff: (p, a, b) => { diag(p, 3, 16, 10, 1, '#5a3a22'); p(11, 2, 5, 5, b); p(12, 3, 3, 3, a); p(13, 3, 1, 1, '#ffffff'); },
+  wand: (p, a, b) => { diag(p, 4, 14, 8, 1, b); p(11, 4, 3, 3, a); p(12, 2, 1, 1, a); p(14, 5, 1, 1, a); p(10, 6, 1, 1, a); },
+  lens: (p, a, b) => { p(5, 4, 8, 8, b); p(6, 5, 6, 6, a); p(7, 6, 2, 2, '#ffffff'); p(8, 12, 2, 5, '#5a3a22'); },
+  lantern: (p, a, b) => { p(8, 1, 2, 3, b); p(5, 4, 8, 2, b); p(5, 6, 8, 8, '#2a2430'); p(6, 7, 6, 6, a); p(8, 8, 2, 3, '#ffffff'); p(5, 14, 8, 2, b); },
+  tome: (p, a, b) => { p(3, 4, 12, 11, b); p(4, 5, 10, 9, a); p(9, 4, 1, 11, b); p(6, 7, 2, 2, '#ffffff'); p(11, 7, 2, 2, '#ffffff'); },
+  shell: (p, a, b) => { for (let i = 0; i < 6; i++) p(4 + i, 12 - i, 10 - i * 2 + i, 1, a); p(4, 12, 10, 3, b); for (let x = 5; x < 14; x += 2) p(x, 9, 1, 4, b); },
+  totem: (p, a, b) => { p(6, 2, 6, 14, b); p(7, 3, 4, 3, a); p(7, 8, 4, 3, a); p(8, 4, 1, 1, '#ffffff'); p(10, 4, 1, 1, '#ffffff'); p(8, 9, 2, 1, '#140a10'); },
+  egg: (p, a, b) => { p(6, 4, 6, 11, a); p(5, 6, 8, 7, a); p(7, 3, 4, 1, a); p(7, 6, 2, 2, b); p(10, 10, 2, 2, b); p(6, 5, 1, 2, '#ffffff'); },
+  whistle: (p, a, b) => { p(3, 8, 10, 4, a); p(12, 7, 3, 6, a); p(6, 9, 2, 1, b); p(9, 9, 1, 1, b); p(3, 8, 10, 1, '#f0e8d8'); },
+  shield: (p, a, b) => { p(4, 2, 10, 9, b); p(5, 11, 8, 2, b); p(7, 13, 4, 2, b); p(5, 3, 8, 8, a); p(6, 11, 6, 1, a); p(8, 4, 2, 7, b); },
+  flail: (p, a, b) => { p(2, 13, 4, 2, '#6a4628'); for (let i = 0; i < 5; i++) p(5 + i, 12 - i * 1.4, 1, 1, '#8a8a94'); p(10, 3, 6, 6, b); p(11, 4, 4, 4, a); p(9, 5, 1, 2, b); p(16, 5, 1, 2, b); p(12, 2, 2, 1, b); },
+  bulwark: (p, a, b) => { p(3, 2, 12, 14, b); p(4, 3, 10, 12, a); for (let y = 5; y < 15; y += 3) p(4, y, 10, 1, b); },
+  seeds: (p, a, b) => { [[4, 8], [9, 5], [11, 11], [6, 13]].forEach(([x, y]) => { p(x, y, 3, 3, b); p(x + 1, y - 2, 1, 2, a); p(x - 1, y + 1, 1, 1, a); p(x + 3, y + 1, 1, 1, a); }); },
+  net: (p, a, b) => { p(2, 14, 4, 3, '#6a4628'); for (let i = 0; i < 4; i++) { p(6 + i * 3, 2, 1, 12, a); p(5, 3 + i * 3, 12, 1, a); } p(5, 2, 12, 1, b); },
+  snap: (p, a, b) => { p(3, 11, 12, 3, b); for (let x = 3; x < 15; x += 2) { p(x, 8, 1, 3, a); p(x, 14, 1, 2, a); } p(8, 12, 2, 1, '#ff5040'); },
+  boomer: (p, a, b) => { for (let i = 0; i < 8; i++) { p(3 + i, 4 + i, 3, 2, a); } for (let i = 0; i < 6; i++) p(10 + i, 11 - i, 2, 3, a); p(4, 4, 2, 1, '#f0e8d8'); p(11, 11, 2, 1, b); },
+  bomb: (p, a, b) => { p(4, 6, 10, 10, b); p(5, 7, 8, 8, a); p(6, 8, 2, 2, '#ffffff'); p(9, 3, 2, 3, '#6a4628'); p(11, 2, 2, 1, '#ffd070'); p(12, 1, 1, 1, '#ff8a3a'); },
+  knives: (p, a, b) => { [[3, 14], [7, 15], [11, 14]].forEach(([x, y]) => { p(x, y - 9, 2, 7, a); p(x, y - 9, 1, 7, '#f0e8d8'); p(x - 1, y - 2, 4, 1, b); p(x, y - 1, 2, 2, '#5a3a22'); }); },
+};
+const C = [
+  { n: 'Melee', d: 'swing up close', w: [['sword', 'Brinefin Fang', 'Lunges you forward with the swing (its mini-boss pounce)', '#7ad0e0', '#2e5a6a'], ['hammer', 'Gloomrend', 'Every 3rd hit stomps: a shockwave along the floor', '#8a7a98', '#3a2e48'], ['hook', 'Tidehook', 'Hooks and drags small creatures to you', '#c8a870', '#5a4a30']] },
+  { n: 'Ranged', d: 'shoot from afar', w: [['crossbow', 'Coral Repeater', 'Fires 3 quick bolts, then reloads', '#f08a6a', '#8a3a30'], ['sling', 'Slagsling', 'Hurls burning slag that sets creatures alight', '#ff8a3a', '#6a1e10'], ['harpoon', 'Deepcaller Harpoon', 'Pins a creature to the wall for 1 s', '#9ab8c8', '#3a4a58']] },
+  { n: 'Magic', d: 'spells, uses mana', w: [['staff', 'Spitglob Staff', 'Lobs poison globs like its mini-boss spit', '#8be04a', '#2e5a20'], ['wand', 'Ashwand', 'A short burst of embers in a cone', '#ffb040', '#6a2a10'], ['lens', 'Lens of Nothing', 'A beam that slows what it touches', '#b898ff', '#2a1e4a']] },
+  { n: 'Healer', d: 'keeps you and friends alive', w: [['lantern', 'Kelplight Lantern', 'Heals everyone nearby a little each second', '#8af0c0', '#2c382e'], ['tome', 'Marrow Tome', 'Throw a healing bone that bounces to friends', '#e8e0b0', '#6a665a'], ['shell', 'Mending Shell', 'Hold to drink: heal 30, slowly refills', '#f0c0d0', '#8a4a5a']] },
+  { n: 'Summoner', d: 'calls helpers to fight', w: [['totem', 'Gnashling Totem', 'Calls a small copy of its mini-boss to fight for you', '#c8a870', '#4a3a28'], ['egg', 'Brood Egg', 'Hatches 3 tiny biters that swarm', '#d8e0a0', '#6a7a3a'], ['whistle', 'Bone Whistle', 'Calls a bone bat that steals health for you', '#e8e0b0', '#4e4a42']] },
+  { n: 'Tank', d: 'tough, blocks, slow', w: [['shield', 'Shellguard', 'Hold to block from the front; blocked hits stomp back', '#7a9aa8', '#2e3e48'], ['flail', 'Anchor Flail', 'A slow, huge swing that knocks everything back', '#8a8a94', '#3a3a40'], ['bulwark', 'Carapace Bulwark', 'Plant it: a wall of shell for 5 s', '#c88a5a', '#5a3a22']] },
+  { n: 'Trapper', d: 'places traps and waits', w: [['seeds', 'Thornseed Pouch', 'Throw seeds that sprout spikes on the floor', '#5ad8a0', '#3a2a20'], ['net', 'Kelp Net Launcher', 'A net that holds a creature still for 2 s', '#5a8a5a', '#2a3a2a'], ['snap', 'Snapjaw Trap', 'A jaw trap: big damage to the first thing that steps in', '#a8a8b0', '#4a4a52']] },
+  { n: 'Thrower', d: 'thrown things that come back or blow up', w: [['boomer', 'Ricochet Shell', 'A boomerang shell that bounces off walls', '#f0d090', '#8a6a30'], ['bomb', 'Ember Bomb', 'A sticky bomb, poison or burn like its mini-boss', '#6a2a20', '#2a1210'], ['knives', 'Fang Knives', 'Throw 3 fangs in a fan', '#e8e0d0', '#5a4a3a']] },
+];
+const out = document.getElementById('out');
+C.forEach((c) => { const r = document.createElement('div'); r.className = 'cls'; const n = document.createElement('div'); n.className = 'cn'; n.innerHTML = c.n + '<small>' + c.d + '</small>'; r.append(n);
+  c.w.forEach(([k, nm, t, a, b]) => { const w = document.createElement('div'); w.className = 'w'; w.append(icon(D[k], a, b)); const d = document.createElement('div'); d.innerHTML = '<b>' + nm + '</b>' + t; w.append(d); r.append(w); });
+  out.append(r); });
+</script></body></html>
