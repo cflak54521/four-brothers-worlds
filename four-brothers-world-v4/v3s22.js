@@ -57,14 +57,16 @@
   if (A.buildTiles && A.tiles && !A.tiles[TL.sealHeart]) { try { A.buildTiles(); } catch (e) { /* drawn plain */ } }
 
   // ---------------- geometry ----------------
-  const W = 1280, CUT = 436, CX = 640; let H = 1500;
+  let W = 1280, CX = 640; const CUT = 436; let H = 1500;   // (this site) W and CX grow for big worlds (RW.v4bigOn)
   // band tops, from the top down: coral, kelp, heat, bone, void, chamber (each wobbles a little, but runs straight across)
   const TOP = [452, 612, 772, 932, 1092, 1262], BJ = [5, 4, 3, 2, 1, 0];
   // 3.43 (McKay): new worlds' layers get 20% taller each layer down (Coral 160, Kelp 192, Scald 230, Bone 276, Void 331);
   // older worlds keep 160 each. A world knows by `v3_layers2@w<id>` (tests: window.__v3layers2); guests get m.layers2.
   const TOP1 = TOP.slice(), H1 = 1500, TOP2 = [452, 612, 804, 1034, 1310, 1641], H2 = 1641 + 238;
   RW.v3layers2On = () => { if (N && N.transport === 'p2p' && !N.isHost && RW.v3layers2Host != null) return !!RW.v3layers2Host; if (window.__v3layers2) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v3_layers2@w' + w, 0)); };
-  const pickLayout = () => { const L2 = RW.v3layers2On(), src = L2 ? TOP2 : TOP1; for (let i = 0; i < 6; i++) TOP[i] = src[i]; H = L2 ? H2 : H1; return L2; };
+  // (this site, Caleb 2026-12-12) big worlds: twice as wide and every deep layer 1.5x taller (the Hollow above stays as it is)
+  const TOP3 = [452, 692, 980, 1325, 1739, 2236], H3 = 2236 + 238;
+  const pickLayout = () => { const big = RW.v4bigOn && RW.v4bigOn(), L2 = RW.v3layers2On() || big, src = big ? TOP3 : L2 ? TOP2 : TOP1; for (let i = 0; i < 6; i++) TOP[i] = src[i]; H = big ? H3 : L2 ? H2 : H1; W = big ? 2560 : 1280; CX = W / 2; return L2; };
   const HALL = 300; // the Heart Chamber hall runs CX-300 .. CX+300
   const RING = ['chamber', 'void', 'bone', 'heat', 'kelp', 'coral'];
   const SEAL = [TL.sealHeart, TL.sealVoid, TL.sealBone, TL.sealHeat, TL.sealKelp, TL.sealCoral];
@@ -180,7 +182,7 @@
       if (n4(x / 3, y / 30) > 0.72) set(x, y, TL.kelpwall);
     }
     // giant ribcages in the bone ring: a spine and its ribs arching over the open water
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < 14 * W / 1280; k++) {
       const sx = Math.round(40 + rnd(k, 3, 31) * (W - 80)), sy = Math.round(midOf(2) + (rnd(k, 5, 31) - 0.5) * 110);
       const len = 30 + Math.round(rnd(k, 4, 31) * 20);
       for (let i = 0; i < len; i++) { const x = sx + i - (len >> 1), y = sy - 8; const r = regionAt(x, y); if (r.j === 2 && !r.seal) set(x, y, TL.bone); }
@@ -224,7 +226,7 @@
     const gen = prevGen.apply(this, arguments);
     if (!RW.v3ringsOn()) { LAY = null; return gen; }
     let out = gen; const L2 = pickLayout();
-    try { out = build(gen); def.store = (L2 ? 'rockv6_' : 'rockv5_') + ((gen.meta && gen.meta.seed) || 1).toString(36); def.core = out.meta.arena; def.size = [W, H]; } catch (e) { console.warn('rings', e); LAY = null; }
+    try { out = build(gen); def.store = (RW.v4bigOn && RW.v4bigOn() ? 'rockv7_' : L2 ? 'rockv6_' : 'rockv5_') + ((gen.meta && gen.meta.seed) || 1).toString(36); def.core = out.meta.arena; def.size = [W, H]; } catch (e) { console.warn('rings', e); LAY = null; }
     return out;
   };
 
@@ -244,8 +246,8 @@
 
   // ---------------- multiplayer: the host's ring flag goes with the world ----------------
   if (N) {
-    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; return bs.apply(this, arguments); };
-    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; } return br.apply(this, arguments); };
+    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.big = RW.v4bigOn && RW.v4bigOn() ? 1 : 0; return bs.apply(this, arguments); };
+    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; RW.v4bigHost = !!m.big; } return br.apply(this, arguments); };
   }
 
   // ================= the rings' ways =================
@@ -352,5 +354,5 @@
     return r;
   };
 
-  RW.v3ringsLib = { TL, regionAt: (x, y) => regionAt(x, y), topAt: (k, x) => topAt(k, x), midOf, RING, NAMES, CX, CUT, TOP, BJ, HALL, W, get H() { return H; }, ROCK, ORE, get on() { return !!LAY; } };
+  RW.v3ringsLib = { TL, regionAt: (x, y) => regionAt(x, y), topAt: (k, x) => topAt(k, x), midOf, RING, NAMES, get CX() { return CX; }, CUT, TOP, BJ, HALL, get W() { return W; }, get H() { return H; }, ROCK, ORE, get on() { return !!LAY; } };
 })(window.RW);

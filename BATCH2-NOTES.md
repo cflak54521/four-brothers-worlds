@@ -192,6 +192,18 @@ Ask Caleb lots of questions about each first, and send previews.
   (turn on for a look: localStorage v4biomesPreview=1). Next: fewer sparkles check, then the other 34, themed creatures
   (mostly pretty harmless, 1-2 tough guards), mini-bosses in biomes with structures, hum + tune fading in over the music.
 
+## 2026-12-12 evening
+- LIVE: zoomed-out glitch fixed (pixel mode covers every zoom; it drew the world as a box in the corner); zoom keeps you
+  centred; bridge stairs are real steps you stand on (stairs in the middle of new worlds' bridges); softer health gem;
+  F8 problem box (screen/canvas sizes, Copy).
+- Test copy only: geodes (Amethyst + Pearl, Jade, Ember, Marrow, Null) with crystal overlay drawn in small-block pixels,
+  muted, lit by the cave, clusters, see-through ones, moving ripples under water. Biomes are still off live
+  (localStorage v4biomesPreview=1 to see them).
+- Started the bigger world (new worlds only, flag v4_big@w<id>, store rockv7_): 2560 wide, deep layers 1.5x taller
+  (tops 452,692,980,1325,1739,2236, H 2474), Hollow same height but twice as wide, town in the middle, caves, ores,
+  towns, shafts, ribcages scaled. Loads in about 8 s (normal 4 s). TODO: second town far away, more boss lairs,
+  more waterfalls, world-list note for old worlds, then ask Caleb before going live.
+
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

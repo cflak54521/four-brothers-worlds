@@ -38,8 +38,9 @@
         cands.push({ x, y, L, s: L + rnd() * 12 }); y += L;
       }
       cands.sort((a, b) => b.s - a.s);
-      const want = 3 + Math.floor(rnd() * 2), picked = [];
-      for (const c of cands) { if (picked.length >= want) break; if (picked.some((p) => Math.abs(p.x - c.x) < 110)) continue; picked.push(c); }
+      // (Caleb 2026-12-12) big worlds: about 20 falls, a little closer together
+      const big = W > 1280, want = big ? 18 + Math.floor(rnd() * 5) : 3 + Math.floor(rnd() * 2), gap = big ? 70 : 110, picked = [];
+      for (const c of cands) { if (picked.length >= want) break; if (picked.some((p) => Math.abs(p.x - c.x) < gap)) continue; picked.push(c); }
       picked.forEach((c) => {
         const fy = c.y + 1 + c.L;   // the floor it lands on
         fg[c.y * W + c.x] = SPRING;
