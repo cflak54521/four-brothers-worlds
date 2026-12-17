@@ -8,9 +8,7 @@
 (function (RW) {
   'use strict';
   const F = RW.v3fine, A = RW.art, WD = RW.world, R = RW.register, P = RW.player; if (!F || !RW.TILES || !WD || !R) return;
-  // not finished yet (Caleb 2026-12-12): off on the live site until he says the biomes are ready; previews turn it on
-  let on = false; try { on = !!(window.__v4biomesPreview || localStorage.getItem('v4biomesPreview')); } catch (e) { /* off */ }
-  if (!on) return;
+  // (Caleb 2026-12-17) switched on for everyone, with the bigger worlds
   const T = RW.T, TS = RW.TILE || 16;
   const addTile = (d) => { if (T[d.key] != null) return T[d.key]; const id = RW.TILES.length; RW.TILES.push(Object.assign({}, d, { id })); T[d.key] = id; return id; };
   const item = (o) => R.item(Object.assign({ stack: 99 }, o));
@@ -291,6 +289,7 @@
     if (bPre) bPre.apply(this, arguments);
     try {
       const L = RW.v3ringsLib; if (!L || !out.meta || !out.meta.v3rings) return;
+      if (!(RW.v4bigOn && RW.v4bigOn()) && !window.__v4biomesPreview) return;   // only new (big) worlds: older worlds keep the caves they were made with
       const W = out.W, H = out.H, fg = out.fg, m = out.meta, TL = RW.TILES;
       const seed = (m.seed | 0) || 1; let st = (seed ^ 0x6b1d5a37) >>> 0; const rnd = () => { st = (Math.imul(st ^ (st >>> 15), 2246822507) + 0x9e3779b9) >>> 0; return st / 4294967296; };
       const set = (x, y, t) => { if (x > 2 && y > 2 && x < W - 3 && y < H - 3) { const cur = TL[fg[y * W + x]]; if (cur && (cur.hard || 0) >= 50) return; fg[y * W + x] = t; } };

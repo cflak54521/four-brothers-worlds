@@ -2,7 +2,7 @@
 // v4minis (Caleb 2026-12-17): mini-boss lairs in big worlds.
 //  * Every deep layer (Coral down to the Hollow Dark) gets two small lairs: a round flooded cave with a ring of dark rock
 //    and a chest on its floor. Each lair is guarded by a mini-boss: a great, tougher copy of one of that layer's
-//    made-up creatures (about 1.7x bigger, 3.5x the health, more damage, notices you from far away, uses all three attacks).
+//    made-up creatures (about 2.4x bigger, the same health, more damage, notices you from far away, uses all three attacks).
 //  * Beat it and it stays beaten in that world (it drops its layer's charm and gems; the chest is yours).
 //  * Only big worlds (RW.v4bigOn) get lairs; older worlds stay as they were.
 (function (RW) {
@@ -51,11 +51,11 @@
     for (let li = 1; li <= 5; li++) {
       const pool = mk.list.filter((s) => s.id.startsWith('v4b_' + li + '_') && s.ai && !s.ai.calm).sort((a, b) => (b.art.w * b.art.h) - (a.art.w * a.art.h));
       for (let n = 0; n < 2; n++) { const base = pool[n % Math.max(1, pool.length)]; if (!base) continue;
-        const id = 'v4b_mini_' + li + '_' + n, k = 1.7, art = Object.assign({}, base.art, { w: Math.min(130, Math.round(base.art.w * k)), h: Math.min(110, Math.round(base.art.h * k)) });
+        const id = 'v4b_mini_' + li + '_' + n, k = 2.4, art = Object.assign({}, base.art, { w: Math.min(170, Math.round(base.art.w * k)), h: Math.min(140, Math.round(base.art.h * k)) });   /* (Caleb 2026-12-17) larger */
         const ai = { calm: false, aggro: 18, cls: 'b', mini: true, attacks: [
           { t: 'bite', fx: null, cd: 1.1, wind: 0.35, mul: 1.1 }, { t: 'lunge', fx: null, cd: 2.4, wind: 0.5, mul: 1.4 },
           { t: 'spit', fx: li === 3 ? 'burn' : li <= 2 ? 'poison' : (base.ai.attacks.find((a) => a.fx) || {}).fx || null, cd: 2.6, wind: 0.6, mul: 0.9 }] };
-        const sp = Object.assign({}, base, { id, name: 'Great ' + base.name, role: 'enemy', art, w: Math.round(base.w * k), h: Math.round(base.h * k), hp: Math.min(3000, Math.round(base.hp * 3.5)), dmg: Math.round(base.dmg * 1.6) + 2, speed: Math.round(base.speed * 1.1), ai, spawn: null,
+        const sp = Object.assign({}, base, { id, name: 'Great ' + base.name, role: 'enemy', art, w: Math.round(base.w * k), h: Math.round(base.h * k), hp: base.hp,   /* (Caleb) same health as the creature it copies */ dmg: Math.round(base.dmg * 1.6) + 2, speed: Math.round(base.speed * 1.1), ai, spawn: null,
           drops: [['v4bt_' + base.id.slice(4), 0.6, 1, 1], ...(base.drops || []).filter((d) => !/^v4bt_/.test(d[0])).map(([d0, c, a, b2]) => [d0, Math.min(1, c * 3), a + 1, b2 * 2])],
           desc: 'A mini-boss: a great ' + base.name + ' guarding a lair in its layer.', blurb: 'A mini-boss guarding a lair: a great ' + base.name + '. It bites, pounces and spits, and notices you from 18 blocks away.' });
         R.species(sp); if (RW.art._spCache) delete RW.art._spCache[id];
