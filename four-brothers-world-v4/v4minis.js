@@ -51,13 +51,15 @@
     for (let li = 1; li <= 5; li++) {
       const pool = mk.list.filter((s) => s.id.startsWith('v4b_' + li + '_') && s.ai && !s.ai.calm).sort((a, b) => (b.art.w * b.art.h) - (a.art.w * a.art.h));
       for (let n = 0; n < 2; n++) { const base = pool[n % Math.max(1, pool.length)]; if (!base) continue;
-        const id = 'v4b_mini_' + li + '_' + n, k = 2.4, art = Object.assign({}, base.art, { w: Math.min(170, Math.round(base.art.w * k)), h: Math.min(140, Math.round(base.art.h * k)) });   /* (Caleb 2026-12-17) larger */
+        const id = 'v4b_mini_' + li + '_' + n, k = 2.4, old = (c) => { const gr = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.round((v + (gr - v) * 0.2) * 0.72)); },   /* darker, older colours */
+          art = Object.assign({}, base.art, { w: Math.min(170, Math.round(base.art.w * k)), h: Math.min(140, Math.round(base.art.h * k)), mini: true, horns: true, spikes: true,
+            col: old(base.art.col), col2: old(base.art.col2), eye: [[255, 90, 60], [120, 255, 200], [255, 220, 80], [190, 120, 255]][(li + n) % 4], seed: base.art.seed + 7 });   /* (Caleb 2026-12-17) larger */
         const ai = { calm: false, aggro: 18, cls: 'b', mini: true, attacks: [
-          { t: 'bite', fx: null, cd: 1.1, wind: 0.35, mul: 1.1 }, { t: 'lunge', fx: null, cd: 2.4, wind: 0.5, mul: 1.4 },
+          { t: 'bite', fx: null, cd: 1.1, wind: 0.35, mul: 1.1 }, { t: 'stomp', fx: null, cd: 4.5, wind: 0.8, mul: 1.5 }, { t: 'lunge', fx: null, cd: 2.4, wind: 0.5, mul: 1.4 },
           { t: 'spit', fx: li === 3 ? 'burn' : li <= 2 ? 'poison' : (base.ai.attacks.find((a) => a.fx) || {}).fx || null, cd: 2.6, wind: 0.6, mul: 0.9 }] };
         const sp = Object.assign({}, base, { id, name: 'Great ' + base.name, role: 'enemy', art, w: Math.round(base.w * k), h: Math.round(base.h * k), hp: base.hp,   /* (Caleb) same health as the creature it copies */ dmg: Math.round(base.dmg * 1.6) + 2, speed: Math.round(base.speed * 1.1), ai, spawn: null,
           drops: [['v4bt_' + base.id.slice(4), 0.6, 1, 1], ...(base.drops || []).filter((d) => !/^v4bt_/.test(d[0])).map(([d0, c, a, b2]) => [d0, Math.min(1, c * 3), a + 1, b2 * 2])],
-          desc: 'A mini-boss: a great ' + base.name + ' guarding a lair in its layer.', blurb: 'A mini-boss guarding a lair: a great ' + base.name + '. It bites, pounces and spits, and notices you from 18 blocks away.' });
+          desc: 'A mini-boss: a great ' + base.name + ' guarding a lair in its layer.', blurb: 'A mini-boss guarding a lair: a great ' + base.name + '. It roars when it sees you, bites, pounces, spits and stomps out shockwaves, calls smaller creatures to help, and gets faster at half health.' });
         R.species(sp); if (RW.art._spCache) delete RW.art._spCache[id];
       } }
   }

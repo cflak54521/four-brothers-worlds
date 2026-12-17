@@ -166,6 +166,29 @@
   // (scales, stripes, spots, plates, fur, cracks), eyes, and outlined. Frame 2 moves the legs, wings, fins or tentacles.
   const LV = [-0.5, -0.62, 0.6];
   const beastPix = (area) => (area > 2400 ? 4 : area > 500 ? 3 : 2);
+  // ---------------- what makes a mini-boss look like one (Caleb 2026-12-17) ----------------
+  // A crest of horns and spikes along its back, bone armour plates over its top half, battle scars, and glowing markings
+  // in its eye colour. (Its colours are a darker, older version of the creature it copies; its eyes glow.)
+  function miniExtras(buf, W, H, a, R1, R3, setPx, f) {
+    const hsh = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263 + (a.seed | 0), 1274126177); h ^= h >>> 13; return ((h >>> 0) % 10000) / 10000; };
+    const op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && buf[(y * W + x) * 4 + 3] > 0;
+    const top = new Int16Array(W).fill(-1), bot = new Int16Array(W).fill(-1);
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (op(x, y)) { if (top[x] < 0) top[x] = y; bot[x] = y; }
+    const bone = [[236, 226, 200], [206, 194, 166], [160, 148, 122], [110, 100, 82], [70, 62, 52]], glow = mix(a.eye, [255, 255, 255], 0.35), glow2 = a.eye;
+    const xs = []; for (let x = 0; x < W; x++) if (top[x] >= 0 && bot[x] - top[x] >= 3) xs.push(x);
+    if (!xs.length) return; const x0 = xs[0], x1 = xs[xs.length - 1], span = Math.max(1, x1 - x0);
+    // armour plates: bands of bone over the top part of the body, each with a lit edge and a dark seam
+    for (const x of xs) { const h = bot[x] - top[x], depth = Math.max(1, Math.round(h * 0.35)), seam = Math.floor((x - x0) / Math.max(3, span / 5)) !== Math.floor((x - x0 + 1) / Math.max(3, span / 5));
+      for (let k = 0; k < depth; k++) { const y = top[x] + k; setPx(x, y, seam ? bone[4] : k === 0 ? bone[0] : k === depth - 1 ? bone[3] : bone[k < depth / 2 ? 1 : 2]); } }
+    // a crest of spikes and horns along the back (taller toward the head, the right side)
+    for (let x = x0 + 1; x <= x1; x += 2) { const k = (x - x0) / span, hgt = Math.round(1 + k * 2 + (x % 4 === 1 ? 1 : 0)), y = top[x]; if (y < 0) continue;
+      for (let j = 1; j <= hgt; j++) setPx(x, y - j, j === hgt ? bone[0] : bone[2]); }
+    // battle scars: two or three short diagonal cuts, dark with a pale edge
+    for (let i = 0; i < 3; i++) { const sx = x0 + Math.floor(hsh(i, 41) * span), sy = top[sx] >= 0 ? top[sx] + Math.round((bot[sx] - top[sx]) * (0.45 + hsh(i, 43) * 0.3)) : -1; if (sy < 0) continue;
+      for (let k = 0; k < 4; k++) { const x = sx + k, y = sy + k * (i % 2 ? 1 : -1); if (op(x, y)) { setPx(x, y, [40, 20, 22]); if (op(x, y - 1)) setPx(x, y - 1, mix(R1[0], [255, 230, 220], 0.3)); } } }
+    // glowing markings: a zigzag line in its eye colour along the lower body, brighter on the second frame
+    for (const x of xs) { const y = Math.round(top[x] + (bot[x] - top[x]) * 0.62 + ((x >> 1) % 2 ? 1 : 0)); if (op(x, y) && (x % 3 !== 0)) setPx(x, y, f ? glow : glow2); }
+  }
   D.v4beast = function (a0) {
     const S = beastPix(a0.w * a0.h); /* chunky pixels; chunkier again (Caleb 2026-12-12: more pixelated) */
     const a = S > 1 ? Object.assign({}, a0, { w: Math.max(7, Math.round(a0.w / S)), h: Math.max(6, Math.round(a0.h / S)) }) : a0;
@@ -174,6 +197,8 @@
       const W = a.w, H = a.h, r = rng(a.seed), buf = new Uint8ClampedArray(W * H * 4), zb = new Float32Array(W * H).fill(-1e9);
       const ramp = (c) => [mix(c, [255, 240, 220], 0.38), mix(c, [255, 240, 220], 0.14), c, mul(c, 0.66), mul(c, 0.4)];
       const R1 = ramp(a.col), R2 = ramp(a.col2), R3 = ramp(a.col3);
+      // (Caleb 2026-12-17) not one colour: the body gets a pale belly and a darker back in its own shades
+      const RB = ramp(mix(mix(a.col3, a.col, 0.35), [240, 228, 200], 0.2)), RK = ramp(mul(mix(a.col, a.col2, 0.45), 0.8));
       const tex = a.tex, ph = f ? 1 : -1;
       const setPx = (x, y, c, z) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (z != null && z < zb[i]) return; if (z != null) zb[i] = z; buf[i * 4] = c[0]; buf[i * 4 + 1] = c[1]; buf[i * 4 + 2] = c[2]; buf[i * 4 + 3] = 255; };
       // a shaded ellipse (a round part): light from the top left, dithered between tones, with the creature's texture
@@ -191,6 +216,7 @@
           if (T === 'fur' && hsh(x, y) > 0.7) t = Math.max(0, t + (hsh(y, x) > 0.5 ? 1 : -1));
           if (T === 'cracks' && Math.abs(Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2)) < 0.12) t = 4;
           let c = R[Math.max(0, Math.min(4, t))];
+          if (R === R1 && T !== 'none') { if (ny > 0.38 + hsh(x, 7) * 0.08) c = RB[Math.max(0, Math.min(4, t))]; else if (ny < -0.6) c = RK[Math.max(0, Math.min(4, t))]; }
           if (T === 'spots' && hsh(Math.floor(x / 2), Math.floor(y / 2)) > 0.78 && q < 0.8) mark = true;
           if (mark) c = R2[Math.min(4, t)];
           setPx(x, y, c, z + nz); } };
@@ -381,6 +407,7 @@
       if (a.spikes && ['insect', 'fish', 'eel', 'golem', 'snail', 'centipede'].includes(P)) for (let i = 0; i < 4; i++) { const x = W * (0.25 + i * 0.12); for (let y = 0; y < H; y++) if (buf[(y * W + Math.round(x)) * 4 + 3]) { setPx(x, y - 1, R3[1]); setPx(x, y - 2, R3[2]); break; } }
       // glowing spots for creatures of the deep
       if (a.glow) for (let i = 0; i < 4; i++) { const x = Math.floor(hsh(i, 3) * W), y = Math.floor(hsh(3, i) * H), j = (y * W + x) * 4; if (buf[j + 3]) setPx(x, y, mix(a.eye, [255, 255, 255], 0.4)); }
+      if (a.mini) miniExtras(buf, W, H, a, R1, R3, setPx, f);
       const c = mk(W, H); c.ctx.putImageData(new ImageData(buf, W, H), 0, 0);
       A.outline(c, hexOf(mul(a.col, 0.22)));
       if (S > 1) { const big = mk(a0.w, a0.h); big.ctx.imageSmoothingEnabled = false; big.ctx.drawImage(c, 0, 0, W, H, 0, 0, a0.w, a0.h); out.push(big); } else out.push(c);
@@ -409,14 +436,20 @@
   }
   const near = (e, pad) => { const o = { x: e.x - pad, y: e.y - pad, w: e.w + pad * 2, h: e.h + pad * 2 }; return E.overlap(o, P); };
   function canUse(e, sp, at, d, dx, dy) {
+    if (at.t === 'stomp') return d < 7 * TS;
     if (at.t === 'bite') return near(e, 6);
     if (at.t === 'lunge') return d < 6 * TS + e.w / 2 && (sp.art.mode !== 'walker' && sp.art.mode !== 'climber' || (e.ground && Math.abs(dy) < 3 * TS)) && !near(e, 2);
     return d > 2.5 * TS && d < Math.min(sp.ai.aggro, 14) * TS;
   }
   function release(e, sp, at) {
+    if (at.t === 'roar') return;
     const pc = P.center(), c = ec(e), dx = pc.x - c.x, dy = pc.y - c.y, d = Math.hypot(dx, dy) || 1, mode = sp.art.mode;
     e.face = Math.sign(dx) || e.face;
-    if (at.t === 'bite') { e.snapT = 0.16; if (near(e, 8)) hitPlayer(e, sp, at); RW.audio && RW.audio.sfx('swing'); }
+    if (at.t === 'stomp') {   // (mini-bosses) a shockwave along the ground: hurts and throws you back within 5 blocks
+      e.snapT = 0.3; RW.fx.shake && RW.fx.shake(9, 0.5); RW.audio && RW.audio.sfx('roar');
+      for (let k = 0; k < 28; k++) { const a2 = k / 28 * Math.PI * 2; RW.fx.spawn({ x: c.x + Math.cos(a2) * 10, y: c.y + e.h * 0.3, vx: Math.cos(a2) * 260, vy: Math.sin(a2) * 60 - 40, life: 0.5, color: '#d8c8a0', size: 1 }); }
+      if (d < 5 * TS) { hitPlayer(e, sp, at); P.vx += Math.sign(dx || 1) * 380; P.vy -= 220; }
+    } else if (at.t === 'bite') { e.snapT = 0.16; if (near(e, 8)) hitPlayer(e, sp, at); RW.audio && RW.audio.sfx('swing'); }
     else if (at.t === 'lunge') {
       e.lungeT = 0.55; e.lungeHit = false; e.lungeAt = at;
       const v = Math.max(230, sp.speed * 3.2);
@@ -439,19 +472,26 @@
     const R = ai.aggro * TS * (e.provoked ? 1.6 : 1);
     if (ai.calm) e.st = !P.dead && (d < 5 * TS || (e.hitT > -2 && e.provoked)) ? 'flee' : 'wander';
     else if (P.dead) e.st = 'wander';
-    else if (d < R) e.st = 'chase';
+    else if (d < R) { if (ai.mini && !e.roared) { e.roared = 1; RW.audio && RW.audio.sfx('roar'); RW.fx.shake && RW.fx.shake(7, 0.6); RW.fx.text(c.x, e.y - 8, 'ROAR!', '#ffd890', true); e.wind = { at: { t: 'roar', mul: 0 }, t: 0.6, T: 0.6 }; } e.st = 'chase'; }
     else if (e.st === 'chase' && d > R * 1.5) e.st = 'wander';
     else if (!e.st) e.st = 'wander';
     // attacks
     if (!e.cds) e.cds = ai.attacks.map(() => 0.6 + Math.random());
-    e.cds = e.cds.map((v) => v - dt); e.snapT = (e.snapT || 0) - dt;
+    // (mini-bosses) faster at half health; calls two smaller creatures of its layer at 2/3 and 1/3 health
+    if (ai.mini) { if (!e.enraged && e.hp < e.maxhp / 2) { e.enraged = 1; RW.fx.text(c.x, e.y - 8, 'ENRAGED', '#ff6a4a', true); RW.audio && RW.audio.sfx('roar'); }
+      [0.66, 0.33].forEach((th, i) => { if (e.hp < e.maxhp * th && !(e.called & (1 << i))) { e.called = (e.called || 0) | (1 << i); const li = (e.sp.match(/^v4b_mini_(\d)/) || [])[1];
+        const helpers = Object.values(RW.SPECIES).filter((s2) => s2.id.startsWith('v4b_' + li + '_') && s2.ai && !s2.ai.calm && s2.art.w * s2.art.h < 900);
+        for (let k = 0; k < 2 && helpers.length; k++) { const h = helpers[Math.floor(Math.random() * helpers.length)], ne = E.spawnEnemy(h.id, c.x + (k ? 30 : -30), c.y - 10); if (ne) { ne.provoked = true; RW.fx.burst(c.x + (k ? 30 : -30), c.y - 10, ['#ffffff', '#c8b8ff'], 10, 80); } }
+        RW.fx.text(c.x, e.y - 8, 'calls for help!', '#c8b8ff'); } }); }
+    const cdK = e.enraged ? 1.5 : 1;
+    e.cds = e.cds.map((v) => v - dt * cdK); e.snapT = (e.snapT || 0) - dt;
     if (e.wind) { e.wind.t -= dt; if (e.wind.t <= 0) { const at = e.wind.at; e.wind = null; release(e, sp, at); } }
     else if (e.st === 'chase' && !(e.lungeT > 0) && (mode !== 'climber' || e.v4drop)) {
       for (let i = 0; i < ai.attacks.length; i++) { const at = ai.attacks[i]; if (e.cds[i] <= 0 && canUse(e, sp, at, d, dx, dy)) { e.wind = { at, t: at.wind, T: at.wind }; e.cds[i] = at.cd + at.wind; e.face = Math.sign(dx) || e.face; break; } }
     }
     if (e.lungeT > 0) { e.lungeT -= dt; if (!e.lungeHit && near(e, 2)) { e.lungeHit = true; hitPlayer(e, sp, e.lungeAt); } }
     // where it wants to go
-    let tx = 0, ty = 0, spd = sp.speed;
+    let tx = 0, ty = 0, spd = sp.speed * (e.enraged ? 1.5 : 1);
     if (e.st === 'chase') { tx = dx; ty = mode === 'flyer' ? dy - TS * 1.2 : dy; }
     else if (e.st === 'flee') { tx = -dx; ty = -dy; spd *= 1.4; }
     else { e.wt = (e.wt || 0) - dt; if (e.wt <= 0) { e.wt = 1.5 + Math.random() * 2.5; e.wa = Math.random() * 6.28; e.wd = Math.random() < 0.35 ? 0 : Math.random() < 0.5 ? -1 : 1; } tx = e.wd * 60; ty = mode === 'walker' ? 0 : Math.sin(e.wa) * 30 * (e.wd ? 1 : 0.3); spd *= 0.5; }
@@ -528,6 +568,10 @@
     const mid = sp.art.mode === 'swimmer' || sp.art.mode === 'flyer';
     const dx = Math.round(e.x + ox + e.w / 2 - w / 2 + shake + lean);
     const dy = e.flip ? Math.round(e.y + oy) : mid ? Math.round(e.y + oy + e.h / 2 - h / 2 + bob) : Math.round(e.y + oy + e.h - h + bob);
+    if (sp.ai && sp.ai.mini) {   // a faint glowing aura round a mini-boss (red pulsing when it's enraged)
+      const ex = e.x + ox + e.w / 2, ey = e.y + oy + e.h / 2, rr = Math.max(e.w, e.h) * 0.75, ac = e.enraged ? [255, 80, 60] : sp.art.eye || [200, 160, 255], pa = 0.16 + 0.08 * Math.sin(e.t * (e.enraged ? 8 : 2.5));
+      const gr = g.createRadialGradient(ex, ey, rr * 0.2, ex, ey, rr); gr.addColorStop(0, 'rgba(' + ac.join(',') + ',' + pa.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + ac.join(',') + ',0)');
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(ex - rr, ey - rr, rr * 2, rr * 2); g.restore(); }
     g.imageSmoothingEnabled = false;
     if (e.alpha != null) g.globalAlpha = e.alpha;
     if (e.flip) { g.save(); g.translate(dx, dy + h); g.scale(1, -1); g.drawImage(fr, 0, 0, w, h); g.restore(); } else g.drawImage(fr, dx, dy, w, h);
