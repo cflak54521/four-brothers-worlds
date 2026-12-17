@@ -204,6 +204,14 @@ Ask Caleb lots of questions about each first, and send previews.
   towns, shafts, ribcages scaled. Loads in about 8 s (normal 4 s). TODO: second town far away, more boss lairs,
   more waterfalls, world-list note for old worlds, then ask Caleb before going live.
 
+## 2026-12-17: bigger worlds LIVE
+- New worlds (flag v4_big@w<id>): 2560 wide, deep layers 1.5x taller, ~20 waterfalls (v4falls), towns random lived-in or
+  abandoned (6-10), 10 mini-boss lairs (v4minis.js: 2 per deep layer, a 2.4x copy of a layer creature, same health,
+  chest, stays beaten per world store key v4minibeat@<store>:<li>_<k>), biomes on (only in big worlds; 7 built of 36).
+- Older worlds: unchanged, world list shows "Made before worlds got bigger".
+- NEXT: the other 29 biomes (mushroom groves, lakes, lava/ash/ice, ruins, webs, falls, fossils), biome creatures
+  (mostly pretty, 1-2 tough guards), biome hum + tunes, then shops / chest names / sounds from the old list.
+
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
