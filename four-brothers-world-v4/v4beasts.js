@@ -583,7 +583,8 @@
     const dx = Math.round(e.x + ox + e.w / 2 - w / 2 + shake + lean);
     const dy = e.flip ? Math.round(e.y + oy) : mid ? Math.round(e.y + oy + e.h / 2 - h / 2 + bob) : Math.round(e.y + oy + e.h - h + bob);
     if (sp.ai && sp.ai.mini) {   // a faint glowing aura round a mini-boss (red pulsing when it's enraged)
-      const ex = e.x + ox + e.w / 2, ey = e.y + oy + e.h / 2, rr = Math.max(e.w, e.h) * 0.75, ac = e.enraged ? [255, 80, 60] : sp.art.eye || [200, 160, 255], pa = 0.16 + 0.08 * Math.sin(e.t * (e.enraged ? 8 : 2.5));
+      const ex = e.x + ox + e.w / 2, ey = e.y + oy + e.h / 2, rr = Math.max(e.w, e.h) * 0.75, ac = e.enraged ? [255, 80, 60] : sp.art.eye || [200, 160, 255], pa = 0.3 + 0.1 * Math.sin(e.t * (e.enraged ? 8 : 2.5));   /* (Caleb 2026-12-17) brighter, and it lights the water round it */
+      RW.fx.light && RW.fx.light(e.x + e.w / 2, e.y + e.h / 2, ac[0] / 400, ac[1] / 400, ac[2] / 400);
       const gr = g.createRadialGradient(ex, ey, rr * 0.2, ex, ey, rr); gr.addColorStop(0, 'rgba(' + ac.join(',') + ',' + pa.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + ac.join(',') + ',0)');
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(ex - rr, ey - rr, rr * 2, rr * 2); g.restore(); }
     g.imageSmoothingEnabled = false;

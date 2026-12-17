@@ -55,6 +55,7 @@
   const ABRICK = tile({ key: 'v4_arenabrick', name: 'Old Arena Stone', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#5a564e', '#6e6a60', '#44403a'], tex: 'brick' });
   const ACOL = tile({ key: 'v4_arenacol', name: 'Broken Pillar', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#7a7468', '#948e80', '#5a554c'], tex: 'plate' });
   const ABONE = tile({ key: 'v4_arenabone', name: 'Old Bone', solid: true, hard: 2, time: 0.8, drop: 'bone', colors: ['#c8bc9c', '#e4dabc', '#8e8468'], tex: 'plate' }   /* worked shapes (bricks, pillars, bones) keep their edges: only natural rock is roughened */);
+  const ALAMP = tile({ key: 'v4_arenalamp', name: 'Arena Lamp', solid: true, hard: 3, time: 0.8, drop: 'torch', colors: ['#6a5a3a', '#f0c070', '#3a2e20'], tex: 'plate', light: [0.55, 0.38, 0.16] });   // (Caleb) lights on the walls so you can see in deep water
   const ASEAL = tile({ key: 'v4_arenaseal', name: 'Arena Seal', solid: true, hard: 99, time: 9, drop: null, colors: ['#2a2426', '#3e3436', '#161214'], tex: 'plate', lockedMsg: 'The arena is sealed. Beat the mini-boss to open it.' });
   const KINDS = ['colosseum', 'pit', 'bones', 'dome'];
   function arenas(out, L, rnd, avoid) {
@@ -130,6 +131,8 @@
     if (kind !== 'pit') [-1, 1].forEach((d) => {   // two ways in, left and right, at the floor (above the steps in a colosseum)
       for (let y = tunRow; y < tunRow + 4; y++) { const xe = edge(y, d); doors.push([xe + d, y]);
         for (let x = xe + d, n = 0; n < 30; x += d, n++) { if (n > 5 && open(x, y)) break; const rr = L.regionAt(x, y); if (rr.j !== j || rr.seal) break; set(x, y, OPEN); } } });
+    for (let y = cy - ry - 4; y <= fy; y++) for (let x = cx - rx - 4; x <= cx + rx + 4; x++) { const t = get(x, y); if (inside(x, y) || Q(x, y, 3) >= 1 || t === OPEN) continue;   // lamps set into the walls, about every 7 blocks
+      if ((inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1)) && (x * 7 + y * 3) % 23 === 0 && y < fy - 1) set(x, y, ALAMP); }
     set(cx, fy - 1, CHEST);
     const side = rnd() < 0.5 ? -1 : 1;
     return { li: A.li, k: A.k, kind, x: cx, y: cy, rx, ry, fy, top: cy - ry, doors, wet: OPEN === T.water, sx: cx + side * Math.round(rx * 0.45), sy: fy - 2 };
@@ -179,7 +182,7 @@
     cells.forEach(([x, y], i) => setTimeout(() => { if (q._sg !== gen) return; try {
       if (close) { const t = RW.TILES[WD.get(x, y)]; if (t && t.solid) return; WD.setTile(x, y, ASEAL); RW.fx.burst && RW.fx.burst(x * TS + 8, y * TS + 14, ['#8a8078', '#5a524c'], 4, 60, { grav: 200 }); }
       else if (WD.get(x, y) === ASEAL) { WD.setTile(x, y, openId(q)); RW.fx.burst && RW.fx.burst(x * TS + 8, y * TS + 8, ['#8a8078', '#5a524c'], 3, 40, { grav: 120 }); }
-    } catch (e) { /* fine */ } }, close ? Math.floor(i / 3) * 45 : 150 + i * 110));
+    } catch (e) { /* fine */ } }, close ? Math.round(i * 500 / cells.length) : 150 + Math.round(i * 2850 / cells.length)));   /* (Caleb) slams in about half a second, opens over about 3 seconds */
     if (close) { RW.fx.shake && RW.fx.shake(6, 0.35); RW.audio && RW.audio.sfx && RW.audio.sfx('slam'); }
     else setTimeout(() => { RW.audio && RW.audio.sfx && RW.audio.sfx('dust'); }, 150);
   }
@@ -206,6 +209,13 @@
       });
     } catch (e) { /* keep going */ }
   }, 200);
+  // no digging out of a sealed arena: its walls, roof and floor can't be mined until it opens (things inside still can)
+  if (P.mineTile) { const bm = P.mineTile; let said = 0; P.mineTile = function (tx, ty) {
+    try { const qs = WD.meta && WD.meta.v4minis; if (qs) for (const q of qs) { const st = q.kind && ast.get(q); if (!st || !st.locked) continue;
+      const inBox = Math.abs(tx - q.x) <= q.rx + 6 && ty >= q.top - (q.kind === 'pit' ? 8 : 6) && ty <= q.fy + 6, inner = Math.abs(tx - q.x) < q.rx - 1 && ty > q.top && ty < q.fy;
+      if (inBox && !(inner && RW.TILES[WD.get(tx, ty)] && WD.get(tx, ty) !== ALAMP && !isWall(q, tx, ty))) { P.mine = null; if (performance.now() - said > 1500) { said = performance.now(); RW.fx.text && RW.fx.text(tx * TS + 8, ty * TS, 'Sealed!', '#ffb070'); } return; } } } catch (e) { /* fine */ }
+    return bm.apply(this, arguments); }; }
+  function isWall(q, tx, ty) { const t = WD.get(tx, ty); return t !== ABRICK && t !== ACOL && t !== ABONE && t !== CHEST && !(RW.TILES[t] && (RW.TILES[t].decor || /crystal/.test(RW.TILES[t].key || ''))); }   // inside, only the arena's own pieces can be dug
   if (E.kill) { const bk = E.kill; E.kill = function (e) { try { if (e && e.v4mini) { RW.store.set(key(e.v4mini), 1); RW.ui && RW.ui.toast && RW.ui.toast(RW.SPECIES[e.sp].name + ' is beaten!'); } } catch (x) { /* fine */ } return bk.apply(this, arguments); }; }
 
   // its name over it
