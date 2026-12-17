@@ -55,7 +55,15 @@
   const ABRICK = tile({ key: 'v4_arenabrick', name: 'Old Arena Stone', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#5a564e', '#6e6a60', '#44403a'], tex: 'brick' });
   const ACOL = tile({ key: 'v4_arenacol', name: 'Broken Pillar', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#7a7468', '#948e80', '#5a554c'], tex: 'plate' });
   const ABONE = tile({ key: 'v4_arenabone', name: 'Old Bone', solid: true, hard: 2, time: 0.8, drop: 'bone', colors: ['#c8bc9c', '#e4dabc', '#8e8468'], tex: 'plate' }   /* worked shapes (bricks, pillars, bones) keep their edges: only natural rock is roughened */);
-  const ALAMP = tile({ key: 'v4_arenalamp', name: 'Arena Lamp', solid: true, hard: 3, time: 0.8, drop: 'torch', colors: ['#6a5a3a', '#f0c070', '#3a2e20'], tex: 'plate', light: [0.55, 0.38, 0.16] });   // (Caleb) lights on the walls so you can see in deep water
+  // (Caleb) lamps set in the walls so you can see in deep water, in each arena's own colour: amber in a colosseum, ember red
+  // in a pit, pale ghost-green in a bone den, and the layer's crystal colour in a crystal dome
+  const lamp = (k, name, c, light) => tile({ key: 'v4_arenalamp' + k, name, solid: true, hard: 3, time: 0.8, drop: 'torch', colors: c, tex: 'plate', light, v4lamp: 1 });
+  const ALAMPS = { colosseum: lamp('', 'Arena Lamp', ['#6a5a3a', '#f0c070', '#3a2e20'], [0.55, 0.38, 0.16]), pit: lamp('_pit', 'Ember Lamp', ['#5a2a22', '#f07050', '#2a1210'], [0.6, 0.2, 0.1]),
+    bones: lamp('_bones', 'Bone Lamp', ['#5a5a48', '#d8f0c0', '#2e2e24'], [0.32, 0.45, 0.3]) };
+  const isLamp = (id) => !!(RW.TILES[id] && RW.TILES[id].v4lamp);
+  function domeLamp(geo) { if (!geo) return ALAMPS.colosseum; const k = '_dome_' + geo.id; if (T['v4_arenalamp' + k] != null) return T['v4_arenalamp' + k];
+    const h = geo.glow || '#a0d0ff', rgb = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), cs = geo.crys || []; return lamp(k, 'Crystal Lamp', [cs[3] || '#333344', h, cs[3] || '#222233'], rgb.map((v) => +(v * 0.5).toFixed(2))); }
+  Object.values((RW.v4biomes && RW.v4biomes.B) || {}).forEach((b) => { if (b.tiles && b.tiles.crust) domeLamp(b); });   // made now, so block numbers stay the same every visit
   const ASEAL = tile({ key: 'v4_arenaseal', name: 'Arena Seal', solid: true, hard: 99, time: 9, drop: null, colors: ['#2a2426', '#3e3436', '#161214'], tex: 'plate', lockedMsg: 'The arena is sealed. Beat the mini-boss to open it.' });
   const KINDS = ['colosseum', 'pit', 'bones', 'dome'];
   function arenas(out, L, rnd, avoid) {
@@ -132,7 +140,7 @@
       for (let y = tunRow; y < tunRow + 4; y++) { const xe = edge(y, d); doors.push([xe + d, y]);
         for (let x = xe + d, n = 0; n < 30; x += d, n++) { if (n > 5 && open(x, y)) break; const rr = L.regionAt(x, y); if (rr.j !== j || rr.seal) break; set(x, y, OPEN); } } });
     for (let y = cy - ry - 4; y <= fy; y++) for (let x = cx - rx - 4; x <= cx + rx + 4; x++) { const t = get(x, y); if (inside(x, y) || Q(x, y, 3) >= 1 || t === OPEN) continue;   // lamps set into the walls, about every 7 blocks
-      if ((inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1)) && (x * 7 + y * 3) % 23 === 0 && y < fy - 1) set(x, y, ALAMP); }
+      if ((inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1)) && (x * 7 + y * 3) % 23 === 0 && y < fy - 1) set(x, y, kind === 'dome' ? domeLamp(geo) : ALAMPS[kind]); }
     set(cx, fy - 1, CHEST);
     const side = rnd() < 0.5 ? -1 : 1;
     return { li: A.li, k: A.k, kind, x: cx, y: cy, rx, ry, fy, top: cy - ry, doors, wet: OPEN === T.water, sx: cx + side * Math.round(rx * 0.45), sy: fy - 2 };
@@ -209,11 +217,27 @@
       });
     } catch (e) { /* keep going */ }
   }, 200);
+  // (Caleb 2026-12-17) a drum-heavy fight tune while an arena is sealed: the game's own boss tune, with a drum beat under it
+  const AU = RW.audio; let beatT = 0, step = 0;
+  const PAT = { kick: [1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0], tom: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1], hit: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] };
+  function drum(t, kind) { const c = AU.ctx, g = c.createGain(); g.connect(AU.music);
+    if (kind === 'hit') { const n = c.createBufferSource(), b = c.createBuffer(1, Math.floor(c.sampleRate * 0.18), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+      n.buffer = b; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; n.connect(f); f.connect(g); g.gain.value = 0.16; n.start(t); return; }
+    const o = c.createOscillator(); o.type = kind === 'kick' ? 'sine' : 'triangle'; const f0 = kind === 'kick' ? 130 : 210, f1 = kind === 'kick' ? 42 : 95;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.16); g.gain.setValueAtTime(kind === 'kick' ? 0.55 : 0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'kick' ? 0.32 : 0.22));
+    o.connect(g); o.start(t); o.stop(t + 0.35); }
+  const anySealed = () => { for (const st of ast.values()) if (st.locked) return true; return false; };
+  if (AU && AU.tick) { const bt = AU.tick; AU.tick = function (zm) {
+    if (!anySealed()) return bt.apply(this, arguments);
+    const r = bt.call(this, 'boss');
+    try { if (AU.ctx && !AU.muted) { const t = AU.ctx.currentTime, SP = 60 / 132 / 4; if (beatT < t) beatT = t + 0.05;
+      while (beatT < t + 0.2) { for (const k in PAT) if (PAT[k][step]) drum(beatT, k); step = (step + 1) % 16; beatT += SP; } } } catch (e) { /* no drums */ }
+    return r; }; }
   // no digging out of a sealed arena: its walls, roof and floor can't be mined until it opens (things inside still can)
   if (P.mineTile) { const bm = P.mineTile; let said = 0; P.mineTile = function (tx, ty) {
     try { const qs = WD.meta && WD.meta.v4minis; if (qs) for (const q of qs) { const st = q.kind && ast.get(q); if (!st || !st.locked) continue;
       const inBox = Math.abs(tx - q.x) <= q.rx + 6 && ty >= q.top - (q.kind === 'pit' ? 8 : 6) && ty <= q.fy + 6, inner = Math.abs(tx - q.x) < q.rx - 1 && ty > q.top && ty < q.fy;
-      if (inBox && !(inner && RW.TILES[WD.get(tx, ty)] && WD.get(tx, ty) !== ALAMP && !isWall(q, tx, ty))) { P.mine = null; if (performance.now() - said > 1500) { said = performance.now(); RW.fx.text && RW.fx.text(tx * TS + 8, ty * TS, 'Sealed!', '#ffb070'); } return; } } } catch (e) { /* fine */ }
+      if (inBox && !(inner && RW.TILES[WD.get(tx, ty)] && !isLamp(WD.get(tx, ty)) && !isWall(q, tx, ty))) { P.mine = null; if (performance.now() - said > 1500) { said = performance.now(); RW.fx.text && RW.fx.text(tx * TS + 8, ty * TS, 'Sealed!', '#ffb070'); } return; } } } catch (e) { /* fine */ }
     return bm.apply(this, arguments); }; }
   function isWall(q, tx, ty) { const t = WD.get(tx, ty); return t !== ABRICK && t !== ACOL && t !== ABONE && t !== CHEST && !(RW.TILES[t] && (RW.TILES[t].decor || /crystal/.test(RW.TILES[t].key || ''))); }   // inside, only the arena's own pieces can be dug
   if (E.kill) { const bk = E.kill; E.kill = function (e) { try { if (e && e.v4mini) { RW.store.set(key(e.v4mini), 1); RW.ui && RW.ui.toast && RW.ui.toast(RW.SPECIES[e.sp].name + ' is beaten!'); } } catch (x) { /* fine */ } return bk.apply(this, arguments); }; }
