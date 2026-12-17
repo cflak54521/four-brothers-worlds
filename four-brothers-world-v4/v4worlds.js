@@ -108,7 +108,9 @@
       let im; if (pic) { im = el('img', 'v4wpic'); im.src = pic; im.alt = ''; } else im = el('div', 'v4wpic none', 'no picture yet');
       r.prepend(im);
       const meta = r.querySelector('.meta'); if (meta) { meta.className = 'v4wmeta'; meta.innerHTML = '';
-        [['Last played', ago(s.at || w.at)], ['Played', hms(s.time)], ['Deepest', (s.deep || 0) + ' m']].forEach(([a, b]) => { const sp = el('span'); sp.append(a + ' ', el('b', null, b)); meta.append(sp); }); }
+        [['Last played', ago(s.at || w.at)], ['Played', hms(s.time)], ['Deepest', (s.deep || 0) + ' m']].forEach(([a, b]) => { const sp = el('span'); sp.append(a + ' ', el('b', null, b)); meta.append(sp); });
+        // (Caleb 2026-12-17) worlds made before worlds got bigger say so
+        if (!S.get('v4_big@w' + w.id, 0)) { const n = el('span', 'v4wold', 'Made before worlds got bigger'); n.style.cssText = 'opacity:.7;font-style:italic;color:#b8a88a'; meta.append(n); } }
     });
     requestAnimationFrame(() => organic(box));
   }
