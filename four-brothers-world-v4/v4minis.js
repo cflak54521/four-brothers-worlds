@@ -13,6 +13,13 @@
   const tile = (d) => { if (T[d.key] != null) return T[d.key]; const id = RW.TILES.length; RW.TILES.push(Object.assign({}, d, { id })); T[d.key] = id; return id; };
   const CHEST = tile({ key: 'v4_minichest', name: 'Guarded Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4mini' });
   if (RW.LOOT) RW.LOOT.v4mini = [['iron_bar', 4, 9, 0.8], ['bronze_bar', 2, 6, 0.6], ['platinum_bar', 1, 4, 0.4], ['moss_bandage', 3, 5, 0.7], ['torch', 8, 14, 0.6], ['glow_mushroom', 2, 5, 0.6]];
+  // (Caleb 2026-12-17) each mini-boss has its own special material, 1-2 in its arena's chest (named after it once the world's
+  // creatures are made). Used for boss weapons, boss armour, rune upgrades and building blocks (those still to come).
+  const MCHEST = {};
+  for (let li = 1; li <= 5; li++) for (let n = 0; n < 2; n++) { const b = li + '_' + n;
+    R.item({ id: 'v4mm_' + b, name: 'Boss material', kind: 'material', icon: { s: 'gem', a: '#c8a878', b: '#6a5438' }, desc: 'A special material from a mini-boss arena.' });
+    MCHEST[b] = tile({ key: 'v4_minichest_' + b, name: 'Arena Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4mini_' + b, light: [0.2, 0.15, 0.06] });
+    if (RW.LOOT) RW.LOOT['v4mini_' + b] = [['v4mm_' + b, 1, 2, 1], ['iron_bar', 4, 9, 0.8], ['bronze_bar', 2, 6, 0.6], ['platinum_bar', 1, 4, 0.4], ['moss_bandage', 3, 5, 0.7], ['torch', 8, 14, 0.6], ['glow_mushroom', 2, 5, 0.6]]; }
   const JOF = [null, 5, 4, 3, 2, 1];   // creature layer index -> ring number (Coral 5 ... Hollow Dark 1)
 
   // ---------------- carving the lairs when a big world is made ----------------
@@ -141,7 +148,7 @@
         for (let x = xe + d, n = 0; n < 30; x += d, n++) { if (n > 5 && open(x, y)) break; const rr = L.regionAt(x, y); if (rr.j !== j || rr.seal) break; set(x, y, OPEN); } } });
     for (let y = cy - ry - 4; y <= fy; y++) for (let x = cx - rx - 4; x <= cx + rx + 4; x++) { const t = get(x, y); if (inside(x, y) || Q(x, y, 3) >= 1 || t === OPEN) continue;   // lamps set into the walls, about every 7 blocks
       if ((inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1)) && (x * 7 + y * 3) % 23 === 0 && y < fy - 1) set(x, y, kind === 'dome' ? domeLamp(geo) : ALAMPS[kind]); }
-    set(cx, fy - 1, CHEST);
+    set(cx, fy - 1, MCHEST[A.li + '_' + A.k] || CHEST);
     const side = rnd() < 0.5 ? -1 : 1;
     return { li: A.li, k: A.k, kind, x: cx, y: cy, rx, ry, fy, top: cy - ry, doors, wet: OPEN === T.water, sx: cx + side * Math.round(rx * 0.45), sy: fy - 2 };
   }
@@ -163,6 +170,9 @@
           drops: [['v4bt_' + base.id.slice(4), 0.6, 1, 1], ...(base.drops || []).filter((d) => !/^v4bt_/.test(d[0])).map(([d0, c, a, b2]) => [d0, Math.min(1, c * 3), a + 1, b2 * 2])],
           desc: 'A mini-boss: a great ' + base.name + ' guarding a lair in its layer.', blurb: 'A mini-boss guarding a lair: a great ' + base.name + '. It roars when it sees you, bites, pounces, spits and stomps out shockwaves, calls smaller creatures to help, and gets faster at half health.' });
         R.species(sp); if (RW.art._spCache) delete RW.art._spCache[id];
+        const mat = RW.ITEMS['v4mm_' + li + '_' + n], hx = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('');
+        if (mat) { Object.assign(mat, { name: base.name + ' ' + ['Core', 'Heartstone', 'Crown Shard', 'Trophy Bone', 'Ember Scale', 'Old Fang'][(li * 3 + n * 5 + (base.art.seed | 0)) % 6],
+          icon: { s: 'gem', a: hx(art.eye), b: hx(art.col) }, desc: 'A special material from the arena of the Great ' + base.name + '. Only found in its chest.' }); if (RW.art.icons) delete RW.art.icons['v4mm_' + li + '_' + n]; }
       } }
   }
 
@@ -220,17 +230,21 @@
   // (Caleb 2026-12-17) a drum-heavy fight tune while an arena is sealed: the game's own boss tune, with a drum beat under it
   const AU = RW.audio; let beatT = 0, step = 0;
   const PAT = { kick: [1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0], tom: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1], hit: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0] };
-  function drum(t, kind) { const c = AU.ctx, g = c.createGain(); g.connect(AU.music);
+  function drum(t, kind) { const c = AU.ctx, g = c.createGain(); g.connect(dg || AU.music);
     if (kind === 'hit') { const n = c.createBufferSource(), b = c.createBuffer(1, Math.floor(c.sampleRate * 0.18), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
       n.buffer = b; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; n.connect(f); f.connect(g); g.gain.value = 0.16; n.start(t); return; }
     const o = c.createOscillator(); o.type = kind === 'kick' ? 'sine' : 'triangle'; const f0 = kind === 'kick' ? 130 : 210, f1 = kind === 'kick' ? 42 : 95;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.16); g.gain.setValueAtTime(kind === 'kick' ? 0.55 : 0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'kick' ? 0.32 : 0.22));
     o.connect(g); o.start(t); o.stop(t + 0.35); }
   const anySealed = () => { for (const st of ast.values()) if (st.locked) return true; return false; };
+  let dg = null, mix = 0, lastT = 0;   // (Caleb) the fight tune fades in and out over about 2 seconds
   if (AU && AU.tick) { const bt = AU.tick; AU.tick = function (zm) {
-    if (!anySealed()) return bt.apply(this, arguments);
-    const r = bt.call(this, 'boss');
-    try { if (AU.ctx && !AU.muted) { const t = AU.ctx.currentTime, SP = 60 / 132 / 4; if (beatT < t) beatT = t + 0.05;
+    const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (lastT || now))); lastT = now;
+    mix = Math.max(0, Math.min(1, mix + (anySealed() ? dt : -dt) / 2));
+    if (mix <= 0) return bt.apply(this, arguments);
+    const r = bt.call(this, mix > 0.5 ? 'boss' : zm);
+    try { if (AU.ctx && !AU.muted) { if (!dg) { dg = AU.ctx.createGain(); dg.connect(AU.music); } dg.gain.setTargetAtTime(mix, AU.ctx.currentTime, 0.05);
+      const t = AU.ctx.currentTime, SP = 60 / 132 / 4; if (beatT < t) beatT = t + 0.05;
       while (beatT < t + 0.2) { for (const k in PAT) if (PAT[k][step]) drum(beatT, k); step = (step + 1) % 16; beatT += SP; } } } catch (e) { /* no drums */ }
     return r; }; }
   // no digging out of a sealed arena: its walls, roof and floor can't be mined until it opens (things inside still can)
