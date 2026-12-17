@@ -1,5 +1,6 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// v4minis (Caleb 2026-12-17): mini-boss lairs in big worlds.
+// v4minis (Caleb 2026-12-17): mini-boss lairs and arenas in big worlds.
+//  * Worlds made from now on (v4_arena@w) get arenas instead of lairs: see 'arenas' below.
 //  * Every deep layer (Coral down to the Hollow Dark) gets two small lairs: a round flooded cave with a ring of dark rock
 //    and a chest on its floor. Each lair is guarded by a mini-boss: a great, tougher copy of one of that layer's
 //    made-up creatures (about 2.4x bigger, the same health, more damage, notices you from far away, uses all three attacks).
@@ -24,6 +25,7 @@
       let st = (seed ^ 0x2c1b3c6d) >>> 0; const rnd = () => { st = (Math.imul(st ^ (st >>> 15), 2246822507) + 0x7f4a7c15) >>> 0; return st / 4294967296; };
       const avoid = []; (m.v3lairs || []).forEach((l) => avoid.push([l.x, l.y, Math.max(l.rx, l.ry) + 30])); (m.v4biomes || []).forEach((b) => avoid.push([b.x, b.y, Math.max(b.rx, b.ry) + 20]));
       if (m.v3shaft) avoid.push([m.v3shaft.x, (m.v3shaft.y0 + m.v3shaft.y1) / 2, 40]);
+      if (RW.v4arenaOn && RW.v4arenaOn()) { m.v4minis = arenas(out, L, rnd, avoid); return; }   // (Caleb 2026-12-17) worlds made from now on: arenas
       const minis = [];
       for (let li = 1; li <= 5; li++) { const j = JOF[li], y0 = L.TOP[5 - j] + 20, y1 = (5 - j + 1 < 6 ? L.TOP[5 - j + 1] : L.TOP[5]) - 20;
         for (let n = 0; n < 2; n++) for (let tries = 0; tries < 200; tries++) {
@@ -43,6 +45,95 @@
       m.v4minis = minis;
     } catch (e) { console.warn('v4minis', e); }
   };
+
+  // ---------------- (Caleb 2026-12-17) mini-boss arenas, for worlds made from now on ----------------
+  // Four kinds, picked at random, and each one built at random: a ruined stone colosseum (steps along the walls, broken
+  // pillars), a deep pit (you come down a shaft from above, ledges on the walls), a bone den (bone piles on the floor,
+  // great ribs leaning in from the walls, a spine along the ceiling) and a crystal dome (walls lined with the layer's
+  // crystal, crystals pointing in, clusters on the floor and ceiling). About 50 blocks wide. Walk in and stone slams
+  // shut behind you until the mini-boss is beaten.
+  const ABRICK = tile({ key: 'v4_arenabrick', name: 'Old Arena Stone', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#5a564e', '#6e6a60', '#44403a'], tex: 'brick' });
+  const ACOL = tile({ key: 'v4_arenacol', name: 'Broken Pillar', solid: true, hard: 3, time: 1.0, drop: 'stone', colors: ['#7a7468', '#948e80', '#5a554c'], tex: 'plate' });
+  const ABONE = tile({ key: 'v4_arenabone', name: 'Old Bone', solid: true, hard: 2, time: 0.8, drop: 'bone', colors: ['#c8bc9c', '#e4dabc', '#8e8468'], tex: 'plate' }   /* worked shapes (bricks, pillars, bones) keep their edges: only natural rock is roughened */);
+  const ASEAL = tile({ key: 'v4_arenaseal', name: 'Arena Seal', solid: true, hard: 99, time: 9, drop: null, colors: ['#2a2426', '#3e3436', '#161214'], tex: 'plate', lockedMsg: 'The arena is sealed. Beat the mini-boss to open it.' });
+  const KINDS = ['colosseum', 'pit', 'bones', 'dome'];
+  function arenas(out, L, rnd, avoid) {
+    const W = out.W, H = out.H, fg = out.fg, TL = RW.TILES, list = [], BIO = (RW.v4biomes && RW.v4biomes.B) || {};
+    const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? T.bedrock : fg[y * W + x]);
+    const set = (x, y, t) => { if (x > 2 && y > 2 && x < W - 3 && y < H - 3) { const c = TL[fg[y * W + x]]; if (c && (c.hard || 0) >= 50) return; fg[y * W + x] = t; } };
+    for (let li = 1; li <= 5; li++) { const j = JOF[li], y0 = L.TOP[5 - j] + 24, y1 = (5 - j + 1 < 6 ? L.TOP[5 - j + 1] : L.TOP[5]) - 24;
+      const rock0 = typeof L.ROCK[j] === 'number' ? L.ROCK[j] : T[L.ROCK[j]], rock = rock0 != null ? rock0 : T.deepstone;
+      const geo = Object.values(BIO).find((b) => b.layer === li && b.tiles && b.tiles.crust) || null;
+      for (let n = 0; n < 2; n++) for (let tries = 0; tries < 300; tries++) {
+        const kind = KINDS[Math.floor(rnd() * 4)], rx = 23 + Math.floor(rnd() * 5), ry = kind === 'pit' ? 17 + Math.floor(rnd() * 4) : 12 + Math.floor(rnd() * 4);
+        const cx = Math.round(70 + rnd() * (W - 140)), cy = Math.round(y0 + ry + 4 + rnd() * Math.max(1, y1 - y0 - 2 * ry - 8));
+        if (avoid.some(([ax, ay, r]) => Math.abs(ax - cx) < r + rx && Math.abs(ay - cy) < r + ry)) continue;
+        if (list.some((q) => Math.abs(q.x - cx) < 220 && Math.abs(q.y - cy) < 80)) continue;
+        let ok = true; for (let k = 0; k < 16 && ok; k++) { const a = k / 16 * Math.PI * 2, rr = L.regionAt(Math.round(cx + Math.cos(a) * (rx + 6)), Math.round(cy + Math.sin(a) * (ry + 6))); if (rr.j !== j || rr.seal) ok = false; } if (!ok) continue;
+        list.push(build({ kind, li, k: n, cx, cy, rx, ry, rock, geo, j }, get, set, rnd, L)); break;
+      } }
+    return list;
+  }
+  function build(A, get, set, rnd, L) {
+    const { kind, cx, cy, rx, ry, rock, geo, j } = A;
+    // each kind has its own shape: a squarish hall, a tall round pit, a round den, a dome with a flat floor
+    const Q = (x, y, g) => { const dx = (x - cx) / (rx + g), dy = (y - cy) / (ry + g);
+      if (kind === 'colosseum') return dx ** 4 + dy ** 4;
+      if (kind === 'dome') return dy < 0 ? dx * dx + dy * dy : dx ** 6 + (dy * 2.2) ** 6;
+      return dx * dx + dy * dy; };
+    const inside = (x, y) => Q(x, y, 0) < 1;
+    let nw = 0, na = 0; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, t = get(Math.round(cx + Math.cos(a) * (rx + 10)), Math.round(cy + Math.sin(a) * (ry + 10))); if (t === T.water) nw++; else if (t === T.air) na++; }
+    const OPEN = nw >= na ? T.water : T.air;   // the deep layers are under water, so most arenas are too
+    const fy = cy + Math.round(ry * ({ colosseum: 0.8, bones: 0.72, pit: 0.85, dome: 0.4 })[kind]);   // the top of the floor
+    const crust = geo ? geo.tiles.crust : rock, lining = kind === 'colosseum' ? ABRICK : kind === 'dome' ? crust : rock;
+    for (let y = cy - ry - 4; y <= cy + ry + 4; y++) for (let x = cx - rx - 4; x <= cx + rx + 4; x++) {
+      if (Q(x, y, 3) >= 1) continue;
+      if (inside(x, y)) set(x, y, y >= fy ? (kind === 'colosseum' ? ABRICK : rock) : OPEN);
+      else set(x, y, (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) ? lining : rock); }
+    const edge = (y, d) => { let x = cx; while (inside(x + d, y) && Math.abs(x - cx) < rx + 2) x += d; return x; };   // the last open cell of a row
+    const topAt = (x) => { let y = cy; while (inside(x, y - 1) && y > cy - ry - 2) y--; return y; };              // the first open cell of a column
+    const open = (x, y) => get(x, y) === OPEN;
+    const doors = []; let tunRow = fy - 4;
+    if (kind === 'colosseum') {
+      const nT = 2 + Math.floor(rnd() * 3); tunRow = fy - nT - 4;
+      [-1, 1].forEach((d) => { const xe = edge(fy - 1, d); for (let k = 0; k < nT; k++) for (let i = 0; i < 3; i++) for (let h = 1; h <= nT - k; h++) set(xe - d * (k * 3 + i), fy - h, ABRICK); });   // stone steps along both walls
+      const room = rx - nT * 3 - 4, used = [];
+      for (let p = 0, np = 3 + Math.floor(rnd() * 3); p < np; p++) { const px0 = cx + Math.round((rnd() * 2 - 1) * room); if (Math.abs(px0 - cx) < 4 || used.some((u) => Math.abs(u - px0) < 5)) continue; used.push(px0);
+        const ty = topAt(px0), full = fy - ty, r2 = rnd();
+        const stub = r2 < 0.35 ? full : 3 + Math.floor(rnd() * Math.max(1, full * 0.5));
+        for (let h = 1; h <= stub; h++) { set(px0, fy - h, ACOL); set(px0 + 1, fy - h, ACOL); }
+        if (stub < full) { for (let i = -1; i <= 2; i++) if (rnd() < 0.7) set(px0 + i, fy - stub, ABRICK);   // a broken cap
+          if (r2 > 0.7) for (let h = 0, hh = 2 + Math.floor(rnd() * 4); h < hh; h++) { set(px0, ty + h, ACOL); set(px0 + 1, ty + h, ACOL); } } }   // and a piece still hanging from the roof
+      for (let x = cx - room; x <= cx + room; x++) if (Math.abs(x - cx) > 2 && open(x, fy - 1) && rnd() < 0.12) set(x, fy - 1, ACOL);   // rubble
+    } else if (kind === 'pit') {
+      let side = rnd() < 0.5 ? -1 : 1;
+      for (let y = fy - 4 - Math.floor(rnd() * 2); y > cy - ry + 5; y -= 4 + Math.floor(rnd() * 2)) { const xe = edge(y, side), len = 4 + Math.floor(rnd() * 4);
+        for (let i = 0; i < len; i++) { set(xe - side * i, y, i === len - 1 ? ABRICK : rock); if (i < len - 2) set(xe - side * i, y + 1, rock); } side = -side; }   // ledges, left and right in turn
+      for (let x = cx - rx; x <= cx + rx; x++) if (Math.abs(x - cx) > 2 && open(x, fy - 1) && rnd() < 0.2) { set(x, fy - 1, ABONE); if (rnd() < 0.3 && open(x, fy - 2)) set(x, fy - 2, ABONE); }
+      // the way in: a shaft from above, sealed at the top of the pit
+      const ty = topAt(cx); for (let dx = -1; dx <= 1; dx++) doors.push([cx + dx, ty - 1]);
+      for (let y = ty - 1, n = 0; y > ty - 30; y--, n++) { if (n > 4 && [-1, 0, 1].every((dx) => open(cx + dx, y))) break; const rr = L.regionAt(cx, y); if (rr.j !== j || rr.seal) break; for (let dx = -1; dx <= 1; dx++) set(cx + dx, y, OPEN); }
+    } else if (kind === 'bones') {
+      for (let x = cx - rx; x <= cx + rx; x++) if (Math.abs(x - cx) > 3 && open(x, fy - 1)) { const r2 = rnd(), h = r2 < 0.45 ? 0 : r2 < 0.82 ? 1 : 2; for (let k = 1; k <= h; k++) if (open(x, fy - k)) set(x, fy - k, ABONE); }   // bone piles
+      [-1, 1].forEach((d) => { const xe = edge(fy - 3, d);
+        for (let r = 0, nR = 2 + Math.floor(rnd() * 3); r < nR; r++) { const xb = xe - d * (3 + r * 4 + Math.floor(rnd() * 2)), hr = Math.round(ry * 1.4 * (0.55 + rnd() * 0.3)), cur = 0.5 + rnd() * 0.4;
+          for (let i = 0; i <= hr; i++) { const x = xb - d * Math.round(cur * (i / hr) ** 2 * hr * 0.6), y = fy - 1 - i; if (!inside(x, y)) break; set(x, y, ABONE); if (inside(x + d, y)) set(x + d, y, ABONE); if (i < 2) set(x - d, y, ABONE); } } });   // great ribs leaning in, two blocks thick
+      for (let x = cx - rx; x <= cx + rx; x++) { const ty = topAt(x); if (!inside(x, ty) || ty >= fy - 6) continue; if (x % 5 !== 0) set(x, ty, ABONE); if (x % 4 === 0 && inside(x, ty + 1)) set(x, ty + 1, ABONE); }   // a spine along the roof
+    } else if (kind === 'dome') {
+      const cry = geo ? geo.tiles.crystal : ACOL;
+      for (let s = 0, ns = 8 + Math.floor(rnd() * 5); s < ns; s++) { const a = Math.PI + rnd() * Math.PI, ux = Math.cos(a), uy = Math.sin(a);   // crystals pointing in from the walls and roof
+        let x = cx, y = cy, steps = 0; while (inside(Math.round(x + ux), Math.round(y + uy)) && steps++ < 80) { x += ux; y += uy; }
+        for (let i = 0, len = 3 + Math.floor(rnd() * 5); i < len; i++) { const px0 = Math.round(x - ux * i), py0 = Math.round(y - uy * i); if (py0 >= fy - 3 || Math.abs(px0 - cx) < 3) break; set(px0, py0, cry); const wd = Math.round((1 - i / len) * 2.4); for (let k = 1; k <= wd; k++) for (const sg of [-1, 1]) if (inside(px0 + Math.round(-uy * k * sg), py0 + Math.round(ux * k * sg))) set(px0 + Math.round(-uy * k * sg), py0 + Math.round(ux * k * sg), cry); } }   // thick at the root, thin at the tip
+      if (geo) for (let x = cx - rx; x <= cx + rx; x++) { if (Math.abs(x - cx) > 2 && open(x, fy - 1) && rnd() < 0.3) set(x, fy - 1, geo.tiles.cluster); const ty = topAt(x); if (inside(x, ty) && open(x, ty) && rnd() < 0.22) set(x, ty, geo.tiles.clusterD); }
+      for (let x = cx - rx; x <= cx + rx; x++) if (get(x, fy) === rock) set(x, fy, crust);   // a crystal floor
+    }
+    if (kind !== 'pit') [-1, 1].forEach((d) => {   // two ways in, left and right, at the floor (above the steps in a colosseum)
+      for (let y = tunRow; y < tunRow + 4; y++) { const xe = edge(y, d); doors.push([xe + d, y]);
+        for (let x = xe + d, n = 0; n < 30; x += d, n++) { if (n > 5 && open(x, y)) break; const rr = L.regionAt(x, y); if (rr.j !== j || rr.seal) break; set(x, y, OPEN); } } });
+    set(cx, fy - 1, CHEST);
+    const side = rnd() < 0.5 ? -1 : 1;
+    return { li: A.li, k: A.k, kind, x: cx, y: cy, rx, ry, fy, top: cy - ry, doors, wet: OPEN === T.water, sx: cx + side * Math.round(rx * 0.45), sy: fy - 2 };
+  }
 
   // ---------------- the mini-boss creatures, made from the world's own creatures ----------------
   let madeFor = null;
@@ -72,12 +163,49 @@
     try {
       if (!RW.game || !RW.game.playing || !WD.meta || !WD.meta.v4minis || !WD.def || WD.def.id !== 'rock') return;
       makeMinis(); const pc = P.center();
-      WD.meta.v4minis.forEach((q) => { const id = 'v4b_mini_' + q.li + '_' + q.k; if (!RW.SPECIES[id] || beaten(q)) return;
+      WD.meta.v4minis.forEach((q) => { const id = 'v4b_mini_' + q.li + '_' + q.k; if (q.kind || !RW.SPECIES[id] || beaten(q)) return;   /* arenas are run below */
         const e = live.get(q); if (e && E.enemies.includes(e) && !e.dead) return;
         const d = Math.hypot(pc.x / TS - q.x, pc.y / TS - q.y); if (d > 45 || d < 8) return;
         const ne = E.spawnEnemy(id, q.x * TS, (q.y - 2) * TS); if (ne) { ne.v4mini = q; ne.showBar = 99; live.set(q, ne); } });
     } catch (e) { /* keep going */ }
   }, 700);
+  // ---------------- arenas: stone slams shut when you walk in, opens slowly when the mini-boss is beaten ----------------
+  // If you die inside, or get out some other way, the seals open and the mini-boss goes away, back to full health next time.
+  const ast = new Map(); let seenMeta = null;
+  const openId = (q) => (q.wet ? T.water : T.air);
+  function seal(q, close) {
+    const gen = q._sg = (q._sg || 0) + 1;   // a newer slam or opening cancels the rest of an older one
+    const cells = q.doors.slice().sort((a, b) => (close ? a[1] - b[1] : b[1] - a[1]));   // slam top first; open from the bottom up
+    cells.forEach(([x, y], i) => setTimeout(() => { if (q._sg !== gen) return; try {
+      if (close) { const t = RW.TILES[WD.get(x, y)]; if (t && t.solid) return; WD.setTile(x, y, ASEAL); RW.fx.burst && RW.fx.burst(x * TS + 8, y * TS + 14, ['#8a8078', '#5a524c'], 4, 60, { grav: 200 }); }
+      else if (WD.get(x, y) === ASEAL) { WD.setTile(x, y, openId(q)); RW.fx.burst && RW.fx.burst(x * TS + 8, y * TS + 8, ['#8a8078', '#5a524c'], 3, 40, { grav: 120 }); }
+    } catch (e) { /* fine */ } }, close ? Math.floor(i / 3) * 45 : 150 + i * 110));
+    if (close) { RW.fx.shake && RW.fx.shake(6, 0.35); RW.audio && RW.audio.sfx && RW.audio.sfx('slam'); }
+    else setTimeout(() => { RW.audio && RW.audio.sfx && RW.audio.sfx('dust'); }, 150);
+  }
+  const inArena = (q, tx, ty) => tx > q.x - q.rx + 2 && tx < q.x + q.rx - 2 && ty > q.top + 2 && ty < q.fy;
+  function release(q, st) { if (st.e && !st.e.dead) { st.e.dead = true; st.e.hp = 0; } live.delete(q); st.e = null; st.locked = false; seal(q, false); }
+  setInterval(() => {
+    try {
+      if (!RW.game || !RW.game.playing || !WD.meta || !WD.meta.v4minis || !WD.def || WD.def.id !== 'rock') return;
+      const qs = WD.meta.v4minis.filter((q) => q.kind); if (!qs.length) return;
+      if (seenMeta !== WD.meta) { seenMeta = WD.meta; ast.clear(); qs.forEach((q) => q.doors.forEach(([x, y]) => { if (WD.get(x, y) === ASEAL) WD.setTile(x, y, openId(q)); })); }   // a seal left in a saved world opens again
+      makeMinis(); const pc = P.center(), tx = pc.x / TS, ty = pc.y / TS;
+      qs.forEach((q) => { let st = ast.get(q); if (!st) ast.set(q, (st = { locked: false, e: null }));
+        const id = 'v4b_mini_' + q.li + '_' + q.k;
+        if (st.locked) {
+          if (beaten(q)) { st.locked = false; st.e = null; seal(q, false); return; }
+          if (P.dead || Math.abs(tx - q.x) > q.rx * 1.7 || Math.abs(ty - q.y) > q.ry * 2.2) { release(q, st); return; }
+          if (!st.e || st.e.dead || !E.enemies.includes(st.e)) { st.e = E.spawnEnemy(id, q.sx * TS, q.sy * TS - (RW.SPECIES[id].h || 16) + TS); if (st.e) { st.e.v4mini = q; st.e.showBar = 99; } }
+          return; }
+        if (P.dead || beaten(q) || !RW.SPECIES[id] || !inArena(q, tx, ty)) return;
+        st.locked = true; seal(q, true);
+        const sx = tx < q.x ? q.x + Math.round(q.rx * 0.45) : q.x - Math.round(q.rx * 0.45);   // it appears on the far side from you
+        st.e = E.spawnEnemy(id, sx * TS, q.sy * TS - (RW.SPECIES[id].h || 16) + TS); if (st.e) { st.e.v4mini = q; st.e.showBar = 99; live.set(q, st.e); }
+        RW.ui && RW.ui.toast && RW.ui.toast('The arena is sealed! ' + RW.SPECIES[id].name);
+      });
+    } catch (e) { /* keep going */ }
+  }, 200);
   if (E.kill) { const bk = E.kill; E.kill = function (e) { try { if (e && e.v4mini) { RW.store.set(key(e.v4mini), 1); RW.ui && RW.ui.toast && RW.ui.toast(RW.SPECIES[e.sp].name + ' is beaten!'); } } catch (x) { /* fine */ } return bk.apply(this, arguments); }; }
 
   // its name over it
@@ -86,5 +214,5 @@
       g.save(); g.font = '8px VT323, monospace'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(sp.name, Math.round(e.x + ox + e.w / 2) + 1, Math.round(e.y + oy - 9) + 1); g.fillStyle = '#ffd890'; g.fillText(sp.name, Math.round(e.x + ox + e.w / 2), Math.round(e.y + oy - 9));
       g.fillStyle = '#0c0a10'; g.fillRect(Math.round(e.x + ox), Math.round(e.y + oy - 6), e.w, 3); g.fillStyle = '#e0525a'; g.fillRect(Math.round(e.x + ox), Math.round(e.y + oy - 6), Math.round(e.w * Math.max(0, e.hp / e.maxhp)), 3); g.restore(); }); } catch (x) { /* only a look */ }
     return r; }; }
-  RW.v4minis = { makeMinis, beaten };
+  RW.v4minis = { makeMinis, beaten, ast, ASEAL };
 })(window.RW);

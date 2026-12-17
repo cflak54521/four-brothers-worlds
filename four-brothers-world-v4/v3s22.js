@@ -246,8 +246,8 @@
 
   // ---------------- multiplayer: the host's ring flag goes with the world ----------------
   if (N) {
-    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.big = RW.v4bigOn && RW.v4bigOn() ? 1 : 0; return bs.apply(this, arguments); };
-    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; RW.v4bigHost = !!m.big; } return br.apply(this, arguments); };
+    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.big = RW.v4bigOn && RW.v4bigOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.arena = RW.v4arenaOn && RW.v4arenaOn() ? 1 : 0; return bs.apply(this, arguments); };
+    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; RW.v4bigHost = !!m.big; RW.v4arenaHost = !!m.arena; } return br.apply(this, arguments); };
   }
 
   // ================= the rings' ways =================

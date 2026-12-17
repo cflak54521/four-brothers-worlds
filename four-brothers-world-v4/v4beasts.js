@@ -165,7 +165,7 @@
   // ray, bat, moth, wisp, spider). Each part is shaded like a little 3D shape lit from the top left, then given a texture
   // (scales, stripes, spots, plates, fur, cracks), eyes, and outlined. Frame 2 moves the legs, wings, fins or tentacles.
   const LV = [-0.5, -0.62, 0.6];
-  const beastPix = (area) => (area > 2400 ? 4 : area > 500 ? 3 : 2);
+  const beastPix = (area, mini) => (mini ? 3 : area > 2400 ? 4 : area > 500 ? 3 : 2);   /* (Caleb 2026-12-17) mini-bosses: finer pixels, more detail */
   // ---------------- what makes a mini-boss look like one (Caleb 2026-12-17) ----------------
   // A crest of horns and spikes along its back, bone armour plates over its top half, battle scars, and glowing markings
   // in its eye colour. (Its colours are a darker, older version of the creature it copies; its eyes glow.)
@@ -190,7 +190,7 @@
     for (const x of xs) { const y = Math.round(top[x] + (bot[x] - top[x]) * 0.62 + ((x >> 1) % 2 ? 1 : 0)); if (op(x, y) && (x % 3 !== 0)) setPx(x, y, f ? glow : glow2); }
   }
   D.v4beast = function (a0) {
-    const S = beastPix(a0.w * a0.h); /* chunky pixels; chunkier again (Caleb 2026-12-12: more pixelated) */
+    const S = beastPix(a0.w * a0.h, a0.mini); /* chunky pixels; chunkier again (Caleb 2026-12-12: more pixelated) */
     const a = S > 1 ? Object.assign({}, a0, { w: Math.max(7, Math.round(a0.w / S)), h: Math.max(6, Math.round(a0.h / S)) }) : a0;
     const out = [];
     for (let f = 0; f < 2; f++) {
@@ -199,6 +199,15 @@
       const R1 = ramp(a.col), R2 = ramp(a.col2), R3 = ramp(a.col3);
       // (Caleb 2026-12-17) not one colour: the body gets a pale belly and a darker back in its own shades
       const RB = ramp(mix(mix(a.col3, a.col, 0.35), [240, 228, 200], 0.2)), RK = ramp(mul(mix(a.col, a.col2, 0.45), 0.8));
+      // (Caleb 2026-12-17) colour patterns, two per creature, picked from its own seed: bands across the back, big patches,
+      // legs in another colour, a head in another colour, or a front/back two-tone split. Each in its own natural shade.
+      const pr = rng(((a.seed | 0) ^ 0x51ed27a3) >>> 0), PAT = ['bands', 'patches', 'limbs', 'head', 'split'], pat = {};
+      { const p1 = PAT[Math.floor(pr() * 5)]; let p2 = PAT[Math.floor(pr() * 5)]; if (p2 === p1 || (p1 === 'head' && p2 === 'split') || (p1 === 'split' && p2 === 'head')) p2 = p1 === 'limbs' ? 'patches' : 'limbs'; pat[p1] = pat[p2] = 1; }
+      const shift = (c) => [Math.round(c[0] * 0.6 + c[1] * 0.4), Math.round(c[1] * 0.6 + c[2] * 0.4), Math.round(c[2] * 0.6 + c[0] * 0.4)];
+      const pc = [mul(a.col, 0.55), mix(a.col3, [235, 225, 200], 0.4), mix(a.col2, a.col, 0.2), mix(shift(a.col), a.col, 0.4), mix(a.col, [40, 32, 28], 0.5)][Math.floor(pr() * 5)];
+      const RP = ramp(pc), RH = ramp([mix(a.col, a.col3, 0.5), mix(a.col2, a.col, 0.3), mul(mix(a.col, a.col2, 0.6), 0.85)][Math.floor(pr() * 3)]);
+      const RL = ramp([mul(a.col2, 0.7), mul(a.col3, 0.6), mix(a.col, [30, 26, 24], 0.45)][Math.floor(pr() * 3)]), RS = ramp(mix(mul(a.col, 0.75), a.col2, 0.3));
+      const bw = Math.max(2, Math.round(W / (6 + Math.floor(pr() * 4)))), pth = 0.56 + pr() * 0.1, hx0 = W * (0.62 + pr() * 0.08), sx0 = W * (0.4 + pr() * 0.1);
       const tex = a.tex, ph = f ? 1 : -1;
       const setPx = (x, y, c, z) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (z != null && z < zb[i]) return; if (z != null) zb[i] = z; buf[i * 4] = c[0]; buf[i * 4 + 1] = c[1]; buf[i * 4 + 2] = c[2]; buf[i * 4 + 3] = 255; };
       // a shaded ellipse (a round part): light from the top left, dithered between tones, with the creature's texture
@@ -217,11 +226,16 @@
           if (T === 'cracks' && Math.abs(Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2)) < 0.12) t = 4;
           let c = R[Math.max(0, Math.min(4, t))];
           if (R === R1 && T !== 'none') { if (ny > 0.38 + hsh(x, 7) * 0.08) c = RB[Math.max(0, Math.min(4, t))]; else if (ny < -0.6) c = RK[Math.max(0, Math.min(4, t))]; }
+          if (R === R1) { const tt = Math.max(0, Math.min(4, t));
+            if (pat.split && x < sx0) c = RS[tt];
+            if (pat.head && x > hx0) c = RH[tt];
+            if (pat.bands && ny < 0.35 && Math.floor(x / bw) % 2 === 1 && q < 0.86) c = RP[Math.min(4, tt + (ny < -0.3 ? 0 : 0))];
+            if (pat.patches && q < 0.84 && hsh(Math.floor(x / 4), Math.floor(y / 4)) * 0.6 + hsh(Math.floor(x / 2) + 50, Math.floor(y / 2)) * 0.4 > pth) c = RP[tt]; }
           if (T === 'spots' && hsh(Math.floor(x / 2), Math.floor(y / 2)) > 0.78 && q < 0.8) mark = true;
           if (mark) c = R2[Math.min(4, t)];
           setPx(x, y, c, z + nz); } };
       const seg = (x0, y0, x1, y1, w0, w1, R, z) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const k = i / n, w = w0 + (w1 - w0) * k; blob(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, w, w, R, z, 'none'); } };
-      const leg = (x0, y0, kx, ky, x1, y1, w, R, z) => { seg(x0, y0, kx, ky, w, w * 0.8, R, z); seg(kx, ky, x1, y1, w * 0.8, w * 0.55, R, z); setPx(kx, ky, R[0], z + 2); setPx(x1, y1, R3[0], z + 2); setPx(x1 + 1, y1, R3[1], z + 2); }; // a lit joint and a claw
+      const leg = (x0, y0, kx, ky, x1, y1, w, R, z) => { if (pat.limbs) R = R === R1 ? RL : ramp(mul(RL[2], 0.85)); seg(x0, y0, kx, ky, w, w * 0.8, R, z); seg(kx, ky, x1, y1, w * 0.8, w * 0.55, R, z); setPx(kx, ky, R[0], z + 2); setPx(x1, y1, R3[0], z + 2); setPx(x1 + 1, y1, R3[1], z + 2); }; // a lit joint and a claw
       const tri = (pts, R, z) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) {
           let inside = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y + 0.5) !== (yj > y + 0.5) && x + 0.5 < (xj - xi) * (y + 0.5 - yi) / (yj - yi) + xi) inside = !inside; }
           if (inside) setPx(x, y, R[(y - Math.min(...ys)) / Math.max(1, Math.max(...ys) - Math.min(...ys)) < 0.4 ? 1 : 3], z); } };
@@ -554,7 +568,7 @@
   const tintCache = new WeakMap(), tinted = (cv, col, a) => { let m = tintCache.get(cv); if (!m) tintCache.set(cv, (m = {})); return m[col] || (m[col] = A.tint(cv, col, a)); };
   function drawBeast(g, e, ox, oy) {
     const sp = RW.SPECIES[e.sp]; if (!sp) return;
-    const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = beastPix(sp.art.w * sp.art.h);
+    const fs = A.species(e.sp), face = e.face > 0 ? 0 : 1, S = beastPix(sp.art.w * sp.art.h, sp.art.mini);
     let f = 0, sx = 1, sy = 1, bob = 0, shake = 0, lean = 0, tint = null;
     if (e.moving) { const st = Math.floor(e.ac) % 4; f = st < 2 ? 0 : 1; bob = st % 2 ? -S : 0; if (sp.art.mode === 'flyer') bob = st % 2 ? -S : S; }
     else { f = 0; if (Math.sin(e.t * 2.4 + e.x) > 0.2) sy = 1 + S / Math.max(8, fs[0][0].height); } // breathing: 1 pixel taller

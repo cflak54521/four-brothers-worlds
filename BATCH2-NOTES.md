@@ -212,6 +212,10 @@ Ask Caleb lots of questions about each first, and send previews.
 - NEXT: the other 29 biomes (mushroom groves, lakes, lava/ash/ice, ruins, webs, falls, fossils), biome creatures
   (mostly pretty, 1-2 tough guards), biome hum + tunes, then shops / chest names / sounds from the old list.
 
+- 2026-12-17 (wip, not live): mini-boss arenas for worlds made from now on (v4_arena@w): colosseum, pit, bone den, crystal
+  dome, each built at random, about 50 wide; stone seals slam shut when you walk in, open slowly when it's beaten; die or get
+  out and it goes away (full health next time). Older big worlds keep their lairs. Mini-bosses: finer pixels (3 not 4).
+  Every creature: two colour patterns each (bands, patches, other-coloured legs, other-coloured head, front/back split).
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
