@@ -262,6 +262,8 @@ Ask Caleb lots of questions about each first, and send previews.
   Cobalt Shield, no cross; a realistic animal heart (not a love heart); flail chain obvious and coiled; mine bag: 8 mines out at
   once, each goes off after 20 s or when touched; crown-helm gives 1 strong helper; shuriken special: bursts into 8 fangs that fan
   out and curl back. Legendaries grander. The 15 mini-boss weapons drawn in the same style (previews/minis15.html).
+- 2026-12-17 weapon art direction (Caleb's sword-sheet reference): bold, colourful, ornate Terraria-style shapes, curling guards,
+  no plain sticks for shafts, fewer/chunkier pixels (~26-36 px sprites). Previews legend10.html, minis16.html.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

@@ -30,7 +30,10 @@ window.SL = (() => {
     const glow = (x, y, c) => { P(x, y, c[0]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { if (!at(x + a, y + b)) return; P(x + a, y + b, c[1]); }); };
     // an animal heart: a lopsided muscular body with its point down-left, the aorta arching up and over to the right, the pulmonary
     // trunk and veins as stubs on top, coronary vessels running across, wet highlights
+    // a tiny hand-placed heart for small sprites (scale under 0.7): body, aorta, a blue vessel, a glint
+    const SMALL = ['.aa.b', 'RRaRb', 'RhRRR', 'RRRRd', '.RRd.', '..d..'];
     const heart = (cx, cy, s) => { s = s || 1; const H = PAL.HR;
+      if (s < 0.7) { const C = { a: [200, 60, 90], b: [100, 84, 170], R: H[1], h: H[0], d: H[3] }; SMALL.forEach((row, j) => [...row].forEach((ch, i) => { if (C[ch]) P(cx - 2 + i, cy - 3 + j, C[ch]); })); P(cx - 1, cy + 1, H[2]); P(cx + 1, cy, H[2]); return; }
       const rot = -0.45, ca = Math.cos(rot), sa = Math.sin(rot);
       for (let y = -6 * s; y <= 7 * s; y++) for (let x = -6 * s; x <= 6 * s; x++) { const X = (x * ca - y * sa) / s, Y = (x * sa + y * ca) / s;
         const rx = 4.4 - Math.max(0, Y) * 0.62 + (X > 0 ? 0.7 : 0) + Math.max(0, -Y) * 0.1, ry = 5.4, q = (X / rx) ** 2 + ((Y - 0.6) / ry) ** 2; if (q > 1) continue;
