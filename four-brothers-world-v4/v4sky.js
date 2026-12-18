@@ -64,8 +64,24 @@
 
   // ---------------- the backdrop ----------------
   const bB = WD.drawBackdrop;
+  // (Caleb 2026-12-18: fix zooming) this backdrop replaces the older ones in Rock World, and those were also where the
+  // canvas gets its size and scale for the zoom each frame; without that, zooming changed how much world is shown but
+  // not the canvas, so zoomed out the hero went off screen and zoomed in the world only filled a corner. Do it here.
+  const cvG = document.getElementById('game');
+  let lw = 0, lh = 0;
+  function sizeForZoom(g) {
+    try { const v = RW.view, HD = RW.v2hd; if (RW.v2hdApply) RW.v2hdApply(false);
+      // keep the middle of the screen still while the view changes size (the zoom glides)
+      if (lw && lh && (v.w !== lw || v.h !== lh) && RW.game && RW.game.playing) { RW.cam.x += (lw - v.w) / 2; RW.cam.y += (lh - v.h) / 2; }
+      lw = v.w; lh = v.h;
+      const sc = HD ? HD.scale : 1; g.setTransform(sc, 0, 0, sc, 0, 0); g.imageSmoothingEnabled = false;
+      const k = (RW.v3zoom ? RW.v3zoom.get() : 1) / (RW.v3camZoom || 1);
+      if (k !== 1 && cvG && !(RW.v3pixMode && RW.v3pixMode())) { v.scale = sc / k; v.w = Math.ceil(cvG.width / v.scale); v.h = Math.ceil(cvG.height / v.scale); g.setTransform(v.scale, 0, 0, v.scale, 0, 0); }
+    } catch (e) { /* keep drawing */ }
+  }
   WD.drawBackdrop = function (g, cam, vw, vh, time, sky) {
     if (!isRock() || !WD.fg) return bB.apply(this, arguments);
+    sizeForZoom(g);
     sea();
     const yS = SURF * TS - cam.y, yF = FLOOR * TS - cam.y, t = time || performance.now() / 1000;
     // underground: far walls with parallax, each layer its colour

@@ -11,9 +11,12 @@
   if (!WD || !HD) return;
   const Z = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10, 12, 15];
   let zi = Z.indexOf(RW.store.get('v3_zoomf', 1)); if (zi < 0) zi = 1;
-  const f = () => Z[zi];
-  const far = () => f() >= 4;
-  RW.v3zoom = { get: f, far, set(v) { const k = Z.indexOf(v); if (k >= 0) { zi = k; RW.store.set('v3_zoomf', v); } } };
+  // (this site, Caleb 2026-12-18) the zoom glides to the new step instead of jumping
+  let zcur = Z[zi], zlast = 0;
+  const f = () => { const now = performance.now(), dt = zlast ? Math.min(0.1, (now - zlast) / 1000) : 0; zlast = now; const tgt = Z[zi];
+    if (zcur !== tgt) { zcur += (tgt - zcur) * Math.min(1, dt * 4.5);   /* about 0.7 s (Caleb) */ if (Math.abs(tgt - zcur) < 0.004 * tgt) zcur = tgt; } return zcur; };
+  const far = () => Z[zi] >= 4;
+  RW.v3zoom = { get: f, far, target: () => Z[zi], set(v) { const k = Z.indexOf(v); if (k >= 0) { zi = k; RW.store.set('v3_zoomf', v); } } };
   // the old three-step zoom stays at normal: this one takes over the keys
   HD.zoom = 0; RW.store.set('v2_zoom', 0); try { if (RW.view && RW.v2hdApply) RW.v2hdApply(true); } catch (e) { /* applied on the next frame */ }
   window.addEventListener('keydown', (e) => {
@@ -23,8 +26,9 @@
     if (RW.typing && RW.typing()) return;
     const was = zi; zi = Math.max(0, Math.min(Z.length - 1, zi + (out ? 1 : -1)));
     // (3.30) keep the middle of the screen where it was (the camera used to start from the old corner and slide back)
-    if (zi !== was && RW.cam && RW.view) { const v = RW.view, k = Z[zi] / Z[was], w1 = v.w * k, h1 = v.h * k; RW.cam.x += (v.w - w1) / 2; RW.cam.y += (v.h - h1) / 2; v.w = Math.ceil(w1); v.h = Math.ceil(h1); }
-    if (zi !== was) { RW.store.set('v3_zoomf', f()); if (U && U.toast) U.toast(f() === 1 ? 'Normal zoom' : f() < 1 ? 'Zoomed in' : 'Zoomed out ' + f() + 'x' + (far() ? ' (map view: explored places only)' : '')); }
+    if (zi !== was && RW.cam && RW.view && !(WD.def && WD.def.id === 'rock')) {   // (this site) Rock World keeps the middle still every frame while the zoom glides
+      const v = RW.view, k = Z[zi] / Z[was], w1 = v.w * k, h1 = v.h * k; RW.cam.x += (v.w - w1) / 2; RW.cam.y += (v.h - h1) / 2; v.w = Math.ceil(w1); v.h = Math.ceil(h1); }
+    if (zi !== was) { RW.store.set('v3_zoomf', Z[zi]); if (U && U.toast) U.toast(Z[zi] === 1 ? 'Normal zoom' : Z[zi] < 1 ? 'Zoomed in' : 'Zoomed out ' + Z[zi] + 'x' + (far() ? ' (map view: explored places only)' : '')); }
   }, true);
 
   // the view: the same canvas, a smaller scale

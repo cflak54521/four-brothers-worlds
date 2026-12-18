@@ -1,5 +1,20 @@
 © 2026 Isaac Flake. All Rights Reserved.
 
+## DO FIRST (Caleb 2026-12-17, for 2026-12-18), before the temple
+DONE 2026-12-18 (on wip): hits follow the blade, trail under the blade and softer, old crescents off for this sword, idle held
+up in front, ring after the wide swing, bolts toward the mouse then home, oval (long toward the mouse) with 3/5/8 swords,
+throw a set 170 px toward the mouse.
+1. Fix the sword sync (his words: "fix the sword sync"): check the held blade lines up with the swing/trail and the hits,
+   and that other players in a room see the combo, throw, ghosts and parry.
+2. Fix the projectile aiming: the homing void bolts, the throw and the ghost-sword circle should go where you aim.
+3. Fix the sword lighting: the swing light is too bright, so you can't see the blade (tone the trail/glow down).
+   Caleb's details: sync = the blade doesn't line up with the swing trail, hits land at the wrong moment, and the held
+   sword sits wrong in the hand. Aiming = all three are off (homing bolts, throw, ghost-sword circle).
+4. Charge attack: make the ghost swords' path an oval (not a circle), and space the swords slightly further apart.
+   Answers: the oval is long toward the mouse and thin sideways; fewer swords with more space between them; the homing
+   bolts fly toward the mouse first, then home in; the throw goes a set distance toward the mouse.
+
+
 # Stalagmere: to-do list batch 2 (bag, crafting, menus): Caleb's answers and progress
 
 Saved 2026-12-03. The list is the doc "V3 Quality of Life & Progression List" (Inventory and crafting, Menus).
@@ -301,3 +316,24 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Ocean temple (next), 4 rooms in order: hall (drowned guard statues by the door, glowing floor runes leading in,
   skeletons of old explorers, broken pillars and coral), murals (founding of Stalagmere / the Drowned King and his sword /
   the Leviathan rising, one per wall), statues (the old kings of Stalagmere), altar. Ancestor's words ghostly white-blue.
+- Temple answers (2026-12-17): every room huge (about 2 screens), open archways between rooms, the explorers' skeletons
+  are only spooky (nothing on them), the drowned guard statues' eyes glow and follow you.
+- More temple answers: black stone with violet glowing cracks; half flooded; 5 old kings (one per layer); at the altar
+  the room goes dark first, then the ancestor's words. NEXT: make the temple preview (paused by Caleb 2026-12-17).
+- 2026-12-18 more like the Ark of the Cosmos (Caleb): a fast void needle at the mouse on each of the first 4 swings; the
+  throw is tied to you by a constellation chain that hurts; click again while it's out to snap it (star blast). Hidden
+  until you swing; pictures pre-shrunk with smoothing and drawn smoothed; trail a bit stronger; oval thinner (0.28).
+  Not live yet (Caleb said no for now).
+- 2026-12-18 (Caleb): the right-click ability is now exactly like the Zenith (to change later): hold for a stream of
+  swords, each looping out to the mouse and back on its own oval, with afterimages. The blade stretches mid-swing; stars
+  twinkle along swings, the chain, the snap and the Zenith swords; the snap blast is bigger (110 px, 1.6x). Preview has
+  twice the frames. Parry now makes the Zenith stream twice as fast for 1.5 s. Not live yet.
+- 2026-12-18 zoom fixed (v4sky.js): Rock World's backdrop skipped the step that sizes the canvas for the zoom, so zooming
+  changed the view but not the canvas (hero off screen zoomed out, world in a corner zoomed in). Now sized every frame.
+- Sword details (Caleb): trail = several thin streaks, only half the swing long (never a full circle); faint hero
+  afterimages while swinging or using right click; lean into each swing, small step forward on the wide swing; Zenith
+  afterimages violet fading to deep blue; ~11 Zenith swords a second; hits show a slash mark + small star burst + numbers;
+  quiet own sounds: deep whoosh (wide swings), chime (needles), soft hum (Zenith swords), glass shatter (snap).
+- Ring after the wide swing removed (Caleb). Streaks drawn unstretched with the blade's length as their radius, so they line
+  up behind it. Zoom glides smoothly between steps (keys only, - and =), the middle of the screen stays still.
+- Streaks closer together; zoom glide about 0.7 s. Zoom fix and sword changes put live (Caleb: both).
