@@ -140,7 +140,7 @@
   const baseDP = E.drawPlayer;
   E.drawPlayer = function (g, cam, p, look, opts) {
     const r = sharpen(g, baseDP, this, arguments);
-    if (opts && opts.item && opts.swing > 0 && !opts.dead) swingTrail(g, cam, p, opts);
+    if (opts && opts.item && opts.swing > 0 && !opts.dead && !(RW.ITEMS[opts.item] && RW.ITEMS[opts.item].v4own)) swingTrail(g, cam, p, opts);   // (this site) the legendary sword draws its own
     return r;
   };
   const baseDraw = E.draw;

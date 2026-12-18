@@ -141,7 +141,7 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     sword(sp, 1, x, y, SC * 0.85, null, 'rgba(170,110,255,0.9)'); return; }
   if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a, 1, null, null, null, null, 'rgba(170,110,255,0.9)'); return; }   /* fading afterimages; the blade lights up mid-swing */
   // charge: hold, void motes pulling in, the sword raised and glowing
-  const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [4, 8, 12][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
+  const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [3, 5, 8][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
     for (let i = 0; i < 40; i++) { const ang = rnd(i) * Math.PI * 2, r = 110 * (1 - ((k * 3 + rnd(i + 9)) % 1)); g.fillStyle = i % 3 ? '#8a4aff' : '#e0d0ff'; g.fillRect(HERO.x + 6 + Math.cos(ang) * r, HERO.y - 70 + Math.sin(ang) * r, 2, 2); }
     const gl = g.createRadialGradient(HERO.x + 6, HERO.y - 70, 2, HERO.x + 6, HERO.y - 70, 20 + k * 60); gl.addColorStop(0, 'rgba(170,110,255,' + (0.2 + k * 0.4) + ')'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, 480, 270);
     const full = lvl === 3, fk = full ? (k - 0.67) / 0.33 : 0;
@@ -151,12 +151,13 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     return; }
   t -= CH;
   // release: 8 ghost swords fly out in a weaving fan, like the Zenith, toward the enemies
-  const N = 12, FL = 40; label('release at max: 12 full-size ghost swords fly round one set circle twice (camera zooms out), then shatter into void sparks');
+  const N = 8, FL = 40; label('release at max: 8 full-size ghost swords fly round one oval twice (camera zooms out), then shatter into void sparks');
   sword(0.9, 1);
   // (Caleb) like the Zenith: each ghost sword spins as it flies a loop out past the enemies and back to you
   // (Caleb) one set circle from your hand through the enemies; the ghosts follow it evenly spaced, tips pointing the way they fly
-  const LAP = 26, hx = HERO.x + 8, hy = HERO.y - 30, tx = 420, ty = 190, dx0 = tx - hx, dy0 = ty - hy, len = Math.hypot(dx0, dy0), ux = dx0 / len, uy = dy0 / len, RR = len / 2, CX = hx + ux * RR, CY = hy + uy * RR, TH0 = Math.atan2(-uy, -ux);
-  const pos = (kk) => [CX + Math.cos(TH0 + kk * Math.PI * 2) * RR, CY + Math.sin(TH0 + kk * Math.PI * 2) * RR];
+  /* (Caleb) an oval, long toward the enemies and thin sideways; fewer swords with more space */
+  const LAP = 26, hx = HERO.x + 8, hy = HERO.y - 30, tx = 430, ty = 190, dx0 = tx - hx, dy0 = ty - hy, len = Math.hypot(dx0, dy0), ux = dx0 / len, uy = dy0 / len, RA = len / 2, RB = RA * 0.42, CX = hx + ux * RA, CY = hy + uy * RA;
+  const pos = (kk) => { const th = Math.PI + kk * Math.PI * 2, ex = Math.cos(th) * RA, ey = Math.sin(th) * RB; return [CX + ex * ux - ey * uy, CY + ex * uy + ey * ux]; };
   for (let i = 0; i < N; i++) { const st = i * LAP / N, laps = 2, lt = (t - st) / LAP; if (lt < 0 || lt > laps) continue; const k = lt / laps;
     for (let tr = 1; tr <= 8; tr++) { const kt = lt - tr * 0.012; if (kt < 0) break; const [tx2, ty2] = pos(kt); g.fillStyle = 'rgba(150,90,255,' + (0.45 - tr * 0.05) + ')'; g.fillRect(tx2 - 2, ty2 - 2, 4, 4); }
     const [x, y] = pos(lt), [x2, y2] = pos(lt + 0.01), spin = Math.atan2(y2 - y, x2 - x) + Math.PI / 2;

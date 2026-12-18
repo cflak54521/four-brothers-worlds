@@ -1,6 +1,9 @@
 © 2026 Isaac Flake. All Rights Reserved.
 
 ## DO FIRST (Caleb 2026-12-17, for 2026-12-18), before the temple
+DONE 2026-12-18 (on wip): hits follow the blade, trail under the blade and softer, old crescents off for this sword, idle held
+up in front, ring after the wide swing, bolts toward the mouse then home, oval (long toward the mouse) with 3/5/8 swords,
+throw a set 170 px toward the mouse.
 1. Fix the sword sync (his words: "fix the sword sync"): check the held blade lines up with the swing/trail and the hits,
    and that other players in a room see the combo, throw, ghosts and parry.
 2. Fix the projectile aiming: the homing void bolts, the throw and the ghost-sword circle should go where you aim.

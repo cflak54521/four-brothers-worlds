@@ -103,7 +103,7 @@
     const r = baseDP.apply(this, arguments);
     try {
       const it = opts && opts.item && RW.ITEMS[opts.item];
-      if (it && it.kind === 'weapon' && !it.ranged && !it.v3shot && !it.v3lantern && opts.swing > 0 && !opts.dead && RW.v3pix) {
+      if (it && it.kind === 'weapon' && !it.ranged && !it.v3shot && !it.v3lantern && !it.v4own /* (this site) the legendary sword draws its own */ && opts.swing > 0 && !opts.dead && RW.v3pix) {
         const prog = 1 - opts.swing / (opts.swingDur || 0.3); if (prog > 0.12 && prog < 0.9) {
           const a1 = it.v3glowc || (it.icon && hexOk(it.icon.a) ? it.icon.a : '#e8e0d0'), f = p.face || 1, sc = opts.scale || 1;
           const cx = p.x + 6 - cam.x, cy = p.y + 12 - cam.y, R0 = ((it.reach || 24) * 0.75 + 8) * sc;
