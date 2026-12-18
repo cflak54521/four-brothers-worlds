@@ -6,7 +6,7 @@
 //  * Hold right click about 2 s to charge (levels: 4, 8, 12 ghost swords); let go and full-size ghost swords spin
 //    round one set circle between you and the mouse, evenly spaced and pointing the way they fly (like the Zenith),
 //    then shatter into void sparks. Hits heal you 5%.
-//  * Press left and right click together to parry (about 0.35 s, then 1.2 s before the next): a hit in that window is
+//  * Press left and right click together to parry (about 0.35 s, then 2.5 s before the next): a hit in that window is
 //    blocked, sends out a void shockwave that knocks enemies back, slows the enemies for a moment with a flash, and
 //    fills the charge at once (let go of right click to send all 12 ghost swords).
 //  * The picture is the same 160x160 sprite as the preview (previews/sword-anim.html), stored as palette indices.
@@ -98,7 +98,7 @@
   P.actions = function (dt, m) {
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
-    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 1.2; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
+    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 2.5; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
     parryT -= dt; parryCd -= dt;
     if (noCharge) { if (!(on && I.act('use'))) noCharge = false; }
     else if (on && I.act('use')) {
