@@ -239,6 +239,10 @@ Ask Caleb lots of questions about each first, and send previews.
   (old stone, pillars and steps under coral, in a trench off to one side); it fills that layer's slot and opens that layer's
   main-boss gate (a huge carved face whose mouth opens) and gives a bubble shield in that fight (refills every 30 s). Weak
   until the end: the Leviathan drops its heart; combine it with the full locket into a legendary weapon you pick from the 8.
+- 2026-12-17 heirloom answers: weapons and shapes hard-edged, not round/organic; gems cut (one shape per layer); locket smaller;
+  temple bigger, more ruined, sunk into the floor, leaning walls; gates scarier, in each layer's rock and colours; legendary
+  forms darker/abyss, more legendary, ancient names ('... of the Drowned King'); the temple voice is your ancestor who owned the
+  locket; setting the locket = a short cutscene (temple lights up) + the voice hints at the next layer. Preview v3 sent.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
