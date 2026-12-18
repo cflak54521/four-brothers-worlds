@@ -86,16 +86,29 @@ function bg() { const gr = g.createLinearGradient(0, 0, 0, 270); gr.addColorStop
   g.fillStyle = '#231c36'; g.fillRect(0, 230, 480, 40); g.fillStyle = '#3a2e58'; g.fillRect(0, 230, 480, 2); }
 function hero(lean) { g.save(); g.translate(HERO.x, HERO.y); g.fillStyle = '#5a5070'; g.fillRect(-7, -14, 14, 30); g.fillStyle = '#6a6084'; g.fillRect(-6, -28, 12, 14); g.fillStyle = '#ffe080'; g.fillRect(1, -23, 2, 2); g.fillStyle = '#4a4060'; g.fillRect(-7, 16, 5, 14); g.fillRect(2, 16, 5, 14); g.restore(); }
 function sword(ang, alpha, x, y, sc, tint) { g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x == null ? HERO.x + 6 : x, y == null ? HERO.y - 8 : y); g.rotate(ang); g.scale(sc || SC, sc || SC); g.drawImage(tint ? (TINTS[tint] = TINTS[tint] || tinted(tint)) : SW, -PIV.x, -PIV.y); g.restore(); }
-function trail(a0, a1, r, w, col) { g.save(); g.translate(HERO.x + 6, HERO.y - 8); for (let k = 0; k < 6; k++) { g.strokeStyle = col; g.globalAlpha = 0.5 - k * 0.07; g.lineWidth = w - k * 1.2; g.beginPath(); g.arc(0, 0, r - k * 4, Math.min(a0, a1) - Math.PI / 2, Math.max(a0, a1) - Math.PI / 2); g.stroke(); } g.restore(); }
+function trail(a0, a1, r, w, col, f) {   // (Caleb) a smooth swing trail: soft glowing bands fading from the tail to the blade, a bright leading edge, sparks and motes
+  const lo = Math.min(a0, a1) - Math.PI / 2, hi = Math.max(a0, a1) - Math.PI / 2, head = (a1 > a0 ? hi : lo), span = hi - lo; if (span < 0.02) return;
+  g.save(); g.translate(HERO.x + 6, HERO.y - 8); g.globalCompositeOperation = 'lighter';
+  const steps = Math.max(8, Math.ceil(span * 30));
+  for (let i = 0; i < steps; i++) { const t0 = i / steps, t1 = (i + 1) / steps, aa = a1 > a0 ? lo + span * t0 : hi - span * t0, ab = a1 > a0 ? lo + span * t1 : hi - span * t1, fade = a1 > a0 ? t1 : t1;   // fade grows toward the blade
+    const k = Math.pow(fade, 1.6);
+    [[r * 0.98, 16, 'rgba(90,30,200,' + 0.10 * k + ')'], [r * 0.95, 10, 'rgba(140,70,255,' + 0.22 * k + ')'], [r * 0.93, 5, 'rgba(200,150,255,' + 0.35 * k + ')'], [r * 0.92, 2, 'rgba(240,225,255,' + 0.6 * k + ')'], [r * 0.6, 26, 'rgba(60,20,140,' + 0.07 * k + ')']].forEach(([rr, lw, c]) => {
+      g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, rr, Math.min(aa, ab), Math.max(aa, ab) + 0.01); g.stroke(); }); }
+  // a bright crescent right behind the blade
+  const hg = g.createRadialGradient(Math.cos(head) * r * 0.9, Math.sin(head) * r * 0.9, 1, Math.cos(head) * r * 0.9, Math.sin(head) * r * 0.9, 18); hg.addColorStop(0, 'rgba(230,210,255,0.55)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(-120, -120, 240, 240);
+  // sparks flung off the arc and void motes drifting behind it
+  for (let i = 0; i < 26; i++) { const tt = rnd(i + (f || 0) * 0.37); const a = a1 > a0 ? lo + span * (0.4 + tt * 0.6) : hi - span * (0.4 + tt * 0.6), rr = r * (0.7 + rnd(i + 7) * 0.45) + tt * 6;
+    const x = Math.cos(a) * rr, y = Math.sin(a) * rr, big = i % 5 === 0; g.fillStyle = big ? 'rgba(240,230,255,0.9)' : i % 2 ? 'rgba(170,110,255,0.75)' : 'rgba(90,40,190,0.6)'; g.fillRect(x, y, big ? 2 : 1, big ? 2 : 1); }
+  g.restore(); }
 function dummy(d, hit) { g.save(); g.translate(d.x + (d.pull || 0), d.y); g.fillStyle = hit ? '#d0b0ff' : '#6a5a40'; g.fillRect(-6, d.fly ? -10 : -30, 12, d.fly ? 12 : 30); if (!d.fly) { g.fillStyle = hit ? '#e0d0ff' : '#8a7a58'; g.fillRect(-9, -24, 18, 4); } g.restore(); }
 function text(t, x, y, col) { g.font = 'bold 10px monospace'; g.fillStyle = col; g.fillText(t, x, y); }
 // the timeline: a 3-hit combo, then hold to charge, then release ghost swords
 const COMBO = [[-2.6, 0.9, 10], [0.9, -2.2, 10], [-2.2, -2.2 + Math.PI * 2, 14]];   // overhead, back-swing, a full spin
 function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898ff');
   // combo
-  let a = null; for (let i = 0; i < 3; i++) { const [s, e, n] = COMBO[i]; if (t < n) { const k = t / n, ease = 1 - (1 - k) ** 3; a = s + (e - s) * ease; trail(s, a, 66, 8, '#7a3ae0'); label(['1  overhead slash', '2  back-swing', '3  spinning slash'][i]); break; } t -= n; t -= 2; }
+  let a = null; for (let i = 0; i < 3; i++) { const [s, e, n] = COMBO[i]; if (t < n) { const k = t / n, ease = 1 - (1 - k) ** 3; a = s + (e - s) * ease; trail(s, a, 66, 8, '#7a3ae0', f); window.__ghost = [1, 2, 3].map((j) => { const kj = Math.max(0, (t - j * 0.8) / n); return s + (e - s) * (1 - (1 - kj) ** 3); }); label(['1  overhead slash', '2  back-swing', '3  spinning slash'][i]); break; } t -= n; t -= 2; }
   hero(); DUMMIES.forEach((d) => dummy(d, false));
-  if (a !== null) { sword(a); return; }
+  if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a); return; }   /* fading afterimages behind the blade */
   // charge: hold, void motes pulling in, the sword raised and glowing
   const CH = 34; if (t < CH) { const k = t / CH; label('hold to charge... ' + (k < 0.34 ? 'level 1' : k < 0.67 ? 'level 2' : 'level 3: max'));
     for (let i = 0; i < 24; i++) { const ang = rnd(i) * Math.PI * 2, r = 70 * (1 - ((k * 3 + rnd(i + 9)) % 1)); g.fillStyle = i % 3 ? '#8a4aff' : '#e0d0ff'; g.fillRect(HERO.x + 6 + Math.cos(ang) * r, HERO.y - 48 + Math.sin(ang) * r, 2, 2); }
