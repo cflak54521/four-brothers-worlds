@@ -301,3 +301,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Ocean temple (next), 4 rooms in order: hall (drowned guard statues by the door, glowing floor runes leading in,
   skeletons of old explorers, broken pillars and coral), murals (founding of Stalagmere / the Drowned King and his sword /
   the Leviathan rising, one per wall), statues (the old kings of Stalagmere), altar. Ancestor's words ghostly white-blue.
+- Temple answers (2026-12-17): every room huge (about 2 screens), open archways between rooms, the explorers' skeletons
+  are only spooky (nothing on them), the drowned guard statues' eyes glow and follow you.
