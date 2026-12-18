@@ -373,3 +373,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   a fan of 5 crystal shards, coil then shoot straight at you. PREVIEW SHEET FIRST.
 - Boss bar moved to the top of the screen (Caleb). Gem guardians: first preview sheet previews/guardians.html.
 - Gem guardians v2 preview: glassy see-through gem bodies, big gems, dragon heads with crystal fangs and gem eyes, jagged shards; ~20x hero length; coil ~1 s; they fight with the Leviathan (guarding it); drop their gem + gem scales for armour.
+- Gem guardians v3/v4: darker abyssal gems, more horns, longer snout, more jagged shards, transparent bodies (rims and gems solid). Health 1/20 of the Leviathan each, gone when killed, heal the Leviathan slowly while alive, dart quickly; gem-scale armour helmet/chest/legs + gem-colour set bonus.
