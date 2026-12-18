@@ -4,7 +4,7 @@
 //  * Hidden until you swing (like Terraria). The hits follow the blade itself; the swing trail is soft and under the blade.
 //    The pictures are shrunk ahead of time with smoothing and drawn smoothed, so the edges are clean.
 //  * Left click, like the Ark of the Cosmos: a small upward slash, a very wide circular swing that sends out 6 homing
-//    void bolts (and leaves a void ring), those two again, then a throw: the blade spins out toward the mouse and back,
+//    void bolts, those two again, then a throw: the blade spins out toward the mouse and back,
 //    tied to you by a constellation chain that hurts what it touches; click again while it's out to snap it (a star
 //    blast where the blade is). Each of the first four swings also shoots a fast void needle straight at the mouse.
 //  * Hold right click: exactly like the Zenith (for now, Caleb 2026-12-18): swords stream out one after another, each
@@ -91,7 +91,7 @@
       combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
       if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
       if (combo < 4) needle();   // like the Ark: every swing but the throw also shoots a fast straight needle
-      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90; snd('whoosh');   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; FXS.push({ k: 'ring', t: -P.swingDur * 0.85, d: 0.9, tick: 0 });   /* the ring comes as the swing finishes, so it doesn't hide the blade */ bolts(); }
+      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90; snd('whoosh');   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring after the wide swing any more */ bolts(); }
       if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
@@ -117,10 +117,11 @@
         else if (swinging) want = base;
         this.rotate(want - base);
         // (Caleb, like the Ark) the blade stretches out in the middle of a swing
+        const preStretch = this.getTransform();
         if (p === P && swinging) { const st = 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI); this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); hand && (hand.st = st); }
         if (p === P) { const m = this.getTransform(), vs = (RW.view && RW.view.scale) || 1; hand = { x: m.e / vs + cam.x, y: m.f / vs + cam.y, sc: opts.scale || 1, f: p.face || 1, st: swinging ? 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI) : 1 }; }
         // the trail goes first, under the blade, so the blade stays easy to see
-        if (p === P && swinging) trail(this, prog);
+        if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   /* drawn unstretched so the streaks line up with the blade */
         this.save(); SMOOTH(this, true); const r = raw.call(this, HELD_S, -6, -40, 46, 46); this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.28; raw.call(this, HELD_S, -6, -40, 46, 46); this.restore(); return r; }   /* a faint glow of its own so the blade reads in the dark */
       return raw.apply(this, arguments);
     };
@@ -142,10 +143,10 @@
     if (span < 0.05) return;
     const st = (hand && hand.st) || 1, tipA = -Math.PI / 4;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    [[24, 0.55, 1.0], [30, 0.8, 1.2], [36, 1.0, 1.4], [41, 0.9, 1.2], [46, 0.65, 1.0]].forEach(([r0, lenK, w], si) => {
+    [[22, 0.55, 1.0], [29, 0.75, 1.2], [36, 0.9, 1.3], [42, 1.0, 1.4], [47, 0.85, 1.1]].forEach(([r0, lenK, w], si) => {
       const len = span * lenK, steps = 10, r = r0 * st;
-      for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a0 = tipA + dir * len * (1 - t0), a1 = tipA + dir * len * (1 - t1), al = 0.04 + t1 * (si === 2 ? 0.55 : 0.38);
-        g.strokeStyle = si === 2 ? 'rgba(225,205,255,' + al + ')' : 'rgba(150,90,255,' + al + ')'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); } });
+      for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a0 = tipA + dir * len * (1 - t0), a1 = tipA + dir * len * (1 - t1), al = 0.04 + t1 * (si === 3 ? 0.55 : 0.38);
+        g.strokeStyle = si === 3 ? 'rgba(225,205,255,' + al + ')' : 'rgba(150,90,255,' + al + ')'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); } });
     // stars twinkling along the streaks
     for (let q = 0; q < 6; q++) { const sa = tipA + dir * span * ((q * 0.37 + prog * 3) % 1), rr = (26 + ((q * 13) % 20)) * st, tw = 0.5 + 0.5 * Math.sin(prog * 40 + q * 2.1); star(g, Math.cos(sa) * rr, Math.sin(sa) * rr, 1.5 + (q % 2), 0.5 * tw); }
     g.restore(); }

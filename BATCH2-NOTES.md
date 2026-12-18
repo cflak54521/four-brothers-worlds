@@ -334,3 +334,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   afterimages while swinging or using right click; lean into each swing, small step forward on the wide swing; Zenith
   afterimages violet fading to deep blue; ~11 Zenith swords a second; hits show a slash mark + small star burst + numbers;
   quiet own sounds: deep whoosh (wide swings), chime (needles), soft hum (Zenith swords), glass shatter (snap).
+- Ring after the wide swing removed (Caleb). Streaks drawn unstretched with the blade's length as their radius, so they line
+  up behind it. Zoom glides smoothly between steps (keys only, - and =), the middle of the screen stays still.
