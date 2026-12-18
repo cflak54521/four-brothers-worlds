@@ -339,3 +339,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Streaks closer together; zoom glide about 0.7 s. Zoom fix and sword changes put live (Caleb: both).
 - Zenith void twist: hits tug enemies toward the middle of the loop (not bosses). Right click stays free. Multiplayer effects later.
 - Swings: no needles/bolts, 3x damage, each centred on the mouse; throw chain = real links of starlight (Caleb).
+- 2026-12-18 Leviathan (Caleb): turns at 55% of the old rate everywhere (RW.v3levTurnK) so it doesn't coil into a clutter;
+  10x health (BASE_HP 400000); the blue glow of the cold-light/bone stages is a wide soft pulsing glow flowing along the
+  body, with the hard seams dimmed. Still to do: cleaner movement overall, grander attacks (asking what).
