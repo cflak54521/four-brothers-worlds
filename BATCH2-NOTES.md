@@ -324,3 +324,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   throw is tied to you by a constellation chain that hurts; click again while it's out to snap it (star blast). Hidden
   until you swing; pictures pre-shrunk with smoothing and drawn smoothed; trail a bit stronger; oval thinner (0.28).
   Not live yet (Caleb said no for now).
+- 2026-12-18 (Caleb): the right-click ability is now exactly like the Zenith (to change later): hold for a stream of
+  swords, each looping out to the mouse and back on its own oval, with afterimages. The blade stretches mid-swing; stars
+  twinkle along swings, the chain, the snap and the Zenith swords; the snap blast is bigger (110 px, 1.6x). Preview has
+  twice the frames. Parry now makes the Zenith stream twice as fast for 1.5 s. Not live yet.
