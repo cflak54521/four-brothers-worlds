@@ -8,7 +8,8 @@
 //    tied to you by a constellation chain that hurts what it touches; click again while it's out to snap it (a star
 //    blast where the blade is). Each of the first four swings also shoots a fast void needle straight at the mouse.
 //  * Hold right click: exactly like the Zenith (for now, Caleb 2026-12-18): swords stream out one after another, each
-//    looping out to the mouse and back on its own slightly different oval, with fading afterimages. Hits heal you 5%.
+//    looping out to the mouse and back on its own slightly different oval, with fading afterimages. Each hit tugs the
+//    enemy toward the middle of the loop (the void twist; not bosses). Hits heal you 5%.
 //  * Press left and right click together to parry (about 0.35 s, then 2.5 s before the next): a hit in that window is
 //    blocked, sends out a void shockwave that knocks enemies back, slows the enemies for a moment with a flash, and
 //    makes the Zenith swords come twice as fast for 1.5 s.
@@ -245,7 +246,9 @@
         if (f.life <= 0 || (WD.solid && WD.solid(Math.floor(f.x / RW.TILE), Math.floor(f.y / RW.TILE)))) FXS.splice(j, 1); continue; }
       if (f.k === 'stars' || f.k === 'slash' || f.k === 'pop') { if (f.t > f.d) FXS.splice(j, 1); continue; }
       if (f.k === 'zen') { const k = f.t / f.d; if (k >= 1) { FXS.splice(j, 1); continue; } const [x, y] = zenPos(f, k);
-        foes().forEach((e) => { const b = boxOf(e); if (!f.hits.has(e) && x > b.x - 8 && x < b.x + b.w + 8 && y > b.y - 8 && y < b.y + b.h + 8) { f.hits.add(e); hurt(e, h.dmg * 0.45, 2); } });
+        foes().forEach((e) => { const b = boxOf(e); if (!f.hits.has(e) && x > b.x - 8 && x < b.x + b.w + 8 && y > b.y - 8 && y < b.y + b.h + 8) { f.hits.add(e); hurt(e, h.dmg * 0.45, 2);
+          // (Caleb) the void twist: a hit tugs the enemy toward the middle of that sword's loop (not bosses or huge ones)
+          if (!(e.isBoss || e === E.boss || b.w * b.h > 900)) { const [mx, my] = zenPos(f, 0.5), c2 = pc(), cx = (mx + c2.x) / 2, cy = (my + c2.y - 8) / 2, q = ctr(e), dx = cx - q.x, dy = cy - q.y, d = Math.hypot(dx, dy) || 1; e.vx = (e.vx || 0) * 0.3 + dx / d * Math.min(260, d * 4); e.vy = (e.vy || 0) * 0.3 + dy / d * Math.min(200, d * 3); } } });
         if (Math.random() < dt * 14) RW.fx.spawn({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8, vx: 0, vy: -10, life: 0.4, color: Math.random() < 0.5 ? '#efe4ff' : '#9a5aff', add: true, kind: 'glow', size: 1 });
         continue; }
       if (f.k === 'throw') { const k = f.t / f.d; if (k >= 1) { FXS.splice(j, 1); continue; } const [x, y] = throwPos(f, k);
