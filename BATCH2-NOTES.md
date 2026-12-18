@@ -281,6 +281,8 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 sword answers: size right; the spin ring hurts while it lasts; full charge = hero glows violet + raises the sword
   in a pose + a flash and a sound; ghost swords 3/5/8 by charge level and they curve back like the Zenith; full charge ~2 s;
   the heart heals ~5% of damage dealt; ALL legendaries get this level of effects.
+- 2026-12-17: ghost swords spin and fly loops out and back like the Zenith (not straight projectiles); sword colours a bit less
+  bright; ghost glow softer; the blade lights up mid-swing; smooth (not jagged) turning.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
