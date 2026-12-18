@@ -372,3 +372,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   Gem guardians redo: small gem-studded serpents (~1/10 the Leviathan), 4 at once (ruby, sapphire, emerald, amethyst), shoot
   a fan of 5 crystal shards, coil then shoot straight at you. PREVIEW SHEET FIRST.
 - Boss bar moved to the top of the screen (Caleb). Gem guardians: first preview sheet previews/guardians.html.
+- Gem guardians v2 preview: glassy see-through gem bodies, big gems, dragon heads with crystal fangs and gem eyes, jagged shards; ~20x hero length; coil ~1 s; they fight with the Leviathan (guarding it); drop their gem + gem scales for armour.

@@ -25,30 +25,39 @@ function glow(x, y, r, col, a) { const gr = g.createRadialGradient(x, y, 0, x, y
 const hex2rgb = (h) => 'rgb(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ')';
 // a serpent along a path of points (head first): stone plates, a gem on every other plate, gem-coloured seams, a horned head
 function serpent(pts, C, opts) {
+  // (Caleb) bodies mostly of gem: glassy and see-through (the dark shows through the middle), facet lines, bright rims,
+  // big gems along the back; a bigger dragon head with glowing gem eyes and crystal fangs
   opts = opts || {}; const n = pts.length;
-  // body, tail first so the head is on top
-  for (let i = n - 1; i >= 1; i--) { const [x, y] = pts[i], r = 6.5 - 4.5 * Math.pow(i / n, 1.2);
-    disc(x, y, r + 1, STONE[3]); disc(x, y, r, STONE[2]); disc(x - r * 0.25, y - r * 0.3, r * 0.75, STONE[1]); disc(x - r * 0.4, y - r * 0.45, r * 0.35, STONE[0]);
-    const [x2, y2] = pts[i - 1], a = Math.atan2(y2 - y, x2 - x); px(x + Math.cos(a + 1.57) * r * 0.9, y + Math.sin(a + 1.57) * r * 0.9, C[2]); px(x - Math.cos(a + 1.57) * r * 0.9, y - Math.sin(a + 1.57) * r * 0.9, C[2]);   // seam glints
-    if (r > 2.5) gem(x - 0.5, y - r * 0.3, r > 5.5 ? 3 : r > 4 ? 2 : 1, C);   // a gem on every plate
-    if (i % 3 === 0 && r > 4) { gem(x + r * 0.45, y + r * 0.35, 1, C); }
-    if (i % 4 === 1 && r > 3.5) { const sx = x + Math.cos(a - 1.57) * (r + 1.5), sy = y + Math.sin(a - 1.57) * (r + 1.5); px(sx, sy, C[1]); px(sx + Math.cos(a - 1.57), sy + Math.sin(a - 1.57), C[0]); }   // little crystal spines
+  for (let i = n - 1; i >= 1; i--) { const [x, y] = pts[i], r = 7 - 4.8 * Math.pow(i / n, 1.2), [x2, y2] = pts[i - 1], a = Math.atan2(y2 - y, x2 - x), ca = Math.cos(a), sa = Math.sin(a);
+    for (let dy = -Math.ceil(r); dy <= r; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) { const d2 = dx * dx + dy * dy; if (d2 > r * r) continue;
+      const s2 = -dx * sa + dy * ca, f = dx * ca + dy * sa, edge = d2 > (r - 1.2) * (r - 1.2);
+      let c = edge ? C[3] : s2 < -r * 0.45 ? C[0] : s2 < 0 ? C[1] : s2 < r * 0.5 ? C[2] : C[3];
+      if (!edge && Math.abs(s2) < r * 0.3) { g.globalAlpha = 0.45; }   // see-through middle
+      if (!edge && Math.abs(f - s2 * 0.6) < 0.5) c = C[0];   // facet lines
+      px(x + dx, y + dy, c); g.globalAlpha = 1; }
+    if (i % 2 === 0 && r > 2.5) gem(x - sa * r * 0.55, y + ca * -r * 0.55, r > 5.5 ? 3 : 2, C);   // big gems along the back
+    if (i % 3 === 1 && r > 3.5) { const sx = x + Math.cos(a - 1.57) * (r + 1), sy = y + Math.sin(a - 1.57) * (r + 1); for (let k = 0; k < 3; k++) px(sx + Math.cos(a - 1.57) * k, sy + Math.sin(a - 1.57) * k - k * 0.3, k < 2 ? C[1] : C[0]); }   // crystal spines
   }
-  // the head
   const [hx, hy] = pts[0], [nx, ny] = pts[1], a = Math.atan2(hy - ny, hx - nx), ca = Math.cos(a), sa = Math.sin(a);
   const P = (f, s) => [hx + ca * f - sa * s, hy + sa * f + ca * s];
-  for (let f = -6; f <= 9; f++) for (let s = -6; s <= 6; s++) { const w = f < 0 ? 6 : 6 - f * 0.45; if (Math.abs(s) > w) continue; const [x, y] = P(f, s); px(x, y, Math.abs(s) > w - 1 ? STONE[3] : s < -1 ? STONE[0] : s < 2 ? STONE[1] : STONE[2]); }
-  if (opts.open) for (let f = 2; f <= 9; f++) { const [x, y] = P(f, 1); px(x, y, '#0a0408'); const [x2, y2] = P(f, 2); px(x2, y2, '#0a0408'); if (f % 2) { const [tx, ty] = P(f, 0); px(tx, ty, '#f0ead8'); } }
-  for (let k = 0; k < 5; k++) { const [x, y] = P(-5 - k * 1.2, -5 - k * 1.4); px(x, y, k < 3 ? C[1] : C[0]); const [x2, y2] = P(-5 - k * 1.2, 5 + k * 1.4); px(x2, y2, k < 3 ? C[2] : C[1]); }   // gem horns sweeping back
-  gem(...P(-1, 0), 2, C);   // a crown gem
-  const [ex, ey] = P(4, -3); px(ex, ey, C[0]); px(ex + 1, ey, '#ffffff'); glow(ex, ey, 5, hex2rgb(C[1]), 0.6);
+  // a long dragon head: brow ridge, long snout, jaw
+  for (let f = -8; f <= 14; f++) for (let s = -8; s <= 8; s++) { const w = f < -2 ? 8 : f < 4 ? 7.5 : 7.5 - (f - 4) * 0.55, top = -w, bot = opts.open && f > 3 ? w + 2 : w; if (s < top || s > bot) continue;
+    if (opts.open && f > 3 && s > 0.5 && s < 2.5) continue;   // the open mouth
+    const edge = s <= top + 1 || s >= bot - 1; const [x, y] = P(f, s); px(x, y, edge ? C[3] : s < -w * 0.4 ? C[0] : s < 0 ? C[1] : C[2]); }
+  for (let f = 4; f <= 13; f += 2) { const [x, y] = P(f, opts.open ? 1 : 0.5); px(x, y, '#f4f0ff'); const [x2, y2] = P(f, opts.open ? 2 : 1); px(x2, y2, C[0]); }   // crystal fangs
+  for (let k = 0; k < 7; k++) { const [x, y] = P(-6 - k * 1.5, -7 - k * 1.2); px(x, y, k < 4 ? C[1] : C[0]); const [x1, y1] = P(-6 - k * 1.5, -6 - k * 1.2); px(x1, y1, C[2]); }   // swept-back crystal horn
+  gem(...P(-3, -4), 2, C);
+  const [ex, ey] = P(5, -4); px(ex, ey, '#ffffff'); px(ex - 1, ey, C[0]); px(ex + 1, ey, C[0]); glow(ex, ey, 7, hex2rgb(C[1]), 0.7);   // glowing gem eye
 }
 const wave = (x0, y0, len, amp, ph, n) => Array.from({ length: n }, (_, i) => [x0 - i * len / n, y0 + Math.sin(i * 0.45 + ph) * amp * Math.min(1, i / 4)]);
 const coil = (cx, cy, n) => Array.from({ length: n }, (_, i) => { const t = i / n, r = 4 + t * 18, an = -t * 9.5 + 0.4; return i === 0 ? [cx + 16, cy - 10] : [cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.7]; });
 function label(t, x, y, c) { g.fillStyle = c || '#cfc6e8'; g.font = '8px monospace'; g.fillText(t, x, y); }
-function shard(x, y, a, C, k) { const ca = Math.cos(a), sa = Math.sin(a); for (let f = -4; f <= 4; f++) { const w = f > 0 ? Math.round((4 - f) * 0.5) : Math.round((4 + f) * 0.35); for (let s = -w; s <= w; s++) px(x + ca * f - sa * s, y + sa * f + ca * s, s < 0 ? C[0] : C[1]); }
-  for (let t = 1; t < 7; t++) { g.globalAlpha = 0.5 * (1 - t / 7) * k; px(x - ca * (4 + t * 2), y - sa * (4 + t * 2), C[1]); } g.globalAlpha = 1; }
-
+function shard(x, y, a, C, k) { // a jagged crystal shard: a long point, a broken back end, a light facet and a dark one
+  const ca = Math.cos(a), sa = Math.sin(a), Pt = (f, s) => [x + ca * f - sa * s, y + sa * f + ca * s];
+  const shape = [[7, 0], [2, -2], [-1, -1.5], [-4, -2.5], [-3, 0], [-5, 1.5], [-1, 2], [2, 2]];
+  for (let f = -5; f <= 7; f++) for (let s = -3; s <= 3; s++) { let inside = false; for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) { const [xi, yi] = shape[i], [xj, yj] = shape[j]; if ((yi > s) !== (yj > s) && f < (xj - xi) * (s - yi) / (yj - yi) + xi) inside = !inside; } if (!inside) continue; const [x1, y1] = Pt(f, s); px(x1, y1, s < 0 ? C[0] : s < 1 ? C[1] : C[2]); }
+  const [tx, ty] = Pt(6, 0); px(tx, ty, '#ffffff');
+  for (let t = 1; t < 7; t++) { g.globalAlpha = 0.5 * (1 - t / 7) * k; const [qx, qy] = Pt(-5 - t * 2, 0); px(qx, qy, C[1]); } g.globalAlpha = 1; }
 g.fillStyle = '#07060c'; g.fillRect(0, 0, W, H);
 for (let i = 0; i < 90; i++) { px((i * 97) % W, (i * 53) % H, i % 3 ? '#1a2440' : '#2a3a66'); }   // the void's blue specks
 // row 1: the four, swimming
@@ -57,7 +66,7 @@ label('the four gem guardians (about a tenth of the Leviathan), swimming', 8, 12
 // row 2: the shard fan
 { const C = GEMS.ruby.c; label('a fan of 5 crystal shards', 8, 112); glow(70, 160, 50, hex2rgb(C[1]), 0.15); serpent(wave(80, 160, 70, 6, 2, 26), C, { open: true });
   for (let s = 0; s < 5; s++) { const a = (s - 2) * 0.22; for (let j = 0; j < 3; j++) shard(100 + Math.cos(a) * (24 + j * 34), 160 + Math.sin(a) * (24 + j * 34), a, C, j === 2 ? 1 : 0.4 + j * 0.2); } }
-{ const C = GEMS.sapphire.c; label('each gem shoots its own colour', 250, 112); [GEMS.ruby, GEMS.sapphire, GEMS.emerald, GEMS.amethyst].forEach((G, i) => { for (let s = 0; s < 5; s++) shard(262 + i * 34, 130 + s * 9, 0, G.c, 1); }); void C; }
+{ const C = GEMS.sapphire.c; label('each gem shoots its own colour', 250, 112); [GEMS.ruby, GEMS.sapphire, GEMS.emerald, GEMS.amethyst].forEach((G, i) => { for (let s = 0; s < 5; s++) shard(266 + i * 34, 130 + s * 11, 0, G.c, 1); }); void C; }
 // row 3: coil, then strike
 { const C = GEMS.emerald.c; label('coils up (shaking, glowing brighter)...', 8, 205); glow(70, 250, 34, hex2rgb(C[1]), 0.3); serpent(coil(60, 252, 26), C, { open: false });
   label('...then shoots straight at you', 200, 222); for (let t = 1; t < 9; t++) { g.globalAlpha = 0.07 * (9 - t); serpent(wave(330 - t * 14, 250, 70, 1.5, 0, 26), C); } g.globalAlpha = 1; glow(340, 250, 30, hex2rgb(C[1]), 0.3); serpent(wave(340, 250, 80, 1.5, 0, 26), C, { open: true });
