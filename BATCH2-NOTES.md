@@ -338,3 +338,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   up behind it. Zoom glides smoothly between steps (keys only, - and =), the middle of the screen stays still.
 - Streaks closer together; zoom glide about 0.7 s. Zoom fix and sword changes put live (Caleb: both).
 - Zenith void twist: hits tug enemies toward the middle of the loop (not bosses). Right click stays free. Multiplayer effects later.
+- Swings: no needles/bolts, 3x damage, each centred on the mouse; throw chain = real links of starlight (Caleb).

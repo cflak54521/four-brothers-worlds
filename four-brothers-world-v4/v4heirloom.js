@@ -3,10 +3,10 @@
 //  * F9 test menu > "Legendary sword": puts it in your bag.
 //  * Hidden until you swing (like Terraria). The hits follow the blade itself; the swing trail is soft and under the blade.
 //    The pictures are shrunk ahead of time with smoothing and drawn smoothed, so the edges are clean.
-//  * Left click, like the Ark of the Cosmos: a small upward slash, a very wide circular swing that sends out 6 homing
-//    void bolts, those two again, then a throw: the blade spins out toward the mouse and back,
-//    tied to you by a constellation chain that hurts what it touches; click again while it's out to snap it (a star
-//    blast where the blade is). Each of the first four swings also shoots a fast void needle straight at the mouse.
+//  * Left click, like the Ark of the Cosmos: a small upward slash, a very wide circular swing, those two again, then a
+//    throw: the blade spins out toward the mouse and back on a chain of starlight links that hurts what it touches (a
+//    little); click again while it's out to snap it (a star blast where the blade is). Each swing is centred on the mouse
+//    and hits 3x harder (no needles or bolts any more).
 //  * Hold right click: exactly like the Zenith (for now, Caleb 2026-12-18): swords stream out one after another, each
 //    looping out to the mouse and back on its own slightly different oval, with fading afterimages. Each hit tugs the
 //    enemy toward the middle of the loop (the void twist; not bosses). Hits heal you 5%.
@@ -47,7 +47,7 @@
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v4own: true, v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo (small slash, wide circle swing with 6 homing void bolts, again, then a throw). Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo aimed at the mouse (small slash, wide circle swing, again, then a throw on a starlight chain). Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -91,15 +91,20 @@
     if (holding() && !(before > 0) && P.swingT > 0) {
       combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
       if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
-      if (combo < 4) needle();   // like the Ark: every swing but the throw also shoots a fast straight needle
-      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90; snd('whoosh');   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring after the wide swing any more */ bolts(); }
+      aimOff = aimFor(combo);   // (Caleb) each swing is centred on the mouse
+      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90; snd('whoosh');   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
       if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
   };
   // the blade's angle for each swing of the combo (0 = pointing forward, minus = up), and where it started
   const ease = (q) => 1 - (1 - q) ** 3;
-  const wantAt = (cb, prog) => (cb === 0 || cb === 2 ? 0.6 - ease(prog) * 2.0 : -2.4 + ease(prog) * Math.PI * 2);
+  let aimOff = 0;
+  const wantAt = (cb, prog) => (cb === 0 || cb === 2 ? 0.6 - ease(prog) * 2.0 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 4 ? aimOff : 0);
+  // turn the swing so its middle points at the mouse (angles are in your hero's own frame, so they flip with facing)
+  function aimFor(cb) { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), f = P.face || 1;
+    let loc = f > 0 ? am : Math.PI - am; while (loc > Math.PI) loc -= Math.PI * 2; while (loc <= -Math.PI) loc += Math.PI * 2;
+    const mid = cb === 0 || cb === 2 ? -0.4 : -2.4 + Math.PI; let off = loc - mid; while (off > Math.PI) off -= Math.PI * 2; while (off <= -Math.PI) off += Math.PI * 2; return off; }
   const IDLE = -1.2;   // resting: held up in front, not dragging on the ground
   let hand = null;     // where your hand is in the world (from the last drawing), for the hits
   const baseDP = E.drawPlayer;
@@ -158,9 +163,9 @@
     if (!holding()) return baseHits.apply(this, arguments);
     if (combo === 4 || !hand || !(P.swingT > 0)) return;
     const prog = 1 - P.swingT / P.swingDur, a = wantAt(combo, prog), h = RW.ITEMS[ID], dx = hand.f * Math.cos(a), dy = Math.sin(a);
-    foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);
+    foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
       for (let d = 4; d <= 50 * (hand.st || 1); d += 4) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
-        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg, h.knock); RW.fx.shake(1.5, 0.1); break; } } });
+        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 3, h.knock); RW.fx.shake(1.5, 0.1); break; } } });
   };
 
   // ---------------- right click: charge and release ----------------
@@ -288,11 +293,12 @@
       if (f.k === 'stars') { const kk = f.t / f.d; g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 9; q++) { const an = q * 0.698 + 0.3, r1 = 14 + kk * 96, x1 = f.x + Math.cos(an) * r1, y1 = f.y + Math.sin(an) * r1, an2 = (q + 1) * 0.698 + 0.3, x2 = f.x + Math.cos(an2) * r1, y2 = f.y + Math.sin(an2) * r1;
           g.strokeStyle = 'rgba(190,150,255,' + 0.5 * (1 - kk) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1 + ox, y1 + oy); g.lineTo(x2 + ox, y2 + oy); g.stroke(); star(g, x1 + ox, y1 + oy, 3, 1 - kk); } g.globalCompositeOperation = 'source-over'; }
       if (f.k === 'throw') { const k = f.t / f.d, [x, y] = throwPos(f, k), sp = k * Math.PI * 9;
-        // the constellation chain: stars joined by thin lines from your hand to the blade, twinkling
-        { const sx = c.x, sy = c.y - 6, L = Math.hypot(x - sx, y - sy), n = Math.max(2, Math.round(L / 20)); g.globalCompositeOperation = 'lighter'; let px0 = sx, py0 = sy;
-          for (let q = 1; q <= n; q++) { const s2 = q / n, wob = q < n ? Math.sin(q * 2.3 + f.t * 9) * 4 : 0, nx = -(y - sy) / (L || 1), ny = (x - sx) / (L || 1), px = sx + (x - sx) * s2 + nx * wob, py = sy + (y - sy) * s2 + ny * wob;
-            g.strokeStyle = 'rgba(160,110,255,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px0 + ox, py0 + oy); g.lineTo(px + ox, py + oy); g.stroke();
-            const tw = 0.6 + 0.4 * Math.sin(f.t * 20 + q * 1.7); star(g, px + ox, py + oy, q % 2 ? 3 : 2, tw); px0 = px; py0 = py; }
+        // (Caleb) the chain: real chain links made of starlight, from your hand to the blade, alternating flat and edge-on
+        { const sx = c.x, sy = c.y - 6, L = Math.hypot(x - sx, y - sy), an = Math.atan2(y - sy, x - sx), n = Math.max(2, Math.floor(L / 7)); g.globalCompositeOperation = 'lighter';
+          for (let q = 0; q < n; q++) { const s2 = (q + 0.5) / n, sag = Math.sin(s2 * Math.PI) * Math.min(10, L * 0.05), px = sx + (x - sx) * s2 - Math.sin(an) * sag, py = sy + (y - sy) * s2 + Math.cos(an) * sag, tw = 0.65 + 0.35 * Math.sin(f.t * 18 + q * 1.3);
+            g.save(); g.translate(px + ox, py + oy); g.rotate(an); g.strokeStyle = 'rgba(150,100,255,' + 0.35 * tw + ')'; g.lineWidth = 2.6; g.beginPath(); if (q % 2) g.ellipse(0, 0, 4.2, 2.6, 0, 0, Math.PI * 2); else g.ellipse(0, 0, 4.2, 0.9, 0, 0, Math.PI * 2); g.stroke();
+            g.strokeStyle = 'rgba(235,225,255,' + 0.8 * tw + ')'; g.lineWidth = 0.9; g.stroke(); g.restore();
+            if (q % 4 === 2) star(g, px + ox, py + oy, 2.5, tw); }
           g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 5; g.beginPath(); g.arc(x + ox, y + oy, 26, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
         g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.6)'; g.shadowBlur = 6; g.drawImage(UP_S, -PX * 0.3, -24, 48, 48); g.restore(); }
