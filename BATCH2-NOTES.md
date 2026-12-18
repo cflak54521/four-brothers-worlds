@@ -4,7 +4,10 @@
 1. Fix the sword sync (his words: "fix the sword sync"): check the held blade lines up with the swing/trail and the hits,
    and that other players in a room see the combo, throw, ghosts and parry.
 2. Fix the projectile aiming: the homing void bolts, the throw and the ghost-sword circle should go where you aim.
-3. Fix the sword lighting: the held sword is darkened by the cave light; make it glow properly.
+3. Fix the sword lighting: the swing light is too bright, so you can't see the blade (tone the trail/glow down).
+   Caleb's details: sync = the blade doesn't line up with the swing trail, hits land at the wrong moment, and the held
+   sword sits wrong in the hand. Aiming = all three are off (homing bolts, throw, ghost-sword circle).
+4. Charge attack: make the ghost swords' path an oval (not a circle), and space the swords slightly further apart.
 
 
 # Stalagmere: to-do list batch 2 (bag, crafting, menus): Caleb's answers and progress
