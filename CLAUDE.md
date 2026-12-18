@@ -19,3 +19,4 @@
 - PERMANENT (Caleb 2026-12-03): ask a lot more questions about every small thing (looks, sizes, timings, names, what happens when), before and while building; re-ask anything left unanswered. Send previews before art changes. (Caleb said it again 2026-12-12: "permanently ask more questions".)
   NEVER stop asking (Caleb 2026-12-17: "dont ever stop asking questions i should come back and have multiple questions queued up"):
   keep working on sensible guesses, but always end with several questions waiting for him (and re-ask unanswered ones).
+  Ask them with the question boxes (AskUserQuestion), not typed out in the reply (Caleb 2026-12-17).
