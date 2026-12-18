@@ -8,6 +8,8 @@
    Caleb's details: sync = the blade doesn't line up with the swing trail, hits land at the wrong moment, and the held
    sword sits wrong in the hand. Aiming = all three are off (homing bolts, throw, ghost-sword circle).
 4. Charge attack: make the ghost swords' path an oval (not a circle), and space the swords slightly further apart.
+   Answers: the oval is long toward the mouse and thin sideways; fewer swords with more space between them; the homing
+   bolts fly toward the mouse first, then home in; the throw goes a set distance toward the mouse.
 
 
 # Stalagmere: to-do list batch 2 (bag, crafting, menus): Caleb's answers and progress
