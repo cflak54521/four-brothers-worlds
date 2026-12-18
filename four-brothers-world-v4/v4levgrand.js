@@ -2,11 +2,15 @@
 // Stalagmere (this site, Caleb 2026-12-18): the Leviathan's grand attacks and cleaner movement.
 //  * One new grand attack per stage, picked at random from the ones its stage has, about every 40 s. No warnings (learn
 //    them), big screen shakes, each about half your health; the music goes quiet, then a big hit.
-//    1  Beam: black core, violet edge, one slow 6 s sweep across the whole Heart Chamber.
-//    2  Whirlpool: 5 s, a strong pull toward its circling jaws, then it just ends.
-//    3  Bone rain: lines of bone spears fall from the roof for a few seconds.
-//    4  Wall dive: it dives into the chamber wall and bursts out somewhere else (the wall stays broken for good), rocks fly
-//       everywhere, a shockwave rings out, and it lunges straight at you.
+//    1  Beam: black core, violet edge, one slow 6 s sweep across the whole chamber floor.
+//    2  Whirlpool: 5 s, it circles you and closes in, a strong pull toward its glowing jaws (spiral lines, swirling sand,
+//       bubbles, darker water in the middle); only a dash breaks free; then it just ends.
+//    3  Bone rain: lines of 16 big bone spears fall above you for a few seconds; they stick and block your way until it ends.
+//    4  Wall dive: it dives into the nearest wall, travels hidden (no hint), and bursts out near you leaving a huge crater
+//       (the wall stays broken for good); rocks fly everywhere, a shockwave rings out, and it lunges straight at you once.
+//  * Faster paced: its moves come about 50% more often, with shorter pauses. Turns at 30% of the old rate.
+//  * New name: The Abyssal Sovereign. Its title card shows at its first roar. A big bone-white boss bar at the bottom with
+//    its name carved in.
 //  * Cleaner movement: it keeps a steady speed (no jitter) and steers away from its own body, so it doesn't cross itself.
 //  * The legendary sword does half damage to it, and glows brighter near it (it resonates).
 (function (RW) {
@@ -39,8 +43,8 @@
   const G = {};
   G.beam = { dur: 7.2, start(b, m) { const a = arena(); m.side = pc().x < a.cx ? 1 : -1; m.hitT = 0; },
     run(b, m, dt) { const a = arena(); // rise to the top of the chamber, on the far side from you
-      if (m.t < 1.2) { const h = head(b), p = pc(); steer(b, dt, h.x - (p.x - h.x) * 0.3, h.y - 200, 160, 2); return; }   // rears back
-      if (m.a0 == null) { const h = head(b), p = pc(), ap = Math.atan2(p.y - h.y, p.x - h.x), sd = Math.random() < 0.5 ? 1 : -1; m.a0 = ap - 1.1 * sd; m.a1 = ap + 1.1 * sd; }   // one slow sweep that passes through where you were
+      if (m.t < 1.2) { steer(b, dt, a.cx, a.cy - a.ry * 0.35, 900, 3); return; }   // rises toward the middle of the chamber
+      if (m.a0 == null) { const h = head(b), fy = a.cy + a.ry * 0.8, near = h.x < a.cx ? -1 : 1; m.a0 = Math.atan2(fy - h.y, a.cx + near * a.rx * 0.95 - h.x); m.a1 = Math.atan2(fy - h.y, a.cx - near * a.rx * 0.95 - h.x); if (Math.abs(m.a1 - m.a0) > Math.PI) m.a1 += m.a1 < m.a0 ? 6.283 : -6.283; }   // (Caleb) one slow sweep across the whole chamber floor
       const k = clamp((m.t - 1.2) / 6, 0, 1); m.beamA = m.a0 + (m.a1 - m.a0) * (k * k * (3 - 2 * k)); m.on = m.t < 7.2;
       if (!m.big) { m.big = 1; bigHit(); }
       const h = head(b); b.ang = m.beamA; moveHead(b, h.x - Math.cos(m.beamA) * 10 * dt, h.y - Math.sin(m.beamA) * 10 * dt, dt);
@@ -59,25 +63,34 @@
     run(b, m, dt) { const cx = m.cx, cy = m.cy, R = 420 - 300 * clamp(m.t / 5, 0, 1);   // it circles round where you were, closing in
       if (!m.big) { m.big = 1; bigHit(); }
       m.ang += dt * 2.6; const h0 = head(b); if (Math.hypot(h0.x - cx, h0.y - cy) > R * 1.6) steer(b, dt, cx + Math.cos(m.ang) * R, cy + Math.sin(m.ang) * R, 1700, 6); else moveHead(b, h0.x + (cx + Math.cos(m.ang) * R - h0.x) * Math.min(1, dt * 6), h0.y + (cy + Math.sin(m.ang) * R - h0.y) * Math.min(1, dt * 6), dt), b.ang = m.ang + Math.PI / 2;
-      if (m.t < 5) { const p = pc(), hh = head(b), dx = hh.x - p.x, dy = hh.y - p.y, d = Math.hypot(dx, dy) || 1, f = 1100;   // a strong pull toward its jaws, swirling
+      if (P.v3dashT > 0 || P.dashT > 0) m.free = 1;   // (Caleb) only a dash breaks free
+      if (m.t < 5 && !m.free) { const p = pc(), hh = head(b), dx = hh.x - p.x, dy = hh.y - p.y, d = Math.hypot(dx, dy) || 1, f = 1100;   // a strong pull toward its jaws, swirling
         P.vx += (dx / d * f - dy / d * f * 0.8) * dt; P.vy += (dy / d * f + dx / d * f * 0.8) * dt;
         const h = head(b); m.hitT -= dt; if (Math.hypot(p.x - h.x, p.y - h.y) < 110 && m.hitT <= 0) { m.hitT = 1.2; hitP(half(), h.x); shake(10, 0.3); } }
       if (RW.fx && RW.fx.spawn && Math.random() < dt * 40) { const an = Math.random() * 6.283, r = 40 + Math.random() * 520; RW.fx.spawn({ x: cx + Math.cos(an) * r, y: cy + Math.sin(an) * r, vx: -Math.sin(an) * 260, vy: Math.cos(an) * 260, life: 0.6, color: Math.random() < 0.5 ? '#6a7ad8' : '#b8c8ff', add: true, kind: 'glow', size: 1 }); }
     },
     draw(g, b, m, ox, oy) { if (m.t > 5.2) return; const k = Math.min(1, m.t / 0.6) * (m.t > 4.6 ? (5.2 - m.t) / 0.6 : 1); g.save(); g.translate(m.cx + ox, m.cy + oy); g.globalCompositeOperation = 'lighter';
+      // darker water in the middle
+      { const gr = g.createRadialGradient(0, 0, 10, 0, 0, 380); gr.addColorStop(0, 'rgba(0,0,6,' + 0.7 * k + ')'); gr.addColorStop(1, 'rgba(0,0,6,0)'); g.globalCompositeOperation = 'source-over'; g.fillStyle = gr; g.fillRect(-400, -400, 800, 800); g.globalCompositeOperation = 'lighter'; }
+      // swirling sand and rising bubbles
+      for (let i = 0; i < 70; i++) { const u = (i * 0.61803) % 1, r = 50 + u * 520, an = u * 40 - m.t * (3.5 - u * 2), x = Math.cos(an) * r, y = Math.sin(an) * r; g.fillStyle = i % 3 ? 'rgba(190,170,130,' + 0.35 * k + ')' : 'rgba(170,200,255,' + 0.5 * k + ')'; if (i % 3) g.fillRect(x, y, 3, 2); else { g.beginPath(); g.arc(x, y - ((m.t * 60 + i * 13) % 80), 2.5, 0, 6.283); g.stroke && (g.strokeStyle = 'rgba(190,215,255,' + 0.6 * k + ')'); g.lineWidth = 1; g.stroke(); } }
       for (let i = 0; i < 5; i++) { g.strokeStyle = 'rgba(120,140,255,' + 0.16 * k + ')'; g.lineWidth = 6; g.beginPath(); for (let t = 0; t < 1; t += 0.02) { const r = 30 + t * 560, an = t * 9 - m.t * 3 + i * 1.256; const x = Math.cos(an) * r, y = Math.sin(an) * r * 0.8; t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-      g.restore(); } };
+      g.restore();
+      // a glow on its jaws
+      { const h = head(b), gr = g.createRadialGradient(h.x + ox, h.y + oy, 4, h.x + ox, h.y + oy, 120); gr.addColorStop(0, 'rgba(150,180,255,' + 0.55 * k + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(h.x + ox - 120, h.y + oy - 120, 240, 240); g.restore(); } } };
   G.bones = { dur: 6, start(b, m) { m.big = 0; m.sp = []; m.next = 0; },
     run(b, m, dt) { const a = arena(); if (!m.big) { m.big = 1; bigHit(); }
       { const p = pc(); steer(b, dt, p.x + 300, p.y - 520, 300, 2); }   // hangs above you
-      m.next -= dt; if (m.t < 4.2 && m.next <= 0) { m.next = 0.45; const p = pc(), ang = Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * 0.6, n = 9, gap = 46, x0 = p.x + (Math.random() - 0.5) * 300;   // a line of spears
+      m.next -= dt; if (m.t < 4.2 && m.next <= 0) { m.next = 0.45; const p = pc(), ang = Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * 0.6, n = 16, gap = 52, x0 = p.x + (Math.random() - 0.5) * 300;   // a line of spears
         for (let i = 0; i < n; i++) { const x = x0 + (i - n / 2) * gap * Math.cos(ang); m.sp.push({ x, y: p.y - 620 - i * 14, vy: 0, t: 0, hit: false, stuck: 0 }); } sfx('swing'); }
       m.sp.forEach((s) => { if (s.stuck) { s.stuck += dt; return; } s.t += dt; s.vy = Math.min(1400, s.vy + 2600 * dt); s.y += s.vy * dt;
         const tx = Math.floor(s.x / RW.TILE), ty = Math.floor((s.y + 24) / RW.TILE); if (WD.solid && WD.solid(tx, ty)) { s.stuck = 0.01; if (Math.random() < 0.3) sfx('break'); }
-        const p = pc(); if (!s.hit && Math.abs(p.x - s.x) < 10 + P.w / 2 && Math.abs(p.y - s.y) < 30 + P.h / 2) { s.hit = true; hitP(Math.round(half() * 0.4), s.x); shake(5, 0.15); } });
-      m.sp = m.sp.filter((s) => !(s.stuck > 1.5));
+        const p = pc(); if (!s.hit && Math.abs(p.x - s.x) < 14 + P.w / 2 && Math.abs(p.y - s.y) < 44 + P.h / 2) { s.hit = true; hitP(Math.round(half() * 0.4), s.x); shake(5, 0.15); } });
+      // (Caleb) stuck spears stay and block your way: you can't walk through them
+      m.sp.forEach((s) => { if (!s.stuck) return; const p = pc(); if (Math.abs(p.x - s.x) < 7 + P.w / 2 && p.y > s.y - 50 && p.y < s.y + 40) { const side = p.x < s.x ? -1 : 1; P.x = s.x + side * (7 + P.w / 2) - P.w / 2; if (Math.sign(P.vx) === -side) P.vx = 0; } });
+      if (m.t > this.dur - 0.6) m.sp.forEach((s) => { s.stuck = Math.max(s.stuck, 1); });
     },
-    draw(g, b, m, ox, oy) { m.sp.forEach((s) => { const al = s.stuck ? Math.max(0, 1 - s.stuck / 1.5) : 1; g.save(); g.globalAlpha = al; g.translate(s.x + ox, s.y + oy);
+    draw(g, b, m, ox, oy) { m.sp.forEach((s) => { const al = m.t > 5.4 ? Math.max(0, (6 - m.t) / 0.6) : 1; g.save(); g.globalAlpha = al; g.translate(s.x + ox, s.y + oy); g.scale(1.5, 1.5);   /* bigger */
       g.fillStyle = '#d8d0c0'; g.beginPath(); g.moveTo(0, 30); g.lineTo(4, 6); g.lineTo(3, -26); g.lineTo(-3, -26); g.lineTo(-4, 6); g.closePath(); g.fill();   // a bone spear, point down
       g.fillStyle = '#9a9080'; g.fillRect(-1, -24, 2, 40); g.fillStyle = '#f0ead8'; g.fillRect(-4, -30, 8, 5);
       if (!s.stuck) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(150,170,255,0.25)'; g.fillRect(-2, -70, 4, 44); }
@@ -88,10 +101,10 @@
         for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if ((tx * T + 8 - x) ** 2 + (ty * T + 8 - y) ** 2 > r * r) continue; const id = WD.get(tx, ty), t = RW.TILES[id]; if (!t || !t.solid || id === (RW.T.bedrock)) continue;
           WD.setTile(tx, ty, air); if (Math.random() < 0.06) m.rocks.push({ x: tx * T + 8, y: ty * T + 8, vx: (Math.random() - 0.5) * 500, vy: -200 - Math.random() * 400, t: 0 }); } };   // the wall stays broken for good
       const h = head(b);
-      if (m.ph === 0) { const tx = a.cx + Math.cos(m.inA) * (a.rx + 260), ty = a.cy + Math.sin(m.inA) * (a.ry + 260); steer(b, dt, tx, ty, 1800, 3); carve(h.x, h.y, 70); const u = ((h.x - a.cx) / a.rx) ** 2 + ((h.y - a.cy) / a.ry) ** 2; if (u > 1.08 || m.t > 3.5) { m.ph = 1; m.t2 = 0; sfx('break'); shake(10, 0.4); } }
+      if (m.ph === 0) { const tx = a.cx + Math.cos(m.inA) * (a.rx + 260), ty = a.cy + Math.sin(m.inA) * (a.ry + 260); steer(b, dt, tx, ty, 1800, 3); carve(h.x, h.y, 120); const u = ((h.x - a.cx) / a.rx) ** 2 + ((h.y - a.cy) / a.ry) ** 2; if (u > 1.08 || m.t > 3.5) { m.ph = 1; m.t2 = 0; sfx('break'); shake(10, 0.4); } }
       else if (m.ph === 1) { m.t2 += dt; // underground: it swings round to the other side, hidden
         let dA = m.outA - m.inA; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283; const an = m.inA + dA * clamp(m.t2 / 1.1, 0, 1); moveHead(b, a.cx + Math.cos(an) * (a.rx + 200), a.cy + Math.sin(an) * (a.ry + 200), dt); b.ang = Math.atan2(a.cy - head(b).y, a.cx - head(b).x); carve(head(b).x, head(b).y, 60); if (m.t2 > 1.1) { m.ph = 2; m.t3 = 0; m.big = 0; } }
-      else { m.t3 += dt; if (!m.big) { m.big = 1; bigHit(); m.ring = 0.01; carve(h.x, h.y, 130); for (let i = 0; i < 26; i++) m.rocks.push({ x: h.x, y: h.y, vx: (Math.random() - 0.5) * 900, vy: (Math.random() - 0.7) * 800, t: 0 }); }
+      else { m.t3 += dt; if (!m.big) { m.big = 1; bigHit(); m.ring = 0.01; carve(h.x, h.y, 280);   /* (Caleb) a huge crater */ for (let i = 0; i < 26; i++) m.rocks.push({ x: h.x, y: h.y, vx: (Math.random() - 0.5) * 900, vy: (Math.random() - 0.7) * 800, t: 0 }); }
         const p = pc(); b.ang = Math.atan2(p.y - h.y, p.x - h.x) * 0.15 + b.ang * 0.85; moveHead(b, h.x + Math.cos(b.ang) * 1500 * dt, h.y + Math.sin(b.ang) * 1500 * dt, dt); carve(h.x, h.y, 60);   // the lunge
         if (m.t3 > 2.6) m.t = 99;
         m.hitT -= dt; if (Math.hypot(p.x - h.x, p.y - h.y) < 100 && m.hitT <= 0) { m.hitT = 2; hitP(half(), h.x); shake(12, 0.4); } }
@@ -110,6 +123,10 @@
     if (b.v4g) { const m = b.v4g; m.t += dt; try { G[m.id].run(b, m, dt); } catch (e) { console.error(e); m.t = 99; } if (m.t >= G[m.id].dur) { b.v4g = null; hush(false); b.state = 'cruise'; } return; }
     b.v4gT = (b.v4gT == null ? EVERY * 0.5 : b.v4gT) - dt;
     if (b.v4gT <= 0 && !b.v3xf && b.state !== 'v3m') { b.v4gT = EVERY; const ids = BY_STAGE.slice(1, (b.stage || 1) + 1), id = ids[(Math.random() * ids.length) | 0]; b.v4g = { id, t: 0 }; G[id].start(b, b.v4g); hush(true); return; }
+    // (Caleb) faster paced: about 50% more often, shorter pauses between attacks
+    if (b.state === 'cruise') b.st = (b.st || 0) + dt * 0.5; if (b.state !== 'emerge') { b.v3sT = (b.v3sT || 0) + dt * 0.5; b.v3uT = (b.v3uT || 0) + dt * 0.5; }
+    // the title card at its first roar
+    if (b.state === 'roar' && !b.v4card) { b.v4card = 1; const U = RW.ui; if (U && baseBanner) baseBanner.call(U, NAME, SUB); }
     // cleaner movement: steady speed, and it steers away from its own body
     const h0 = head(b); const r = baseUp.apply(this, arguments); if (!isLev(b) || b.v4g) return r;
     const h1 = head(b), dx = h1.x - h0.x, dy = h1.y - h0.y, sp = Math.hypot(dx, dy) / Math.max(dt, 1e-4);
@@ -126,6 +143,19 @@
   const baseDmg = E.damage;
   E.damage = function (e, d) { if (isLev(e)) { const h = P.held && P.held(); if (h && h.id === 'v4_heirloom') { const a = [].slice.call(arguments); a[1] = Math.max(1, Math.round(d * 0.5)); return baseDmg.apply(this, a); } } return baseDmg.apply(this, arguments); };
   RW.v4levNear = () => { const b = E.boss; if (!isLev(b)) return 0; const p = pc(); let best = 1e9; for (let i = 0; i < b.segs.length; i += 6) { const s = b.segs[i]; best = Math.min(best, Math.hypot(s.x - p.x, s.y - p.y)); } return clamp(1 - best / 900, 0, 1); };
-  RW.v3levTurnK = 0.4;   // (Caleb) even wider turns: 40% of the old rate
+  // ---- its new name (Caleb): The Abyssal Sovereign; the card waits for its first roar ----
+  const NAME = 'The Abyssal Sovereign', SUB = 'Guardian of the Elder Crystals';
+  if (RW.SPECIES[LEV]) RW.SPECIES[LEV].name = NAME;
+  const U0 = RW.ui, baseBanner = U0 && U0.banner;
+  if (baseBanner) U0.banner = function (a) { if (a === 'The Gemscale Leviathan' || a === NAME) return; return baseBanner.apply(this, arguments); };
+  // ---- a big bone-white boss bar at the bottom, its name carved in ----
+  const bar = (() => { try { const st = document.createElement('style'); st.textContent = '#v4lbar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(62vw,820px);height:30px;display:none;z-index:30;pointer-events:none;'
+      + 'background:#140f0c;border:2px solid #3a3228;border-radius:4px;box-shadow:0 0 0 2px #0a0806,0 6px 18px rgba(0,0,0,.6)}'
+      + '#v4lbar i{position:absolute;left:3px;top:3px;bottom:3px;background:linear-gradient(#f4eee0,#d8ceb6 50%,#b0a488);border-radius:2px;transition:width .25s}'
+      + '#v4lbar b{position:absolute;left:0;right:0;top:4px;text-align:center;font:bold 19px VT323,monospace;letter-spacing:7px;color:#4a4034;text-shadow:0 1px 0 rgba(255,250,235,.7),0 -1px 0 rgba(0,0,0,.45);mix-blend-mode:multiply}'
+      + '#v4lbar s{position:absolute;inset:3px;text-decoration:none;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(60,50,38,.3) 46px 48px)}';
+      document.head.appendChild(st); const d = document.createElement('div'); d.id = 'v4lbar'; d.innerHTML = '<s></s><i></i><b>' + NAME.toUpperCase() + '</b>'; document.body.appendChild(d); return d; } catch (e) { return null; } })();
+  setInterval(() => { if (!bar) return; const b = E.boss, on = isLev(b) && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead; bar.style.display = on ? 'block' : 'none'; const ob = document.getElementById('bossbar'); if (ob) ob.style.visibility = on ? 'hidden' : ''; if (on) bar.querySelector('i').style.width = 'calc(' + (100 * Math.max(0, b.hp / b.maxhp)).toFixed(2) + '% - 6px)'; }, 120);
+  RW.v3levTurnK = 0.3;   // (Caleb) even wider turns: 30% of the old rate
   RW.v4levGrand = G;
 })(window.RW);
