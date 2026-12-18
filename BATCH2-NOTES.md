@@ -1,5 +1,12 @@
 © 2026 Isaac Flake. All Rights Reserved.
 
+## DO FIRST (Caleb 2026-12-17, for 2026-12-18), before the temple
+1. Fix the sword sync (his words: "fix the sword sync"): check the held blade lines up with the swing/trail and the hits,
+   and that other players in a room see the combo, throw, ghosts and parry.
+2. Fix the projectile aiming: the homing void bolts, the throw and the ghost-sword circle should go where you aim.
+3. Fix the sword lighting: the held sword is darkened by the cave light; make it glow properly.
+
+
 # Stalagmere: to-do list batch 2 (bag, crafting, menus): Caleb's answers and progress
 
 Saved 2026-12-03. The list is the doc "V3 Quality of Life & Progression List" (Inventory and crafting, Menus).
