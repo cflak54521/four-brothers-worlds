@@ -149,7 +149,7 @@
   const U0 = RW.ui, baseBanner = U0 && U0.banner;
   if (baseBanner) U0.banner = function (a) { if (a === 'The Gemscale Leviathan' || a === NAME) return; return baseBanner.apply(this, arguments); };
   // ---- a big bone-white boss bar at the bottom, its name carved in ----
-  const bar = (() => { try { const st = document.createElement('style'); st.textContent = '#v4lbar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(62vw,820px);height:30px;display:none;z-index:30;pointer-events:none;'
+  const bar = (() => { try { const st = document.createElement('style'); st.textContent = '#v4lbar{position:fixed;left:50%;top:58px;transform:translateX(-50%);width:min(62vw,820px);height:30px;display:none;z-index:30;pointer-events:none;'
       + 'background:#140f0c;border:2px solid #3a3228;border-radius:4px;box-shadow:0 0 0 2px #0a0806,0 6px 18px rgba(0,0,0,.6)}'
       + '#v4lbar i{position:absolute;left:3px;top:3px;bottom:3px;background:linear-gradient(#f4eee0,#d8ceb6 50%,#b0a488);border-radius:2px;transition:width .25s}'
       + '#v4lbar b{position:absolute;left:0;right:0;top:4px;text-align:center;font:bold 19px VT323,monospace;letter-spacing:7px;color:#4a4034;text-shadow:0 1px 0 rgba(255,250,235,.7),0 -1px 0 rgba(0,0,0,.45);mix-blend-mode:multiply}'
