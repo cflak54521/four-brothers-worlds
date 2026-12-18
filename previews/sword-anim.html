@@ -107,15 +107,24 @@ function trail(a0, a1, r, w, col, f) {   // (Caleb) a smooth swing trail: soft g
 function dummy(d, hit) { g.save(); g.translate(d.x + (d.pull || 0), d.y); g.fillStyle = hit ? '#d0b0ff' : '#6a5a40'; g.fillRect(-6, d.fly ? -10 : -30, 12, d.fly ? 12 : 30); if (!d.fly) { g.fillStyle = hit ? '#e0d0ff' : '#8a7a58'; g.fillRect(-9, -24, 18, 4); } g.restore(); }
 function text(t, x, y, col) { g.font = 'bold 10px monospace'; g.fillStyle = col; g.fillText(t, x, y); }
 // the timeline: a 3-hit combo, then hold to charge, then release ghost swords
-const COMBO = [[-2.6, 0.9, 10], [0.9, -2.2, 10], [-2.2, -2.2 + Math.PI * 2, 14]];   // overhead, back-swing, a full spin
+/* (Caleb) like the Ark of the Cosmos: a small upward slash, a very wide circular swing (6 homing void bolts), the two again, then a throw */
+const COMBO = [[0.6, -1.4, 8], [-2.4, -2.4 + Math.PI * 2, 14], [0.6, -1.4, 8], [-2.4, -2.4 + Math.PI * 2, 14], [0, 0, 20]];
+const WIDE_END = [8 + 2 + 14, 8 + 2 + 14 + 2 + 8 + 2 + 14];   /* frames where each wide swing finishes */
 function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898ff');
   // combo
-  let a = null; for (let i = 0; i < 3; i++) { const [s, e, n] = COMBO[i]; if (t < n) { const k = t / n, ease = 1 - (1 - k) ** 3; a = s + (e - s) * ease; trail(s, a, 126, 8, '#7a3ae0', f); window.__ghost = [1, 2, 3].map((j) => { const kj = Math.max(0, (t - j * 0.8) / n); return s + (e - s) * (1 - (1 - kj) ** 3); }); label(['1  overhead slash', '2  back-swing', '3  spinning slash'][i]); break; } t -= n; t -= 2; }
+  let a = null, throwK = null; for (let i = 0; i < 5; i++) { const [s, e, n] = COMBO[i]; if (t < n && i === 4) { throwK = t / n; label('5  throw: the blade spins out and comes back'); break; } if (t < n) { const k = t / n, ease = 1 - (1 - k) ** 3; a = s + (e - s) * ease; trail(s, a, 126, 8, '#7a3ae0', f); window.__ghost = [1, 2, 3].map((j) => { const kj = Math.max(0, (t - j * 0.8) / n); return s + (e - s) * (1 - (1 - kj) ** 3); }); label(['1  small upward slash', '2  wide circle swing + 6 homing void bolts', '3  small upward slash', '4  wide circle swing + 6 homing void bolts'][i]); break; } t -= n; t -= 2; }
   // (Caleb) the third swing leaves a glowing ring that lingers and fades
-  { const ringStart = 10 + 2 + 10 + 2 + 14; const rt = f - ringStart; if (rt >= 0 && rt < 40) { g.save(); g.globalCompositeOperation = 'lighter'; const k = 1 - rt / 40;
+  /* homing void bolts from each wide swing */
+  WIDE_END.forEach((we) => { for (let j = 0; j < 6; j++) { const bt = f - (we - 7) - j; if (bt < 0 || bt > 22) continue; const k = bt / 22, d = DUMMIES.concat([NEAR])[j % 4], sx = HERO.x + 6, sy = HERO.y - 20, cx2 = sx + (j - 2.5) * 30, cy2 = sy - 90 - j * 6, ex = d.x, ey = d.y - 16;
+    const bz = (kk) => [(1 - kk) ** 2 * sx + 2 * (1 - kk) * kk * cx2 + kk * kk * ex, (1 - kk) ** 2 * sy + 2 * (1 - kk) * kk * cy2 + kk * kk * ey];
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let tr = 0; tr < 7; tr++) { const [x, y] = bz(Math.max(0, k - tr * 0.025)); g.fillStyle = tr ? 'rgba(150,80,255,' + (0.5 - tr * 0.06) + ')' : '#efe4ff'; g.fillRect(x - (tr ? 2 : 2.5), y - (tr ? 2 : 2.5), tr ? 4 : 5, tr ? 4 : 5); } g.restore();
+    if (bt === 22) window.__bolt = { t: f, x: ex, y: ey }; } });
+  { const BL2 = window.__bolt; if (BL2 && f - BL2.t < 12 && f >= BL2.t) { const k = (f - BL2.t) / 12; g.strokeStyle = 'rgba(190,140,255,' + (1 - k) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(BL2.x, BL2.y, 4 + k * 16, 0, 6.283); g.stroke(); } }
+  /* each wide swing leaves a ring */
+  WIDE_END.forEach((ringStart) => { const rt = f - ringStart; if (rt >= 0 && rt < 40) { g.save(); g.globalCompositeOperation = 'lighter'; const k = 1 - rt / 40;
       [[126, 18, 0.12], [122, 8, 0.3], [120, 3, 0.7]].forEach(([rr, lw, al]) => { g.strokeStyle = 'rgba(170,110,255,' + al * k + ')'; g.lineWidth = lw; g.beginPath(); g.arc(HERO.x + 6, HERO.y - 8, rr + rt * 0.4, 0, Math.PI * 2); g.stroke(); });
       if (rt % 10 === 2) window.__tick = { t: f, n: 24 + (rt % 7) };   /* (Caleb) the ring hurts while it lasts */
-      for (let i = 0; i < 40; i++) { const an = rnd(i) * Math.PI * 2, rr = 120 + rnd(i + 3) * 10 + rt * 0.8; g.fillStyle = 'rgba(220,200,255,' + k + ')'; g.fillRect(HERO.x + 6 + Math.cos(an) * rr, HERO.y - 8 + Math.sin(an) * rr, 1, 1); } g.restore(); } }
+      for (let i = 0; i < 40; i++) { const an = rnd(i) * Math.PI * 2, rr = 120 + rnd(i + 3) * 10 + rt * 0.8; g.fillStyle = 'rgba(220,200,255,' + k + ')'; g.fillRect(HERO.x + 6 + Math.cos(an) * rr, HERO.y - 8 + Math.sin(an) * rr, 1, 1); } g.restore(); } });
   hero(); DUMMIES.forEach((d) => dummy(d, false));
   // the near dummy is hit as the swing trail passes through it: a number, a flash, and a very small screen shake
   if (a !== null) { const ang = Math.atan2(NEAR.y - 20 - (HERO.y - 8), NEAR.x - (HERO.x + 6)) + Math.PI / 2, prev = window.__lastA; let hitNow = false;
@@ -126,6 +135,10 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
   if (hitAge < 18) text('-' + H.n, NEAR.x - 12, NEAR.y - 40 - hitAge, '#e0c0ff');
   const TK = window.__tick; if (TK && f - TK.t < 10) text('-' + TK.n, NEAR.x + 6, NEAR.y - 30 - (f - TK.t), '#b890ff');
   if (hitAge < 3) g.translate((hitAge % 2 ? 1 : -1), 0);   // a very, very small shake
+  /* the throw: out toward the enemies spinning, then back to the hand */
+  if (throwK !== null) { const k = throwK, out = k < 0.5 ? 1 - (1 - k * 2) ** 2 : 1 - ((k - 0.5) * 2) ** 2, x = HERO.x + 6 + out * 200, y = HERO.y - 30 - Math.sin(k * Math.PI) * 30, sp = k * Math.PI * 10;
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let tr = 1; tr <= 8; tr++) { const kk = Math.max(0, k - tr * 0.02), o2 = kk < 0.5 ? 1 - (1 - kk * 2) ** 2 : 1 - ((kk - 0.5) * 2) ** 2; g.strokeStyle = 'rgba(150,90,255,' + (0.3 - tr * 0.03) + ')'; g.lineWidth = 6; g.beginPath(); g.arc(HERO.x + 6 + o2 * 200, HERO.y - 30 - Math.sin(kk * Math.PI) * 30, 40, sp - tr * 0.3, sp - tr * 0.3 + 1.2); g.stroke(); } g.restore();
+    sword(sp, 1, x, y, SC * 0.85, null, 'rgba(170,110,255,0.9)'); return; }
   if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a, 1, null, null, null, null, 'rgba(170,110,255,0.9)'); return; }   /* fading afterimages; the blade lights up mid-swing */
   // charge: hold, void motes pulling in, the sword raised and glowing
   const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [4, 8, 12][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
@@ -159,8 +172,8 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     if (hitT > 2 && hitT < 26) text('-' + (180 + di * 37), d.x - 10 + d.pull, d.y - 46 - hitT, '#e0c0ff'); });
   if (t > 26 && t < 56) { text('+' + Math.round((180 + 217 + 254) * 0.05), HERO.x - 8, HERO.y - 40 - (t - 26) * 0.6, '#ff6a8a'); const gl = g.createRadialGradient(HERO.x, HERO.y - 10, 2, HERO.x, HERO.y - 10, 26); gl.addColorStop(0, 'rgba(255,60,100,0.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, 480, 270); }   // the heart heals you a little
 }
-window.TOTAL = 10 + 10 + 14 + 6 + 44 + 110;
+window.TOTAL = 74 + 44 + 110;
 /* (Caleb) the camera zooms out while the ghost swords fly so they all fit, then back in */
-function zoomAt(f) { const r = f - 84, e = (x) => x * x * (3 - 2 * x); if (r < 0) return 1; if (r < 12) return 1 - 0.38 * e(r / 12); if (r > 96) return 1 - 0.38 * e(Math.max(0, 110 - r) / 14); return 0.62; }
+function zoomAt(f) { const r = f - 118, e = (x) => x * x * (3 - 2 * x); if (r < 0) return 1; if (r < 12) return 1 - 0.38 * e(r / 12); if (r > 96) return 1 - 0.38 * e(Math.max(0, 110 - r) / 14); return 0.62; }
 window.renderFrame = (f) => { const z = zoomAt(f), cx = 300, cy = 190; g.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); if (f === 0) { window.__hit = null; window.__lastA = null; } DUMMIES.forEach((d) => (d.pull = 0)); frame(f); return cv.toDataURL('image/png'); };
 </script></body></html>

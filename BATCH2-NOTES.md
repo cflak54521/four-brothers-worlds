@@ -291,3 +291,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
   tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
   world pictures on the main menu.
+
+- 2026-12-17 legendary sword in the game (four-brothers-world-v4/v4heirloom.js, F9 > Legendary sword): Ark-of-the-Cosmos combo
+  (small upward slash, wide circle swing + 6 homing void bolts + ring, again, then a throw); hold right click 2 s to charge
+  4/8/12 full-size see-through ghost swords that fly round one set circle (you to the mouse) twice and shatter into void
+  sparks; hits heal 5%. Camera zoom-out only in the preview (Caleb). Next: the ocean temple, 4 rooms.

@@ -1,8 +1,8 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // Stalagmere (this site): the legendary sword, Heirloom of the Drowned King, so it can be tried in the game.
 //  * F9 test menu > "Legendary sword": puts it in your bag.
-//  * Left click: a three-swing combo (overhead, back-swing, a full spin). The spin leaves a void ring that hurts what
-//    it touches while it fades.
+//  * Left click, like the Ark of the Cosmos: a small upward slash, a very wide circular swing that sends out 6 homing
+//    void bolts (and leaves a void ring), those two again, then a throw: the blade spins out toward the mouse and back.
 //  * Hold right click about 2 s to charge (levels: 4, 8, 12 ghost swords); let go and full-size ghost swords spin
 //    round one set circle between you and the mouse, evenly spaced and pointing the way they fly (like the Zenith),
 //    then shatter into void sparks. Hits heal you 5%.
@@ -30,7 +30,7 @@
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a three-swing combo; the third is a full spin that leaves a void ring. Hold right click to charge (up to 12 ghost swords), let go to send them spinning out and back. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo (small slash, wide circle swing with 6 homing void bolts, again, then a throw). Hold right click to charge (up to 12 ghost swords), let go to send them spinning out and back. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -53,8 +53,10 @@
   P.startSwing = function () {
     const before = P.swingT; const r = baseSwing.apply(this, arguments);
     if (holding() && !(before > 0) && P.swingT > 0) {
-      combo = comboT > 0 ? (combo + 1) % 3 : 0; comboT = 0.9; swingNo++;
-      if (combo === 2) { P.swingT = P.swingDur = P.swingDur * 1.3; FXS.push({ k: 'ring', t: 0, d: 0.9, tick: 0 }); RW.audio && RW.audio.sfx('crystal'); }
+      combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
+      if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
+      if (combo === 1 || combo === 3) { P.swingT = P.swingDur = P.swingDur * 1.35; FXS.push({ k: 'ring', t: 0, d: 0.9, tick: 0 }); bolts(); RW.audio && RW.audio.sfx('crystal'); }
+      if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - c.y, m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map() }); P.swingT = P.swingDur = 0.75; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
   };
@@ -68,7 +70,8 @@
       if (!done && img && img.__v4heir) { done = true; const m = this.getTransform();
         // put the blade where the combo wants it: undo the game's angle and use ours
         if (p === P && opts.swing > 0) { const prog = 1 - opts.swing / (opts.swingDur || 0.3), base = -2.2 + prog * 3.0, e3 = 1 - (1 - prog) ** 3;
-          const want = combo === 0 ? -2.4 + e3 * 3.3 : combo === 1 ? 0.9 - e3 * 3.3 : -2.4 + e3 * Math.PI * 2; this.rotate(want - base); }
+          if (combo === 4) { done = true; return; }   // thrown: not in the hand
+          const want = combo === 0 || combo === 2 ? 0.6 - e3 * 2.0 : -2.4 + e3 * Math.PI * 2; this.rotate(want - base); }
         lastHand = { p, m: this.getTransform(), swing: opts.swing > 0, prog: opts.swing > 0 ? 1 - opts.swing / (opts.swingDur || 0.3) : 0 };
         this.save(); if (opts.swing > 0) { this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 10; }
         const r = raw.call(this, HELD, -6, -40, 46, 46); this.restore(); void m; return r; }
@@ -78,7 +81,7 @@
   };
   // a smooth glowing arc behind the blade while it swings
   function trail(g, h) { g.save(); g.setTransform(h.m); g.globalCompositeOperation = 'lighter';
-    const L = 40, span = combo === 2 ? 2.4 : 1.6;
+    if (combo === 4) { g.restore(); return; } const L = 40, span = combo === 1 || combo === 3 ? 2.4 : 1.2;
     for (let k = 0; k < 6; k++) { const a0 = -0.785 - span * (1 - k / 6), a1 = -0.785 - span * (1 - (k + 1) / 6) + 0.05;
       g.strokeStyle = 'rgba(150,90,255,' + (0.06 + k * 0.05) + ')'; g.lineWidth = 3 + k * 1.4; g.beginPath(); g.arc(0, 0, L - 6, a0, a1); g.stroke(); }
     g.strokeStyle = 'rgba(230,210,255,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, L - 2, -0.785 - 0.5, -0.785); g.stroke(); g.restore(); }
@@ -104,6 +107,10 @@
     for (let i = 0; i < n; i++) FXS.push({ k: 'ghost', i, n, t: -i * (DUR / n), loops: 2, tx: m.x, ty: m.y, hits: new Map(), done: false });   /* evenly spaced round the circle */
     RW.audio && RW.audio.sfx('swing'); RW.fx.ring && RW.fx.ring(pc().x, pc().y, '#9a6aff', 40, 0.35, 2);
   }
+  // 6 homing void bolts thrown up and out from the wide swing
+  function bolts() { const c = pc(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.45; FXS.push({ k: 'bolt', t: -i * 0.03, life: 1.6, x: c.x, y: c.y - 6, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, tg: null, tr: [] }); } }
+  // the thrown blade: out about 150 px toward the mouse, then back to your hand
+  function throwPos(f, k) { const c = pc(), out = k < 0.5 ? 1 - (1 - k * 2) ** 2 : 1 - ((k - 0.5) * 2) ** 2; return [c.x + Math.cos(f.a) * out * 150, c.y - 6 + Math.sin(f.a) * out * 150]; }
   // where a ghost is at k (0..1): loops between you and the spot you aimed at
   // (Caleb) one set circle: it starts at your hand and passes through the spot you aimed at; every ghost follows it
   function ghostPos(f, k) { const c = pc(), hx = c.x, hy = c.y - 8; const dx0 = f.tx - hx, dy0 = f.ty - hy, len0 = Math.hypot(dx0, dy0) || 1, len = Math.min(280, Math.max(120, len0)), ux = dx0 / len0, uy = dy0 / len0;
@@ -117,6 +124,14 @@
     const c = pc(), h = RW.ITEMS[ID];
     for (let j = FXS.length - 1; j >= 0; j--) { const f = FXS[j]; f.t += dt;
       if (f.k === 'ring') { const rr = 34 + f.t * 40; f.tick -= dt; if (f.tick <= 0) { f.tick = 0.2; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - c.x, q.y - c.y); if (d < rr + q.r && d > rr - 18 - q.r) hurt(e, h.dmg * 0.25); }); } if (f.t > f.d) FXS.splice(j, 1); continue; }
+      if (f.k === 'bolt') { if (f.t < 0) continue; f.life -= dt; if (!f.tg || f.tg.dead) { let best = null, bd = 320; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; best = e; } }); f.tg = best; }
+        if (f.tg && f.t > 0.12) { const q = ctr(f.tg), a = Math.atan2(q.y - f.y, q.x - f.x), v = 460; f.vx += (Math.cos(a) * v - f.vx) * Math.min(1, dt * 7); f.vy += (Math.sin(a) * v - f.vy) * Math.min(1, dt * 7); }
+        f.x += f.vx * dt; f.y += f.vy * dt; f.tr.unshift([f.x, f.y]); if (f.tr.length > 7) f.tr.pop();
+        const hitE = foes().find((e) => { const q = ctr(e); return Math.hypot(q.x - f.x, q.y - f.y) < 8 + q.r; });
+        if (hitE) { hurt(hitE, h.dmg * 0.3); RW.fx.burst(f.x, f.y, ['#9a5aff', '#e8dcff'], 8, 90, { add: true, kind: 'spark', life: 0.3 }); FXS.splice(j, 1); continue; }
+        if (f.life <= 0 || (WD.solid && WD.solid(Math.floor(f.x / RW.TILE), Math.floor(f.y / RW.TILE)))) { FXS.splice(j, 1); } continue; }
+      if (f.k === 'throw') { const k = f.t / f.d; if (k >= 1) { FXS.splice(j, 1); continue; } const [x, y] = throwPos(f, k);
+        foes().forEach((e) => { const q = ctr(e), last = f.hits.get(e) || -9; if (f.t - last > 0.15 && Math.hypot(q.x - x, q.y - y) < 24 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.6); } }); continue; }
       if (f.k === 'ghost') { if (f.t < 0) continue; const k = f.t / (DUR * f.loops);
         if (k >= 1) { const [x, y] = ghostPos(f, 1); RW.fx.burst(x, y, ['#9a5aff', '#6a30d0', '#e8dcff'], 22, 140, { add: true, kind: 'spark', life: 0.45, drag: 0.92 }); FXS.splice(j, 1); continue; }
         const [x, y] = ghostPos(f, k); RW.fx.light && RW.fx.light(x, y, 0.25, 0.12, 0.45);
@@ -143,6 +158,10 @@
       if (f.k === 'ring') { const kk = 1 - f.t / f.d, rr = 34 + f.t * 40; g.globalCompositeOperation = 'lighter';
         [[rr, 9, 0.12], [rr - 2, 4, 0.3], [rr - 3, 1.5, 0.7]].forEach(([q, w, al]) => { g.strokeStyle = 'rgba(170,110,255,' + al * kk + ')'; g.lineWidth = w; g.beginPath(); g.arc(c.x + ox, c.y + oy, q, 0, 6.283); g.stroke(); });
         g.globalCompositeOperation = 'source-over'; }
+      if (f.k === 'bolt' && f.t >= 0) { g.globalCompositeOperation = 'lighter'; f.tr.forEach(([x, y], n) => { g.fillStyle = n ? 'rgba(150,80,255,' + (0.5 - n * 0.06) + ')' : '#efe4ff'; g.fillRect(x + ox - 1.5, y + oy - 1.5, 3, 3); }); g.globalCompositeOperation = 'source-over'; }
+      if (f.k === 'throw') { const k = f.t / f.d, [x, y] = throwPos(f, k), sp = k * Math.PI * 9;
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 5; g.beginPath(); g.arc(x + ox, y + oy, 26, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
+        g.save(); g.translate(x + ox, y + oy); g.rotate(sp); g.scale(0.3, 0.3); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 10; g.drawImage(UP, -PX, -80); g.restore(); }
       if (f.k === 'ghost' && f.t >= 0) { const k = f.t / (DUR * f.loops); if (k >= 1) return; const [x, y] = ghostPos(f, k), spin = ghostAng(f, k);
         g.globalCompositeOperation = 'lighter'; for (let tr = 1; tr <= 6; tr++) { const kt = k - tr * 0.012; if (kt < 0) break; const [a, b] = ghostPos(f, kt); g.fillStyle = 'rgba(150,90,255,' + (0.4 - tr * 0.06) + ')'; g.fillRect(a + ox - 1.5, b + oy - 1.5, 3, 3); }
         g.globalCompositeOperation = 'source-over';
