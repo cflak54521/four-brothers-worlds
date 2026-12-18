@@ -226,6 +226,19 @@ Ask Caleb lots of questions about each first, and send previews.
   strange living part grown from a seed planted only in the right biome (10 minutes, visible stages): Heart of Tides (Kelp),
   Ashborn Seed (Scald), Ossuary Root (Boneyard), Voidbloom (Hollow Dark). Seeds come from 'another way' (still to decide).
   Forges look like a normal forge in the layer's rock and colours. Arena fight tune: fades in/out over 2 s (done).
+- 2026-12-17 WEAPONS REDO (Caleb's answers, replaces the earlier weapon plan): 3 mini-bosses per layer (15 arenas), one weapon
+  each (15), about 2 per class across the 8 classes, random layer. Terraria-sized sprites. Ammo crafted (stone/wood, layer
+  ores and bars, creature parts); thrown weapons never used up; mana = the blue crystal. Each weapon its own swing and speed.
+  Only real bosses glow. Looks: a mix (some from the mini-boss's body, some forged); colours and name follow that world's
+  mini-boss. Tooltip: damage/speed/knockback, a story line, the power in another colour. Recipe at that layer's forge (or
+  deeper): 6 main-boss material (Fangstone, Leafscale, Magmashell, Gravesteel; Hollow Dark: the Leviathan's drop) + 1 of each
+  of the layer's 3 mini-boss materials + 10 of the layer's own bars. Upgradeable (+1, +2) with more of the same materials.
+  Mini-bosses: 2.5x size; about 3 copies of each, each with its own chamber (45 a world), chambers rougher and natural
+  (rough cave walls, moss, roots, dripping water).
+  HEIRLOOM: you start with an empty locket (5 slots). After one of each of a layer's mini-bosses, take it to a sunken temple
+  (old stone, pillars and steps under coral, in a trench off to one side); it fills that layer's slot and opens that layer's
+  main-boss gate (a huge carved face whose mouth opens) and gives a bubble shield in that fight (refills every 30 s). Weak
+  until the end: the Leviathan drops its heart; combine it with the full locket into a legendary weapon you pick from the 8.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
