@@ -303,3 +303,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   the Leviathan rising, one per wall), statues (the old kings of Stalagmere), altar. Ancestor's words ghostly white-blue.
 - Temple answers (2026-12-17): every room huge (about 2 screens), open archways between rooms, the explorers' skeletons
   are only spooky (nothing on them), the drowned guard statues' eyes glow and follow you.
+- More temple answers: black stone with violet glowing cracks; half flooded; 5 old kings (one per layer); at the altar
+  the room goes dark first, then the ancestor's words. NEXT: make the temple preview (paused by Caleb 2026-12-17).
