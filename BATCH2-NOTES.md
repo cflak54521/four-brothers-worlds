@@ -273,6 +273,9 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 legendary sword direction (v29): drawn standing up and exactly mirror-symmetrical (shown tilted in slots like
   Terraria), straight 13-wide blade with a glowing core then a short point, a heavy guard with three talons per side curving
   down and out (from Caleb's sword picture), spikes up beside the blade, a diamond heart mount, a wrapped grip, a spiked pommel.
+- 2026-12-17 legendary sword moves: a 3-hit combo (overhead, back-swing, spinning slash); hold to charge (3 levels), release
+  ghost copies of the sword that fly out weaving like the Zenith; on hit: a void burst that hurts nearby enemies, pulls them in a
+  little, leaves a void rift for a second, and the heart heals you a little. Preview: previews/sword-anim.html.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
