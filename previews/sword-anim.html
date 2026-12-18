@@ -6,8 +6,8 @@
 <script>
 
 const W = 56, H = 160, CX = 28;
-const BL = [[96, 90, 160], [44, 38, 86], [22, 18, 46], [10, 8, 24]], HORN = [[120, 112, 180], [70, 62, 124], [40, 34, 80], [18, 14, 40]], GRIP = [[40, 34, 66], [22, 18, 40]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];   // darker
-const CORE0 = [90, 30, 170], CORE1 = [160, 90, 255], WHITE = [226, 200, 255], HALO = [44, 18, 84];   // a void glow: deep violet to pale lilac
+const BL = [[176, 160, 240], [96, 78, 170], [56, 42, 112], [28, 20, 62]], HORN = [[196, 186, 250], [130, 116, 200], [78, 66, 140], [36, 28, 76]], GRIP = [[70, 58, 110], [40, 32, 70]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];   // darker
+const CORE0 = [140, 70, 240], CORE1 = [190, 130, 255], WHITE = [244, 230, 255], HALO = [60, 26, 110];   // a void glow: deep violet to pale lilac
 const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const px = SL.sprite(H, (D) => {
   // a mirror pen: everything drawn on the left is drawn on the right too, so the sword is exactly symmetrical
@@ -74,8 +74,8 @@ const px = SL.sprite(H, (D) => {
 });
 
 // ---------- the animation preview ----------
-const SW = SL.canvasOf(px, 1);   // the sword sprite, 160x160, blade pointing up
-const tinted = (col) => { const c = document.createElement('canvas'); c.width = c.height = 160; const t = c.getContext('2d'); t.drawImage(SW, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = col; t.fillRect(0, 0, 160, 160); return c; };
+const SW = SL.canvasOf(px, 4);   // (Caleb) drawn from a 4x copy with smoothing, so it turns smoothly instead of jagged
+const tinted = (col) => { const c = document.createElement('canvas'); c.width = c.height = 640; const t = c.getContext('2d'); t.drawImage(SW, 0, 0); t.globalCompositeOperation = 'source-atop'; t.fillStyle = col; t.fillRect(0, 0, 640, 640); return c; };
 const TINTS = {};
 const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 const HERO = { x: 150, y: 214 }, PIV = { x: 80, y: 136 }, SC = 0.8;   /* (Caleb) a lot larger */   // the grip point in the sprite, and the sword's size in the scene
@@ -85,7 +85,11 @@ function bg() { const gr = g.createLinearGradient(0, 0, 0, 270); gr.addColorStop
   for (let i = 0; i < 40; i++) { g.fillStyle = '#2a2050'; g.fillRect(rnd(i) * 480 | 0, rnd(i + 50) * 200 | 0, 1, 1); }
   g.fillStyle = '#231c36'; g.fillRect(0, 230, 480, 40); g.fillStyle = '#3a2e58'; g.fillRect(0, 230, 480, 2); }
 function hero(lean) { g.save(); g.translate(HERO.x, HERO.y); g.fillStyle = '#5a5070'; g.fillRect(-7, -14, 14, 30); g.fillStyle = '#6a6084'; g.fillRect(-6, -28, 12, 14); g.fillStyle = '#ffe080'; g.fillRect(1, -23, 2, 2); g.fillStyle = '#4a4060'; g.fillRect(-7, 16, 5, 14); g.fillRect(2, 16, 5, 14); g.restore(); }
-function sword(ang, alpha, x, y, sc, tint) { g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x == null ? HERO.x + 6 : x, y == null ? HERO.y - 8 : y); g.rotate(ang); g.scale(sc || SC, sc || SC); g.drawImage(tint ? (TINTS[tint] = TINTS[tint] || tinted(tint)) : SW, -PIV.x, -PIV.y); g.restore(); }
+function sword(ang, alpha, x, y, sc, tint, glow) { g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x == null ? HERO.x + 6 : x, y == null ? HERO.y - 8 : y); g.rotate(ang); g.scale((sc || SC) / 4, (sc || SC) / 4); g.imageSmoothingEnabled = true;
+  if (glow) { g.shadowColor = glow; g.shadowBlur = 40; }
+  g.drawImage(tint ? (TINTS[tint] = TINTS[tint] || tinted(tint)) : SW, -PIV.x * 4, -PIV.y * 4);
+  if (glow) { g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = (alpha == null ? 1 : alpha) * 0.35; g.drawImage(TINTS['rgba(200,150,255,0.8)'] = TINTS['rgba(200,150,255,0.8)'] || tinted('rgba(200,150,255,0.8)'), -PIV.x * 4, -PIV.y * 4); }
+  g.restore(); }
 function trail(a0, a1, r, w, col, f) {   // (Caleb) a smooth swing trail: soft glowing bands fading from the tail to the blade, a bright leading edge, sparks and motes
   const lo = Math.min(a0, a1) - Math.PI / 2, hi = Math.max(a0, a1) - Math.PI / 2, head = (a1 > a0 ? hi : lo), span = hi - lo; if (span < 0.02) return;
   g.save(); g.translate(HERO.x + 6, HERO.y - 8); g.globalCompositeOperation = 'lighter';
@@ -122,7 +126,7 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
   if (hitAge < 18) text('-' + H.n, NEAR.x - 12, NEAR.y - 40 - hitAge, '#e0c0ff');
   const TK = window.__tick; if (TK && f - TK.t < 10) text('-' + TK.n, NEAR.x + 6, NEAR.y - 30 - (f - TK.t), '#b890ff');
   if (hitAge < 3) g.translate((hitAge % 2 ? 1 : -1), 0);   // a very, very small shake
-  if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a); return; }   /* fading afterimages behind the blade */
+  if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a, 1, null, null, null, null, 'rgba(170,110,255,0.9)'); return; }   /* fading afterimages; the blade lights up mid-swing */
   // charge: hold, void motes pulling in, the sword raised and glowing
   const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [3, 5, 8][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
     for (let i = 0; i < 40; i++) { const ang = rnd(i) * Math.PI * 2, r = 110 * (1 - ((k * 3 + rnd(i + 9)) % 1)); g.fillStyle = i % 3 ? '#8a4aff' : '#e0d0ff'; g.fillRect(HERO.x + 6 + Math.cos(ang) * r, HERO.y - 70 + Math.sin(ang) * r, 2, 2); }
@@ -140,9 +144,9 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     const sx = HERO.x + 10, sy = HERO.y - 30, cx2 = (sx + tgt.x) / 2 + (i % 2 ? 1 : -1) * (30 + i * 6), cy2 = sy - 60 - i * 8, ex = tgt.x, ey = tgt.y - 16;
     const x = (1 - kk) ** 2 * sx + 2 * (1 - kk) * kk * cx2 + kk * kk * ex, y = (1 - kk) ** 2 * sy + 2 * (1 - kk) * kk * cy2 + kk * kk * ey;
     const dx = 2 * (1 - kk) * (cx2 - sx) + 2 * kk * (ex - cx2), dy = 2 * (1 - kk) * (cy2 - sy) + 2 * kk * (ey - cy2);
-    if (k > 1 && k <= 1.9) { const kb = (k - 1) / 0.9, bx = ex + (sx - ex) * kb, by = ey + (sy - ey) * kb - Math.sin(kb * Math.PI) * (40 + i * 5); sword(Math.atan2(sy - ey, sx - ex) + Math.PI / 2 + kb * 6, 0.7 * (1 - kb * 0.6), bx, by, 0.36, 'rgba(160,110,255,0.45)'); }   // curving back to you
+    if (k > 1 && k <= 1.9) { const kb = (k - 1) / 0.9, bx = ex + (sx - ex) * kb, by = ey + (sy - ey) * kb - Math.sin(kb * Math.PI) * (40 + i * 5); sword(Math.atan2(sy - ey, sx - ex) + Math.PI / 2 + kb * 6, 0.85 * (1 - kb * 0.6), bx, by, 0.36, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,1)'); }   // curving back to you
     if (k <= 1) { for (let tr = 1; tr <= 4; tr++) { const kt = Math.max(0, kk - tr * 0.04), tx = (1 - kt) ** 2 * sx + 2 * (1 - kt) * kt * cx2 + kt * kt * ex, ty = (1 - kt) ** 2 * sy + 2 * (1 - kt) * kt * cy2 + kt * kt * ey; g.fillStyle = 'rgba(150,90,255,' + (0.5 - tr * 0.1) + ')'; g.fillRect(tx - 2, ty - 2, 4, 4); }
-      sword(Math.atan2(dy, dx) + Math.PI / 2, 0.75, x, y, 0.36, 'rgba(160,110,255,0.45)'); } }
+      sword(Math.atan2(dy, dx) + Math.PI / 2, 0.9, x, y, 0.36, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,1)'); } }
   // hits: a void burst ring, a pull, a rift, and the heart heals you
   DUMMIES.forEach((d, di) => { const hitT = t - (di * 2 + 24); if (hitT < 0) return; const k = hitT / 18;
     d.pull = -Math.min(12, hitT * 1.2); dummy(d, hitT < 6);
