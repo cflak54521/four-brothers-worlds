@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:16px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px;width:250px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content;flex-wrap:wrap;max-width:1200px}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>The 15 mini-boss weapons v2 (chunkier, ornate, no plain sticks): 3 per layer, about 2 per class, each made from its mini-boss (colours and names change with each world's mini-bosses)</h2>
+<h3>Inventory (1×)</h3><div class="bag" id="b1"></div>
+<h3>2×</h3><div class="bag" id="b2"></div>
+<div id="layers"></div>
+<script>
+const { ramp, mixc } = SL;
+const L = {
+  Coral: { m: ramp([236, 112, 92]), r: ramp([104, 118, 132]), a: ramp([236, 230, 212]), g: ramp([255, 170, 140]) },
+  Kelp: { m: ramp([64, 172, 116]), r: ramp([34, 84, 74]), a: ramp([196, 226, 140]), g: ramp([120, 255, 190]) },
+  Scald: { m: ramp([250, 124, 40]), r: ramp([64, 52, 56]), a: ramp([255, 214, 120]), g: ramp([255, 190, 80]) },
+  Boneyard: { m: ramp([214, 204, 172]), r: ramp([92, 86, 72]), a: ramp([150, 204, 120]), g: ramp([190, 255, 160]) },
+  'Hollow Dark': { m: ramp([140, 96, 224]), r: ramp([36, 30, 54]), a: ramp([214, 190, 255]), g: ramp([200, 150, 255]) },
+};
+const BN = SL.PAL.BN, WD = SL.PAL.WD;
+const curl = (D, x, y, a, len, turn, w, pal) => { const pts = []; let px = x, py = y, ang = a; for (let i = 0; i <= 12; i++) { pts.push([px, py]); const t = i / 12; ang += turn * t * 0.5; px += Math.cos(ang) * len / 12; py += Math.sin(ang) * len / 12; } D.stroke(pts, (t) => w * (1 - t * 0.7), pal); };
+const guard = (D, bx, by, w, pal, curlPal) => { D.diag(bx, by, 2, () => w, (u, k, ww) => (Math.abs(k) === ww ? pal[3] : u ? pal[1] : pal[0])); const [lx, ly] = D.dpx(bx, by, -w), [rx, ry] = D.dpx(bx, by, w); curl(D, lx, ly, -2.4, 4, -1.6, 1, curlPal || pal); curl(D, rx, ry, 0.85, 4, 1.6, 1, curlPal || pal); };
+const W = {
+  cutlass: (p) => (D) => { D.diag(9, 21, 19, (u) => (u > 16 ? 18 - u : u > 6 && u < 15 ? 3 : 2), (u, k, w) => (k === -w ? p.a[0] : k === w ? p.m[3] : k < 0 ? p.m[0] : k === 0 ? p.m[1] : p.m[2]));   // a cutlass: widening toward the tip, a pale cutting edge
+    [5, 9, 13].forEach((u) => { const [x, y] = D.dpx(9 + u, 21 - u, 3); D.P(x, y, null); });   // notches in the back
+    guard(D, 7, 23, 4, p.r, p.m); D.diag(3, 27, 4, () => 1, (u, k) => ((u + k) % 2 ? p.r[1] : p.m[2])); D.disc(2, 28, 1.6, p.a); },
+  maul: (p) => (D) => { D.diag(3, 28, 15, () => 1, (u, k) => (u % 4 === 0 ? p.a[1] : k < 0 ? p.r[0] : p.r[2]));   // a banded haft
+    for (let y = 2; y < 15; y++) for (let x = 15; x < 30; x++) { const dx = x - 22.5, dy = y - 8.5; if (Math.abs(dx) + Math.abs(dy) * 0.5 > 8.5) continue; D.P(x, y, dx + dy < -5 ? p.r[0] : dx + dy < 2 ? p.r[1] : p.r[2]); }
+    D.line(18, 8, 27, 9, p.g[0]); D.line(22, 4, 23, 13, p.g[1]); D.P(20, 5, p.g[1]); D.P(25, 12, p.g[2]);   // glowing cracks
+    curl(D, 16, 4, -2.2, 5, -1.5, 1.1, p.a); curl(D, 29, 4, -0.9, 5, 1.5, 1.1, p.a); },   // curled horns on the head
+  crossbow: (p) => (D) => { D.rect(3, 14, 20, 3, (i, j) => (j === 0 ? p.r[0] : j === 2 ? p.r[3] : p.r[1])); D.rect(3, 17, 4, 5, (i) => (i < 2 ? p.r[1] : p.r[2]));   // stock and butt
+    D.stroke([[21, 15], [19, 8], [16, 3]], (t) => 1.8 - t, p.m); D.stroke([[21, 15], [19, 22], [16, 27]], (t) => 1.8 - t, p.m);   // coral arms bent back
+    D.line(16, 3, 11, 15, p.a[0]); D.line(11, 15, 16, 27, p.a[0]);   // the string, drawn back
+    D.line(11, 13, 26, 13, p.a[1]); D.P(27, 13, p.a[0]); D.P(26, 12, p.m[1]); D.P(26, 14, p.m[2]); D.P(12, 12, p.m[1]); D.P(12, 14, p.m[1]);   // a bolt ready
+    curl(D, 3, 22, 1.6, 4, 1.6, 0.9, p.m); },
+  bow: (p) => (D) => { for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([19 - (1 - Math.cos(t * 1.4)) * 9, 15 + s * t * 12]); } D.stroke(pts, (t) => 1.8 - t * 0.8, p.m); pts.forEach(([x, y], i) => { if (i % 2 === 0 && i > 0 && i < 10) D.P(x + 2, y, p.r[2]); }); const [ex, ey] = pts[10]; curl(D, ex, ey, s * 0.3, 5, s * 1.5, 0.9, p.a); }
+    D.line(10, 3, 10, 27, p.a[0]); D.disc(19, 15, 2, p.r); D.P(19, 15, p.g[0]); D.line(10, 15, 24, 15, p.a[1]); D.P(25, 15, p.a[0]); },
+  rod: (p) => (D) => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push([3 + t * 19 + Math.sin(t * 9) * 1.4, 28 - t * 19 + Math.cos(t * 9) * 1.4]); } D.stroke(pts, 1, p.r);   // a twisting vine, not a stick
+    [3, 7, 11].forEach((i) => { const [x, y] = pts[i]; D.stroke([[x, y], [x - 3, y - 1], [x - 4, y - 3]], 0.8, p.m); });   // leaves
+    D.disc(24, 6, 4, p.g); D.P(23, 4, [255, 255, 255]); curl(D, 21, 9, -2.2, 6, 1.5, 0.9, p.m); curl(D, 27, 8, -0.2, 6, -1.5, 0.9, p.m); [[29, 2], [19, 2]].forEach(([x, y]) => D.glow(x, y, [p.g[0], p.g[2]])); },
+  tome: (p) => (D) => { D.rect(5, 4, 20, 22, (i, j) => (i < 2 ? p.r[0] : i > 17 ? p.r[3] : j < 2 ? p.r[1] : p.r[2])); D.rect(7, 25, 18, 2, p.a[2]);
+    D.disc(15, 14, 5, p.a); D.disc(15, 14, 2.5, p.g); for (let y = -2; y <= 2; y++) D.P(15, 14 + y, [20, 10, 20]);
+    [[5, 4, -2.4], [24, 4, -0.7], [5, 25, 2.4], [24, 25, 0.7]].forEach(([x, y, a]) => curl(D, x, y, a, 4, (x < 15) === (y < 15) ? 1.5 : -1.5, 0.9, p.a)); },
+  censer: (p) => (D) => { D.stroke([[15, 1], [15, 8]], 0.6, p.r); curl(D, 15, 1, -2.6, 4, -1.6, 0.8, p.r);
+    D.disc(15, 18, 7, p.r); D.disc(15, 18, 4, p.g); for (let k = -1; k <= 1; k++) for (let y = 12; y < 25; y++) { const h = Math.sqrt(Math.max(0, 49 - (y - 18) ** 2)); D.P(15 + Math.round(k * h * 0.55), y, p.m[k + 1]); }
+    D.rect(9, 11, 13, 2, p.m[1]); curl(D, 8, 18, 2.6, 5, -1.6, 1, p.m); curl(D, 22, 18, 0.5, 5, 1.6, 1, p.m); [[10, 6], [21, 5], [8, 9]].forEach(([x, y]) => D.glow(x, y, [p.g[0], p.g[2]])); },
+  wand: (p) => (D) => { D.diag(4, 27, 13, (u) => (u < 9 ? 1 : 2), (u, k) => (k < 0 ? p.a[0] : k === 0 ? p.m[1] : p.m[3]));   // a crystal spire, not a stick
+    guard(D, 8, 23, 3, p.m, p.a);
+    for (let i = 0; i < 4; i++) { const x = 18 + i * 3, y = 12 - i * 3; D.P(x, y, p.a[0]); D.P(x + 1, y, p.m[1]); D.P(x, y + 1, p.m[2]); }   // floating shards above it
+    D.disc(26, 4, 2.4, p.g); D.glow(20, 4, [p.g[0], p.g[2]]); D.glow(28, 11, [p.g[0], p.g[2]]); },
+  summonstaff: (p) => (D) => { const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push([3 + t * 18, 28 - t * 18]); } D.stroke(pts, 1.2, p.m);
+    [4, 8, 11].forEach((i) => { const [x, y] = pts[i]; D.stroke([[x, y], [x - 2, y - 3], [x - 1, y - 5]], 0.7, p.m); D.stroke([[x, y], [x + 3, y + 1]], 0.7, p.m); });   // coral branches off the shaft
+    curl(D, 21, 10, -2.0, 7, 1.7, 1.2, p.m); curl(D, 21, 10, 0.4, 7, -1.7, 1.2, p.m);   // a claw holding the pearl
+    D.disc(24, 6, 3, [p.a[0], p.a[0], p.a[1], p.a[2]]); D.P(23, 5, [255, 255, 255]); },
+  whistle: (p) => (D) => { const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18, a = t * 3.6; pts.push([14 + Math.cos(a) * (12 - t * 8), 15 + Math.sin(a) * (11 - t * 7)]); } D.stroke(pts, (t) => 3.2 * (1 - t) + 0.6, BN);   // a curled ram's horn of bone
+    pts.forEach(([x, y], i) => { if (i % 2 === 0 && i < 15) D.P(x + 1, y + 1, BN[3]); }); const [mx, my] = pts[0]; D.disc(mx, my, 2.6, p.r); D.P(mx, my, p.g[0]); [[4, 6], [8, 3]].forEach(([x, y]) => D.glow(x, y, [p.g[0], p.g[2]])); },
+  buckler: (p) => (D) => { for (let y = 2; y < 29; y++) for (let x = 1; x < 29; x++) { const d = Math.hypot(x - 15, y - 15.5); if (d > 13) continue; const ang = Math.atan2(y - 15.5, x - 15), rid = Math.round((ang + Math.PI) / (Math.PI * 2) * 10) % 2;
+      D.P(x, y, d > 11.8 ? p.r[1] : rid ? (x + y < 30 ? p.m[1] : p.m[2]) : (x + y < 30 ? p.m[0] : p.m[1])); }
+    for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; D.P(15 + Math.cos(t) * 14, 15.5 + Math.sin(t) * 14, p.a[0]); }   // spikes round the rim
+    D.disc(15, 15, 3.5, p.a); D.disc(15, 15, 1.6, p.g); },
+  spiked: (p) => (D) => { const half = (y) => (y < 6 ? 9 + y * 0.6 : 12.5 * Math.sqrt(Math.max(0, 1 - ((y - 6) / 22) ** 2)));
+    for (let y = 3; y < 28; y++) for (let x = 1; x < 29; x++) { const d = Math.abs(x - 14.5), h = half(y); if (d > h) continue; D.P(x, y, d > h - 1.3 || y < 4 ? p.a[1] : x < 15 ? p.r[1] : p.r[2]); }
+    curl(D, 3, 4, -2.0, 5, -1.6, 1, p.a); curl(D, 26, 4, -1.1, 5, 1.6, 1, p.a); D.disc(15, 13, 3.4, p.m); D.P(15, 12, [20, 10, 30]); D.P(15, 13, [20, 10, 30]); D.P(14, 11, [255, 255, 255]); },
+  caltrops: (p) => (D) => { for (let y = 9; y < 26; y++) for (let x = 4; x < 22; x++) { const half = 7.5 + Math.sin((y - 9) / 17 * Math.PI) * 2; if (Math.abs(x - 13) > half) continue; D.P(x, y, (y - 9) % 5 === 0 ? p.g[2] : x < 10 ? p.r[0] : x < 16 ? p.r[1] : p.r[2]); }   // a hot iron urn with glowing bands
+    D.rect(8, 6, 10, 3, p.r[1]); curl(D, 7, 12, 2.8, 5, -1.6, 1, p.a); curl(D, 20, 12, 0.3, 5, 1.6, 1, p.a);
+    const cal = (cx, cy) => { D.stroke([[cx - 2, cy + 2], [cx + 2, cy - 2]], 0.7, p.a); D.stroke([[cx - 2, cy - 2], [cx + 2, cy + 2]], 0.7, p.a); D.P(cx, cy, p.g[0]); };
+    cal(25, 24); cal(26, 13); cal(19, 28); [[11, 3], [15, 1]].forEach(([x, y]) => D.glow(x, y, [p.g[0], p.g[2]])); },
+  bomb: (p) => (D) => { D.disc(14, 18, 9, p.r); for (let a = 0; a < 12; a++) { const t = a / 12 * Math.PI * 2; D.P(14 + Math.cos(t) * 6, 18 + Math.sin(t) * 6, p.g[1]); } D.line(11, 15, 17, 21, p.g[0]); D.line(17, 15, 12, 21, p.g[2]);
+    D.rect(11, 8, 7, 2, p.a[1]); for (let k = 0; k < 4; k++) D.P(11 + k * 2, 7, p.a[0]); curl(D, 15, 8, -1.2, 7, 1.4, 0.7, p.r); D.glow(23, 3, [p.a[0], p.m[1]]); },
+  kunai: (p) => (D) => { const knife = (x0, y0, a, len) => { const ux = Math.cos(a), uy = Math.sin(a); D.stroke([[x0, y0], [x0 + ux * len, y0 + uy * len]], (t) => (t > 0.7 ? 1.6 * (1 - t) / 0.3 : 1.6), p.a); D.stroke([[x0, y0], [x0 - ux * 5, y0 - uy * 5]], 0.8, p.r); D.P(x0 - ux * 7, y0 - uy * 7, p.m[1]); D.P(x0 - ux * 7 + 1, y0 - uy * 7, p.m[2]); D.P(x0 - ux * 7, y0 - uy * 7 + 1, p.m[2]); D.P(x0 - ux * 8, y0 - uy * 8, p.m[1]); };
+    knife(8, 22, -0.25, 15); knife(8, 22, -0.8, 15); knife(8, 22, -1.35, 14); D.glow(25, 6, [p.g[0], p.g[2]]); },
+};
+const LIST = [
+  ['Coral', [['Brinefin Cutlass', 'Melee: lunges you forward', 'cutlass'], ['Reefshot Repeater', 'Ranged: 3 bolts then reload', 'crossbow'], ['Pearlcaller', 'Summoner: calls a coral crab', 'summonstaff']]],
+  ['Kelp', [['Frondweaver Censer', 'Healer: heals all nearby', 'censer'], ['Tidehusk Buckler', 'Tank: blocks, stomps back', 'buckler'], ['Sporeglob Rod', 'Magic: lobs poison globs', 'rod']]],
+  ['Scald', [['Cinderjaw Maul', 'Melee: a stomp shockwave', 'maul'], ['Slagspitter', 'Thrower: burning slag bombs', 'bomb'], ['Fumarole Caltrops', 'Trapper: scatters hot spikes', 'caltrops']]],
+  ['Boneyard', [['Marrowstring', 'Ranged: arrows pierce', 'bow'], ['Ossuary Tome', 'Magic: bouncing bone bolts', 'tome'], ['Rattlespine Whistle', 'Summoner: calls a bone bat', 'whistle']]],
+  ['Hollow Dark', [['Gloamward', 'Tank: hold to block', 'spiked'], ['Null Mender', 'Healer: a healing bloom', 'wand'], ['Voidfang Kunai', 'Thrower: 3 knives in a fan', 'kunai']]],
+];
+LIST.forEach(([layer, ws]) => { const h = document.createElement('h3'); h.textContent = layer; document.getElementById('layers').append(h); const row = document.createElement('div'); row.className = 'row'; row.id = 'r' + layer.replace(/\W/g, ''); document.getElementById('layers').append(row);
+  SL.show(ws.map(([nm, cls, k]) => [nm, cls, SL.sprite(30, W[k](L[layer]))]), ['b1', 'b2', row.id], 8); });
+</script></body></html>

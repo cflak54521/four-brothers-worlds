@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:60px;height:60px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v17: drawn like Terraria's own sprites. About 28 art pixels, shown 2× like the game does, clean bands, no noise</h2>
+<h3>In the inventory as Terraria shows it (each art pixel = 2 screen pixels)</h3><div class="bag" id="b1"></div>
+<h3>In the hand next to a hero-sized block (2×)</h3><div class="row" id="hand"></div>
+<h3>Close up (14×)</h3><div class="row" id="big"></div>
+<script>
+// a few flat tones only, like Terraria: light / mid / dark / outline, per material
+const BLADE = [[150, 180, 240], [70, 86, 150], [40, 48, 96]], RUNE = [130, 190, 255], GUARD = [[96, 104, 160], [56, 60, 104], [30, 32, 64]], GRIP = [[52, 58, 92], [30, 34, 60]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];
+const px = SL.sprite(28, (D) => {
+  // blade: 4 art pixels wide: a light band, two mid bands, a dark band; a straight line of 4 runes; a 2-step point
+  const BX = 9, BY = 18, LEN = 17;
+  D.diag(BX, BY, LEN, (u) => (u >= LEN - 2 ? LEN - 1 - u : 2), (u, k) => (k <= -2 ? BLADE[0] : k === -1 ? BLADE[0] : k === 0 ? (u > 2 && u < LEN - 3 && u % 3 === 0 ? RUNE : BLADE[1]) : k === 1 ? BLADE[1] : BLADE[2]));
+  // crossguard: a short thick bar, 2 rows, lit top row, a tip at each end turned toward the point
+  for (let k = -5; k <= 5; k++) { const [x, y] = D.dpx(BX - 1, BY + 1, k), [x2, y2] = D.dpx(BX - 2, BY + 2, k); D.P(x, y, GUARD[0]); D.P(x2, y2, GUARD[1]); }
+  for (const s of [-1, 1]) { const [ex, ey] = D.dpx(BX - 1, BY + 1, s * 5); D.P(ex + 1, ey - 1, GUARD[0]); D.P(ex + 1, ey, GUARD[1]); }
+  // the heart as the guard's gem: 2x2 with a glint
+  D.P(BX - 2, BY + 1, HEART[0]); D.P(BX - 1, BY + 1, HEART[1]); D.P(BX - 2, BY + 2, HEART[1]); D.P(BX - 1, BY + 2, HEART[2]);
+  // grip: 3 pixels; pommel: a 2x2 knob with a blue pixel
+  D.diag(BX - 5, BY + 5, 3, () => 0, (u) => (u % 2 ? GRIP[0] : GRIP[1]));
+  D.P(BX - 7, BY + 6, GUARD[0]); D.P(BX - 6, BY + 6, GUARD[1]); D.P(BX - 7, BY + 7, GUARD[1]); D.P(BX - 6, BY + 7, RUNE); });
+SL.show([['Heirloom of the Drowned King', 'Melee: an abyss broadsword', px]], ['b1', 'b1', 'big'], 14);
+document.querySelectorAll('#b1 .slot').forEach((el, i) => { el.innerHTML = ''; el.style.width = el.style.height = '68px'; el.append(SL.canvasOf(px, 2)); if (i) el.remove(); });
+// in the hand, next to a 2-block-tall hero shape for scale
+{ const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); g.fillStyle = '#5a5262'; g.fillRect(40, 56, 20, 44); g.fillRect(44, 40, 14, 16); g.drawImage(SL.canvasOf(px, 2), 50, 20); const d = document.createElement('div'); d.className = 'c'; d.append(c); d.append('held, at game size'); document.getElementById('hand').append(d); }
+</script></body></html>

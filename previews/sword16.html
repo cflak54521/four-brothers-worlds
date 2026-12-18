@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v16 (grander: longer and broader, a flared toothed base, a rune line up the ridge, two tiers of swept wings, a spiked pommel). v15: Terraria-style values (light edge, dark body, dark outline) in abyss black-blue with specks. Was v13: dark steel, black-violet, verdigris, old bone, a dim teal glow, deep red. An abyss Excalibur: Long straight broad blade, a wide angled crossguard, a gem at the centre, a round pommel, many colours</h2>
+<h3>Inventory (1×) and 2×</h3><div class="bag" id="b1"></div><div style="height:8px"></div><div class="bag" id="b2"></div>
+<h3>Close up (10×)</h3><div class="row" id="big"></div>
+<script>
+// every part its own colour: pale abyss steel, aqua, deep navy, glowing cyan, midnight violet, pearl, bronze, teal wrap, the red heart, magenta glow
+const R = (a) => SL.ramp(a);
+// Terraria-style values on an abyss sword: a dark navy body (not flat black) with a lighter blue-grey lit side, a near-black
+// shadow side, a clean dark outline round it, bright blue specks, the red heart
+const STEEL = [[110, 140, 210], [54, 64, 112], [34, 40, 78], [18, 20, 44]], AQUA = [[40, 48, 92], [28, 32, 64], [20, 22, 48], [12, 12, 30]], NAVY = [[22, 24, 50], [16, 17, 38], [11, 12, 28], [6, 6, 16]],
+  CYAN = [[170, 210, 255], [100, 150, 250], [56, 90, 190], [24, 40, 100]], VIOL = [[70, 80, 140], [44, 50, 96], [28, 32, 66], [14, 16, 36]], PEARL = [[120, 150, 220], [70, 90, 160], [40, 52, 104], [20, 26, 56]],
+  BRZ = [[150, 190, 255], [80, 120, 220], [40, 64, 140], [16, 26, 70]], TEAL = [[46, 50, 84], [30, 33, 60], [20, 22, 44], [10, 11, 26]], MAG = [[150, 30, 50], [100, 14, 32], [64, 8, 22], [30, 4, 12]];
+const px = SL.sprite(46, (D) => {
+  // ---- a long, broad blade (7 px wide), flaring at the base, a raised ridge with a line of blue runes, a long stepped point ----
+  const BX = 17, BY = 29, LEN = 28;
+  D.diag(BX, BY, LEN, (u) => (u >= LEN - 4 ? Math.max(0, LEN - 1 - u) : u < 3 ? 4 : 3), (u, k, w) => {
+    if (k === -w) return STEEL[0];                                   // the lit edge
+    if (k === w) return NAVY[1];                                     // the shadow edge
+    if (k === 0) return u > 3 && u < LEN - 5 ? (u % 3 === 1 ? CYAN[0] : AQUA[0]) : STEEL[1];   // a dark fuller with a line of glowing runes
+    if (k < 0) return u % 9 === 4 && k === -1 ? CYAN[1] : STEEL[1];  // the lit face, a blue speck now and then
+    return k === 1 ? STEEL[2] : STEEL[3]; });
+  // jagged teeth on the flared base of the blade, both sides
+  for (const s of [-1, 1]) for (let u = 1; u < 6; u += 2) { const [x, y] = D.dpx(BX + u, BY - u, s * 5); D.P(x, y, s < 0 ? STEEL[0] : STEEL[2]); }
+  // ---- the crossguard: a long bar with two tiers of swept wings and a crest over the blade ----
+  const GX = BX - 2, GY = BY + 2;
+  for (let k = -12; k <= 12; k++) { const [x, y] = D.dpx(GX, GY, k), [x2, y2] = D.dpx(GX - 1, GY + 1, k); D.P(x, y, k < 0 ? PEARL[0] : PEARL[1]); D.P(x2, y2, k < 0 ? VIOL[0] : VIOL[1]); if (Math.abs(k) % 4 === 2) D.P(x, y, BRZ[1]); }
+  for (const s of [-1, 1]) { const [ex, ey] = D.dpx(GX, GY, s * 12);   // a big wing at each end, two pixels thick, sweeping toward the point
+    for (let j = 1; j <= 5; j++) { const yy = ey - j - Math.floor(j / 3); D.P(ex + j, yy, j === 5 ? PEARL[0] : VIOL[0]); D.P(ex + j - 1, yy, VIOL[1]); D.P(ex + j - 1, yy + 1, VIOL[2]); } D.P(ex + 6, ey - 8, BRZ[0]); }
+  // the heart in a dark mount in the middle of the guard
+  D.disc(GX - 1, GY, 2.2, VIOL); [[0, -1, [90, 70, 150]], [-1, 0, MAG[1]], [0, 0, MAG[0]], [1, 0, MAG[1]], [-1, 1, MAG[2]], [0, 1, MAG[1]], [1, 1, MAG[2]], [0, 2, MAG[3]]].forEach(([dx, dy, c]) => D.P(GX - 1 + dx, GY + dy, c)); D.P(GX - 2, GY, [255, 200, 210]);
+  // ---- grip: dark wrap with blue rings; pommel: a spiked dark diamond with a blue core ----
+  D.diag(GX - 9, GY + 9, 7, () => 1, (u, k) => (u % 3 === 0 ? (k < 0 ? BRZ[1] : BRZ[2]) : k < 0 ? TEAL[0] : k === 0 ? TEAL[1] : TEAL[2]));
+  const PX = GX - 11, PY = GY + 11; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.abs(x) + Math.abs(y); if (d > 3) continue; D.P(PX + x, PY + y, d === 3 ? VIOL[2] : x + y < 0 ? VIOL[0] : VIOL[1]); }
+  D.P(PX, PY, CYAN[0]); D.P(PX + 1, PY, CYAN[2]); [[-4, 0], [4, 0], [0, 4], [-3, 3]].forEach(([x, y]) => D.P(PX + x, PY + y, PEARL[1])); });
+SL.show([['Heirloom of the Drowned King', 'Melee: an abyss Excalibur', px]], ['b1', 'b2', 'big'], 10);
+</script></body></html>

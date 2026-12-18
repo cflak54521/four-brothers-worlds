@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:60px;height:60px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v18: the same Terraria way of drawing, but grander (bigger, a flaring blade with fins, a winged guard with a crest, a spiked pommel). About 28 art pixels, shown 2× like the game does, clean bands, no noise</h2>
+<h3>In the inventory as Terraria shows it (each art pixel = 2 screen pixels)</h3><div class="bag" id="b1"></div>
+<h3>In the hand next to a hero-sized block (2×)</h3><div class="row" id="hand"></div>
+<h3>Close up (14×)</h3><div class="row" id="big"></div>
+<script>
+// flat tones only, like Terraria (light / mid / dark per material), darker abyss blues
+const BLADE = [[140, 170, 236], [62, 76, 140], [36, 42, 88], [20, 22, 52]], RUNE = [130, 200, 255], GUARD = [[100, 108, 170], [58, 62, 110], [32, 34, 70]], GRIP = [[52, 58, 92], [30, 34, 60]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];
+const px = SL.sprite(36, (D) => {
+  // blade: 6 art pixels wide in flat bands; flares wider near the tip, then a long point; a fin notch on the back; a line of runes
+  const BX = 12, BY = 23, LEN = 23;
+  D.diag(BX, BY, LEN, (u) => (u >= LEN - 3 ? LEN - 1 - u : u > 13 && u < LEN - 3 ? 3 : 2) + 0, (u, k, w) => (k <= -w + 1 ? BLADE[0] : k < 0 ? BLADE[1] : k === 0 ? (u > 2 && u < LEN - 4 && u % 3 === 0 ? RUNE : BLADE[2]) : k < w ? BLADE[1] : BLADE[3]));
+  for (const u of [8, 11]) { const [x, y] = D.dpx(BX + u, BY - u, 3); D.P(x, y, BLADE[1]); const [x2, y2] = D.dpx(BX + u, BY - u, 4); D.P(x2, y2, BLADE[3]); }   // fins on the back edge
+  // crossguard: long, 2 rows, with big wings at each end and a raised crest round the gem
+  const GX = BX - 1, GY = BY + 1;
+  for (let k = -8; k <= 8; k++) { const [x, y] = D.dpx(GX, GY, k), [x2, y2] = D.dpx(GX - 1, GY + 1, k); D.P(x, y, GUARD[0]); D.P(x2, y2, GUARD[1]); }
+  for (const s of [-1, 1]) { const [ex, ey] = D.dpx(GX, GY, s * 8);
+    [[1, -1, 0], [2, -2, 0], [2, -3, 0], [3, -4, 0], [1, 0, 1], [2, -1, 1], [3, -2, 1], [3, -3, 1], [4, -5, 0]].forEach(([dx, dy, t]) => D.P(ex + dx, ey + dy, GUARD[t]));   // a wing swept toward the point
+    const [mx, my] = D.dpx(GX, GY, s * 4); D.P(mx + 1, my - 1, GUARD[0]); D.P(mx + 1, my, GUARD[1]); }   // smaller fins between
+  for (const [dx, dy, t] of [[-1, -1, 0], [0, -2, 0], [1, -1, 1], [-2, 0, 1], [1, 1, 2], [-1, 2, 2], [-3, 1, 2]]) D.P(GX - 1 + dx, GY + dy, GUARD[t]);   // a crest round the gem
+  // the heart: a 3x3 gem with a glint
+  D.P(GX - 2, GY, HEART[0]); D.P(GX - 1, GY, HEART[1]); D.P(GX, GY + 1, HEART[1]); D.P(GX - 2, GY + 1, HEART[1]); D.P(GX - 1, GY + 1, HEART[1]); D.P(GX - 1, GY + 2, HEART[2]); D.P(GX - 2, GY + 2, HEART[2]); D.P(GX, GY, HEART[1]);
+  // grip with rings; pommel: a 3x3 knob with a spike and a blue core
+  D.diag(GX - 7, GY + 7, 5, () => 0, (u) => (u % 2 ? GRIP[0] : GUARD[1]));
+  const PX = GX - 9, PY = GY + 9; [[0, 0, 0], [1, 0, 1], [0, 1, 1], [1, 1, 2], [-1, 0, 1], [0, -1, 1], [-1, 1, 2], [1, -1, 2]].forEach(([dx, dy, t]) => D.P(PX + dx, PY + dy, GUARD[t])); D.P(PX, PY, RUNE); D.P(PX - 2, PY + 2, GUARD[1]); D.P(PX - 3, PY + 3, GUARD[0]); });
+SL.show([['Heirloom of the Drowned King', 'Melee: an abyss broadsword', px]], ['b1', 'b1', 'big'], 14);
+document.querySelectorAll('#b1 .slot').forEach((el, i) => { el.innerHTML = ''; el.style.width = el.style.height = '68px'; el.append(SL.canvasOf(px, 2)); if (i) el.remove(); });
+// in the hand, next to a 2-block-tall hero shape for scale
+{ const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); g.fillStyle = '#5a5262'; g.fillRect(40, 56, 20, 44); g.fillRect(44, 40, 14, 16); g.drawImage(SL.canvasOf(px, 2), 48, 6); const d = document.createElement('div'); d.className = 'c'; d.append(c); d.append('held, at game size'); document.getElementById('hand').append(d); }
+</script></body></html>

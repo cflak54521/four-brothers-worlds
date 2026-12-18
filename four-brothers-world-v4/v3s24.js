@@ -29,6 +29,7 @@
   function render() {
     box.innerHTML = ''; box.append(el('h3', 'Test menu (F9)'));
     box.append(row(el('button', (P.god ? 'God mode: ON' : 'God mode: off'), () => { P.god = !P.god; render(); }), el('button', (P.noclip ? 'Noclip: ON' : 'Noclip: off'), () => { P.noclip = !P.noclip; render(); say(P.noclip ? 'Noclip: WASD to fly, Shift for fast' : 'Noclip off'); }), el('button', 'Full heal', () => { P.hp = P.maxhp || P.hp; if (P.stamina != null) P.stamina = 999; }), el('button', 'Reveal map', () => { if (WD.explored) WD.explored.fill(1); if (RW.v3map) { const m = RW.v3map.state(); if (m) { m.img = null; } } say('Map revealed'); })));
+    if (RW.v4heirloom) box.append(row(el('button', 'Legendary sword: Heirloom of the Drowned King', () => { RW.v4heirloom.give(); })));   // (this site)
     box.append(lab('Rune (mining strength): now ' + ((P.flags && P.flags.rune) | 0)));
     const rs = el('select'); for (let i = 0; i <= 14; i++) { const o = el('option', i + (RW.v2runes ? '' : '')); o.value = i; if (((P.flags && P.flags.rune) | 0) === i) o.selected = true; rs.append(o); }
     rs.onchange = () => { P.flags.rune = +rs.value; P.flags.v3runeMig = 1; say('Rune set to ' + rs.value); render(); };
@@ -78,7 +79,7 @@
     const btn = el('button', 'Create test world (everything unlocked)', () => {
       const l = RW.store.get('v3_worlds', []) || [], id = 'w' + Date.now().toString(36) + 't';
       l.push({ id, name: 'Test world', at: Date.now() }); RW.store.set('v3_worlds', l);
-      RW.store.set('v2_rockseed@w' + id, 1 + Math.floor(Math.random() * 2147483000)); RW.store.set('v3_rings@w' + id, 1); RW.store.set('v3_layers2@w' + id, 1); RW.store.set('v3_fine@w' + id, 1); RW.store.set('v4_big@w' + id, 1); RW.store.set('v3_test@w' + id, 1);
+      RW.store.set('v2_rockseed@w' + id, 1 + Math.floor(Math.random() * 2147483000)); RW.store.set('v3_rings@w' + id, 1); RW.store.set('v3_layers2@w' + id, 1); RW.store.set('v3_fine@w' + id, 1); RW.store.set('v4_big@w' + id, 1); RW.store.set('v4_arena@w' + id, 1); RW.store.set('v3_test@w' + id, 1);
       if (RW.v3slots && RW.v3slots.worldScreen) RW.v3slots.worldScreen();
     });
     btn.className = 'btn small'; btn.dataset.v3test = '1'; btn.style.marginTop = '8px';

@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:60px;height:60px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v19: grander, like the Zenith: a long slowly tapering blade with a glowing core and halo, a big heart mount, horns curling up the blade, a long grip, a ring pommel. Was v18 (bigger, a flaring blade with fins, a winged guard with a crest, a spiked pommel). About 28 art pixels, shown 2× like the game does, clean bands, no noise</h2>
+<h3>In the inventory as Terraria shows it (each art pixel = 2 screen pixels)</h3><div class="bag" id="b1"></div>
+<h3>In the hand next to a hero-sized block (2×)</h3><div class="row" id="hand"></div>
+<h3>Close up (14×)</h3><div class="row" id="big"></div>
+<script>
+// flat Terraria-style tones in abyss blues, with a glowing core like the Zenith's
+const BLADE = [[150, 180, 240], [64, 80, 150], [36, 42, 90], [18, 20, 50]], CORE = [[220, 245, 255], [120, 200, 255]], GUARD = [[104, 112, 176], [60, 64, 114], [34, 36, 72], [18, 18, 40]], GRIP = [[52, 58, 92], [30, 34, 60]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]], HALO = [26, 40, 96];
+const HORN = [[160, 172, 230], [104, 112, 180], [64, 70, 128], [32, 34, 76]];
+const curl = (D, x, y, a, len, turn, w, pal) => { const pts = []; let px = x, py = y, ang = a; for (let i = 0; i <= 14; i++) { pts.push([px, py]); const t = i / 14; ang += turn * t * 0.45; px += Math.cos(ang) * len / 14; py += Math.sin(ang) * len / 14; } D.stroke(pts, (t) => w * (1 - t * 0.6), pal); };
+const px = SL.sprite(48, (D) => {
+  // ---- a long blade that tapers slowly to its point, a glowing core down the middle, flat bands either side ----
+  const BX = 16, BY = 31, LEN = 30;
+  D.diag(BX, BY, LEN, (u) => Math.max(0, Math.min(3, Math.round(3.4 - u / LEN * 2.2 + (u < 3 ? 0.6 : 0)))) + (u >= LEN - 2 ? -1 : 0), (u, k, w) => (w <= 0 ? CORE[1] : k === -w ? BLADE[0] : k === w ? BLADE[3] : k === 0 ? (u < LEN - 3 ? CORE[0] : BLADE[0]) : Math.abs(k) === 1 ? (u < LEN - 4 ? CORE[1] : BLADE[1]) : k < 0 ? BLADE[1] : BLADE[2]));
+  // a faint halo along the blade, like the light round a Zenith
+  for (let u = 4; u < LEN - 2; u++) { for (const s of [-1, 1]) { const w = Math.max(0, Math.min(3, Math.round(3.4 - u / LEN * 2.2))); const [x, y] = D.dpx(BX + u, BY - u, s * (w + 2)); if (!D.at(x, y) && u % 2 === 0) D.P(x, y, HALO); } }
+  // ---- the guard: a big mount round the heart, two long horns curling up along the blade, two hooks curling down ----
+  const GX = BX - 2, GY = BY + 2;
+  for (const s of [-1, 1]) { const [hx, hy] = D.dpx(GX, GY, s * 3);
+    curl(D, hx, hy, s < 0 ? -2.7 : 1.1, 17, s < 0 ? 1.15 : -1.15, 1.6, HORN);   // horns sweeping out, then up toward the point
+    curl(D, hx, hy, s < 0 ? 2.4 : 0.8, 6, s < 0 ? -1.4 : 1.4, 1.2, GUARD); }      // hooks curling back toward the hilt
+  for (const s of [-1, 1]) { const [hx, hy] = D.dpx(GX, GY, s * 3); D.P(hx + (s < 0 ? -9 : 8), hy + (s < 0 ? -8 : 7), CORE[1]); }   // gleams near the horn tips
+  D.disc(GX, GY, 3.6, GUARD);
+  [[-1, -1, 0], [0, -1, 1], [1, -1, 1], [-1, 0, 1], [0, 0, 1], [1, 0, 2], [-1, 1, 1], [0, 1, 2], [0, 2, 2]].forEach(([dx, dy, t]) => D.P(GX + dx, GY + dy, HEART[t])); D.P(GX - 1, GY - 1, [255, 220, 230]);   // the heart, big in the middle
+  // ---- a long grip with rings, and an ornate pommel: a ring with a blue gem and a spike ----
+  D.diag(GX - 9, GY + 9, 7, () => 1, (u, k) => (u % 3 === 0 ? (k < 0 ? GUARD[0] : GUARD[2]) : k < 0 ? GRIP[0] : GRIP[1]));
+  const PX = GX - 11, PY = GY + 11; for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; D.P(PX + Math.cos(t) * 2.4, PY + Math.sin(t) * 2.4, a < 8 ? GUARD[1] : GUARD[0]); } D.P(PX, PY, CORE[1]); D.P(PX - 3, PY + 3, GUARD[1]); D.P(PX - 4, PY + 4, GUARD[0]); });
+SL.show([['Heirloom of the Drowned King', 'Melee: an abyss broadsword', px]], ['b1', 'b1', 'big'], 11);
+document.querySelectorAll('#b1 .slot').forEach((el, i) => { el.innerHTML = ''; el.style.width = el.style.height = '100px'; el.append(SL.canvasOf(px, 2)); if (i) el.remove(); });
+// in the hand, next to a 2-block-tall hero shape for scale
+{ const c = document.createElement('canvas'); c.width = 180; c.height = 130; const g = c.getContext('2d'); g.fillStyle = '#5a5262'; g.fillRect(40, 70, 20, 44); g.fillRect(44, 54, 14, 16); g.drawImage(SL.canvasOf(px, 2), 46, 0); const d = document.createElement('div'); d.className = 'c'; d.append(c); d.append('held, at game size'); document.getElementById('hand').append(d); }
+</script></body></html>

@@ -204,6 +204,85 @@ Ask Caleb lots of questions about each first, and send previews.
   towns, shafts, ribcages scaled. Loads in about 8 s (normal 4 s). TODO: second town far away, more boss lairs,
   more waterfalls, world-list note for old worlds, then ask Caleb before going live.
 
+## 2026-12-17: bigger worlds LIVE
+- New worlds (flag v4_big@w<id>): 2560 wide, deep layers 1.5x taller, ~20 waterfalls (v4falls), towns random lived-in or
+  abandoned (6-10), 10 mini-boss lairs (v4minis.js: 2 per deep layer, a 2.4x copy of a layer creature, same health,
+  chest, stays beaten per world store key v4minibeat@<store>:<li>_<k>), biomes on (only in big worlds; 7 built of 36).
+- Older worlds: unchanged, world list shows "Made before worlds got bigger".
+- NEXT: the other 29 biomes (mushroom groves, lakes, lava/ash/ice, ruins, webs, falls, fossils), biome creatures
+  (mostly pretty, 1-2 tough guards), biome hum + tunes, then shops / chest names / sounds from the old list.
+
+- 2026-12-17 (wip, not live): mini-boss arenas for worlds made from now on (v4_arena@w): colosseum, pit, bone den, crystal
+  dome, each built at random, about 50 wide; stone seals slam shut when you walk in, open slowly when it's beaten; die or get
+  out and it goes away (full health next time). Older big worlds keep their lairs. Mini-bosses: finer pixels (3 not 4).
+  Every creature: two colour patterns each (bands, patches, other-coloured legs, other-coloured head, front/back split).
+- 2026-12-17 PLAN (Caleb's answers, previews sent, nothing built yet): each mini-boss's special material makes one weapon class
+  (8 classes: melee, ranged, magic, healer, summoner, tank, trapper, thrower; several weapons each, Terraria-like but distinct;
+  powers from the mini-boss: poison/burn, stomp shockwave, lunge/dash), about 15% stronger than the layer's best gear. Names: mix
+  of the mini-boss's name and made-up. Armour: one piece per mini-boss (10). Rune upgrade: +10% mining each, up to 10.
+  Building blocks from the materials too. Crafted at a layer forge: 2 boss material + 8 layer bars (option A).
+  Forge chain: Coral 'Wreck Forge' from a sunken wreck, found by a mysterious note in the first arena chest you open (riddle
+  only, no map mark). Each deeper forge is an upgrade of the one before (it changes, still makes older weapons), done with a
+  strange living part grown from a seed planted only in the right biome (10 minutes, visible stages): Heart of Tides (Kelp),
+  Ashborn Seed (Scald), Ossuary Root (Boneyard), Voidbloom (Hollow Dark). Seeds come from 'another way' (still to decide).
+  Forges look like a normal forge in the layer's rock and colours. Arena fight tune: fades in/out over 2 s (done).
+- 2026-12-17 WEAPONS REDO (Caleb's answers, replaces the earlier weapon plan): 3 mini-bosses per layer (15 arenas), one weapon
+  each (15), about 2 per class across the 8 classes, random layer. Terraria-sized sprites. Ammo crafted (stone/wood, layer
+  ores and bars, creature parts); thrown weapons never used up; mana = the blue crystal. Each weapon its own swing and speed.
+  Only real bosses glow. Looks: a mix (some from the mini-boss's body, some forged); colours and name follow that world's
+  mini-boss. Tooltip: damage/speed/knockback, a story line, the power in another colour. Recipe at that layer's forge (or
+  deeper): 6 main-boss material (Fangstone, Leafscale, Magmashell, Gravesteel; Hollow Dark: the Leviathan's drop) + 1 of each
+  of the layer's 3 mini-boss materials + 10 of the layer's own bars. Upgradeable (+1, +2) with more of the same materials.
+  Mini-bosses: 2.5x size; about 3 copies of each, each with its own chamber (45 a world), chambers rougher and natural
+  (rough cave walls, moss, roots, dripping water).
+  HEIRLOOM: you start with an empty locket (5 slots). After one of each of a layer's mini-bosses, take it to a sunken temple
+  (old stone, pillars and steps under coral, in a trench off to one side); it fills that layer's slot and opens that layer's
+  main-boss gate (a huge carved face whose mouth opens) and gives a bubble shield in that fight (refills every 30 s). Weak
+  until the end: the Leviathan drops its heart; combine it with the full locket into a legendary weapon you pick from the 8.
+- 2026-12-17 heirloom answers: weapons and shapes hard-edged, not round/organic; gems cut (one shape per layer); locket smaller;
+  temple bigger, more ruined, sunk into the floor, leaning walls; gates scarier, in each layer's rock and colours; legendary
+  forms darker/abyss, more legendary, ancient names ('... of the Drowned King'); the temple voice is your ancestor who owned the
+  locket; setting the locket = a short cutscene (temple lights up) + the voice hints at the next layer. Preview v3 sent.
+- 2026-12-17 gates: ~10 blocks tall; no straight lines; monstrous (not human), flatter shading, big horns, glowing cracks,
+  interlocking teeth when shut; opening = eyes light first, then the mouth opens. Ancestor = the founder of Stalagmere, shown
+  as floating words in the water, never named. Temple: walk in, a few rooms; an altar for the locket, statues of the
+  ancestor, old murals telling the story, fallen treasure/chests. Art: build pixel by pixel, more detail, nothing round and
+  blobby on weapons.
+- 2026-12-17 gates v8: demon not ogre; sharper (angled brow and cheeks); not a triangle (strong jaw, short pointed chin);
+  longer horns curving back; a different demon per layer; stays still while shut. SPELL WHEEL: hold a key, a wheel menu to pick
+  spells (for magic weapons) - to design.
+- 2026-12-17 legendary sprites: Terraria-like item sprites (about 40x40), readable at inventory size, outlined in their own dark
+  colour, few flat tones. Sword like the Terraria Excalibur in spirit (straight broad blade, fuller, winged guard, gem pommel);
+  short arrow on the bow; lots of small varied details down the staff. Fewer straight lines where it fits. Preview v7.
+- 2026-12-17 legendary v8 answers: shield like Terraria's Paladin's Shield, smooth dark abyss purple, few lines, ~28 px, a
+  realistic Leviathan heart in the middle; every legendary has a real heart shape with veins, glowing red; sword and staff ~48 px;
+  healer = a lantern flail (lantern ball on a chain); trapper = a mine bag (drops spiky mines behind you); thrower = a shuriken;
+  summoner = a worn crown-helm that gives summons (armour slot).
+- 2026-12-17 legendary v9 answers: little gold, abyssal look (dark violet metal, teal glow, bone); shield round like Terraria's
+  Cobalt Shield, no cross; a realistic animal heart (not a love heart); flail chain obvious and coiled; mine bag: 8 mines out at
+  once, each goes off after 20 s or when touched; crown-helm gives 1 strong helper; shuriken special: bursts into 8 fangs that fan
+  out and curl back. Legendaries grander. The 15 mini-boss weapons drawn in the same style (previews/minis15.html).
+- 2026-12-17 weapon art direction (Caleb's sword-sheet reference): bold, colourful, ornate Terraria-style shapes, curling guards,
+  no plain sticks for shafts, fewer/chunkier pixels (~26-36 px sprites). Previews legend10.html, minis16.html.
+- 2026-12-17 weapons: more detail and NOT just two colours: each item uses 4-6 hues (blade, guard metal, grip, gems, trim, glow).
+- 2026-12-17 colour rule (updated: 'the whole abyss is just black with blue specks'): near-black metal, thin cold-blue edges,
+  scattered blue specks of light, the red heart the only warm colour. Earlier wording: ABYSSAL, NOT CANDY: dark cold steel, black-violet, verdigris, old bone, a dim teal deep-sea glow, deep red;
+  many hues but dark and muted, glows small. The main sword = an abyss take on Terraria's Excalibur (our own art).
+- 2026-12-17 'look at Terraria's sprites': draw like Terraria item sprites: ~28 art pixels shown 2x, blade 3-4 px in flat light/mid/dark
+  bands with a dark outline, a short thick guard, a few-pixel grip, a 2x2 pommel, no noise (previews/sword17.html).
+- 2026-12-17 legendary sword direction (v29): drawn standing up and exactly mirror-symmetrical (shown tilted in slots like
+  Terraria), straight 13-wide blade with a glowing core then a short point, a heavy guard with three talons per side curving
+  down and out (from Caleb's sword picture), spikes up beside the blade, a diamond heart mount, a wrapped grip, a spiked pommel.
+- 2026-12-17 legendary sword moves: a 3-hit combo (overhead, back-swing, spinning slash); hold to charge (3 levels), release
+  ghost copies of the sword that fly out weaving like the Zenith; on hit: a void burst that hurts nearby enemies, pulls them in a
+  little, leaves a void rift for a second, and the heart heals you a little. Preview: previews/sword-anim.html.
+- 2026-12-17 sword VFX answers: much larger held sword, lots of particles, smooth glowing trails; the 3rd (spin) swing leaves a
+  lingering ring; very very little screen shake on hits; the swing trail hurts enemies it passes through.
+- 2026-12-17 sword answers: size right; the spin ring hurts while it lasts; full charge = hero glows violet + raises the sword
+  in a pose + a flash and a sound; ghost swords 3/5/8 by charge level and they curve back like the Zenith; full charge ~2 s;
+  the heart heals ~5% of damage dealt; ALL legendaries get this level of effects.
+- 2026-12-17: ghost swords spin and fly loops out and back like the Zenith (not straight projectiles); sword colours a bit less
+  bright; ghost glow softer; the blade lights up mid-swing; smooth (not jagged) turning.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
@@ -212,3 +291,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Next in 2c: pixel look on the game screen and the other menus, click sounds + volume, tabs for Map/Guide/Settings,
   tooltips green/red vs worn, UI size, settings split + key rebinding, pause stats, shops, chest names, guide pictures,
   world pictures on the main menu.
+
+- 2026-12-17 legendary sword in the game (four-brothers-world-v4/v4heirloom.js, F9 > Legendary sword): Ark-of-the-Cosmos combo
+  (small upward slash, wide circle swing + 6 homing void bolts + ring, again, then a throw); hold right click 2 s to charge
+  4/8/12 full-size see-through ghost swords that fly round one set circle (you to the mouse) twice and shatter into void
+  sparks; hits heal 5%. Camera zoom-out only in the preview (Caleb). Next: the ocean temple, 4 rooms.

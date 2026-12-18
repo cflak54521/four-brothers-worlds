@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#120e16;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:16px 0 8px;font-size:17px;color:#ffd890}.row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}.c{text-align:center;color:#c8c0b0;font-size:12px}canvas{image-rendering:pixelated;display:block;margin:0 auto 4px}</style></head><body>
+<h2>Locket v2: cut gems, one shape per layer</h2><div class="row" id="lk"></div>
+<h2>Sunken Temple v2: bigger and more ruined</h2><div class="row" id="tp"></div>
+<h2>Main boss gates v2: scarier, in each layer's rock and colours (shut / open)</h2><div class="row" id="gt"></div>
+<h2>Legendary forms v2: hard edges, Leviathan scales, teeth and deep-sea colours (names are placeholders)</h2><div class="row" id="lg"></div>
+<script>
+function canvas(w, h, s) { const c = document.createElement('canvas'); c.width = w * s; c.height = h * s; const g = c.getContext('2d'); g.scale(s, s); const P = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); }; const R = (x, y, w2, h2, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w2), Math.round(h2)); }; return { c, g, P, R }; }
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toh = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const sh = (h, k) => toh(hx(h).map((v) => (k > 1 ? v + (255 - v) * (k - 1) : v * k)));
+// fill a polygon with one flat colour (pixel-exact, no smoothing)
+function poly(D, pts, col) { const ys = pts.map((p) => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) { const xs = []; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y + 0.5) !== (yj > y + 0.5)) xs.push(xi + (y + 0.5 - yi) / (yj - yi) * (xj - xi)); } xs.sort((a, b) => a - b); for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x < Math.round(xs[k + 1]); x++) D.P(x, y, col); } }
+function line(D, x0, y0, x1, y1, col) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) D.P(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col); }
+function outline(D, pts, col) { for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; line(D, a[0], a[1], b[0], b[1], col); } }
+// a cut gem: a polygon split into flat facets lit from the top left
+function gem(D, cx, cy, kind, col, s) { const pts = { diamond: [[0, -1], [1, 0], [0, 1], [-1, 0]], square: [[-0.8, -0.8], [0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]], tri: [[0, -1], [1, 0.8], [-1, 0.8]], hex: [[0, -1], [0.87, -0.5], [0.87, 0.5], [0, 1], [-0.87, 0.5], [-0.87, -0.5]], marquise: [[0, -1.2], [0.6, 0], [0, 1.2], [-0.6, 0]], heart: [[0, 1], [-1, -0.1], [-0.7, -0.8], [0, -0.4], [0.7, -0.8], [1, -0.1]] }[kind].map(([x, y]) => [cx + x * s, cy + y * s]);
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], mx = (a[0] + b[0]) / 2 - cx, my = (a[1] + b[1]) / 2 - cy, l = -mx - my; poly(D, [[cx, cy], a, b], sh(col, l > s * 0.5 ? 1.45 : l > 0 ? 1.15 : l > -s * 0.5 ? 0.8 : 0.55)); }
+  outline(D, pts, sh(col, 0.35)); D.P(cx - s * 0.3, cy - s * 0.35, '#ffffff'); }
+function cell(id, c, t) { const d = document.createElement('div'); d.className = 'c'; d.append(c); d.insertAdjacentHTML('beforeend', t); document.getElementById(id).append(d); }
+const LAY = [['Coral', '#f07a5a', 'tri', '#56646a'], ['Kelp', '#3ec890', 'marquise', '#3e4e40'], ['Scald', '#ff8a2a', 'diamond', '#2c2628'], ['Boneyard', '#e8dca0', 'square', '#8a8472'], ['Hollow Dark', '#9a6af0', 'hex', '#1e1828']];
+// ---------- locket: an octagonal plate (cut, not round) with 5 cut gems ----------
+function locket(n, heart) { const D = canvas(40, 48, 5), met = heart ? '#d8a840' : '#9a9aa8';
+  for (let i = 0; i < 10; i++) { D.R(19 - (10 - i) * 0.9, i, 1, 1, i % 2 ? sh(met, 0.6) : met); D.R(20 + (10 - i) * 0.9, i, 1, 1, i % 2 ? sh(met, 0.6) : met); }
+  poly(D, [[17, 9], [23, 9], [24, 12], [16, 12]], met);
+  const O = [[14, 13], [26, 13], [35, 22], [35, 34], [26, 44], [14, 44], [5, 34], [5, 22]], I = O.map(([x, y]) => [20 + (x - 20) * 0.78, 28.5 + (y - 28.5) * 0.78]);
+  for (let i = 0; i < 8; i++) { const a = O[i], b = O[(i + 1) % 8], c = I[(i + 1) % 8], d = I[i]; const l = -((a[0] + b[0]) / 2 - 20) - ((a[1] + b[1]) / 2 - 28); poly(D, [a, b, c, d], sh(met, l > 8 ? 1.4 : l > 0 ? 1.1 : l > -8 ? 0.75 : 0.5)); }
+  poly(D, I, heart ? '#4a2418' : '#2a2632'); outline(D, O, sh(met, 0.3)); outline(D, I, sh(met, 0.45));
+  for (let k = 0; k < 4; k++) line(D, 20, 28.5, 20 + Math.cos(k * Math.PI / 4 * 2 + 0.4) * 9, 28.5 + Math.sin(k * Math.PI / 4 * 2 + 0.4) * 9, heart ? '#6a3a20' : '#36323e'); // engraved lines
+  LAY.forEach(([, col, kind], i) => { const t = -Math.PI / 2 + i / 5 * Math.PI * 2, x = 20 + Math.cos(t) * 9, y = 28.5 + Math.sin(t) * 9.5; if (i < n) gem(D, x, y, kind, col, 3); else { poly(D, [[x - 2, y - 2], [x + 2, y - 2], [x + 2, y + 2], [x - 2, y + 2]], '#16121c'); outline(D, [[x - 2, y - 2], [x + 2, y - 2], [x + 2, y + 2], [x - 2, y + 2]], '#4a4458'); } });
+  if (heart) gem(D, 20, 28.5, 'heart', '#ff2a48', 4); else poly(D, [[18, 26.5], [22, 26.5], [22, 30.5], [18, 30.5]], '#16121c');
+  return D.c; }
+for (let n = 0; n <= 5; n++) cell('lk', locket(n, false), n === 0 ? 'Start: empty' : n + ' / 5<br><span style="color:' + LAY[n - 1][1] + '">' + LAY[n - 1][0] + ' (' + LAY[n - 1][2] + ')</span>');
+cell('lk', locket(5, true), 'With the Leviathan\'s heart');
+// ---------- temple v2 ----------
+{ const W = 260, H = 130, D = canvas(W, H, 3), st = ['#c0b8a6', '#a0988a', '#7e786c', '#5a554c', '#3e3a34'];
+  for (let y = 0; y < H; y++) D.R(0, y, W, 1, toh([14 + y * 0.05, 30 + y * 0.12, 56 - y * 0.15]));
+  for (let y = 0; y < H; y++) { const l = 26 + Math.round(Math.sin(y * 0.2) * 2) + Math.max(0, 70 - y) * 0.15, r = W - 30 - Math.round(Math.cos(y * 0.17) * 3) - Math.max(0, 70 - y) * 0.15; D.R(0, y, l, 1, '#263038'); D.R(r, y, W - r, 1, '#263038'); D.P(l, y, '#3e4a54'); D.P(r, y, '#3e4a54'); }
+  for (let x = 0; x < W; x++) { const top = 112 + Math.round(Math.sin(x * 0.07) * 3 + Math.sin(x * 0.31)); D.R(x, top, 1, H - top, (x * 5) % 13 ? '#3a444e' : '#2e3640'); D.P(x, top, '#5a6672'); }
+  for (let k = 0; k < 6; k++) { const w = 190 - k * 20; D.R(35 + k * 10, 108 - k * 4, w, 4, k % 2 ? st[1] : st[0]); D.R(35 + k * 10, 111 - k * 4, w, 1, st[3]); for (let x = 40 + k * 10; x < 30 + k * 10 + w; x += 11) D.P(x, 109 - k * 4, st[3]); }
+  D.R(70, 46, 120, 42, st[2]); D.R(72, 48, 116, 40, st[1]); for (let y = 50; y < 88; y += 5) for (let x = 72 + (y % 10 ? 0 : 5); x < 186; x += 10) D.R(x, y, 9, 1, st[2]); // walls with courses
+  D.R(118, 58, 24, 30, '#08060c'); poly(D, [[118, 58], [130, 50], [142, 58]], '#08060c'); D.R(126, 70, 8, 8, '#2a6a9a'); D.R(128, 72, 4, 4, '#7ad8ff'); // great door, a glow
+  [[82, 62], [158, 62]].forEach(([x, y]) => { D.R(x, y, 18, 26, '#100c14'); });
+  const PIL = [62, 84, 106, 154, 176, 198]; PIL.forEach((x, k) => { const broke = k === 1 ? 20 : k === 5 ? 34 : 0; D.R(x, 40 + broke, 8, 48 - broke, st[0]); D.R(x + 5, 40 + broke, 3, 48 - broke, st[2]); D.R(x + 2, 40 + broke, 1, 48 - broke, st[1]); D.R(x - 2, 86, 12, 3, st[1]); if (!broke) D.R(x - 2, 38, 12, 3, st[1]); else poly(D, [[x, 40 + broke], [x + 3, 37 + broke], [x + 5, 41 + broke], [x + 8, 38 + broke], [x + 8, 41 + broke], [x, 42 + broke]], st[3]); });
+  // fallen pillar pieces on the steps and floor
+  poly(D, [[30, 112], [60, 104], [62, 110], [32, 117]], st[1]); line(D, 40, 110, 42, 114, st[3]); poly(D, [[204, 107], [226, 112], [224, 117], [202, 112]], st[2]);
+  // pediment, half collapsed
+  poly(D, [[58, 38], [130, 14], [168, 26], [150, 38]], st[0]); poly(D, [[150, 38], [168, 26], [172, 30], [160, 38]], st[2]); line(D, 58, 38, 130, 14, st[3]); for (let k = 0; k < 6; k++) D.R(170 + k * 6, 30 + k * 3 + (k % 2) * 2, 5, 3, st[k % 2 ? 2 : 1]); // a slab slid down
+  line(D, 120, 18, 112, 36, st[4]); line(D, 140, 50, 148, 66, st[4]); line(D, 96, 52, 90, 70, st[4]); // cracks
+  // the locket emblem over the door, octagonal
+  poly(D, [[127, 24], [133, 24], [136, 27], [136, 33], [133, 36], [127, 36], [124, 33], [124, 27]], '#c8a050'); poly(D, [[128, 27], [132, 27], [133, 30], [130, 33], [127, 30]], '#5a3a20');
+  // coral, sponges and kelp over everything
+  const CO = ['#f07a5a', '#ff9a8a', '#f0a050', '#e05a7a', '#ffc070'];
+  for (let k = 0; k < 26; k++) { const x = 30 + (k * 37) % 200, y = [108, 104, 100, 96, 46, 40, 88][k % 7] - (k % 3), c = CO[k % 5]; if (k % 3 === 0) { for (let b = 0; b < 3; b++) line(D, x, y, x + (b - 1) * 3, y - 4 - b % 2 * 2, c); } else { D.R(x, y - 3, 3, 3, c); D.P(x + 1, y - 4, sh(c, 1.3)); } }
+  for (let k = 0; k < 14; k++) for (let y = 0; y < 16 + (k % 4) * 6; y++) D.P(30 + k * 16 + Math.round(Math.sin(y * 0.5 + k) * 1.5), 112 - y, y % 5 ? '#2e7a4e' : '#4aa06a');
+  for (let k = 0; k < 30; k++) D.P(20 + (k * 53) % 220, 6 + (k * 29) % 90, '#8ab8d8');
+  cell('tp', D.c, 'Broken pillars, a collapsed roof slab, fallen stones on the steps, coral and kelp over everything.<br>Set the locket in the door: the temple lights up (short cutscene) and a voice hints at the next layer.'); }
+// ---------- gates v2: a snarling carved face, octagon-cut stone, in each layer's rock ----------
+function gate(rock, glow, open) { const D = canvas(60, 64, 3);
+  const F = [[12, 2], [48, 2], [58, 14], [58, 44], [44, 62], [16, 62], [2, 44], [2, 14]];
+  for (let i = 0; i < 8; i++) { const a = F[i], b = F[(i + 1) % 8], l = -((a[0] + b[0]) / 2 - 30) - ((a[1] + b[1]) / 2 - 32); poly(D, [[30, 32], a, b], sh(rock, l > 15 ? 1.35 : l > 0 ? 1.1 : l > -15 ? 0.85 : 0.65)); }
+  outline(D, F, sh(rock, 0.4));
+  poly(D, [[8, 16], [26, 22], [26, 26], [10, 22]], sh(rock, 0.45)); poly(D, [[52, 16], [34, 22], [34, 26], [50, 22]], sh(rock, 0.45)); // angry brows
+  poly(D, [[12, 24], [24, 27], [22, 32], [13, 30]], open ? glow : '#120e14'); poly(D, [[48, 24], [36, 27], [38, 32], [47, 30]], open ? glow : '#120e14'); // slanted eyes
+  if (open) { D.P(17, 27, '#ffffff'); D.P(43, 27, '#ffffff'); }
+  poly(D, [[27, 28], [33, 28], [35, 40], [25, 40]], sh(rock, 0.7)); D.R(26, 39, 3, 2, '#120e14'); D.R(31, 39, 3, 2, '#120e14'); // nose
+  [[5, 8], [55, 8]].forEach(([x, y], i) => poly(D, [[x, y], [x + (i ? -3 : 3), y - 8], [x + (i ? -6 : 6), y + 2]], sh(rock, 0.6))); // horns
+  if (open) { poly(D, [[12, 44], [48, 44], [44, 60], [16, 60]], '#060408'); for (let x = 13; x < 47; x += 5) { poly(D, [[x, 44], [x + 4, 44], [x + 2, 50]], '#d8d0b4'); } for (let x = 17; x < 43; x += 5) poly(D, [[x, 60], [x + 4, 60], [x + 2, 55]], '#d8d0b4'); D.R(26, 50, 8, 6, sh(glow, 0.5)); }
+  else { poly(D, [[12, 46], [48, 46], [46, 50], [14, 50]], '#120e14'); for (let x = 14; x < 47; x += 4) poly(D, [[x, 46], [x + 3, 46], [x + 1.5, 50]], sh(rock, 1.4)); }
+  line(D, 30, 3, 25, 14, sh(rock, 0.35)); line(D, 52, 36, 56, 44, sh(rock, 0.35)); line(D, 8, 38, 4, 46, sh(rock, 0.35));
+  return D.c; }
+[['Coral', '#6a7680', '#ff7a5a'], ['Kelp', '#4e6050', '#5af0a8'], ['Scald', '#3a3032', '#ff9a30'], ['Boneyard', '#9a9482', '#d0ffb8'], ['Hollow Dark', '#2a2236', '#b088ff']].forEach(([n, r, g]) => { const d = document.createElement('div'); d.style.display = 'flex'; d.style.gap = '4px'; d.append(gate(r, g, false)); d.append(gate(r, g, true)); cell('gt', d, n); });
+// ---------- legendary forms v2 (48x48): straight edges, scales, serrated teeth ----------
+const T = ['#0e3a40', '#1f8a8a', '#4cc4b8', '#a8f0e0'], V = ['#14101e', '#2a2540', '#46287a', '#9a74e0'], B = ['#4e4838', '#857e66', '#c8c0a0', '#f0ead4'], HR = '#ff2a48';
+const scales = (D, x0, y0, w, h, pal) => { for (let y = y0; y < y0 + h; y += 3) for (let x = x0 + ((y - y0) / 3 % 2) * 2; x < x0 + w; x += 4) { D.R(x, y, 3, 2, pal[1]); D.R(x, y, 3, 1, pal[2]); D.P(x + 1, y + 2, pal[0]); } };
+const LEG = [
+  ['Melee', (D) => { const bl = [[8, 40], [40, 4], [44, 8], [12, 44]]; poly(D, bl, T[1]); poly(D, [[8, 40], [40, 4], [42, 6], [10, 42]], T[2]); line(D, 10, 40, 41, 7, T[3]); for (let i = 0; i < 9; i++) { const x = 15 + i * 3.4, y = 41 - i * 3.6; poly(D, [[x, y], [x + 3, y + 3], [x + 0.5, y + 4]], B[3]); } outline(D, bl, T[0]); poly(D, [[2, 34], [14, 46], [16, 44], [4, 32]], B[1]); line(D, 3, 33, 15, 45, B[3]); poly(D, [[0, 44], [4, 40], [8, 44], [4, 48]], V[2]); gem(D, 9, 39, 'heart', HR, 3); }],
+  ['Ranged', (D) => { const L = [[24, 2], [30, 8], [34, 20], [34, 28], [30, 40], [24, 46]]; for (let i = 0; i < L.length - 1; i++) { poly(D, [L[i], L[i + 1], [L[i + 1][0] - 4, L[i + 1][1]], [L[i][0] - 4, L[i][1]]], i % 2 ? V[2] : V[1]); line(D, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1], V[3]); } scales(D, 26, 14, 6, 20, T); line(D, 22, 3, 22, 45, '#d8f0ff'); poly(D, [[20, 0], [26, 0], [24, 4]], B[3]); poly(D, [[20, 48], [26, 48], [24, 44]], B[3]); line(D, 4, 24, 40, 24, B[2]); poly(D, [[40, 21], [46, 24], [40, 27]], T[2]); poly(D, [[2, 21], [6, 24], [2, 27]], T[1]); gem(D, 32, 24, 'diamond', HR, 3); }],
+  ['Magic', (D) => { poly(D, [[8, 46], [11, 46], [30, 18], [27, 16]], V[1]); line(D, 9, 45, 28, 17, V[3]); for (let k = 0; k < 4; k++) D.R(13 + k * 4, 39 - k * 6, 3, 2, B[2]); poly(D, [[26, 16], [30, 4], [34, 2], [44, 8], [46, 14], [40, 22], [30, 22]], T[0]); poly(D, [[30, 4], [34, 2], [44, 8], [36, 10]], T[2]); poly(D, [[29, 8], [40, 6], [42, 18], [31, 18]], '#ffe0b0'); poly(D, [[30, 9], [40, 9], [40, 16], [31, 16]], HR); D.R(35, 9, 2, 7, '#140810'); D.P(33, 10, '#ffffff'); for (let i = 0; i < 5; i++) poly(D, [[29 + i * 3, 18], [31 + i * 3, 18], [30 + i * 3, 21]], B[3]); }],
+  ['Healer', (D) => { poly(D, [[20, 2], [28, 2], [28, 6], [20, 6]], B[1]); poly(D, [[12, 6], [36, 6], [40, 12], [8, 12]], V[2]); poly(D, [[10, 12], [38, 12], [38, 36], [10, 36]], V[0]); poly(D, [[13, 14], [35, 14], [35, 34], [13, 34]], '#4a1828'); gem(D, 24, 24, 'heart', HR, 6); for (let x = 12; x < 38; x += 6) { D.R(x, 12, 2, 24, T[1]); D.R(x, 12, 1, 24, T[2]); } poly(D, [[8, 36], [40, 36], [36, 42], [12, 42]], V[2]); for (let i = 0; i < 6; i++) poly(D, [[12 + i * 4.5, 42], [16 + i * 4.5, 42], [14 + i * 4.5, 46]], B[3]); }],
+  ['Summoner', (D) => { poly(D, [[4, 30], [44, 30], [44, 40], [4, 40]], T[1]); scales(D, 5, 31, 38, 8, T); for (let k = 0; k < 7; k++) { const x = 4 + k * 6.3, h = k === 3 ? 26 : k % 2 ? 12 : 18; poly(D, [[x, 30], [x + 6, 30], [x + 3, 30 - h]], k % 2 ? B[2] : B[3]); line(D, x + 3, 30 - h, x + 6, 30, B[1]); } gem(D, 24, 35, 'hex', HR, 4); gem(D, 11, 35, 'diamond', T[3], 2.5); gem(D, 37, 35, 'diamond', T[3], 2.5); outline(D, [[4, 30], [44, 30], [44, 40], [4, 40]], T[0]); }],
+  ['Tank', (D) => { const S = [[6, 4], [42, 4], [42, 26], [24, 46], [6, 26]]; poly(D, S, V[1]); scales(D, 8, 6, 33, 20, V); poly(D, [[6, 4], [42, 4], [40, 8], [8, 8]], V[3]); for (let i = 0; i < 6; i++) { poly(D, [[6, 8 + i * 4], [2, 10 + i * 4], [6, 12 + i * 4]], B[3]); poly(D, [[42, 8 + i * 4], [46, 10 + i * 4], [42, 12 + i * 4]], B[3]); } outline(D, S, V[0]); poly(D, [[22, 6], [26, 6], [26, 40], [24, 42], [22, 40]], T[1]); gem(D, 24, 20, 'heart', HR, 5); }],
+  ['Trapper', (D) => { const O = []; for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2 + Math.PI / 8; O.push([24 + Math.cos(t) * 20, 24 + Math.sin(t) * 20]); } poly(D, O, T[0]); outline(D, O, T[2]); for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2 + Math.PI / 8, a = [24 + Math.cos(t) * 19, 24 + Math.sin(t) * 19], b = [24 + Math.cos(t + 0.39) * 10, 24 + Math.sin(t + 0.39) * 10], c = [24 + Math.cos(t + 0.39) * 19, 24 + Math.sin(t + 0.39) * 19]; poly(D, [a, b, c], k % 2 ? B[2] : B[3]); } const I = O.map(([x, y]) => [24 + (x - 24) * 0.4, 24 + (y - 24) * 0.4]); poly(D, I, V[1]); gem(D, 24, 24, 'hex', HR, 4); }],
+  ['Thrower', (D) => { for (let k = 0; k < 3; k++) { const t = k / 3 * Math.PI * 2 - 0.3, c = Math.cos(t), s = Math.sin(t), p = (u, v) => [24 + c * u - s * v, 24 + s * u + c * v]; poly(D, [p(4, -3), p(22, -6), p(20, 0), p(4, 3)], T[1]); poly(D, [p(4, -3), p(22, -6), p(14, -3)], T[2]); for (let i = 0; i < 4; i++) poly(D, [p(8 + i * 4, 1), p(11 + i * 4, 1), p(9.5 + i * 4, 4)], B[3]); outline(D, [p(4, -3), p(22, -6), p(20, 0), p(4, 3)], T[0]); } poly(D, [[20, 20], [28, 20], [28, 28], [20, 28]], V[1]); gem(D, 24, 24, 'diamond', HR, 4); }],
+];
+LEG.forEach(([cls, f]) => { const D = canvas(48, 48, 4); D.R(0, 0, 48, 48, '#18141e'); f(D); cell('lg', D.c, cls); });
+</script></body></html>

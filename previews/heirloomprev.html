@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#120e16;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:16px 0 8px;font-size:17px;color:#ffd890}.row{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}.c{text-align:center;color:#c8c0b0;font-size:12px}canvas{image-rendering:pixelated;display:block;margin:0 auto 4px}</style></head><body>
+<h2>The Heirloom Locket: you start with it empty; each layer's slot fills after one of each mini-boss + the ocean temple</h2><div class="row" id="lk"></div>
+<h2>The Sunken Temple (in a trench off to one side) and the carved-face gate to each main boss</h2><div class="row" id="tp"></div>
+<h2>Legendary forms (the Leviathan's heart + the full locket; you pick one of the 8)</h2><div class="row" id="lg"></div>
+<script>
+// ---------- tiny pixel helpers: shaded shapes lit from the top left, with dithering ----------
+function canvas(w, h, s) { const c = document.createElement('canvas'); c.width = w * s; c.height = h * s; const g = c.getContext('2d'); g.scale(s, s); const P = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); }; const R = (x, y, w2, h2, col) => { g.fillStyle = col; g.fillRect(x, y, w2, h2); }; return { c, g, P, R }; }
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toh = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const ramp = (h) => { const a = hx(h); return [toh(a.map((v) => v + (255 - v) * 0.45)), toh(a.map((v) => v + (255 - v) * 0.18)), h, toh(a.map((v) => v * 0.68)), toh(a.map((v) => v * 0.42))]; };
+function ball(D, cx, cy, rx, ry, col, outline) { const r = ramp(col); for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry, q = nx * nx + ny * ny; if (q > 1) continue; const l = -nx * 0.55 - ny * 0.65 + Math.sqrt(1 - q) * 0.55; let t = l > 0.75 ? 0 : l > 0.45 ? 1 : l > 0.15 ? 2 : l > -0.15 ? 3 : 4; if (((x + y) & 1) && l > 0.4 && l < 0.5) t = 0; if (q > 0.8 && outline) t = 4; D.P(x, y, r[t]); } }
+function line(D, x0, y0, x1, y1, col) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) D.P(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col); }
+function cell(id, c, t) { const d = document.createElement('div'); d.className = 'c'; d.append(c); d.insertAdjacentHTML('beforeend', t); document.getElementById(id).append(d); }
+const LAY = [['Coral', '#f07a5a'], ['Kelp', '#46c890'], ['Scald', '#ff8a2a'], ['Boneyard', '#e0d8a8'], ['Hollow Dark', '#8a5ae8']];
+// ---------- the locket: a hinged silver oval with 5 gem slots round a centre ----------
+function locket(n, heart) { const D = canvas(36, 44, 5);
+  for (let i = 0; i < 9; i++) { D.P(18 + Math.sin(i * 0.7) * (9 - i), i, i % 2 ? '#8a8270' : '#b8b0a0'); D.P(18 - Math.sin(i * 0.7) * (9 - i), i, i % 2 ? '#8a8270' : '#b8b0a0'); } // chain
+  ball(D, 18, 10, 3, 2, '#a8a8b0', true); // bail
+  ball(D, 18, 26, 14, 15, heart ? '#d8b060' : '#9a9aa8', true); ball(D, 18, 26, 11, 12, heart ? '#7a4a20' : '#3a3644', false); // frame and inset
+  for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; D.P(18 + Math.cos(t) * 12.5, 26 + Math.sin(t) * 13.5, heart ? '#fff0b0' : '#c8c8d4'); } // engraved ring
+  LAY.forEach(([, col], i) => { const t = -Math.PI / 2 + i / 5 * Math.PI * 2, x = 18 + Math.cos(t) * 7.5, y = 26 + Math.sin(t) * 8; if (i < n) { ball(D, x, y, 2.6, 2.6, col, true); D.P(x - 1, y - 1, '#ffffff'); } else { D.R(Math.round(x) - 1, Math.round(y) - 1, 3, 3, '#1e1a24'); D.P(Math.round(x), Math.round(y), '#4a4458'); } });
+  if (heart) { ball(D, 18, 26, 3.4, 3.4, '#ff3050', true); D.P(17, 25, '#ffffff'); }
+  else { D.R(17, 25, 3, 3, n >= 5 ? '#4a3a5a' : '#2a2632'); }
+  return D.c; }
+for (let n = 0; n <= 5; n++) cell('lk', locket(n, false), n === 0 ? 'Start: empty' : n + ' / 5 filled<br><span style="color:' + LAY[n - 1][1] + '">' + LAY[n - 1][0] + '</span>');
+cell('lk', locket(5, true), 'With the Leviathan\'s heart:<br>ready to become legendary');
+// shield bubble on a hero-sized silhouette
+{ const D = canvas(30, 40, 5); D.R(11, 12, 8, 22, '#5a5262'); D.R(12, 6, 6, 7, '#6a6272'); D.R(13, 8, 1, 1, '#ffe080'); D.R(16, 8, 1, 1, '#ffe080'); D.R(11, 34, 3, 4, '#4a4252'); D.R(16, 34, 3, 4, '#4a4252');
+  for (let a = 0; a < 120; a++) { const t = a / 120 * Math.PI * 2, x = 15 + Math.cos(t) * 13, y = 21 + Math.sin(t) * 18; D.P(x, y, a % 3 ? '#8ad8ff' : '#e0f8ff'); }
+  D.g.globalAlpha = 0.18; D.g.fillStyle = '#8ad8ff'; D.g.beginPath(); D.g.ellipse(15, 21, 12.5, 17.5, 0, 0, Math.PI * 2); D.g.fill(); D.g.globalAlpha = 1; D.P(8, 10, '#ffffff'); D.P(9, 9, '#ffffff'); D.P(7, 12, '#ffffff');
+  cell('lk', D.c, 'The locket\'s bubble shield<br>(in a main boss fight;<br>refills every 30 s)'); }
+// ---------- the sunken temple ----------
+{ const W = 150, H = 86, D = canvas(W, H, 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = y / H; D.P(x, y, toh([18 + d * 6, 40 + d * 10, 70 - d * 30])); } // deep water
+  for (let x = 0; x < W; x++) { const top = 70 + Math.round(Math.sin(x * 0.11) * 3 + Math.sin(x * 0.37) * 1.5); for (let y = top; y < H; y++) D.P(x, y, y === top ? '#6a7480' : ((x * 7 + y * 3) % 11 ? '#3e4852' : '#323a44')); } // trench floor
+  for (let x = 0; x < 18; x++) for (let y = 0; y < H; y++) if (y > 20 + x * 2.2) D.P(x, y, '#2e3640'); // trench wall
+  for (let x = W - 18; x < W; x++) for (let y = 0; y < H; y++) if (y > 20 + (W - x) * 2.2) D.P(x, y, '#2e3640');
+  const st = ['#b8b0a0', '#9a9284', '#7a7468', '#5a554c'];
+  for (let k = 0; k < 4; k++) D.R(30 + k * 6, 66 - k * 3, 90 - k * 12, 3, st[k % 2 ? 1 : 0]), D.R(30 + k * 6, 68 - k * 3, 90 - k * 12, 1, st[3]); // steps
+  D.R(44, 30, 62, 25, st[2]); D.R(45, 31, 60, 23, st[1]); // inner hall
+  D.R(50, 40, 12, 15, '#14121a'); D.R(88, 40, 12, 15, '#14121a'); D.R(69, 36, 12, 19, '#0c0a10'); ball(D, 75, 44, 3, 3, '#7ad8ff', false); // doorways, a glow inside
+  for (let k = 0; k < 6; k++) { const x = 42 + k * 13; if (k === 4) { D.R(x, 46, 5, 9, st[1]); D.R(x, 46, 5, 1, st[0]); continue; } D.R(x, 26, 5, 29, st[0]); D.R(x + 3, 26, 2, 29, st[2]); D.R(x - 1, 25, 7, 2, st[1]); D.R(x - 1, 53, 7, 2, st[1]); } // pillars (one broken)
+  // roof: a triangle pediment, cracked
+  for (let y = 0; y < 12; y++) D.R(42 + y * 2.6, 24 - y, 66 - y * 5.2, 1, y % 3 ? st[1] : st[0]); line(D, 70, 14, 64, 22, st[3]);
+  ball(D, 75, 18, 3, 3, '#d8b060', true); // the locket emblem
+  // coral growing over it
+  [[40, 24, '#f07a5a'], [104, 30, '#ff9a8a'], [58, 62, '#f0a050'], [96, 58, '#e05a7a'], [33, 64, '#f07a5a'], [112, 62, '#ffc070'], [70, 12, '#e05a7a']].forEach(([x, y, c]) => { for (let b = 0; b < 4; b++) line(D, x, y, x + (b - 1.5) * 2, y - 3 - (b % 2) * 2, c); D.P(x, y - 6, '#ffe0d0'); });
+  for (let k = 0; k < 9; k++) for (let y = 0; y < 10 + (k % 3) * 4; y++) D.P(20 + k * 14 + Math.round(Math.sin(y * 0.6 + k) * 1.2), 70 - y, '#3a8a5a'); // kelp
+  for (let k = 0; k < 16; k++) D.P(30 + k * 7, 8 + (k * 13) % 50, '#9ac8e8'); // bubbles
+  cell('tp', D.c, 'The Sunken Temple: old stone, coral over everything,<br>a glow inside where you set the locket');
+}
+// ---------- the carved-face gate, shut and open ----------
+function face(open) { const D = canvas(56, 60, 4), r = ramp('#6a6458');
+  for (let y = 0; y < 60; y++) for (let x = 0; x < 56; x++) { const nx = (x - 28) / 26, ny = (y - 30) / 29, q = nx * nx + ny * ny; if (q > 1) continue; const l = -nx * 0.5 - ny * 0.6 + Math.sqrt(1 - q) * 0.5; D.P(x, y, r[l > 0.6 ? 1 : l > 0.25 ? 2 : l > -0.1 ? 3 : 4]); }
+  D.R(10, 16, 14, 4, r[4]); D.R(32, 16, 14, 4, r[4]); D.R(10, 15, 14, 1, r[1]); D.R(32, 15, 14, 1, r[1]); // brows
+  ball(D, 17, 25, 5, 4, open ? '#ffd060' : '#2a2630', true); ball(D, 39, 25, 5, 4, open ? '#ffd060' : '#2a2630', true); // eyes, lit when open
+  D.R(26, 26, 4, 12, r[3]); D.R(25, 37, 6, 2, r[4]); // nose
+  if (open) { D.R(15, 42, 26, 16, '#08060a'); for (let x = 15; x < 41; x += 4) { D.R(x, 42, 3, 3, '#d8d0b4'); D.R(x + 1, 55, 3, 3, '#d8d0b4'); } D.R(15, 58, 26, 2, r[1]); } // the mouth open: a dark way in, teeth
+  else { D.R(15, 46, 26, 3, r[4]); for (let x = 15; x < 41; x += 4) D.R(x, 45, 1, 5, r[4]); } // shut mouth
+  [[6, 30], [48, 34], [12, 50], [44, 8]].forEach(([x, y]) => { line(D, x, y, x + 4, y + 3, '#3a6a4a'); D.P(x + 2, y + 1, '#5a9a6a'); }); // moss
+  line(D, 30, 2, 24, 12, r[4]); line(D, 44, 40, 50, 48, r[4]); // cracks
+  return D.c; }
+cell('tp', face(false), 'The gate, shut'); cell('tp', face(true), 'The locket opens it:<br>the eyes light, the mouth opens');
+// ---------- legendary forms (40x40 each, the locket's gold and the Leviathan's red) ----------
+const G = '#e0b050', RD = '#ff3050', DK = '#3a2030';
+const LEG = [
+  ['Melee', 'Heirblade', (D) => { for (let i = 0; i < 26; i++) { D.R(8 + i, 31 - i, 3, 3, i > 22 ? '#fff0d0' : ramp('#c8c8d8')[i % 4 === 0 ? 1 : 2]); D.P(9 + i, 31 - i, '#ffffff'); } line(D, 3, 26, 14, 37, G); line(D, 4, 26, 15, 37, ramp(G)[3]); D.R(2, 35, 5, 3, '#5a3a22'); ball(D, 9, 31, 2.6, 2.6, RD, true); }],
+  ['Ranged', 'Tideheart Longbow', (D) => { for (let i = 0; i <= 34; i++) { const t = i / 34, x = 22 - Math.sin(t * Math.PI) * 14, y = 3 + i; D.R(Math.round(x), y, 2, 1, i % 6 ? G : ramp(G)[3]); } line(D, 22, 3, 22, 37, '#e8f0ff'); ball(D, 10, 20, 2.8, 2.8, RD, true); line(D, 4, 20, 34, 20, '#a8a098'); D.R(32, 19, 4, 3, '#d8d8e8'); }],
+  ['Magic', 'Leviathan\'s Eye', (D) => { line(D, 8, 36, 26, 14, '#5a3a22'); line(D, 9, 36, 27, 14, '#7a5432'); ball(D, 29, 10, 7, 7, G, true); ball(D, 29, 10, 4.5, 4.5, RD, true); D.R(28, 7, 2, 6, '#140810'); D.P(27, 8, '#ffffff'); [[20, 4], [37, 16], [34, 2]].forEach(([x, y]) => D.P(x, y, '#ffd0e0')); }],
+  ['Healer', 'Heartlight Lantern', (D) => { D.R(18, 2, 4, 5, G); D.R(11, 7, 18, 3, ramp(G)[3]); D.R(11, 10, 18, 20, DK); D.R(13, 12, 14, 16, '#ff8aa0'); ball(D, 20, 20, 4, 5, RD, false); D.R(19, 17, 2, 3, '#ffffff'); D.R(11, 30, 18, 3, ramp(G)[3]); for (let x = 12; x < 28; x += 4) D.R(x, 10, 1, 20, G); }],
+  ['Summoner', 'Crown of the Deep', (D) => { D.R(6, 22, 28, 8, G); D.R(6, 22, 28, 2, ramp(G)[0]); for (let k = 0; k < 5; k++) { const x = 7 + k * 6; for (let y = 0; y < 8 + (k === 2 ? 5 : k % 2 ? 0 : 3); y++) D.R(x + Math.floor(y / 4), 21 - y, 4 - Math.floor(y / 3), 1, G); } ball(D, 20, 26, 3, 2.6, RD, true); ball(D, 10, 26, 1.6, 1.6, '#7ad8ff', true); ball(D, 30, 26, 1.6, 1.6, '#7ad8ff', true); }],
+  ['Tank', 'Heartwall', (D) => { for (let y = 3; y < 37; y++) { const w = y < 26 ? 15 : 15 - (y - 26) * 1.3; D.R(Math.round(20 - w), y, Math.round(w * 2), 1, y % 7 === 0 ? ramp(G)[3] : ramp('#7a8a98')[y < 12 ? 1 : 2]); } for (let y = 4; y < 34; y++) D.R(19, y, 2, 1, G); ball(D, 20, 17, 4, 4, RD, true); }],
+  ['Trapper', 'Abyssal Snare', (D) => { ball(D, 20, 20, 15, 15, '#2a3a4a', true); for (let a = 0; a < 12; a++) { const t = a / 12 * Math.PI * 2; line(D, 20 + Math.cos(t) * 6, 20 + Math.sin(t) * 6, 20 + Math.cos(t) * 15, 20 + Math.sin(t) * 15, '#e8e0d0'); } ball(D, 20, 20, 5, 5, RD, true); for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; D.P(20 + Math.cos(t) * 10, 20 + Math.sin(t) * 10, G); } }],
+  ['Thrower', 'Returning Heart', (D) => { for (let k = 0; k < 3; k++) { const t0 = k / 3 * Math.PI * 2; for (let i = 0; i < 14; i++) { const t = t0 + i * 0.07, rr = 5 + i; D.R(Math.round(20 + Math.cos(t) * rr), Math.round(20 + Math.sin(t) * rr), 2, 2, i > 11 ? '#fff0d0' : ramp(G)[i % 3]); } } ball(D, 20, 20, 5, 5, RD, true); D.P(18, 18, '#ffffff'); }],
+];
+LEG.forEach(([cls, nm, f]) => { const D = canvas(40, 40, 4); D.R(0, 0, 40, 40, '#1c1824'); f(D); cell('lg', D.c, '<b style="color:#f0e8d8">' + nm + '</b><br>' + cls); });
+</script></body></html>

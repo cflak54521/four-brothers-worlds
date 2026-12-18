@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#120e16;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:10px 0 8px;font-size:17px;color:#ffd890}.row{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}.c{text-align:center;color:#c8c0b0;font-size:12px}canvas{image-rendering:pixelated;display:block;margin:0 auto 4px}</style></head><body>
+<h2>Main boss gates v7 (demon): a sharp narrow face, pointed chin and ears, a grin of needle teeth, swept horns, slit glowing eyes. Was v6: more monster, flatter shading, bigger horns, a second pair of eyes, interlocking teeth when shut (shut / open)</h2><div class="row" id="gt"></div>
+<script>
+const W = 72, H = 80;
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toh = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
+const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, s = (t) => t * t * (3 - 2 * t); const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * s(u) + (c - a) * s(v) + (a - b - c + d) * s(u) * s(v); };
+function face(rockHex, glowHex, open) {
+  const cx = 36, rock = hx(rockHex), glow = hx(glowHex);
+  // the mouth: a snarl. The upper lip arches up in the middle and its corners pull down; the lower lip sags in a deep curve.
+  const mY = 50, upper = (x) => mY - 0.02 * (x - cx) ** 2 + 1.6 * Math.exp(-(((x - cx) / 6) ** 2)) + Math.sin(x * 0.7) * 0.3, lower = (x) => (open ? mY + 12 - 0.045 * (x - cx) ** 2 : upper(x) + 1.2);   // a grin: the corners pull up and back
+  const mHalf = 15; // mouth half width
+  const inMouth = (x, y) => Math.abs(x - cx) < mHalf - (y - upper(x)) * 0.35 && y > upper(x) && y < lower(x);
+  // the head's outline: a broad skull, heavy jaw, ragged edge
+  const inHead = (x, y) => { const ax = Math.abs(x - cx), n = (vnoise(x * 0.4, y * 0.4) - 0.5) * 1.2;
+    let w = y < 40 ? 22 + 8 * Math.sin(Math.min(1, (y - 6) / 34) * Math.PI / 2) : 30 * Math.pow(Math.max(0, 1 - (y - 40) / 37), 1.25);   // a narrow skull widening to sharp cheekbones, then a long V to a pointed chin
+    if (y > 38 && y < 44) w += (3 - Math.abs(y - 41)) * 1.3;            // cheekbone points
+    const ear = y > 22 && y < 40 && ax < 30 + (40 - y) * 0.75 && ax > 20 && (ax - 20) < (y - 22) * 1.3;   // swept-back pointed ears
+    return (ax < w + n && y > 6 + ax * ax * 0.02) || ear; };
+  // height of the carved surface: forehead, a heavy brow ridge, sunken temples, deep sockets, cheekbones, a broad broken nose,
+  // a muzzle swelling round the mouth, a jutting chin, and stone grain
+  const ht = (x, y) => {
+    let h = 6 * g2(x, y, cx, 34, 30, 34);
+    h += 3.2 * g2(x, y, cx, 14, 22, 9);                                                // forehead
+    h += 4.2 * (g2(x, y, cx - 12, 26, 9, 3.2) + g2(x, y, cx + 12, 26, 9, 3.2));        // brow ridge, low and angry
+    h += 2.4 * g2(x, y, cx, 24, 4, 4);                                                 // the knot between the brows
+    h -= 3.4 * (g2(x, y, cx - 25, 22, 4, 8) + g2(x, y, cx + 25, 22, 4, 8));            // sunken temples
+    h -= 6.5 * (g2(x, y, cx - 12, 32, 6.5, 4.2) + g2(x, y, cx + 12, 32, 6.5, 4.2));    // eye sockets
+    h += 3.4 * (g2(x, y, cx - 19, 41, 6, 4) + g2(x, y, cx + 19, 41, 6, 4));            // cheekbones
+    h -= 3.4 * (g2(x, y, cx - 15, 49, 4, 7) + g2(x, y, cx + 15, 49, 4, 7));            // deep hollow cheeks
+    h += 1.6 * g2(x, y, cx, 42, 3, 6);                                                  // a sharp nose ridge
+    for (const s2 of [-1, 1]) if (Math.abs(x - (cx + s2 * 4) + (y - 45) * s2 * 0.5) < 0.8 && y > 42 && y < 48) h -= 3;   // slit nostrils, slanted
+    for (let k = 0; k < 3; k++) h += 1.6 * g2(x, y, cx, 8 + k * 5, 2, 1.6);            // ridges down the forehead
+    h += 1.2 * g2(x, y, cx, 56, 14, 7);                                                 // a thin muzzle
+    h += 2.4 * g2(x, y, cx, open ? 72 : 68, 3, 6);                                      // a pointed chin ridge
+    if (y > upper(x) - 2.5 && y < upper(x) + 0.5 && Math.abs(x - cx) < mHalf + 1) h += 1.6;   // a rolled upper lip
+    if (open && y > lower(x) - 0.5 && y < lower(x) + 2.5 && Math.abs(x - cx) < mHalf) h += 1.4; // and lower lip
+    for (const s of [-1, 1]) { const ax = cx + s * 21; if (Math.abs(x - ax + s * (y - mY) * 0.25) < 1.2 && y > mY - 6 && y < mY + 9) h -= 1.4; }   // snarl creases from the nose to the mouth corners
+    h += (vnoise(x * 0.3, y * 0.3) - 0.5) * 0.4;  // stone grain
+    return h; };
+  // cracks: a few jagged lines cut into the stone
+  const cracks = new Set(); const crack = (x, y, dx, dy, n, seed) => { let a = Math.atan2(dy, dx); for (let i = 0; i < n; i++) { cracks.add(Math.round(x) + ',' + Math.round(y)); a += (hash(i, seed) - 0.5) * 0.55; x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; if (hash(seed, i) < 0.08) crack(x, y, Math.cos(a + 1.2), Math.sin(a + 1.2), Math.floor(n / 3), seed * 7 + i); } };
+  crack(cx + 3, 12, -0.3, 1, 18, 1); crack(cx - 10, 16, -0.9, 0.8, 12, 2); crack(cx + 27, 44, 0.2, 1, 18, 3); crack(cx - 28, 52, -0.2, 1, 14, 4); crack(cx + 15, 13, 0.6, 0.9, 10, 5); 
+  const OX = 18, OY = 34, CW = W + OX * 2, CH = H + OY; const D = document.createElement('canvas'); D.width = CW * 3; D.height = CH * 3; const g = D.getContext('2d'); g.scale(3, 3); g.translate(OX, OY);
+  const P = (x, y, c) => { g.fillStyle = typeof c === 'string' ? c : toh(c); g.fillRect(x, y, 1, 1); };
+  const ramp = [mixc(rock, [255, 246, 228], 0.42), mixc(rock, [255, 246, 228], 0.2), rock, mixc(rock, [0, 0, 0], 0.25), mixc(rock, [0, 0, 0], 0.5), mixc(rock, [0, 0, 0], 0.72)];
+  const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];   // ordered dithering between tones
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!inHead(x, y)) continue;
+    const mouth = inMouth(x, y);
+    if (mouth) { const d = (y - upper(x)) / Math.max(1, lower(x) - upper(x)); P(x, y, mixc([6, 4, 8], glow, open ? Math.max(0, 0.55 - Math.abs(x - cx) / 30 - Math.abs(d - 0.55) * 0.9) : 0)); continue; }
+    const nx = ht(x - 0.5, y) - ht(x + 0.5, y), ny = ht(x, y - 0.5) - ht(x, y + 0.5), L = (nx * -0.62 + ny * -0.7) * 0.55 + 0.35;   // light from the top left
+    const h0 = ht(x, y), ao = Math.min(0, h0 - 2) * 0.06 - (Math.max(ht(x - 1.5, y - 2), ht(x - 3, y - 4)) - h0 > 2.2 ? 0.22 : 0);   // deep places darker, and a cast shadow below ledges   // deep places are darker
+    let t = 2.2 - (L + ao) * 2.4 + (B[y & 3][x & 3] / 16 - 0.5) * 0.2; t = Math.max(1, Math.min(4, Math.round(t)));   // (Caleb) flatter: four tones
+    let col = ramp[t];
+    if (cracks.has(x + ',' + y)) { col = open ? mixc(glow, [255, 255, 255], hash(x, y) * 0.35) : mixc(ramp[5], glow, 0.25); }
+    if (vnoise(x * 0.22 + 9, y * 0.22) > 0.82 && t >= 3 && y > 20) col = mixc(col, [58, 110, 70], 0.45);   // moss in the hollows
+    P(x, y, col);
+  }
+  // the eyes: deep sockets, a small glowing iris low in each, squinting under the brow
+  for (const s of [-1, 1]) { const ex = cx + s * 12, ey = 33;   // angry almond sockets: inner corners low under a brow that bears down, outer corners swept up
+    for (let x = -8; x <= 8; x++) { const inner = s * x < 0 ? -s * x : 0, outer = s * x > 0 ? s * x : 0, top = -3.4 + inner * 0.5 - outer * 0.18 + (x * x) * 0.012, bot = 3.6 - x * x * 0.045 - outer * 0.15;
+      for (let y = Math.floor(top); y <= Math.ceil(bot); y++) { if (y < top || y > bot) continue; const edge = y - top < 1 || bot - y < 1; P(ex + x, ey + y, edge ? [26, 20, 24] : [8, 6, 10]); } }
+    if (open) { for (let x = -7; x <= 7; x++) { const inner = s * x < 0 ? -s * x : 0, outer = s * x > 0 ? s * x : 0, top = -3.4 + inner * 0.5 - outer * 0.18 + (x * x) * 0.012 + 1, bot = 3.6 - x * x * 0.045 - outer * 0.15 - 1;
+        for (let y = Math.ceil(top); y <= Math.floor(bot); y++) P(ex + x, ey + y, mixc(glow, [255, 255, 255], Math.max(0, 0.5 - Math.abs(x) * 0.07 - Math.abs(y) * 0.1))); }
+      for (let y = -2; y <= 2; y++) P(ex, ey + y, [20, 6, 8]); P(ex, ey - 3, [20, 6, 8]);   // a slit pupil
+      for (let k = 1; k < 7; k++) P(ex + s * (6 + k), ey - 2 - Math.round(k * 0.6 + Math.sin(k) * 0.5), mixc(glow, [0, 0, 0], 0.3 + k * 0.08)); }
+    else { P(ex - s * 2, ey + 1, mixc(glow, [0, 0, 0], 0.5)); P(ex - s * 1, ey + 1, mixc(glow, [0, 0, 0], 0.7)); } }
+  // horns: thick at the root, curling out and up, ridged
+  for (const s of [-1, 1]) { const n = 60; let px0 = null;
+    for (let i = 0; i <= n; i++) { const t = i / n, x = cx + s * (12 + 30 * t - 14 * t * t), y = 14 - 44 * t + 16 * t * t, r = 5.6 * (1 - t) ** 0.85 + 0.4;   // up from the brow, swept back, the tips hooking forward
+      for (let dy = -r; dy <= r; dy += 0.5) for (let dx = -r; dx <= r; dx += 0.5) { if (dx * dx + dy * dy > r * r) continue; const l = (-dx - dy) / r, ridge = Math.sin(t * 40) > 0.6; if (inHead(Math.round(x + dx), Math.round(y + dy))) continue; P(Math.round(x + dx), Math.round(y + dy), mixc(mixc([200, 190, 165], rock, 0.35 + t * 0.2), l > 0.45 ? [255, 246, 228] : [0, 0, 0], l > 0.45 ? 0.3 : l < -0.35 ? 0.5 : ridge ? 0.28 : 0.08)); } } }
+  // teeth: one at a time along the curved lips; long fangs near the corners, shorter in the middle, a few broken
+  const tooth = (x, yTop, len, dir, w) => { for (let k = 0; k < len; k++) { const half = Math.max(0, (w - 1) * (1 - k / len)); for (let dx = -Math.floor(half); dx <= Math.ceil(half); dx++) { const lit = dx <= 0; P(x + dx, Math.round(yTop + dir * k), k === len - 1 ? [190, 176, 140] : lit ? [236, 228, 204] : [176, 164, 132]); } } P(x + Math.round(w / 2), Math.round(yTop), [120, 108, 86]); };
+  const tooth2 = (x, yTop, len, dir, w, bend) => { for (let k = 0; k < len; k++) { const f = k / len, half = Math.max(0, (w - 0.2) * (1 - f * f)), xc = x + bend * f * f * 3; for (let dx = -Math.ceil(half); dx <= Math.ceil(half); dx++) { if (Math.abs(dx) > half + 0.5) continue; P(Math.round(xc + dx), Math.round(yTop + dir * k), k >= len - 1 ? [176, 160, 120] : dx < 0 ? [240, 232, 210] : dx === 0 ? [214, 204, 176] : [168, 156, 124]); } } };
+  const UP = [-14, -12, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14];
+  UP.forEach((o, i) => { const x = Math.round(cx + o), y = upper(x) + 0.4, fang = i === 3 || i === 11, small = i === 7, broken = false;
+    const len = open ? (fang ? 11 : small ? 3 : 4 + (i % 3)) : (fang ? 8 : 3 + (i % 2)); tooth2(x, y, len, 1, fang ? 1.6 : 0.9, -Math.sign(o) * (fang ? 1 : 0.4)); });
+  if (!open) [-13, -11, -9, -7, -5, -3, -1, 1, 3, 5, 7, 9, 11, 13].forEach((o, i) => { const x = Math.round(cx + o), y = upper(x) + 5; tooth2(x, y, i === 1 || i === 12 ? 7 : 3 + (i % 2), -1, i === 1 || i === 10 ? 1.8 : 1.2, -Math.sign(o) * 0.4); });   // the lower teeth, locked up over the lip
+  if (open) [-12, -9.5, -7, -4.5, -2, 0.5, 3, 5.5, 8, 10.5].forEach((o, i) => { const x = Math.round(cx + o), y = lower(x) - 0.4, fang = i === 1 || i === 8; tooth2(x, y, fang ? 9 : 3 + (i % 3), -1, fang ? 1.5 : 0.9, -Math.sign(o) * (fang ? 1 : 0.3)); });
+  // a dark rim round the whole head
+  const img = g.getImageData(0, 0, CW * 3, CH * 3).data, has = (x, y) => x >= 0 && y >= 0 && x < CW && y < CH && img[((y * 3 + 1) * CW * 3 + x * 3 + 1) * 4 + 3] > 0;
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (!has(x, y) && (has(x + 1, y) || has(x - 1, y) || has(x, y + 1) || has(x, y - 1))) P(x - OX, y - OY, mixc(rock, [0, 0, 0], 0.82));
+  // drool of light from the mouth corners when open
+  if (open) for (const s of [-1, 1]) { const x = Math.round(cx + s * (mHalf - 3)); for (let k = 0; k < 6; k++) P(x, Math.round(upper(x)) + 2 + k, mixc(glow, [0, 0, 0], 0.2 + k * 0.1)); }
+  return D; }
+[['Coral Caverns', '#6e7a84', '#ff6a4a'], ['Kelp Grottos', '#566a58', '#4af0a0'], ['Scald Vents', '#4a3e40', '#ff8a20'], ['Boneyard Hollows', '#a09a88', '#c8ffb0'], ['Hollow Dark', '#3a3048', '#a878ff']].forEach(([n, r, gl]) => {
+  const d = document.createElement('div'); d.className = 'c'; const p = document.createElement('div'); p.style.display = 'flex'; p.style.gap = '6px'; p.append(face(r, gl, false)); p.append(face(r, gl, true)); d.append(p); d.append(n); document.getElementById('gt').append(d); });
+</script></body></html>

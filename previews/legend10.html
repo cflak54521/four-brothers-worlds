@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px;width:296px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Legendary forms v10: chunkier pixels (smaller sprites), bold ornate shapes like your sheet, curling guards, no plain sticks</h2>
+<h3>Inventory (1×) and 2×</h3><div class="bag" id="b1"></div><div style="height:8px"></div><div class="bag" id="b2"></div>
+<h3>Close up (8×)</h3><div class="row" id="big"></div>
+<script>
+const { PAL: { MT, AB, DK, BN, BL, SV }, ramp, mixc } = SL;
+const VI = ramp([150, 90, 240]), TE = ramp([60, 220, 210]), PK = ramp([240, 90, 170]);
+// a curl: a stroke that starts at (x,y), heads in direction a, and spirals in at the end
+const curl = (D, x, y, a, len, turn, w, pal) => { const pts = []; let px = x, py = y, ang = a; for (let i = 0; i <= 12; i++) { pts.push([px, py]); const t = i / 12; ang += turn * t * 0.5; px += Math.cos(ang) * len / 12; py += Math.sin(ang) * len / 12; } D.stroke(pts, (t) => w * (1 - t * 0.7), pal); };
+const items = [
+  ['Heirloom of the Drowned King', 'Melee: a broadsword', SL.sprite(32, (D) => {
+    // blade: wide, a wavy teal edge round a pale core, a violet fuller, flaring before a sharp point
+    D.diag(10, 22, 21, (u) => (u > 17 ? 20 - u : u % 5 === 2 ? 3 : 2), (u, k, w) => (Math.abs(k) === w ? (k < 0 ? TE[0] : TE[2]) : k === 0 ? (u > 1 && u < 16 ? VI[1] : BL[0]) : k < 0 ? BL[0] : BL[2]));
+    // the guard: two big fins curling back toward the hilt, the heart in the middle
+    D.diag(8, 24, 3, () => 5, (u, k, w) => (Math.abs(k) === w ? VI[3] : u === 0 ? VI[0] : u === 1 ? VI[1] : VI[2]));   // a crossguard across the blade
+    curl(D, 5, 18, -2.4, 6, -1.6, 1.3, VI); curl(D, 14, 27, 0.85, 6, 1.6, 1.3, VI);   // ends curling back toward the hilt
+    D.P(4, 17, TE[0]); D.P(16, 29, TE[1]);
+    D.heart(10, 23, 0.45);
+    D.diag(4, 28, 4, () => 1, (u, k) => ((u + k) % 2 ? DK[0] : TE[2]));
+    D.disc(2, 29, 2, VI); D.P(2, 29, TE[0]); })],
+  ['Bow of the Last Tide', 'Ranged: a recurve bow', SL.sprite(32, (D) => {
+    for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push([19 - (1 - Math.cos(t * 1.4)) * 10, 16 + s * t * 13]); } D.stroke(pts, (t) => 2 - t * 0.9, VI); const [ex, ey] = pts[10]; curl(D, ex, ey, s > 0 ? 0.3 : -0.3, 6, s * 1.4, 1, TE); [3, 6].forEach((i) => { const [x, y] = pts[i]; D.P(x + 2, y + s, BN[0]); D.P(x + 3, y + s * 2, BN[1]); }); }
+    D.line(10, 3, 10, 29, TE[0]); D.disc(19, 16, 2.4, VI); D.heart(19, 16, 0.4);
+    D.line(10, 16, 25, 16, BN[1]); D.P(26, 16, BL[0]); D.P(25, 15, BL[1]); D.P(25, 17, BL[2]); })],
+  ['Eye of the Sleeping Deep', 'Magic: a staff', SL.sprite(36, (D) => {
+    // the shaft is a spine of vertebrae, not a stick: alternating violet knobs and teal joints
+    for (let u = 0; u < 22; u++) { const x = 4 + u, y = 32 - u; if (u % 3 === 0) D.disc(x, y, 1.5, VI); else { D.P(x, y, TE[1]); D.P(x + 1, y, TE[2]); } }
+    curl(D, 14, 22, -2.2, 5, -1.2, 1, VI); curl(D, 16, 20, 0.6, 5, 1.2, 1, VI);   // a collar of curls halfway up
+    // the head: two jaw-horns curling round a big eye
+    curl(D, 25, 11, -1.9, 12, 1.6, 1.8, VI); curl(D, 25, 11, 0.2, 12, -1.6, 1.8, VI);
+    D.disc(28, 8, 4, TE); for (let y = -2; y <= 2; y++) D.P(28, 8 + y, DK[3]); D.P(27, 6, [255, 255, 255]);
+    [[21, 4], [33, 13], [31, 2]].forEach(([x, y]) => D.glow(x, y, [TE[0], TE[2]])); })],
+  ['Lantern of the First Mother', 'Healer: a lantern flail', SL.sprite(32, (D) => {
+    // an ornate hilt for a handle, a coiled chain, a caged lantern ball
+    D.diag(2, 30, 6, () => 1, (u, k) => (u < 2 ? VI[1] : k < 0 ? DK[0] : DK[2])); curl(D, 7, 25, -2.6, 4, -1.4, 1, VI); curl(D, 8, 26, 0.9, 4, 1.4, 1, VI);
+    const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; if (t < 0.2) pts.push([9 + t * 25, 23 - t * 25]); else if (t < 0.8) { const a = (t - 0.2) / 0.6 * Math.PI * 2 + Math.PI * 0.75; pts.push([17 + Math.cos(a) * 5, 18 + Math.sin(a) * 5]); } else { const k = (t - 0.8) / 0.2, x0 = 17 + Math.cos(Math.PI * 2.75) * 5, y0 = 18 + Math.sin(Math.PI * 2.75) * 5; pts.push([x0 + (22 - x0) * k, y0 + (13 - y0) * k]); } }
+    pts.forEach(([x, y], i) => D.P(x, y, i % 2 ? SV[0] : SV[2]));
+    D.disc(26, 8, 6, [VI[2], VI[2], VI[3], DK[3]]); D.disc(26, 8, 4, TE); D.heart(26, 8, 0.4);
+    for (let k = -1; k <= 1; k++) for (let y = -5; y <= 5; y++) D.P(26 + Math.round(k * Math.sqrt(Math.max(0, 36 - y * y)) * 0.6), 8 + y, VI[k + 1]);
+    D.rect(23, 1, 7, 1, VI[0]); D.rect(23, 14, 7, 1, VI[2]); D.P(26, 0, BN[0]); D.P(32, 8, BN[0]); })],
+  ['Crown of the Sunken Court', 'Summoner: a crown-helm', SL.sprite(26, (D) => {
+    for (let y = 12; y < 21; y++) for (let x = 3; x < 23; x++) { if (y > 18 && Math.abs(x - 12.5) > 9 - (y - 18) * 2) continue; D.P(x, y, y < 14 ? TE[0] : y < 15 ? TE[2] : (x + y) % 3 ? VI[1] : VI[0]); }
+    curl(D, 3, 15, -2.2, 6, 1.6, 1.2, VI); curl(D, 22, 15, -0.9, 6, -1.6, 1.2, VI);   // curling side fins
+    [[6, 5], [9, 7], [12.5, 10], [16, 7], [19, 5]].forEach(([x, h]) => { for (let j = 0; j < h; j++) { const w = j < h * 0.4 ? 1 : 0; for (let dx = -w; dx <= w; dx++) D.P(x + dx, 11 - j, dx < 0 ? BN[0] : dx === 0 ? BN[1] : BN[2]); } D.glow(Math.round(x), 11 - h, [TE[0], TE[2]]); });
+    D.heart(13, 17, 0.4); })],
+  ['Bulwark of the Old Blood', 'Tank: a round shield', SL.sprite(26, (D) => {
+    const half = (y) => (y < 5 ? 9 + Math.sqrt(y) * 1.4 : 12 * Math.sqrt(Math.max(0, 1 - ((y - 5) / 20) ** 2.2)));
+    for (let y = 1; y < 25; y++) for (let x = 0; x < 26; x++) { const d = Math.abs(x - 12.5), h = half(y), top = 1 + (d / 12) ** 2 * 2; if (d > h || y < top) continue;
+      D.P(x, y, d > h - 1.5 || y < top + 1.2 ? (x < 13 ? TE[0] : TE[2]) : (x - 12.5) + (y - 11) < -9 ? VI[0] : (x - 12.5) + (y - 11) < 2 ? VI[1] : VI[2]); }
+    curl(D, 13, 5, -2.6, 5, -1.6, 1, TE); curl(D, 13, 5, -0.5, 5, 1.6, 1, TE);   // a curl motif over the heart
+    D.heart(13, 13, 0.55); })],
+  ['Snare of the Abyssal Choir', 'Trapper: a mine bag', SL.sprite(30, (D) => {
+    for (let y = 11; y < 28; y++) for (let x = 4; x < 24; x++) { const half = 8 + Math.sin((y - 11) / 17 * Math.PI) * 2.5; if (Math.abs(x - 14) > half) continue; D.P(x, y, x < 10 ? VI[1] : x < 17 ? VI[2] : VI[3]); }
+    D.rect(10, 7, 8, 4, (i) => (i < 3 ? VI[1] : VI[2])); D.line(9, 10, 19, 10, TE[1]); curl(D, 19, 10, 0.4, 5, 1.4, 0.8, TE);
+    [[9, 18], [14, 22], [19, 18]].forEach(([x, y]) => D.glow(x, y, [TE[0], TE[2]]));
+    const mine = (cx, cy, r) => { D.disc(cx, cy, r, [MT[1], MT[2], MT[3], DK[3]]); for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; D.P(cx + Math.round(Math.cos(t) * (r + 1)), cy + Math.round(Math.sin(t) * (r + 1)), BN[0]); } D.P(cx, cy, TE[0]); };
+    mine(25, 6, 3); mine(26, 25, 2); })],
+  ['Star of the Returning Sea', 'Thrower: a splitting shuriken', SL.sprite(30, (D) => {
+    for (let b = 0; b < 4; b++) { const t0 = b / 4 * Math.PI * 2 - Math.PI / 4, pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, a = t0 + t * 0.7; pts.push([15 + Math.cos(a) * (4 + t * 11), 15 + Math.sin(a) * (4 + t * 11)]); } D.stroke(pts, (t) => 2.4 * (1 - t) + 0.3, b % 2 ? TE : BL); }
+    D.disc(15, 15, 4, VI); D.heart(15, 15, 0.4); })],
+];
+SL.show(items, ['b1', 'b2', 'big'], 8);
+</script></body></html>

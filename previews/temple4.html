@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0e0c12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#ffd890}p{color:#b8b0a0;margin:6px 0;max-width:1200px}canvas{image-rendering:pixelated;display:block}</style></head><body>
+<h2>The Sunken Temple v4: a cut-through of its rooms (in the game you walk through them left to right)</h2>
+<div id="t"></div>
+<p>1 Fallen entrance: leaning walls, a toppled pillar, silt drifts, a cracked chest. 2 Mural hall: three murals (the founder finding the caves, building Stalagmere, sealing the locket). 3 Statue hall: two statues of the founder, one standing, one fallen and broken, coins spilled round them. 4 The altar, deepest and driest: an altar shaped to hold the locket under a shaft of light; your ancestor's words float in the water above it.</p>
+<script>
+const W = 400, H = 170, S = 3;
+const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; document.getElementById('t').append(c); const g = c.getContext('2d'); g.scale(S, S);
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), toh = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, s = (t) => t * t * (3 - 2 * t); const a = hash(xi, yi), b = hash(xi + 1, yi), c2 = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * s(u) + (c2 - a) * s(v) + (a - b - c2 + d) * s(u) * s(v); };
+const grid = []; for (let y = 0; y < H; y++) grid.push(new Array(W).fill(null));
+const P = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; grid[y][x] = col; };
+const get = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : grid[y][x]);
+// stone tones: worn sandstone, lit from the top left
+const ST = [[206, 196, 170], [176, 166, 142], [146, 136, 116], [110, 102, 88], [76, 70, 62], [44, 40, 38]], INK = [24, 20, 22];
+// ---- water background: deep blue, lighter toward the top, faint god rays ----
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let col = mixc([16, 36, 58], [8, 14, 26], y / H); const ray = Math.sin((x + y * 0.45) * 0.05) * Math.sin((x + y * 0.45) * 0.013); if (ray > 0.55 && y < 120) col = mixc(col, [70, 120, 150], (ray - 0.55) * 0.35 * (1 - y / 120)); P(x, y, col); }
+// ---- the trench walls either side ----
+for (let y = 0; y < H; y++) { const l = 10 + Math.round(vn(y * 0.08, 1) * 10) + Math.max(0, 60 - y) * 0.2, r = W - 12 - Math.round(vn(y * 0.08, 7) * 10) - Math.max(0, 60 - y) * 0.2;
+  for (let x = 0; x < l; x++) P(x, y, mixc([34, 42, 50], [20, 24, 30], vn(x * 0.2, y * 0.2))); for (let x = r; x < W; x++) P(x, y, mixc([34, 42, 50], [20, 24, 30], vn(x * 0.2, y * 0.2))); P(l, y, [60, 72, 82]); P(r, y, [50, 60, 70]); }
+// ---- block masonry: fills a region with stone blocks (each block shaded on its own, mortar lines between, chips and cracks) ----
+function masonry(inside, opt) { opt = opt || {}; const bw = opt.bw || 8, bh = opt.bh || 5, lean = opt.lean || 0, base = opt.base || 150;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!inside(x, y)) continue;
+    const yy = y, xx = x - (base - y) * lean, row = Math.floor(yy / bh), off = (row % 2) * (bw / 2), col = Math.floor((xx + off) / bw), bx = (xx + off) - col * bw, by = yy - row * bh;
+    const seed = hash(col, row), tone = 1 + Math.floor(seed * 2.4);
+    let t = by === 0 ? 0 : by === bh - 1 || bx >= bw - 1 ? 4 : bx === 0 ? 1 : tone; if (by === 0 && bx >= bw - 1) t = 4;
+    if (hash(col * 3, row * 7) > 0.86 && by > 0 && bx > 1 && hash(x, y) > 0.55) t = 3;   // chips
+    if (opt.dark) t = Math.min(5, t + 1);
+    P(x, y, ST[t]); } }
+const inRect = (x0, y0, x1, y1) => (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1;
+const G = 150; // the floor of the temple
+// ---- rooms: the outer shell (thick walls), then carved-out rooms ----
+const shell = (x, y) => { if (y >= G + 6) return false; if (x < 40 || x > 372) return false;
+  const roof = x < 120 ? 34 + (x - 40) * 0.1 : x < 330 ? 42 : 42 + (x - 330) * 0.3; return y > roof; };
+masonry(shell, { bw: 10, bh: 6 });
+const rooms = [[56, 78, 120, G], [126, 62, 214, G], [220, 58, 300, G], [306, 66, 362, G]];
+rooms.forEach(([x0, y0, x1, y1]) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) P(x, y, mixc([40, 46, 54], [26, 30, 38], vn(x * 0.15, y * 0.15) * 0.8 + (y - y0) / (y1 - y0) * 0.2)); });   // the back walls, dim
+// back-wall masonry, darker, so rooms read as inside
+rooms.forEach(([x0, y0, x1, y1]) => masonry(inRect(x0, y0, x1, y1), { bw: 12, bh: 7, dark: true }));
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = rooms.find(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1); if (r) { const k = 0.55 + 0.45 * ((y - r[1]) / (r[3] - r[1])); const c0 = get(x, y); P(x, y, mixc(c0, [10, 18, 30], 0.5 * k)); } }   // water tint on the back walls
+// doorways between rooms: arched
+[[120, 126, 118], [214, 220, 112], [300, 306, 118]].forEach(([x0, x1, top]) => { for (let y = top; y < G; y++) for (let x = x0; x < x1; x++) P(x, y, [20, 26, 36]); });
+for (let y = 104; y < G; y++) for (let x = 40; x < 56; x++) if (y > 104 + Math.abs(x - 48) * 0.1) P(x, y, [20, 30, 44]);   // the way in, on the left
+// ---- the outside: a fallen roof slab and leaning front wall pieces ----
+masonry((x, y) => y > 26 + (x - 30) * 0.32 && y < 34 + (x - 30) * 0.32 && x > 30 && x < 104, { bw: 9, bh: 4 });   // the tilted roof slab over the entrance
+masonry((x, y) => x > 28 + (G - y) * 0.08 && x < 38 + (G - y) * 0.08 && y > 70 && y < G, { bw: 5, bh: 5, lean: 0.08, base: G });   // a leaning front pillar
+masonry((x, y) => y > 30 && y < 42 && x > 330 && x < 376 && y > 30 + (x - 330) * 0.24, { bw: 8, bh: 4 });   // a slab slid off the back
+// ---- ruin: a collapsed hole in the roof over the mural hall, a broken gap in the statue hall wall, rubble piles under them ----
+const waterAt = (x, y) => mixc([16, 36, 58], [8, 14, 26], y / H);
+for (let y = 30; y < 70; y++) for (let x = 172; x < 214; x++) { const top = 34 + Math.abs(x - 193) * 0.15, bot = 64 - Math.abs(x - 193) * 0.9 + vn(x * 0.4, 2) * 6; if (y > top - 4 && y < bot) P(x, y, waterAt(x, y)); }
+for (let y = 40; y < 64; y++) for (let x = 296; x < 312; x++) { if (y < 44 + vn(x * 0.5, y * 0.1) * 20 - Math.abs(x - 304) * 0.6 + 12) P(x, y, waterAt(x, y)); }
+function rubble(x0, x1, hgt) { for (let x = x0; x < x1; x++) { const h = Math.round(hgt * Math.sin((x - x0) / (x1 - x0) * Math.PI) * (0.7 + vn(x * 0.4, 5) * 0.5)); for (let k = 0; k < h; k++) { const b = hash(Math.floor(x / 4), Math.floor((G - k) / 3)); P(x, G - 1 - k, ST[k === h - 1 ? 1 : 2 + Math.floor(b * 3)]); } } }
+rubble(176, 212, 9); rubble(294, 314, 5);
+// ---- floor and silt ----
+for (let x = 0; x < W; x++) { const top = G + 2 + Math.round((vn(x * 0.05, 3) - 0.5) * 6) - (x < 60 || x > 360 ? 0 : 0); for (let y = top; y < H; y++) P(x, y, mixc([84, 82, 74], [54, 52, 48], vn(x * 0.3, y * 0.3))); P(x, top, [118, 114, 100]); }
+for (let x = 56; x < 362; x++) { const d = Math.max(0, Math.round((vn(x * 0.07, 9) - 0.45) * 8) + (x < 120 ? 4 : 0)); for (let k = 0; k < d; k++) P(x, G - 1 - k, k === d - 1 ? [128, 122, 104] : [96, 92, 80]); }   // silt drifts inside, deepest at the entrance
+// ---- room 1: a toppled pillar and a cracked chest ----
+masonry((x, y) => { const t = (x - 64) / 44; return t > 0 && t < 1 && Math.abs(y - (G - 6 - t * 10)) < 3; }, { bw: 6, bh: 3 });
+function chest(x, y, broken) { const B = [[120, 74, 40], [92, 56, 30], [64, 38, 22], [36, 22, 14]], M = [[214, 184, 96], [160, 132, 64]];
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 12; i++) P(x + i, y - j, j === 4 ? M[1] : i === 0 || i === 11 ? B[3] : j > 5 ? B[j === 8 ? 0 : 1] : B[2]);
+  for (let i = 0; i < 12; i++) P(x + i, y - 9, B[3]); P(x + 5, y - 5, M[0]); P(x + 6, y - 5, M[0]); P(x + 6, y - 4, M[1]);
+  if (broken) { for (let k = 0; k < 4; k++) P(x + 3 + k, y - 8 + k, B[3]); [[x - 3, y], [x + 13, y], [x + 15, y - 1], [x - 1, y - 1]].forEach(([a, b]) => { P(a, b, [236, 200, 90]); P(a + 1, b, [190, 150, 60]); }); } }
+chest(92, G - 2, true);
+// ---- room 2: three murals (simple painted scenes in faded colours, framed) ----
+function mural(x0, y0, scene) { const w = 24, h = 30; for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) P(x0 + x, y0 + y, x < 0 || y < 0 || x === w || y === h ? [64, 56, 48] : [150, 130, 104]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (hash(x0 + x, y0 + y) > 0.93) P(x0 + x, y0 + y, [120, 104, 84]);   // flaked paint
+  scene(x0, y0, w, h); }
+const fig = (x, y, col) => { P(x, y - 6, col); P(x, y - 5, col); for (let k = 0; k < 4; k++) P(x, y - 4 + k, col); P(x - 1, y - 3, col); P(x + 1, y - 3, col); P(x - 1, y, col); P(x + 1, y, col); };   // a little painted figure
+mural(134, 86, (x, y, w, h) => { for (let i = 0; i < w; i++) P(x + i, y + 10 + Math.round(Math.sin(i * 0.5)), [70, 110, 150]); for (let j = 12; j < h; j++) for (let i = 0; i < w; i++) if (j > 12 + Math.abs(i - 12) * 0.6) P(x + i, y + j, [100, 84, 70]); P(x + 12, y + 16, [20, 16, 18]); P(x + 12, y + 17, [20, 16, 18]); fig(x + 6, y + 22, [180, 60, 50]); });   // the founder finds the caves
+mural(162, 86, (x, y, w, h) => { for (let k = 0; k < 4; k++) for (let j = 0; j < 6 + k % 2 * 3; j++) for (let i = 0; i < 4; i++) P(x + 3 + k * 5 + i, y + h - 4 - j, [120, 120, 130]); for (let i = 0; i < w; i++) P(x + i, y + h - 3, [90, 80, 70]); fig(x + 21, y + h - 4, [180, 60, 50]); P(x + 12, y + 4, [240, 210, 120]); });   // building Stalagmere
+mural(190, 86, (x, y, w, h) => { for (let a = 0; a < 30; a++) { const t = a / 30 * Math.PI * 2; P(x + 12 + Math.cos(t) * 6, y + 12 + Math.sin(t) * 7, [200, 170, 90]); } P(x + 12, y + 12, [220, 50, 70]); fig(x + 12, y + h - 3, [180, 60, 50]); for (let i = 0; i < 5; i++) P(x + 4 + i * 4, y + 3, [200, 170, 90]); });   // sealing the locket
+// ---- room 3: two statues of the founder (one standing, one fallen) and spilled coins ----
+function statue(x, y, fallen) { const S2 = [[190, 186, 176], [160, 156, 146], [124, 120, 112], [86, 84, 80]], pts = [];
+  const add = (px, py, w, h, t) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pts.push([px + i, py + j, i === 0 ? 0 : i === w - 1 ? 3 : t]); };
+  add(-6, 0, 12, 4, 2); add(-4, -24, 8, 24, 1); add(-6, -22, 3, 12, 2); add(3, -22, 3, 12, 2); add(-3, -31, 6, 7, 1); add(-4, -33, 8, 2, 2);   // plinth, robe, arms, head, a hood
+  add(4, -26, 2, 26, 3); add(3, -30, 4, 4, 2);   // a staff
+  pts.forEach(([px, py, t]) => { if (fallen) { if (py > -16) P(x + px, y + py, S2[t]); else P(x - py - 20, y + px * 0.4 - 2, S2[t]); } else P(x + px, y + py, S2[t]); });
+  if (!fallen) { P(x - 1, y - 28, [40, 36, 34]); P(x + 1, y - 28, [40, 36, 34]); } }
+statue(240, G - 2, false); statue(282, G - 2, true);
+for (let k = 0; k < 18; k++) { const x = 230 + Math.round(hash(k, 1) * 66), y = G - 2 - Math.round(hash(k, 2) * 2); P(x, y, [236, 200, 90]); P(x + 1, y, [190, 150, 60]); }
+chest(258, G - 2, false);
+// ---- room 4: the altar, a shaft of light, the founder's words floating ----
+for (let y = 46; y < G; y++) for (let x = 324; x < 346; x++) { const k = Math.max(0, 1 - Math.abs(x - 335) / 12) * (0.25 - (y - 46) / 600); if (k > 0) P(x, y, mixc(get(x, y), [160, 210, 230], k)); }   // light from a crack in the roof
+for (let y = 42; y < 66; y++) P(335 + Math.round(Math.sin(y) * 0.6), y, [20, 26, 36]);
+masonry((x, y) => y >= G - 14 && y < G && Math.abs(x - 334) < 10 - (G - y < 4 ? 0 : 2), { bw: 5, bh: 3 });   // the altar
+for (let a = 0; a < 8; a++) { const t = a / 8 * Math.PI * 2; P(334 + Math.round(Math.cos(t) * 3), G - 17 + Math.round(Math.sin(t) * 3), [190, 160, 80]); } P(334, G - 17, [30, 24, 30]);   // the octagonal socket for the locket
+[[320, 100], [348, 104], [314, 120], [352, 126]].forEach(([x, y]) => { for (let j = 0; j < 6; j++) P(x, y + j, [36, 34, 40]); P(x, y - 1, [255, 180, 90]); P(x - 1, y - 1, [200, 120, 50]); });   // old braziers, re-lit when you come in
+// coral, anemones, kelp and barnacles over the stone
+const CO = [[240, 122, 90], [255, 154, 138], [240, 160, 80], [224, 90, 122]];
+for (let k = 0; k < 70; k++) { const x = 30 + Math.round(hash(k, 5) * 345), col = CO[k % 4]; let y = 0; while (y < H - 1 && (!get(x, y) || get(x, y)[2] > get(x, y)[0])) y++; if (y < 20 || y > G + 8) continue; if (k % 3 === 0) { for (let b = 0; b < 3; b++) for (let j = 0; j < 3 + b; j++) P(x + (b - 1) * Math.ceil(j / 2), y - 1 - j, col); } else { P(x, y - 1, col); P(x + 1, y - 1, mixc(col, [255, 255, 255], 0.3)); } }
+for (let k = 0; k < 16; k++) { const x = 14 + k * 25; for (let y = 0; y < 18 + (k % 4) * 8; y++) P(x + Math.round(Math.sin(y * 0.4 + k) * 1.5), G + 1 - y, y % 6 < 4 ? [46, 122, 78] : [74, 160, 106]); }
+for (let k = 0; k < 50; k++) P(20 + hash(k, 9) * 360, 6 + hash(k, 8) * 140, [140, 190, 220]);
+// ---- outline the stone shapes in ink where they meet water ----
+const isStone = (cc) => cc && (cc[0] > cc[2] + 8 || (cc[0] > 60 && Math.abs(cc[0] - cc[1]) < 20 && cc[0] > cc[2]));
+// paint the grid
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = toh(grid[y][x] || [0, 0, 0]); g.fillRect(x, y, 1, 1); }
+// the floating words (drawn in a pixel-ish font over the altar)
+g.font = '6px monospace'; g.fillStyle = 'rgba(255, 226, 150, 0.9)'; g.textAlign = 'center'; g.fillText('"You carry what I carried.', 335, 64); g.fillText('Go deeper, child of my stone."', 335, 72);
+// room numbers
+g.fillStyle = '#ffd890'; g.font = '7px monospace'; [[86, 76, '1'], [170, 60, '2'], [260, 56, '3'], [334, 64 - 20, '4']].forEach(([x, y, n]) => g.fillText(n, x, y));
+</script></body></html>

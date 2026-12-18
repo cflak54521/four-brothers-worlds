@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.slot{width:190px;height:190px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v37: the head a little less wide (8 out each side), the curve still starting close to the top (like your picture turned upright) (darker, void glow, five skinnier talons a side)</h2>
+<div class="row" id="row"></div>
+<script>
+const W = 56, H = 160, CX = 28;
+const BL = [[96, 90, 160], [44, 38, 86], [22, 18, 46], [10, 8, 24]], HORN = [[120, 112, 180], [70, 62, 124], [40, 34, 80], [18, 14, 40]], GRIP = [[40, 34, 66], [22, 18, 40]], HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];   // darker
+const CORE0 = [90, 30, 170], CORE1 = [160, 90, 255], WHITE = [226, 200, 255], HALO = [44, 18, 84];   // a void glow: deep violet to pale lilac
+const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const px = SL.sprite(H, (D) => {
+  // a mirror pen: everything drawn on the left is drawn on the right too, so the sword is exactly symmetrical
+  const M = (x, y, c) => { D.P(x, y, c); D.P(2 * CX - x, y, c); };
+  const OX = Math.round((H - W) / 2);   // centre the 56-wide sword in the 118-square sprite
+  const MX = (x, y, c) => { D.P(x + OX, y, c); D.P(2 * CX - x + OX, y, c); };
+  // ---- blade: straight, 13 wide, then a 12-pixel point; a glowing core (violet near the guard, cyan, white at the tip),
+  //      dark bands, a light rim on both edges, a faint halo ----
+  const TIP = 4, BASE = 114, HW = 8;
+  // (Caleb's picture) the top flares wider and sweeps into an arched hook on one side
+  const FL = 8, TOPH = 5, FLARE = 10;   /* wider, and the curve starts closer to the top */   /* (Caleb) a flat head with a gently curved top, no point, no hook */
+  const edges = (y) => { const f = y - TIP;
+    if (f >= TOPH + FLARE) return [CX - HW, CX + HW];
+    if (f >= TOPH) { const w = HW + Math.round(FL * (1 - (f - TOPH) / FLARE) ** 2.2);   /* the underside of the head curves in */ return [CX - w, CX + w]; }
+    return [CX - HW - FL, CX + HW + FL]; };
+  const inBlade = (x, y) => { if (y < TIP || y >= BASE) return false; const [l, r] = edges(y); if (x < l || x > r) return false;
+    const f = y - TIP; if (f >= TOPH) return true;
+    const span = r - l, u = (x - l) / span * 2 - 1, topY = TOPH * u * u; return f >= topY - 0.2; };   /* a gentle curve across the whole head, lowest at the corners */   /* a sweeping quarter-circle arc rising to a point on the right */
+  const mask = new Set();
+  for (let y = 0; y < BASE; y++) for (let x = CX - HW - FL - 1; x <= CX + HW + FL + 1; x++) if (inBlade(x, y)) mask.add(x + ',' + y);
+  const has = (x, y) => mask.has(x + ',' + y);
+  for (let y = TIP; y < BASE; y++) { const t = 1 - (y - TIP) / (BASE - TIP), core = t > 0.5 ? lerp(CORE1, WHITE, (t - 0.5) * 2) : lerp(CORE0, CORE1, t * 2), [l, r] = edges(y), hw = (r - l) / 2, mid = (l + r) / 2;
+    for (let x = l; x <= r; x++) { if (!has(x, y)) continue; const dx = Math.abs(x - mid), edge = !has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1);
+      const q = dx / Math.max(1, hw), cw = 1.5 + (hw - HW) * 0.6;   /* the glowing core widens into the flare */
+      const c = edge ? BL[0] : dx > hw - 2 ? BL[1] : dx <= cw ? core : dx <= cw + 1 ? lerp(core, BL[1], 0.5) : Math.abs(dx - (hw - 3)) < 0.6 && y % 6 === 3 && y - TIP > TOPH + 4 ? CORE1 : q < 0.55 ? BL[2] : BL[3];
+      D.P(x + OX, y, c); } }
+  // the void aura round the whole blade outline
+  for (let y = 0; y < BASE; y++) for (let x = CX - HW - FL - 6; x <= CX + HW + FL + 6; x++) { if (has(x, y)) continue; let d = 9; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (has(x + dx, y + dy)) d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy)));
+    if (d === 1) D.P(x + OX, y, [70, 30, 130]); else if (d === 2) D.P(x + OX, y, (x + y) % 2 ? HALO : [56, 24, 104]); else if (d === 3 && (x + y) % 2) D.P(x + OX, y, HALO); else if (d === 4 && (x + y) % 4 === 0) D.P(x + OX, y, [30, 12, 58]); }
+  for (let i = 0; i < 3; i++) { const y = BASE - 6 - i * 7; MX(CX - HW - 1, y, BL[0]); MX(CX - HW - 2, y + 1, BL[1]); MX(CX - HW - 3, y + 2, BL[2]); }   // short barbs near the base of the blade
+  // ---- the guard: a heavy bar, a big diamond mount for the heart, three great talons each side curving down and out,
+  //      two spikes each side pointing up beside the blade ----
+  const GY = 116;
+  for (let dx = 0; dx <= 18; dx++) for (let r = 0; r < 4; r++) { const y = GY + r - Math.round((dx / 18) ** 2 * 3); MX(CX - dx, y, r === 0 ? HORN[0] : r === 1 ? HORN[1] : r === 2 ? HORN[2] : HORN[3]); }   // the bar, its ends lifting a little
+  const talon = (x0, y0, len, w, curl) => { for (let i = 0; i <= 24; i++) { const t = i / 24, x = x0 - t * len * 0.45 - Math.sin(t * 1.6) * curl, y = y0 + t * len, ww = w * (1 - t) + 0.5;
+      for (let d = -ww; d <= ww; d += 0.5) MX(Math.round(x + d), Math.round(y), d < -ww * 0.3 ? HORN[0] : d < ww * 0.3 ? HORN[1] : HORN[2]); } };
+  talon(CX - 19, GY + 1, 16, 1.7, 5); talon(CX - 16, GY + 2, 14, 1.5, 4); talon(CX - 13, GY + 3, 12, 1.3, 3); talon(CX - 10, GY + 4, 10, 1.1, 2.5); talon(CX - 7, GY + 4, 7, 0.9, 2);   // five skinnier talons each side
+  const spike = (x0, y0, len, w) => { for (let i = 0; i <= 12; i++) { const t = i / 12, x = x0 - t * len * 0.35, y = y0 - t * len, ww = w * (1 - t) + 0.4; for (let d = -ww; d <= ww; d += 0.5) MX(Math.round(x + d), Math.round(y), d < 0 ? HORN[0] : HORN[1]); } };
+  spike(CX - 16, GY, 11, 1.2); spike(CX - 12, GY - 1, 8, 1.0); spike(CX - 19, GY + 1, 7, 0.9);   // spikes up beside the blade
+  for (let y = -7; y <= 7; y++) for (let x = -7; x <= 0; x++) { const d = Math.abs(x) + Math.abs(y); if (d > 7) continue; MX(CX + x, GY + 2 + y, d === 7 ? HORN[3] : y < -2 ? HORN[0] : y < 2 ? HORN[1] : HORN[2]); }   // the diamond mount
+  // the heart in the mount (mirrored, so it sits square in the middle)
+  [[0, -2, 0], [1, -2, 1], [0, -1, 1], [1, -1, 1], [2, -1, 1], [0, 0, 1], [1, 0, 2], [2, 0, 2], [0, 1, 2], [1, 1, 2], [0, 2, 2]].forEach(([dx, dy, t]) => MX(CX - dx, GY + 2 + dy, HEART[t])); D.P(CX - 1 + OX, GY, [255, 220, 230]);
+  [[-14, 0], [-5, 7]].forEach(([dx, dy]) => MX(CX + dx, GY + dy, CORE1));   // small gems in the guard
+  // ---- the grip: thick, wrapped, with rings; the pommel: a spiked diamond with a glowing core ----
+  for (let y = GY + 9; y < GY + 27; y++) for (let dx = 0; dx <= 3; dx++) MX(CX - dx, y, (y - GY) % 5 === 0 ? HORN[1] : dx === 3 ? GRIP[1] : (y + dx) % 3 === 0 ? GRIP[0] : GRIP[1]);
+  const PY = GY + 33;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI; MX(Math.round(CX - Math.cos(a) * 24 - 0), Math.round(GY + 6 + Math.sin(a) * 10), i % 2 ? HALO : [30, 12, 58]); }   // a void haze under the guard
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 0; x++) { const d = Math.abs(x) + Math.abs(y); if (d > 6) continue; MX(CX + x, PY + y, d === 6 ? HORN[3] : y < -1 ? HORN[0] : y < 2 ? HORN[1] : HORN[2]); }
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 0; x++) if (Math.abs(x) + Math.abs(y) <= 2) MX(CX + x, PY + y, Math.abs(y) + Math.abs(x) === 0 ? WHITE : CORE1);
+  for (let i = 1; i <= 4; i++) { MX(CX - 6 - i, PY + Math.round(i * 0.4), HORN[1]); } for (let i = 1; i <= 4; i++) MX(CX, PY + 6 + i, i === 4 ? HORN[0] : HORN[1]);   // side spikes and a spike at the bottom
+});
+// show it standing (close up), in a slot tilted the way Terraria shows swords, and in the hand
+const close = SL.canvasOf(px, 5); const d1 = document.createElement('div'); d1.className = 'c'; d1.append(close); d1.append('close up, standing (5x)'); document.getElementById('row').append(d1);
+const tilt = (scale) => { const src = SL.canvasOf(px, scale), c = document.createElement('canvas'); c.width = c.height = Math.ceil(src.width * 0.75); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.translate(c.width / 2, c.height / 2); g.rotate(Math.PI / 4); g.drawImage(src, -src.width / 2, -src.height / 2); return c; };
+const d2 = document.createElement('div'); d2.className = 'c'; const sl = document.createElement('div'); sl.className = 'slot'; const t1 = tilt(1); t1.style.width = t1.style.height = '180px'; sl.append(t1); d2.append(sl); d2.append('in a slot, tilted like Terraria'); document.getElementById('row').append(d2);
+</script></body></html>
