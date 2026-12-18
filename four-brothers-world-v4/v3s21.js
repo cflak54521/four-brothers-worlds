@@ -14,7 +14,7 @@
   // (this site, Caleb 2026-12-18) the zoom glides to the new step instead of jumping
   let zcur = Z[zi], zlast = 0;
   const f = () => { const now = performance.now(), dt = zlast ? Math.min(0.1, (now - zlast) / 1000) : 0; zlast = now; const tgt = Z[zi];
-    if (zcur !== tgt) { zcur += (tgt - zcur) * Math.min(1, dt * 9); if (Math.abs(tgt - zcur) < 0.004 * tgt) zcur = tgt; } return zcur; };
+    if (zcur !== tgt) { zcur += (tgt - zcur) * Math.min(1, dt * 4.5);   /* about 0.7 s (Caleb) */ if (Math.abs(tgt - zcur) < 0.004 * tgt) zcur = tgt; } return zcur; };
   const far = () => Z[zi] >= 4;
   RW.v3zoom = { get: f, far, target: () => Z[zi], set(v) { const k = Z.indexOf(v); if (k >= 0) { zi = k; RW.store.set('v3_zoomf', v); } } };
   // the old three-step zoom stays at normal: this one takes over the keys

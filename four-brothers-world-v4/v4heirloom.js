@@ -143,7 +143,7 @@
     if (span < 0.05) return;
     const st = (hand && hand.st) || 1, tipA = -Math.PI / 4;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    [[22, 0.55, 1.0], [29, 0.75, 1.2], [36, 0.9, 1.3], [42, 1.0, 1.4], [47, 0.85, 1.1]].forEach(([r0, lenK, w], si) => {
+    [[31, 0.55, 1.0], [35, 0.75, 1.2], [39, 0.9, 1.3], [43, 1.0, 1.4], [47, 0.85, 1.1]]   /* (Caleb) closer together */.forEach(([r0, lenK, w], si) => {
       const len = span * lenK, steps = 10, r = r0 * st;
       for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a0 = tipA + dir * len * (1 - t0), a1 = tipA + dir * len * (1 - t1), al = 0.04 + t1 * (si === 3 ? 0.55 : 0.38);
         g.strokeStyle = si === 3 ? 'rgba(225,205,255,' + al + ')' : 'rgba(150,90,255,' + al + ')'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); } });

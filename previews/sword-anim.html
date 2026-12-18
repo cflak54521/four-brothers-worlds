@@ -98,7 +98,7 @@ function trail(a0, a1, r, w, col, f) {   // (Caleb) a smooth swing trail: soft g
   const steps = Math.max(8, Math.ceil(span * 30));
   for (let i = 0; i < steps; i++) { const t0 = i / steps, t1 = (i + 1) / steps, aa = a1 > a0 ? lo + span * t0 : hi - span * t0, ab = a1 > a0 ? lo + span * t1 : hi - span * t1, fade = a1 > a0 ? t1 : t1;   // fade grows toward the blade
     const k = Math.pow(fade, 1.6);
-    /* (Caleb) several thin streaks, each a little shorter, instead of one wide band */ [[r * 0.98, 2, 'rgba(150,90,255,' + 0.6 * k + ')', 0], [r * 0.9, 2.5, 'rgba(225,205,255,' + 0.75 * k + ')', 0], [r * 0.81, 2, 'rgba(150,90,255,' + 0.55 * k + ')', 0.2], [r * 0.71, 1.5, 'rgba(130,80,240,' + 0.45 * k + ')', 0.35], [r * 0.6, 1.2, 'rgba(120,70,230,' + 0.35 * k + ')', 0.5]].forEach(([rr, lw, c, cut]) => { if (t0 < cut) return;
+    /* (Caleb) several thin streaks, each a little shorter, instead of one wide band */ [[r * 0.98, 2, 'rgba(150,90,255,' + 0.6 * k + ')', 0], [r * 0.93, 2.5, 'rgba(225,205,255,' + 0.75 * k + ')', 0], [r * 0.88, 2, 'rgba(150,90,255,' + 0.55 * k + ')', 0.2], [r * 0.83, 1.5, 'rgba(130,80,240,' + 0.45 * k + ')', 0.35], [r * 0.78, 1.2, 'rgba(120,70,230,' + 0.35 * k + ')', 0.5]].forEach(([rr, lw, c, cut]) => { if (t0 < cut) return;
       g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, rr, Math.min(aa, ab), Math.max(aa, ab) + 0.01); g.stroke(); }); }
   // a bright crescent right behind the blade
   const hg = g.createRadialGradient(Math.cos(head) * r * 0.9, Math.sin(head) * r * 0.9, 1, Math.cos(head) * r * 0.9, Math.sin(head) * r * 0.9, 18); hg.addColorStop(0, 'rgba(230,210,255,0.55)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.fillRect(-120, -120, 240, 240);
