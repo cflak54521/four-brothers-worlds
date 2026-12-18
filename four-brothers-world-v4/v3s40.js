@@ -110,7 +110,16 @@
       if (any) { cL.getContext('2d').putImageData(IL, 0, 0); cE.getContext('2d').putImageData(IE, 0, 0); F = [cL, cE]; } } catch (err) { F = null; }
     finMemo.set(img, F); return F;
   }
-  RW.v3levGlowParts = { selfLit, molten, finGlow };   // (tests and previews)
+  // (this site, Caleb 2026-12-18) the blue glow of the cold-light and bone stages, softened: a blurred copy of the glowing
+  // seams (shrunk and grown back with smoothing, twice) laid over them, so it reads as a soft glow rather than rigid lines
+  const softMemo = new WeakMap(), PAD = 10;
+  function softGlow(img) { let s = softMemo.get(img); if (s !== undefined) return s; s = null; const e = emissive(img, false);
+    if (e) try { const w = e.width + PAD * 2, h = e.height + PAD * 2, mk = (a, b) => { const c = document.createElement('canvas'); c.width = Math.max(1, a); c.height = Math.max(1, b); const q = c.getContext('2d'); q.imageSmoothingEnabled = true; return [c, q]; };
+      const [base, qb] = mk(w, h); qb.drawImage(e, PAD, PAD); let cur = base;
+      for (let pass = 0; pass < 3; pass++) { const [sm, qs] = mk(Math.ceil(w / 4), Math.ceil(h / 4)); qs.drawImage(cur, 0, 0, sm.width, sm.height); const [up, qu] = mk(w, h); qu.drawImage(sm, 0, 0, w, h); cur = up; }
+      s = cur; } catch (err) { s = null; }
+    softMemo.set(img, s); return s; }
+  RW.v3levGlowParts = { selfLit, molten, finGlow, softGlow };   // (tests and previews)
   function drawGlow(g) {
     const R = RW.v3levRec, b = E.boss; if (!R || !R.length || !b || b.sp !== LEV || b.dead) return;
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
@@ -124,6 +133,11 @@
     for (const [img, x, y, ang, ax, ay, flip, alpha, sc] of R) { ri++; const e = st4 ? molten(img) : emissive(img, st1); if (!e && !st4) continue;
       g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(ang); if (flip) g.scale(1, -1); g.scale(sc, sc);
       if (st4) { const lit = selfLit(img), fg = finGlow(img), fk = 0.75 + 0.25 * Math.sin(now * 3 - ri * 0.4); if (lit || fg) { g.globalCompositeOperation = 'lighter'; if (lit) g.drawImage(lit, -ax, -ay); if (fg) { const a0 = g.globalAlpha; g.globalAlpha = a0 * fk; g.drawImage(fg[0], -ax, -ay); g.globalAlpha = a0; } g.globalCompositeOperation = 'source-over'; if (fg) g.drawImage(fg[1], -ax, -ay); } if (!e) { g.restore(); continue; } g.drawImage(e[0], -ax, -ay); g.globalAlpha = alpha * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 2.6 - ri * 0.35)) * (0.85 + 0.15 * Math.sin(now * 17 + ri))); g.drawImage(e[1], -ax, -ay); g.restore(); continue; }
+      const soft = !st1 && !st4 ? softGlow(img) : null;
+      if (soft) { const k = 0.55 + 0.45 * Math.sin(now * 1.6 - ri * 0.3);   // a slow wave of light flowing along the body
+        // the seams only faintly, then a wide soft glow pulses over them
+        g.globalAlpha = alpha * 0.35 * k; g.drawImage(e, -ax, -ay);
+        g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; for (let q = 0; q < 3; q++) { g.globalAlpha = alpha * 0.55 * k; g.drawImage(soft, -ax - PAD, -ay - PAD); } g.imageSmoothingEnabled = false; g.restore(); continue; }
       g.drawImage(e, -ax, -ay);
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * 0.35 * (st1 ? 1 : GF[b.stage] || 1); g.drawImage(e, -ax, -ay); g.restore(); }
     const H = RW.v3levRecHeart; if (H && RW.v3levHeart) RW.v3levHeart(g, ...H);

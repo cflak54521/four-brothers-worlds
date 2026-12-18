@@ -127,6 +127,7 @@
   function steer(b, dt, tx, ty, spd, turn, free) {
     const h = head(b); let da = Math.atan2(ty - h.y, tx - h.x) - (b.ang || 0);
     while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+    turn *= (RW.v3levTurnK || 0.55);   // (this site) turns less sharply
     b.ang = (b.ang || 0) + clamp(da, -turn * dt, turn * dt); if (RW.v3levNeck) RW.v3levNeck(b);
     spd *= RW.v3levSwim ? RW.v3levSwim(b) : 1;   // McKay: 1/3 of the original speed in stages 1-3, 1/2 in stage 4
     let nx = h.x + Math.cos(b.ang) * spd * dt, ny = h.y + Math.sin(b.ang) * spd * dt;
@@ -151,7 +152,7 @@
     steer(b, dt, p.x, p.y, spd * 0.3, 2); return m.t > (o.dur || 0.9) + 0.3;
   };
   const snap = (o) => (b, m, dt, c) => {   // whips round and snaps behind itself
-    if (m.t < 0.4) { b.ang += (m.dir || (m.dir = Math.random() < 0.5 ? 1 : -1)) * 7.8 * dt; if (RW.v3levNeck) RW.v3levNeck(b); const h = head(b); steer(b, dt, h.x + Math.cos(b.ang) * 50, h.y + Math.sin(b.ang) * 50, 260 * swim(b), 20); headHit(b, m, D(b, BASIC), o.st, 68 * K * 0.9); return false; }
+    if (m.t < 0.4) { b.ang += (m.dir || (m.dir = Math.random() < 0.5 ? 1 : -1)) * 7.8 * (RW.v3levTurnK || 0.55) * dt; /* (this site) */ if (RW.v3levNeck) RW.v3levNeck(b); const h = head(b); steer(b, dt, h.x + Math.cos(b.ang) * 50, h.y + Math.sin(b.ang) * 50, 260 * swim(b), 20); headHit(b, m, D(b, BASIC), o.st, 68 * K * 0.9); return false; }
     if (!m.after) { m.after = 1; const h = head(b); if (o.ring) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; zone(b, o.ring, h.x + Math.cos(a) * 260, h.y + Math.sin(a) * 260, 70, 4); } }
     steer(b, dt, pc().x, pc().y, 200 * swim(b), 2); return m.t > 0.8;
   };

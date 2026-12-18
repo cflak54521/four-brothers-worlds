@@ -19,7 +19,7 @@
   const E = RW.ent, P = RW.player, WD = RW.world, A = RW.art, U = RW.ui, N = RW.net, TS = RW.TILE;
   if (!E || !P || !WD || !A) return;
   const LEV = 'gemscale_leviathan';
-  const BASE_HP = 40000, NSEG = 100, GAP = 22;
+  const BASE_HP = 400000, NSEG = 100, GAP = 22;   // (this site, Caleb 2026-12-18) 10x health (was 40000)
   // McKay: three times bigger, chunky pixels. The body is simulated at full size (GAPW apart, K times the radii);
   // it is drawn at the old size inside a frame scaled by K, onto a layer of PX-unit pixels.
   const K = 3, KS = 2, GAPW = GAP * K, PX = 1.5;
@@ -89,6 +89,7 @@
   function steer(b, dt, tx, ty, speed, turn) {
     speed *= KS; const h = head(b); const want = Math.atan2(ty - h.y, tx - h.x); let da = want - b.ang;
     while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    turn *= (RW.v3levTurnK || 0.55);   // (this site, Caleb 2026-12-18) it can't turn as sharply, so it doesn't coil up into a clutter
     b.ang += RW.clamp(da, -turn * dt, turn * dt);
     let nx = h.x + Math.cos(b.ang) * speed * dt, ny = h.y + Math.sin(b.ang) * speed * dt;
     if (b.state !== 'emerge' && b.state !== 'dying') { const q = clampArena(nx, ny, 34 * K); if (q.x !== nx || q.y !== ny) { nx = RW.lerp(nx, q.x, 0.5); ny = RW.lerp(ny, q.y, 0.5); } }

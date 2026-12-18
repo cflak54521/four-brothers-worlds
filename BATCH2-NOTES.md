@@ -337,3 +337,41 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Ring after the wide swing removed (Caleb). Streaks drawn unstretched with the blade's length as their radius, so they line
   up behind it. Zoom glides smoothly between steps (keys only, - and =), the middle of the screen stays still.
 - Streaks closer together; zoom glide about 0.7 s. Zoom fix and sword changes put live (Caleb: both).
+- Zenith void twist: hits tug enemies toward the middle of the loop (not bosses). Right click stays free. Multiplayer effects later.
+- Swings: no needles/bolts, 3x damage, each centred on the mouse; throw chain = real links of starlight (Caleb).
+- 2026-12-18 Leviathan (Caleb): turns at 55% of the old rate everywhere (RW.v3levTurnK) so it doesn't coil into a clutter;
+  10x health (BASE_HP 400000); the blue glow of the cold-light/bone stages is a wide soft pulsing glow flowing along the
+  body, with the hard seams dimmed. Still to do: cleaner movement overall, grander attacks (asking what).
+- Leviathan answers 2026-12-18 (Caleb): cleaner movement = smooth curves (no snaps), body never crosses itself, steady speed
+  (no jitter); turning 40%; keep the fight long. Grand attacks, one new per stage, no warnings, big shakes, about every
+  40 s, about half your health, music goes quiet then a big hit:
+  stage 1 beam (black core, violet edge, one slow 6 s sweep across the chamber); stage 2 whirlpool (5 s, strong pull, just
+  ends); stage 3 bone rain (lines of bone spears falling for a few seconds); stage 4 wall dive (dives into a wall, bursts
+  out: rocks fly, the wall stays broken forever, lunges straight at you, shockwave).
+  Legendary sword: half damage to the Leviathan; resonates (glows brighter) near it. Death: the heart drops glowing.
+  Big grand boss bar at the bottom; grand title card with big letters and a roar. Lag: fewer particles first.
+  Next after this: the other 7 legendaries one at a time with previews. Temple later. Mini-bosses stay simple.
+- Built (wip, not live): four-brothers-world-v4/v4levgrand.js, the 4 grand attacks (aimed at you: the beam sweeps through
+  where you are, the whirlpool circles you and closes in, spears fall in lines above you, the wall dive goes into the
+  nearest wall and bursts out by you), steady speed + steering away from its own body, turn 40%, sword half damage +
+  resonance glow. Hits use src 'leviathan_grand' (v3s38 drops plain 'leviathan' hits that aren't from the head).
+  Caleb 2026-12-18: clarify everything before making anything live, and ask even when something seems fine.
+  New asks: more natural light in all layers; all fights much scarier and faster paced.
+- Answers 2026-12-18 (round 2, Caleb):
+  Beam sweeps the whole chamber floor; width and colours good. Whirlpool: spiral lines + bubbles/swirling sand + darker
+  water in the middle + glow on its jaws; escape only with a dash. Bone spears: 16 per line, bigger; they stay stuck and
+  block your way; 20% a hit. Wall dive: huge crater, no hint while it's underground (total surprise), one lunge.
+  Turning 30%. Boss bar: bone-white with its name carved, no stage marks. New name: THE ABYSSAL SOVEREIGN; title card
+  shows until it roars (at its first roar; bosses appear without warning).
+  Natural light in all layers, a little brighter (still dark and scary), warm near Stalagmere and colder deeper: lots of
+  glowing moss and fungi (glowing caves), light shafts from cracks above in every layer (fainter deeper), glowing crystals
+  in walls, bioluminescent water, new small glowing fish/bugs.
+  Scarier: creepy sounds (distant roars before a boss, whispers in dark places, heartbeat in the Heart Chamber, rumbling in
+  fights), screen edges darken below 50% health (darker as it drops). Faster: the Leviathan and the ring bosses ~50%
+  more often attacks / shorter pauses.
+  Gem guardians redo: small gem-studded serpents (~1/10 the Leviathan), 4 at once (ruby, sapphire, emerald, amethyst), shoot
+  a fan of 5 crystal shards, coil then shoot straight at you. PREVIEW SHEET FIRST.
+- Boss bar moved to the top of the screen (Caleb). Gem guardians: first preview sheet previews/guardians.html.
+- Gem guardians v2 preview: glassy see-through gem bodies, big gems, dragon heads with crystal fangs and gem eyes, jagged shards; ~20x hero length; coil ~1 s; they fight with the Leviathan (guarding it); drop their gem + gem scales for armour.
+- Gem guardians v3/v4: darker abyssal gems, more horns, longer snout, more jagged shards, transparent bodies (rims and gems solid). Health 1/20 of the Leviathan each, gone when killed, heal the Leviathan slowly while alive, dart quickly; gem-scale armour helmet/chest/legs + gem-colour set bonus.
+- Guardians: more transparent (ghostly); build them in game now; set bonus Ruby damage / Sapphire defence / Emerald regen / Amethyst mana; heal beam = thin gem-coloured beam; on death the Leviathan roars; replace the old guardians fully. Next after: natural light. Leviathan changes put live (Caleb: yes).

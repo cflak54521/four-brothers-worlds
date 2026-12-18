@@ -396,6 +396,7 @@
   function steer(b, dt, tx, ty, speed, turn) {
     const h = head(b); let want = Math.atan2(ty - h.y, tx - h.x), da = want - (b.ang || 0);
     while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+    turn *= (RW.v3levTurnK || 0.55);   // (this site) turns less sharply
     b.ang = (b.ang || 0) + clamp(da, -turn * dt, turn * dt); neck(b);
     b.x += Math.cos(b.ang) * speed * dt; b.y += Math.sin(b.ang) * speed * dt; b.v3spd = speed; follow(b);
   }
