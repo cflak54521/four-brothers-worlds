@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Heirloom of the Drowned King v13: abyssal, not candy: dark steel, black-violet, verdigris, old bone, a dim teal glow, deep red. An abyss Excalibur: Long straight broad blade, a wide angled crossguard, a gem at the centre, a round pommel, many colours</h2>
+<h3>Inventory (1×) and 2×</h3><div class="bag" id="b1"></div><div style="height:8px"></div><div class="bag" id="b2"></div>
+<h3>Close up (10×)</h3><div class="row" id="big"></div>
+<script>
+// every part its own colour: pale abyss steel, aqua, deep navy, glowing cyan, midnight violet, pearl, bronze, teal wrap, the red heart, magenta glow
+const R = (a) => SL.ramp(a);
+// abyssal, not candy: dark cold steel, black-violet, tarnished verdigris bronze, old bone, a dim teal glow from the deep, a deep red heart
+const STEEL = [[176, 186, 204], [120, 132, 158], [74, 84, 112], [36, 40, 60]], AQUA = [[90, 130, 140], [56, 92, 106], [36, 62, 78], [20, 34, 46]], NAVY = [[50, 56, 84], [32, 36, 58], [20, 22, 40], [10, 10, 22]],
+  CYAN = [[150, 230, 210], [70, 170, 160], [36, 110, 112], [18, 58, 66]], VIOL = [[94, 76, 120], [62, 48, 86], [40, 30, 58], [20, 14, 32]], PEARL = [[200, 192, 170], [150, 142, 122], [104, 98, 84], [62, 58, 50]],
+  BRZ = [[110, 150, 120], [74, 110, 88], [48, 76, 62], [26, 44, 38]], TEAL = [[52, 70, 74], [34, 46, 52], [22, 30, 36], [12, 16, 22]], MAG = [[170, 40, 56], [120, 20, 40], [80, 10, 28], [40, 6, 16]];
+const px = SL.sprite(36, (D) => {
+  // ---- the blade: 5 pixels wide, laid diagonally; a pale lit side, an aqua middle, a navy shadow edge, a glowing cyan fuller line ----
+  const BX = 13, BY = 23, LEN = 22;
+  D.diag(BX, BY, LEN, (u) => (u >= LEN - 2 ? LEN - 1 - u : 2), (u, k, w) => {
+    if (u >= LEN - 3) return k <= 0 ? STEEL[0] : STEEL[2];                 // the point
+    if (k === -2) return STEEL[0];                                         // lit edge
+    if (k === -1) return u % 6 === 3 ? STEEL[0] : STEEL[1];               // with a glint now and then
+    if (k === 0) return u > 1 && u < LEN - 4 ? (u % 5 === 2 ? CYAN[0] : CYAN[1]) : STEEL[1];   // glowing fuller, brighter dots
+    if (k === 1) return AQUA[2];
+    return NAVY[1]; });                                                    // shadow edge
+  for (let u = 3; u < LEN - 5; u += 5) { const [x, y] = D.dpx(BX + u, BY - u, 1); D.P(x, y, MAG[1]); }   // small magenta runes in the aqua
+  // ---- the crossguard: a wide two-row bar across the blade, pearl on top, violet below, its ends sweeping up toward the tip ----
+  const GX = BX - 2, GY = BY + 2;
+  for (let k = -7; k <= 7; k++) { const [x, y] = D.dpx(GX, GY, k), [x2, y2] = D.dpx(GX - 1, GY + 1, k);
+    D.P(x, y, Math.abs(k) >= 6 ? VIOL[0] : PEARL[k < 0 ? 0 : 1]); D.P(x2, y2, Math.abs(k) >= 6 ? VIOL[2] : k < 0 ? VIOL[1] : VIOL[2]); }
+  for (const s of [-1, 1]) { const [ex, ey] = D.dpx(GX, GY, s * 7);   // tips sweep up along the blade: 3 steps
+    for (let j = 1; j <= 3; j++) { D.P(ex + j, ey - j, j === 3 ? PEARL[0] : VIOL[1]); D.P(ex + j - 1, ey - j, VIOL[s < 0 ? 0 : 2]); }
+    D.P(ex + 3, ey - 4, CYAN[1]);   // a cyan glint at each tip
+    const [sx, sy] = D.dpx(GX, GY, s * 4); D.P(sx, sy, BRZ[0]); }   // bronze studs
+  // the heart, set in the centre of the guard
+  D.heart(GX, GY + 1, 0.45);
+  // ---- the grip: teal wrap with bronze rings ----
+  D.diag(GX - 6, GY + 6, 6, () => 1, (u, k) => (u % 2 === 0 ? (k < 0 ? BRZ[0] : BRZ[2]) : k < 0 ? TEAL[0] : k === 0 ? TEAL[1] : TEAL[2]));
+  // ---- the pommel: a pearl knob with a glowing magenta core and a small spike ----
+  D.disc(GX - 8, GY + 8, 2.2, PEARL); D.P(GX - 8, GY + 8, MAG[0]); D.P(GX - 7, GY + 8, MAG[1]); D.P(GX - 8, GY + 9, MAG[2]); D.P(GX - 11, GY + 11, PEARL[1]);
+  // a few drifting motes round the blade
+  [[28, 4], [33, 9], [20, 8]].forEach(([x, y], i) => D.glow(x, y, i === 1 ? [MAG[0], MAG[2]] : [CYAN[0], CYAN[2]])); });
+SL.show([['Heirloom of the Drowned King', 'Melee: an abyss Excalibur', px]], ['b1', 'b2', 'big'], 10);
+</script></body></html>
