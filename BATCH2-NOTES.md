@@ -265,7 +265,8 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 weapon art direction (Caleb's sword-sheet reference): bold, colourful, ornate Terraria-style shapes, curling guards,
   no plain sticks for shafts, fewer/chunkier pixels (~26-36 px sprites). Previews legend10.html, minis16.html.
 - 2026-12-17 weapons: more detail and NOT just two colours: each item uses 4-6 hues (blade, guard metal, grip, gems, trim, glow).
-- 2026-12-17 colour rule: ABYSSAL, NOT CANDY: dark cold steel, black-violet, verdigris, old bone, a dim teal deep-sea glow, deep red;
+- 2026-12-17 colour rule (updated: 'the whole abyss is just black with blue specks'): near-black metal, thin cold-blue edges,
+  scattered blue specks of light, the red heart the only warm colour. Earlier wording: ABYSSAL, NOT CANDY: dark cold steel, black-violet, verdigris, old bone, a dim teal deep-sea glow, deep red;
   many hues but dark and muted, glows small. The main sword = an abyss take on Terraria's Excalibur (our own art).
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
