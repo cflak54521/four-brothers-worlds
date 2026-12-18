@@ -270,6 +270,9 @@ Ask Caleb lots of questions about each first, and send previews.
   many hues but dark and muted, glows small. The main sword = an abyss take on Terraria's Excalibur (our own art).
 - 2026-12-17 'look at Terraria's sprites': draw like Terraria item sprites: ~28 art pixels shown 2x, blade 3-4 px in flat light/mid/dark
   bands with a dark outline, a short thick guard, a few-pixel grip, a 2x2 pommel, no noise (previews/sword17.html).
+- 2026-12-17 legendary sword direction (v29): drawn standing up and exactly mirror-symmetrical (shown tilted in slots like
+  Terraria), straight 13-wide blade with a glowing core then a short point, a heavy guard with three talons per side curving
+  down and out (from Caleb's sword picture), spikes up beside the blade, a diamond heart mount, a wrapped grip, a spiked pommel.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
