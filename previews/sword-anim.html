@@ -6,7 +6,7 @@
 <script>
 
 const W = 56, H = 160, CX = 28;
-const BL = [[146, 126, 214], [74, 56, 142], [40, 28, 88], [20, 14, 48]], HORN = [[160, 150, 224], [100, 88, 172], [58, 48, 114], [28, 22, 60]], GRIP = [[56, 46, 92], [32, 26, 58]],   /* (Caleb) a bit less bright */ HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];   // darker
+const BL = [[118, 100, 184], [56, 42, 112], [30, 20, 66], [14, 10, 34]], HORN = [[132, 122, 196], [78, 68, 140], [44, 36, 88], [20, 16, 44]], GRIP = [[44, 36, 74], [24, 20, 44]],   /* darker */   /* (Caleb) a bit less bright */ HEART = [[240, 90, 110], [170, 24, 52], [100, 10, 32]];   // darker
 const CORE0 = [118, 52, 220], CORE1 = [168, 104, 255], WHITE = [228, 206, 255], HALO = [50, 20, 96];   // a void glow: deep violet to pale lilac
 const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const px = SL.sprite(H, (D) => {
@@ -128,7 +128,7 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
   if (hitAge < 3) g.translate((hitAge % 2 ? 1 : -1), 0);   // a very, very small shake
   if (a !== null) { (window.__ghost || []).forEach((ga, j) => sword(ga, 0.28 - j * 0.07, null, null, null, 'rgba(150,90,255,0.6)')); sword(a, 1, null, null, null, null, 'rgba(170,110,255,0.9)'); return; }   /* fading afterimages; the blade lights up mid-swing */
   // charge: hold, void motes pulling in, the sword raised and glowing
-  const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [3, 5, 8][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
+  const CH = 44; if (t < CH) { const k = t / CH, lvl = k < 0.34 ? 1 : k < 0.67 ? 2 : 3; label('hold to charge (about 2 s)... level ' + lvl + ': ' + [4, 8, 12][lvl - 1] + ' ghost swords' + (lvl === 3 ? '  MAX' : ''));
     for (let i = 0; i < 40; i++) { const ang = rnd(i) * Math.PI * 2, r = 110 * (1 - ((k * 3 + rnd(i + 9)) % 1)); g.fillStyle = i % 3 ? '#8a4aff' : '#e0d0ff'; g.fillRect(HERO.x + 6 + Math.cos(ang) * r, HERO.y - 70 + Math.sin(ang) * r, 2, 2); }
     const gl = g.createRadialGradient(HERO.x + 6, HERO.y - 70, 2, HERO.x + 6, HERO.y - 70, 20 + k * 60); gl.addColorStop(0, 'rgba(170,110,255,' + (0.2 + k * 0.4) + ')'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, 480, 270);
     const full = lvl === 3, fk = full ? (k - 0.67) / 0.33 : 0;
@@ -138,16 +138,16 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     return; }
   t -= CH;
   // release: 8 ghost swords fly out in a weaving fan, like the Zenith, toward the enemies
-  const N = 8, FL = 40; label('release at max: 8 spinning ghost swords loop out and back, like the Zenith (3 at level 1, 5 at level 2)');
+  const N = 12, FL = 40; label('release at max: 12 full-size ghost swords spin through 2-3 wide loops and come back, like the Zenith');
   sword(0.9, 1);
   // (Caleb) like the Zenith: each ghost sword spins as it flies a loop out past the enemies and back to you
-  for (let i = 0; i < N; i++) { const st = i * 3, k = (t - st) / 34; if (k < 0 || k > 1) continue;
+  for (let i = 0; i < N; i++) { const st = i * 1.5, loops = 2 + (i % 2), k = (t - st) / (30 * loops); if (k < 0 || k > 1) continue;
     const tgt = DUMMIES[i % 3], hx = HERO.x + 8, hy = HERO.y - 30, tx = tgt.x + 20, ty = tgt.y - 16, dx0 = tx - hx, dy0 = ty - hy, len = Math.hypot(dx0, dy0), ux = dx0 / len, uy = dy0 / len;
-    const rx = len / 2 + 10, ry = 26 + (i % 4) * 12, side = i % 2 ? 1 : -1, cx2 = hx + ux * rx, cy2 = hy + uy * rx;
-    const pos = (kk) => { const th = Math.PI + kk * Math.PI * 2, ex = Math.cos(th) * rx, ey = Math.sin(th) * ry * side; return [cx2 + ex * ux - ey * uy, cy2 + ex * uy + ey * ux]; };
-    for (let tr = 1; tr <= 6; tr++) { const kt = k - tr * 0.018; if (kt < 0) break; const [tx2, ty2] = pos(kt); g.fillStyle = 'rgba(150,90,255,' + (0.45 - tr * 0.06) + ')'; g.fillRect(tx2 - 2, ty2 - 2, 4, 4); }   // a fading trail
-    const [x, y] = pos(k), spin = k * Math.PI * 6 + i;   // spinning as it goes
-    sword(spin, 0.9 * (k > 0.85 ? (1 - k) / 0.15 : 1), x, y, 0.3, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,1)'); }
+    const rx = len / 2 + 40, ry = 44 + (i % 4) * 18, side = i % 2 ? 1 : -1, cx2 = hx + ux * rx, cy2 = hy + uy * rx;
+    const pos = (kk) => { const th = Math.PI + kk * Math.PI * 2 * loops, ex = Math.cos(th) * rx, ey = Math.sin(th) * ry * side; return [cx2 + ex * ux - ey * uy, cy2 + ex * uy + ey * ux]; };
+    for (let tr = 1; tr <= 8; tr++) { const kt = k - tr * 0.008; if (kt < 0) break; const [tx2, ty2] = pos(kt); g.fillStyle = 'rgba(150,90,255,' + (0.45 - tr * 0.06) + ')'; g.fillRect(tx2 - 2, ty2 - 2, 4, 4); }   // a fading trail
+    const [x, y] = pos(k), spin = k * Math.PI * 14 * loops + i;   /* spinning fast */   // spinning as it goes
+    sword(spin, 0.6 * (k > 0.9 ? (1 - k) / 0.1 : 1), x, y, SC, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,1)'); }
   // hits: a void burst ring, a pull, a rift, and the heart heals you
   DUMMIES.forEach((d, di) => { const hitT = t - (di * 2 + 24); if (hitT < 0) return; const k = hitT / 18;
     d.pull = -Math.min(12, hitT * 1.2); dummy(d, hitT < 6);
@@ -156,6 +156,6 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     if (hitT > 2 && hitT < 26) text('-' + (180 + di * 37), d.x - 10 + d.pull, d.y - 46 - hitT, '#e0c0ff'); });
   if (t > 26 && t < 56) { text('+' + Math.round((180 + 217 + 254) * 0.05), HERO.x - 8, HERO.y - 40 - (t - 26) * 0.6, '#ff6a8a'); const gl = g.createRadialGradient(HERO.x, HERO.y - 10, 2, HERO.x, HERO.y - 10, 26); gl.addColorStop(0, 'rgba(255,60,100,0.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, 480, 270); }   // the heart heals you a little
 }
-window.TOTAL = 10 + 10 + 14 + 6 + 44 + 80;
+window.TOTAL = 10 + 10 + 14 + 6 + 44 + 110;
 window.renderFrame = (f) => { g.setTransform(1, 0, 0, 1, 0, 0); if (f === 0) { window.__hit = null; window.__lastA = null; } DUMMIES.forEach((d) => (d.pull = 0)); frame(f); return cv.toDataURL('image/png'); };
 </script></body></html>
