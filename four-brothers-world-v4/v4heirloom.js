@@ -6,6 +6,9 @@
 //  * Hold right click about 2 s to charge (levels: 4, 8, 12 ghost swords); let go and full-size ghost swords spin
 //    round one set circle between you and the mouse, evenly spaced and pointing the way they fly (like the Zenith),
 //    then shatter into void sparks. Hits heal you 5%.
+//  * Press left and right click together to parry (about 0.35 s, then 2.5 s before the next): a hit in that window is
+//    blocked, sends out a void shockwave that knocks enemies back, slows the enemies for a moment with a flash, and
+//    fills the charge at once (let go of right click to send all 12 ghost swords).
 //  * The picture is the same 160x160 sprite as the preview (previews/sword-anim.html), stored as palette indices.
 (function (RW) {
   'use strict';
@@ -30,7 +33,7 @@
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo (small slash, wide circle swing with 6 homing void bolts, again, then a throw). Hold right click to charge (up to 12 ghost swords), let go to send them spinning out and back. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo (small slash, wide circle swing with 6 homing void bolts, again, then a throw). Hold right click to charge (up to 12 ghost swords), let go to send them spinning out and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -51,6 +54,7 @@
   const FXS = [];   // rings, ghosts
   const baseSwing = P.startSwing;
   P.startSwing = function () {
+    if (holding() && parryT > 0) return;
     const before = P.swingT; const r = baseSwing.apply(this, arguments);
     if (holding() && !(before > 0) && P.swingT > 0) {
       combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
@@ -72,6 +76,7 @@
         if (p === P && opts.swing > 0) { const prog = 1 - opts.swing / (opts.swingDur || 0.3), base = -2.2 + prog * 3.0, e3 = 1 - (1 - prog) ** 3;
           if (combo === 4) { done = true; return; }   // thrown: not in the hand
           const want = combo === 0 || combo === 2 ? 0.6 - e3 * 2.0 : -2.4 + e3 * Math.PI * 2; this.rotate(want - base); }
+        else if (p === P && parryT > 0) this.rotate(-1.55 + 0.6);   // parry: the blade held up across you
         lastHand = { p, m: this.getTransform(), swing: opts.swing > 0, prog: opts.swing > 0 ? 1 - opts.swing / (opts.swingDur || 0.3) : 0 };
         this.save(); if (opts.swing > 0) { this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 10; }
         const r = raw.call(this, HELD, -6, -40, 46, 46); this.restore(); void m; return r; }
@@ -87,12 +92,16 @@
     g.strokeStyle = 'rgba(230,210,255,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, L - 2, -0.785 - 0.5, -0.785); g.stroke(); g.restore(); }
 
   // ---------------- right click: charge and release ----------------
-  let charge = 0, flashed = false;
+  let charge = 0, flashed = false, parryT = 0, parryCd = 0, slowT = 0, noCharge = false;
   const lvlOf = (c) => (c >= 2 ? 3 : c >= 1.33 ? 2 : c >= 0.6 ? 1 : 0);
   const baseActions = P.actions;
   P.actions = function (dt, m) {
     const I = RW.input; const on = holding() && I && I.act;
-    if (on && I.act('use')) {
+    // parry: both buttons at once
+    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 2.5; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
+    parryT -= dt; parryCd -= dt;
+    if (noCharge) { if (!(on && I.act('use'))) noCharge = false; }
+    else if (on && I.act('use')) {
       charge = Math.min(2, charge + dt); I.__v4eat = true;
       if (charge >= 2 && !flashed) { flashed = true; RW.fx.flashA = 0.35; RW.fx.flashC = '#d8c0ff'; RW.audio && RW.audio.sfx('crystal'); RW.fx.shake(1, 0.1); }
     } else if (charge > 0) { const lv = lvlOf(charge); charge = 0; flashed = false; if (lv) release(lv); }
@@ -101,6 +110,19 @@
     return baseActions.apply(this, arguments);
   };
   // while charging, right click doesn't slam or cast
+  // a hit while parrying is blocked, and pays you back
+  const baseHurt = P.hurt;
+  P.hurt = function (d, dir, src) {
+    if (parryT > 0 && holding() && !P.dead) { parryT = 0; parryCd = 0.4; P.invulnT = Math.max(P.invulnT || 0, 0.8); const c = pc();
+      RW.fx.ring && RW.fx.ring(c.x, c.y, '#b88cff', 110, 0.5, 4); RW.fx.ring && RW.fx.ring(c.x, c.y, '#efe4ff', 70, 0.3, 2); RW.fx.burst(c.x, c.y, ['#9a5aff', '#efe4ff', '#6a30d0'], 40, 260, { add: true, kind: 'spark', life: 0.5, drag: 0.93 });
+      RW.fx.text(c.x, P.y - 10, 'PARRY', '#e0ccff', true); RW.fx.flashA = 0.45; RW.fx.flashC = '#cbb4ff'; RW.fx.shake(2, 0.15); RW.audio && RW.audio.sfx('crystal');
+      foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
+      slowT = 0.6; charge = 2; flashed = true; noCharge = false;   // full charge: let go of right click to send all 12
+      return; }
+    return baseHurt.apply(this, arguments);
+  };
+  // the slow motion after a parry: only the enemies slow down
+  ['updateEnemies', 'updateBoss'].forEach((k) => { const b = E[k]; if (typeof b === 'function') E[k] = function (dt) { if (slowT > 0) { const a = [].slice.call(arguments); a[0] = dt * 0.3; return b.apply(this, a); } return b.apply(this, arguments); }; });
   ['rockSlam', 'cast'].forEach((k) => { const b = P[k]; if (typeof b === 'function') P[k] = function () { if (holding()) return; return b.apply(this, arguments); }; });
   function release(lv) {
     const n = [0, 4, 8, 12][lv], m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 200, y: pc().y };
@@ -121,7 +143,7 @@
   const DUR = 0.55;   // seconds per lap of the circle
   const baseUpd = E.updateShots;
   function tick(dt) {
-    const c = pc(), h = RW.ITEMS[ID];
+    const c = pc(), h = RW.ITEMS[ID]; slowT -= dt;
     for (let j = FXS.length - 1; j >= 0; j--) { const f = FXS[j]; f.t += dt;
       if (f.k === 'ring') { const rr = 34 + f.t * 40; f.tick -= dt; if (f.tick <= 0) { f.tick = 0.2; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - c.x, q.y - c.y); if (d < rr + q.r && d > rr - 18 - q.r) hurt(e, h.dmg * 0.25); }); } if (f.t > f.d) FXS.splice(j, 1); continue; }
       if (f.k === 'bolt') { if (f.t < 0) continue; f.life -= dt; if (!f.tg || f.tg.dead) { let best = null, bd = 320; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; best = e; } }); f.tg = best; }
@@ -151,6 +173,7 @@
     return r;
   };
   function draw(g, ox, oy) {
+    if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
     if (!FXS.length && !(charge > 0)) return;
     const c = pc(); g.save(); g.imageSmoothingEnabled = true;
     if (charge > 0) { const k = charge / 2, gr = g.createRadialGradient(c.x + ox, c.y - 8 + oy, 1, c.x + ox, c.y - 8 + oy, 14 + k * 30); gr.addColorStop(0, 'rgba(170,110,255,' + (0.15 + k * 0.35) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(c.x + ox - 50, c.y + oy - 60, 100, 100); g.globalCompositeOperation = 'source-over'; }

@@ -296,3 +296,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   (small upward slash, wide circle swing + 6 homing void bolts + ring, again, then a throw); hold right click 2 s to charge
   4/8/12 full-size see-through ghost swords that fly round one set circle (you to the mouse) twice and shatter into void
   sparks; hits heal 5%. Camera zoom-out only in the preview (Caleb). Next: the ocean temple, 4 rooms.
+- 2026-12-17 parry: left + right click together, 0.35 s window, 2.5 s cooldown (Caleb: longer). Blocks, void shockwave,
+  enemies slow for 0.6 s with a flash, charge filled.
+- Ocean temple (next), 4 rooms in order: hall (drowned guard statues by the door, glowing floor runes leading in,
+  skeletons of old explorers, broken pillars and coral), murals (founding of Stalagmere / the Drowned King and his sword /
+  the Leviathan rising, one per wall), statues (the old kings of Stalagmere), altar. Ancestor's words ghostly white-blue.
