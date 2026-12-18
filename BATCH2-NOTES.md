@@ -328,3 +328,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   swords, each looping out to the mouse and back on its own oval, with afterimages. The blade stretches mid-swing; stars
   twinkle along swings, the chain, the snap and the Zenith swords; the snap blast is bigger (110 px, 1.6x). Preview has
   twice the frames. Parry now makes the Zenith stream twice as fast for 1.5 s. Not live yet.
+- 2026-12-18 zoom fixed (v4sky.js): Rock World's backdrop skipped the step that sizes the canvas for the zoom, so zooming
+  changed the view but not the canvas (hero off screen zoomed out, world in a corner zoomed in). Now sized every frame.
+- Sword details (Caleb): trail = several thin streaks, only half the swing long (never a full circle); faint hero
+  afterimages while swinging or using right click; lean into each swing, small step forward on the wide swing; Zenith
+  afterimages violet fading to deep blue; ~11 Zenith swords a second; hits show a slash mark + small star burst + numbers;
+  quiet own sounds: deep whoosh (wide swings), chime (needles), soft hum (Zenith swords), glass shatter (snap).
