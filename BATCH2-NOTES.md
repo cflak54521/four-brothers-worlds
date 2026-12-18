@@ -276,6 +276,8 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 legendary sword moves: a 3-hit combo (overhead, back-swing, spinning slash); hold to charge (3 levels), release
   ghost copies of the sword that fly out weaving like the Zenith; on hit: a void burst that hurts nearby enemies, pulls them in a
   little, leaves a void rift for a second, and the heart heals you a little. Preview: previews/sword-anim.html.
+- 2026-12-17 sword VFX answers: much larger held sword, lots of particles, smooth glowing trails; the 3rd (spin) swing leaves a
+  lingering ring; very very little screen shake on hits; the swing trail hurts enemies it passes through.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
