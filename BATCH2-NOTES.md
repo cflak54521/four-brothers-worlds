@@ -342,3 +342,12 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 2026-12-18 Leviathan (Caleb): turns at 55% of the old rate everywhere (RW.v3levTurnK) so it doesn't coil into a clutter;
   10x health (BASE_HP 400000); the blue glow of the cold-light/bone stages is a wide soft pulsing glow flowing along the
   body, with the hard seams dimmed. Still to do: cleaner movement overall, grander attacks (asking what).
+- Leviathan answers 2026-12-18 (Caleb): cleaner movement = smooth curves (no snaps), body never crosses itself, steady speed
+  (no jitter); turning 40%; keep the fight long. Grand attacks, one new per stage, no warnings, big shakes, about every
+  40 s, about half your health, music goes quiet then a big hit:
+  stage 1 beam (black core, violet edge, one slow 6 s sweep across the chamber); stage 2 whirlpool (5 s, strong pull, just
+  ends); stage 3 bone rain (lines of bone spears falling for a few seconds); stage 4 wall dive (dives into a wall, bursts
+  out: rocks fly, the wall stays broken forever, lunges straight at you, shockwave).
+  Legendary sword: half damage to the Leviathan; resonates (glows brighter) near it. Death: the heart drops glowing.
+  Big grand boss bar at the bottom; grand title card with big letters and a roar. Lag: fewer particles first.
+  Next after this: the other 7 legendaries one at a time with previews. Temple later. Mini-bosses stay simple.
