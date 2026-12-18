@@ -243,6 +243,11 @@ Ask Caleb lots of questions about each first, and send previews.
   temple bigger, more ruined, sunk into the floor, leaning walls; gates scarier, in each layer's rock and colours; legendary
   forms darker/abyss, more legendary, ancient names ('... of the Drowned King'); the temple voice is your ancestor who owned the
   locket; setting the locket = a short cutscene (temple lights up) + the voice hints at the next layer. Preview v3 sent.
+- 2026-12-17 gates: ~10 blocks tall; no straight lines; monstrous (not human), flatter shading, big horns, glowing cracks,
+  interlocking teeth when shut; opening = eyes light first, then the mouth opens. Ancestor = the founder of Stalagmere, shown
+  as floating words in the water, never named. Temple: walk in, a few rooms; an altar for the locket, statues of the
+  ancestor, old murals telling the story, fallen treasure/chests. Art: build pixel by pixel, more detail, nothing round and
+  blobby on weapons.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
