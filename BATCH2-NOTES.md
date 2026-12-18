@@ -278,6 +278,9 @@ Ask Caleb lots of questions about each first, and send previews.
   little, leaves a void rift for a second, and the heart heals you a little. Preview: previews/sword-anim.html.
 - 2026-12-17 sword VFX answers: much larger held sword, lots of particles, smooth glowing trails; the 3rd (spin) swing leaves a
   lingering ring; very very little screen shake on hits; the swing trail hurts enemies it passes through.
+- 2026-12-17 sword answers: size right; the spin ring hurts while it lasts; full charge = hero glows violet + raises the sword
+  in a pose + a flash and a sound; ghost swords 3/5/8 by charge level and they curve back like the Zenith; full charge ~2 s;
+  the heart heals ~5% of damage dealt; ALL legendaries get this level of effects.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
