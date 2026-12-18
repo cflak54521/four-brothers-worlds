@@ -59,12 +59,23 @@ const LEG = [
     D.bar(6, 40, 58, 40, 6, 6, MT, false); D.scales(8, 36, 56, 45, () => true); D.bar(6, 34, 58, 34, 1.2, 1.2, GD, false); D.bar(6, 46, 58, 46, 1.2, 1.2, GD, false);
     for (let k = 0; k < 7; k++) { const x = 9 + k * 7.6, h = k === 3 ? 26 : k % 2 ? 14 : 20; D.tooth(x, 33, h, -Math.PI / 2 + (x - 32) * 0.006, 2.4); D.P(x, 33 - h, GD[0]); }
     D.gem(32, 40, 4, HT); D.gem(18, 40, 2, [[220, 250, 255], [120, 200, 240], [60, 120, 180], [30, 60, 100]]); D.gem(46, 40, 2, [[220, 250, 255], [120, 200, 240], [60, 120, 180], [30, 60, 100]]); }],
-  ['Bulwark of the Old Blood', 'Tank: a tower shield', (D) => { // an angular tower shield of overlapping scale plates, a gold cross-rib, teeth along both edges, the heart in the boss
-    const inside = (x, y) => y > 6 && y < 58 && Math.abs(x - 32) < (y < 44 ? 20 : 20 - (y - 44) * 1.4);
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (inside(x, y)) D.P(x, y, MT[(x < 32 ? 2 : 3)]);
-    D.scales(12, 8, 52, 58, inside); D.bar(32, 6, 32, 58, 1.6, 1.6, GD, false); D.bar(12, 24, 52, 24, 1.4, 1.4, GD, false);
-    for (let y = 9; y < 44; y += 5) { D.tooth(12, y, 5, Math.PI, 1.2); D.tooth(52, y, 5, 0, 1.2); }
-    D.gem(32, 24, 5, HT); }],
+  ['Bulwark of the Old Blood', 'Tank: a tower shield', (D) => { // (Caleb: fix the shield) a heater shield with cut top corners, a raised gold rim, overlapping scale plates, a Leviathan jaw across the top, the heart in a raised boss, spikes only on the rim
+    const half = (y) => (y < 10 ? 14 + (y - 4) * 1.2 : y < 38 ? 21 : 21 * Math.pow(Math.max(0, 1 - (y - 38) / 22), 0.75));   // cut corners, straight sides, a curved point
+    const inS = (x, y, g) => y >= 4 - g && y <= 60 + g && Math.abs(x - 32 + 0.5) < half(y) + g;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { if (!inS(x, y, 0)) continue; const rim = !inS(x, y, -2.2);
+      if (rim) { D.P(x, y, GD[x - 32 + (y - 30) * 0.4 < 0 ? (inS(x, y, -1.2) ? 1 : 0) : (inS(x, y, -1.2) ? 2 : 3)]); continue; }
+      // scale plates: rows of overlapping rounded plates, each lit on its top-left and shadowed under the next row
+      const row = Math.floor((y - 6) / 5), off = (row % 2) * 3, col = Math.floor((x - 9 + off) / 6), u = (x - 9 + off) - col * 6, v = (y - 6) - row * 5;
+      const edge = v === 4 || (v >= 2 && (u === 0 || u === 5)), lit = u <= 2 && v <= 1;
+      D.P(x, y, edge ? MT[4] : lit ? MT[1] : v >= 3 ? MT[3] : MT[2]); }
+    // a Leviathan jaw across the top: a bar of bone with a row of teeth hanging down
+    D.bar(14, 12, 50, 12, 2, 2, BN, false); for (let k = 0; k < 9; k++) D.tooth(15.5 + k * 4.1, 14, k === 1 || k === 7 ? 6 : 4, Math.PI / 2, 1.1);
+    // a raised gold boss in the middle with the heart
+    for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const d = Math.abs(x) + Math.abs(y); if (d > 8) continue; D.P(32 + x, 33 + y, GD[d > 7 ? 3 : x + y < -3 ? 0 : x + y < 2 ? 1 : 2]); }
+    D.gem(32, 33, 4, HT);
+    D.bar(32, 42, 32, 56, 1.2, 0.6, GD, false);   // a gold line down to the point
+    // short spikes only along the rim, angled outward
+    [[12, 18, Math.PI], [11, 28, Math.PI], [11, 38, Math.PI], [52, 18, 0], [53, 28, 0], [53, 38, 0], [32, 61, Math.PI / 2]].forEach(([x, y, t]) => D.tooth(x, y, 4, t, 1.1)); }],
   ['Snare of the Abyssal Choir', 'Trapper: a jaw trap', (D) => { // an eight-sided iron jaw trap, rows of long teeth, a chain, the heart as the trigger
     const O = []; for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2 + Math.PI / 8; O.push([32 + Math.cos(t) * 22, 34 + Math.sin(t) * 22]); }
     for (let k = 0; k < 8; k++) D.bar(O[k][0], O[k][1], O[(k + 1) % 8][0], O[(k + 1) % 8][1], 3, 3, k < 4 ? MT : [MT[1], MT[2], MT[3], MT[4]], false);
