@@ -251,6 +251,9 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 gates v8: demon not ogre; sharper (angled brow and cheeks); not a triangle (strong jaw, short pointed chin);
   longer horns curving back; a different demon per layer; stays still while shut. SPELL WHEEL: hold a key, a wheel menu to pick
   spells (for magic weapons) - to design.
+- 2026-12-17 legendary sprites: Terraria-like item sprites (about 40x40), readable at inventory size, outlined in their own dark
+  colour, few flat tones. Sword like the Terraria Excalibur in spirit (straight broad blade, fuller, winged guard, gem pommel);
+  short arrow on the bow; lots of small varied details down the staff. Fewer straight lines where it fits. Preview v7.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
