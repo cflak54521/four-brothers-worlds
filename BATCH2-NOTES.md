@@ -248,6 +248,9 @@ Ask Caleb lots of questions about each first, and send previews.
   as floating words in the water, never named. Temple: walk in, a few rooms; an altar for the locket, statues of the
   ancestor, old murals telling the story, fallen treasure/chests. Art: build pixel by pixel, more detail, nothing round and
   blobby on weapons.
+- 2026-12-17 gates v8: demon not ogre; sharper (angled brow and cheeks); not a triangle (strong jaw, short pointed chin);
+  longer horns curving back; a different demon per layer; stays still while shut. SPELL WHEEL: hold a key, a wheel menu to pick
+  spells (for magic weapons) - to design.
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
