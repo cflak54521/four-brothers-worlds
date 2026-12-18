@@ -128,7 +128,7 @@
         if (p === P) { const m = this.getTransform(), vs = (RW.view && RW.view.scale) || 1; hand = { x: m.e / vs + cam.x, y: m.f / vs + cam.y, sc: opts.scale || 1, f: p.face || 1, st: swinging ? 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI) : 1 }; }
         // the trail goes first, under the blade, so the blade stays easy to see
         if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   /* drawn unstretched so the streaks line up with the blade */
-        this.save(); SMOOTH(this, true); const r = raw.call(this, HELD_S, -6, -40, 46, 46); this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.28; raw.call(this, HELD_S, -6, -40, 46, 46); this.restore(); return r; }   /* a faint glow of its own so the blade reads in the dark */
+        this.save(); SMOOTH(this, true); const r = raw.call(this, HELD_S, -6, -40, 46, 46); this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.28 + 0.5 * (RW.v4levNear ? RW.v4levNear() : 0); raw.call(this, HELD_S, -6, -40, 46, 46);   /* brighter near the Leviathan (it resonates) */ this.restore(); return r; }   /* a faint glow of its own so the blade reads in the dark */
       return raw.apply(this, arguments);
     };
     const swing = opts.swing > 0, prog = swing ? 1 - opts.swing / (opts.swingDur || 0.3) : 0, active = p === P && (swing || FXS.some((q) => q.k === 'zen') || throwing());

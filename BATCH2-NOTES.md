@@ -351,3 +351,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   Legendary sword: half damage to the Leviathan; resonates (glows brighter) near it. Death: the heart drops glowing.
   Big grand boss bar at the bottom; grand title card with big letters and a roar. Lag: fewer particles first.
   Next after this: the other 7 legendaries one at a time with previews. Temple later. Mini-bosses stay simple.
+- Built (wip, not live): four-brothers-world-v4/v4levgrand.js, the 4 grand attacks (aimed at you: the beam sweeps through
+  where you are, the whirlpool circles you and closes in, spears fall in lines above you, the wall dive goes into the
+  nearest wall and bursts out by you), steady speed + steering away from its own body, turn 40%, sword half damage +
+  resonance glow. Hits use src 'leviathan_grand' (v3s38 drops plain 'leviathan' hits that aren't from the head).
+  Caleb 2026-12-18: clarify everything before making anything live, and ask even when something seems fine.
+  New asks: more natural light in all layers; all fights much scarier and faster paced.

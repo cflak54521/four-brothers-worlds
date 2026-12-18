@@ -22,3 +22,4 @@
   Ask them with the question boxes (AskUserQuestion), not typed out in the reply (Caleb 2026-12-17).
   TENS of questions (Caleb 2026-12-18: "ask questions about every single thing i shouldnt need to tell you have tens of
   questions"): several boxes of up to 8, about everything (looks, motion, trails, sounds, numbers, other systems), not just the current thing.
+  Clarify everything before making anything live, and even when something seems fine ask if he wants it differently (2026-12-18).
