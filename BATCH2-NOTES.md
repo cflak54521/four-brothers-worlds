@@ -320,3 +320,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   are only spooky (nothing on them), the drowned guard statues' eyes glow and follow you.
 - More temple answers: black stone with violet glowing cracks; half flooded; 5 old kings (one per layer); at the altar
   the room goes dark first, then the ancestor's words. NEXT: make the temple preview (paused by Caleb 2026-12-17).
+- 2026-12-18 more like the Ark of the Cosmos (Caleb): a fast void needle at the mouse on each of the first 4 swings; the
+  throw is tied to you by a constellation chain that hurts; click again while it's out to snap it (star blast). Hidden
+  until you swing; pictures pre-shrunk with smoothing and drawn smoothed; trail a bit stronger; oval thinner (0.28).
+  Not live yet (Caleb said no for now).

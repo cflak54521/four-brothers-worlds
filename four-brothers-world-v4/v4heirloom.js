@@ -1,9 +1,12 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // Stalagmere (this site): the legendary sword, Heirloom of the Drowned King, so it can be tried in the game.
 //  * F9 test menu > "Legendary sword": puts it in your bag.
-//  * The hits follow the blade itself (it's held up in front when resting); the swing trail is soft and under the blade.
+//  * Hidden until you swing (like Terraria). The hits follow the blade itself; the swing trail is soft and under the blade.
+//    The pictures are shrunk ahead of time with smoothing and drawn smoothed, so the edges are clean.
 //  * Left click, like the Ark of the Cosmos: a small upward slash, a very wide circular swing that sends out 6 homing
-//    void bolts (and leaves a void ring), those two again, then a throw: the blade spins out toward the mouse and back.
+//    void bolts (and leaves a void ring), those two again, then a throw: the blade spins out toward the mouse and back,
+//    tied to you by a constellation chain that hurts what it touches; click again while it's out to snap it (a star
+//    blast where the blade is). Each of the first four swings also shoots a fast void needle straight at the mouse.
 //  * Hold right click about 2 s to charge (levels: 3, 5, 8 ghost swords); let go and full-size ghost swords fly evenly
 //    spaced round one oval (long toward the mouse, thin sideways), pointing the way they fly, then shatter into void
 //    sparks. Hits heal you 5%.
@@ -29,8 +32,17 @@
   const ICON = (() => { const c = diag(48, 0.315, true), g = c.ctx, d = g.getImageData(0, 0, 48, 48); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 90 ? 255 : 0; g.putImageData(d, 0, 0); return c; })();
   ICON.__v4heir = true; ICON.__noHD = true;
   const SMALL = mk(16, 16); SMALL.ctx.imageSmoothingEnabled = true; SMALL.ctx.drawImage(ICON, 0, 0, 16, 16); SMALL.__big48 = ICON; SMALL.__hd2 = ICON; SMALL.__v4heir = true; SMALL.__noHD = true;
+  // (Caleb: smoother) the game draws on a small canvas with no smoothing, so the sword is shrunk to its drawn size ahead of
+  // time in halving steps with high-quality smoothing, then drawn smoothed (soft, clean edges instead of jaggies)
+  function shrink(src, w, h) { let c = src; while (c.width / 2 >= w) { const n = mk(Math.round(c.width / 2), Math.round(c.height / 2)); n.ctx.imageSmoothingEnabled = true; n.ctx.imageSmoothingQuality = 'high'; n.ctx.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    const o = mk(w, h); o.ctx.imageSmoothingEnabled = true; o.ctx.imageSmoothingQuality = 'high'; o.ctx.drawImage(c, 0, 0, w, h); return o; }
+  const SMOOTH = (g, on) => { g.imageSmoothingEnabled = on; if (on) g.imageSmoothingQuality = 'high'; };
   // a tinted copy for the ghost swords
   const GHOST = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(190,140,255,0.75)'; c.ctx.fillRect(0, 0, N, N); return c; })();
+
+  const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand
+  const UP_S = shrink(UP, 48, 48); UP_S.__noHD = true;          // thrown
+  const GHOST_S = shrink(GHOST, 48, 48); GHOST_S.__noHD = true; // ghost swords
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v4own: true, v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
@@ -56,12 +68,15 @@
   const baseSwing = P.startSwing;
   P.startSwing = function () {
     if (holding() && parryT > 0) return;
+    // the snap: click again while the blade is out and it bursts where it is, in a blast of stars, and is back in your hand
+    if (holding() && throwing()) { const f = FXS.find((q) => q.k === 'throw'); if (f && !f.snapped && f.t > 0.12 && RW.input && RW.input.actHit && RW.input.actHit('attack')) snap(f); return; }   /* a fresh click, not just holding */
     const before = P.swingT; const r = baseSwing.apply(this, arguments);
     if (holding() && !(before > 0) && P.swingT > 0) {
       combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
       if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
+      if (combo < 4) needle();   // like the Ark: every swing but the throw also shoots a fast straight needle
       if (combo === 1 || combo === 3) { P.swingT = P.swingDur = P.swingDur * 1.35; FXS.push({ k: 'ring', t: -P.swingDur * 0.85, d: 0.9, tick: 0 });   /* the ring comes as the swing finishes, so it doesn't hide the blade */ bolts(); RW.audio && RW.audio.sfx('crystal'); }
-      if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map() }); P.swingT = P.swingDur = 0.75; RW.audio && RW.audio.sfx('swing'); }
+      if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
   };
@@ -79,14 +94,16 @@
       if (!done && img && img.__v4heir) { done = true;
         const swinging = opts.swing > 0, prog = swinging ? 1 - opts.swing / (opts.swingDur || 0.3) : 0, base = swinging ? -2.2 + prog * 3.0 : -0.6;
         let want = IDLE;
-        if (p === P && swinging) { if (combo === 4) return; want = wantAt(combo, prog); }   // thrown: not in the hand
+        if (p === P && throwing()) return;   // thrown: not in the hand
+        if (!swinging && !(p === P && parryT > 0)) return;   // (Caleb) hidden until you swing, like Terraria
+        if (p === P && swinging) want = wantAt(combo, prog);
         else if (p === P && parryT > 0) want = -1.55;   // parry: the blade held up across you
         else if (swinging) want = base;
         this.rotate(want - base);
         if (p === P) { const m = this.getTransform(); hand = { x: m.e + cam.x, y: m.f + cam.y, sc: opts.scale || 1, f: p.face || 1 }; }
         // the trail goes first, under the blade, so the blade stays easy to see
         if (p === P && swinging) trail(this, prog);
-        return raw.call(this, HELD, -6, -40, 46, 46); }
+        this.save(); SMOOTH(this, true); const r = raw.call(this, HELD_S, -6, -40, 46, 46); this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.28; raw.call(this, HELD_S, -6, -40, 46, 46); this.restore(); return r; }   /* a faint glow of its own so the blade reads in the dark */
       return raw.apply(this, arguments);
     };
     try { return baseDP.apply(this, arguments); } finally { g.drawImage = raw; }
@@ -99,10 +116,10 @@
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     const tipA = -Math.PI / 4, steps = 14;
     for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a0 = tipA + dir * span * (1 - t0), a1 = tipA + dir * span * (1 - t1);
-      const al = 0.03 + t1 * 0.16;   // faint at the back, a little stronger near the blade
+      const al = 0.05 + t1 * 0.26;   // faint at the back, stronger near the blade (Caleb: a bit stronger)
       g.strokeStyle = 'rgba(140,80,240,' + al + ')'; g.lineWidth = 3 + t1 * 9; g.beginPath(); g.arc(0, 0, 38, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); }
     const e0 = tipA + dir * Math.min(span, 0.45);
-    g.strokeStyle = 'rgba(220,200,255,0.32)'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 46, Math.min(e0, tipA), Math.max(e0, tipA)); g.stroke();
+    g.strokeStyle = 'rgba(220,200,255,0.5)'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 46, Math.min(e0, tipA), Math.max(e0, tipA)); g.stroke();
     g.restore(); }
 
   // the hits follow the blade itself: anything the blade passes through this swing is hit once
@@ -154,6 +171,14 @@
     for (let i = 0; i < n; i++) FXS.push({ k: 'ghost', i, n, t: -i * (DUR / n), loops: 2,   /* (Caleb) fewer, so more space between them */ tx: m.x, ty: m.y, hits: new Map(), done: false });   /* evenly spaced round the circle */
     RW.audio && RW.audio.sfx('swing'); RW.fx.ring && RW.fx.ring(pc().x, pc().y, '#9a6aff', 40, 0.35, 2);
   }
+  const throwing = () => FXS.some((q) => q.k === 'throw');
+  const aimA = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 100, y: c.y }; return Math.atan2(m.y - (c.y - 6), m.x - c.x); };
+  // a fast void needle straight at the mouse; it goes through enemies
+  function needle() { const c = pc(), a = aimA(); FXS.push({ k: 'needle', t: 0, life: 0.5, x: c.x, y: c.y - 6, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720, a, hits: new Set() }); }
+  function snap(f) { const [x, y] = throwPos(f, f.t / f.d), h = RW.ITEMS[ID]; f.snapped = true; f.t = f.d;
+    RW.fx.ring && RW.fx.ring(x, y, '#c8a8ff', 64, 0.45, 3); RW.fx.burst(x, y, ['#efe4ff', '#9a5aff', '#6a30d0'], 46, 240, { add: true, kind: 'spark', life: 0.55, drag: 0.92 }); RW.fx.shake(2.5, 0.15); RW.audio && RW.audio.sfx('crystal');
+    FXS.push({ k: 'stars', t: 0, d: 0.6, x, y });
+    foes().forEach((e) => { const q = ctr(e); if (Math.hypot(q.x - x, q.y - y) < 64 + q.r) hurt(e, h.dmg * 1.2, 9); }); }
   // 6 void bolts from the wide swing: they fly toward the mouse first, in a fan, then home in
   function bolts() { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 100, y: c.y }, am = Math.atan2(m.y - c.y + 6, m.x - c.x); for (let i = 0; i < 6; i++) { const a = am + (i - 2.5) * 0.16; FXS.push({ k: 'bolt', t: -i * 0.03, life: 1.6, x: c.x, y: c.y - 6, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, tg: null, tr: [] }); } }
   // the thrown blade: a set 170 px toward the mouse, then back to your hand
@@ -161,7 +186,7 @@
   // (Caleb) one set oval, long toward where you aimed and thin sideways: it starts at your hand and passes through the
   // spot you aimed at; every ghost follows it, evenly spaced
   function ghostPos(f, k) { const c = pc(), hx = c.x, hy = c.y - 8; const dx0 = f.tx - hx, dy0 = f.ty - hy, len0 = Math.hypot(dx0, dy0) || 1, len = Math.min(300, Math.max(140, len0)), ux = dx0 / len0, uy = dy0 / len0;
-    const ra = len / 2, rb = ra * 0.42, cx = hx + ux * ra, cy = hy + uy * ra, th = Math.PI + k * Math.PI * 2 * f.loops, ex = Math.cos(th) * ra, ey = Math.sin(th) * rb;
+    const ra = len / 2, rb = ra * 0.28, cx = hx + ux * ra, cy = hy + uy * ra, th = Math.PI + k * Math.PI * 2 * f.loops, ex = Math.cos(th) * ra, ey = Math.sin(th) * rb;
     return [cx + ex * ux - ey * uy, cy + ex * uy + ey * ux]; }
   // the way a ghost is flying at k (its tip points along the circle)
   const ghostAng = (f, k) => { const [a, b] = ghostPos(f, k), [c2, d] = ghostPos(f, k + 0.004); return Math.atan2(d - b, c2 - a) + Math.PI / 2; };
@@ -177,7 +202,12 @@
         const hitE = foes().find((e) => { const q = ctr(e); return Math.hypot(q.x - f.x, q.y - f.y) < 8 + q.r; });
         if (hitE) { hurt(hitE, h.dmg * 0.3); RW.fx.burst(f.x, f.y, ['#9a5aff', '#e8dcff'], 8, 90, { add: true, kind: 'spark', life: 0.3 }); FXS.splice(j, 1); continue; }
         if (f.life <= 0 || (WD.solid && WD.solid(Math.floor(f.x / RW.TILE), Math.floor(f.y / RW.TILE)))) { FXS.splice(j, 1); } continue; }
+      if (f.k === 'needle') { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; foes().forEach((e) => { const b = boxOf(e); if (!f.hits.has(e) && f.x > b.x - 3 && f.x < b.x + b.w + 3 && f.y > b.y - 3 && f.y < b.y + b.h + 3) { f.hits.add(e); hurt(e, h.dmg * 0.35); } });
+        if (f.life <= 0 || (WD.solid && WD.solid(Math.floor(f.x / RW.TILE), Math.floor(f.y / RW.TILE)))) FXS.splice(j, 1); continue; }
+      if (f.k === 'stars') { if (f.t > f.d) FXS.splice(j, 1); continue; }
       if (f.k === 'throw') { const k = f.t / f.d; if (k >= 1) { FXS.splice(j, 1); continue; } const [x, y] = throwPos(f, k);
+        // the constellation chain between you and the blade hurts a little too
+        f.chainT -= dt; if (f.chainT <= 0) { f.chainT = 0.2; foes().forEach((e) => { const b = boxOf(e); for (let s2 = 0.15; s2 < 0.95; s2 += 0.1) { const px = c.x + (x - c.x) * s2, py = c.y - 6 + (y - c.y + 6) * s2; if (px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) { hurt(e, h.dmg * 0.1, 1); break; } } }); }
         foes().forEach((e) => { const q = ctr(e), last = f.hits.get(e) || -9; if (f.t - last > 0.15 && Math.hypot(q.x - x, q.y - y) < 24 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.6); } }); continue; }
       if (f.k === 'ghost') { if (f.t < 0) continue; const k = f.t / (DUR * f.loops);
         if (k >= 1) { const [x, y] = ghostPos(f, 1); RW.fx.burst(x, y, ['#9a5aff', '#6a30d0', '#e8dcff'], 22, 140, { add: true, kind: 'spark', life: 0.45, drag: 0.92 }); FXS.splice(j, 1); continue; }
@@ -207,13 +237,23 @@
         [[rr, 8, 0.07], [rr - 2, 3, 0.18], [rr - 3, 1.2, 0.4]].forEach(([q, w, al]) => { g.strokeStyle = 'rgba(170,110,255,' + al * kk + ')'; g.lineWidth = w; g.beginPath(); g.arc(c.x + ox, c.y + oy, q, 0, 6.283); g.stroke(); });
         g.globalCompositeOperation = 'source-over'; }
       if (f.k === 'bolt' && f.t >= 0) { g.globalCompositeOperation = 'lighter'; f.tr.forEach(([x, y], n) => { g.fillStyle = n ? 'rgba(150,80,255,' + (0.5 - n * 0.06) + ')' : '#efe4ff'; g.fillRect(x + ox - 1.5, y + oy - 1.5, 3, 3); }); g.globalCompositeOperation = 'source-over'; }
+      if (f.k === 'needle') { g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x + ox - Math.cos(f.a) * 22, f.y + oy - Math.sin(f.a) * 22); g.lineTo(f.x + ox, f.y + oy); g.stroke();
+        g.strokeStyle = 'rgba(240,230,255,0.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(f.x + ox - Math.cos(f.a) * 12, f.y + oy - Math.sin(f.a) * 12); g.lineTo(f.x + ox + Math.cos(f.a) * 3, f.y + oy + Math.sin(f.a) * 3); g.stroke(); g.globalCompositeOperation = 'source-over'; }
+      if (f.k === 'stars') { const kk = f.t / f.d; g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 9; q++) { const an = q * 0.698 + 0.3, r1 = 10 + kk * 50, x1 = f.x + Math.cos(an) * r1, y1 = f.y + Math.sin(an) * r1, an2 = (q + 1) * 0.698 + 0.3, x2 = f.x + Math.cos(an2) * r1, y2 = f.y + Math.sin(an2) * r1;
+          g.strokeStyle = 'rgba(190,150,255,' + 0.5 * (1 - kk) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1 + ox, y1 + oy); g.lineTo(x2 + ox, y2 + oy); g.stroke(); g.fillStyle = 'rgba(245,235,255,' + (1 - kk) + ')'; g.fillRect(x1 + ox - 1, y1 + oy - 1, 2, 2); } g.globalCompositeOperation = 'source-over'; }
       if (f.k === 'throw') { const k = f.t / f.d, [x, y] = throwPos(f, k), sp = k * Math.PI * 9;
+        // the constellation chain: stars joined by thin lines from your hand to the blade, twinkling
+        { const sx = c.x, sy = c.y - 6, L = Math.hypot(x - sx, y - sy), n = Math.max(2, Math.round(L / 20)); g.globalCompositeOperation = 'lighter'; let px0 = sx, py0 = sy;
+          for (let q = 1; q <= n; q++) { const s2 = q / n, wob = q < n ? Math.sin(q * 2.3 + f.t * 9) * 4 : 0, nx = -(y - sy) / (L || 1), ny = (x - sx) / (L || 1), px = sx + (x - sx) * s2 + nx * wob, py = sy + (y - sy) * s2 + ny * wob;
+            g.strokeStyle = 'rgba(160,110,255,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px0 + ox, py0 + oy); g.lineTo(px + ox, py + oy); g.stroke();
+            const tw = 0.6 + 0.4 * Math.sin(f.t * 20 + q * 1.7); g.fillStyle = 'rgba(240,228,255,' + tw + ')'; g.fillRect(px + ox - 1, py + oy - 1, 2, 2); if (q % 2) { g.fillStyle = 'rgba(170,120,255,' + 0.35 * tw + ')'; g.fillRect(px + ox - 2, py + oy - 2, 4, 4); } px0 = px; py0 = py; }
+          g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 5; g.beginPath(); g.arc(x + ox, y + oy, 26, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
-        g.save(); g.translate(x + ox, y + oy); g.rotate(sp); g.scale(0.3, 0.3); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 10; g.drawImage(UP, -PX, -80); g.restore(); }
+        g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.6)'; g.shadowBlur = 6; g.drawImage(UP_S, -PX * 0.3, -24, 48, 48); g.restore(); }
       if (f.k === 'ghost' && f.t >= 0) { const k = f.t / (DUR * f.loops); if (k >= 1) return; const [x, y] = ghostPos(f, k), spin = ghostAng(f, k);
         g.globalCompositeOperation = 'lighter'; for (let tr = 1; tr <= 6; tr++) { const kt = k - tr * 0.012; if (kt < 0) break; const [a, b] = ghostPos(f, kt); g.fillStyle = 'rgba(150,90,255,' + (0.4 - tr * 0.06) + ')'; g.fillRect(a + ox - 1.5, b + oy - 1.5, 3, 3); }
         g.globalCompositeOperation = 'source-over';
-        g.save(); g.globalAlpha = 0.4 * Math.min(1, f.t / 0.1); g.translate(x + ox, y + oy); g.rotate(spin); g.scale(0.3, 0.3);   /* the same size as the sword in your hand */ g.shadowColor = 'rgba(180,120,255,0.7)'; g.shadowBlur = 8; g.drawImage(GHOST, -PX, -80); g.restore(); }
+        g.save(); g.globalAlpha = 0.4 * Math.min(1, f.t / 0.1); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(spin);   /* the same size as the sword in your hand */ g.shadowColor = 'rgba(180,120,255,0.7)'; g.shadowBlur = 8; g.drawImage(GHOST_S, -PX * 0.3, -24, 48, 48); g.restore(); }
     });
     g.restore();
   }
