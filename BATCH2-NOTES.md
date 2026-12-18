@@ -357,3 +357,17 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   resonance glow. Hits use src 'leviathan_grand' (v3s38 drops plain 'leviathan' hits that aren't from the head).
   Caleb 2026-12-18: clarify everything before making anything live, and ask even when something seems fine.
   New asks: more natural light in all layers; all fights much scarier and faster paced.
+- Answers 2026-12-18 (round 2, Caleb):
+  Beam sweeps the whole chamber floor; width and colours good. Whirlpool: spiral lines + bubbles/swirling sand + darker
+  water in the middle + glow on its jaws; escape only with a dash. Bone spears: 16 per line, bigger; they stay stuck and
+  block your way; 20% a hit. Wall dive: huge crater, no hint while it's underground (total surprise), one lunge.
+  Turning 30%. Boss bar: bone-white with its name carved, no stage marks. New name: THE ABYSSAL SOVEREIGN; title card
+  shows until it roars (at its first roar; bosses appear without warning).
+  Natural light in all layers, a little brighter (still dark and scary), warm near Stalagmere and colder deeper: lots of
+  glowing moss and fungi (glowing caves), light shafts from cracks above in every layer (fainter deeper), glowing crystals
+  in walls, bioluminescent water, new small glowing fish/bugs.
+  Scarier: creepy sounds (distant roars before a boss, whispers in dark places, heartbeat in the Heart Chamber, rumbling in
+  fights), screen edges darken below 50% health (darker as it drops). Faster: the Leviathan and the ring bosses ~50%
+  more often attacks / shorter pauses.
+  Gem guardians redo: small gem-studded serpents (~1/10 the Leviathan), 4 at once (ruby, sapphire, emerald, amethyst), shoot
+  a fan of 5 crystal shards, coil then shoot straight at you. PREVIEW SHEET FIRST.
