@@ -81,9 +81,9 @@ const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmooth
 const HERO = { x: 150, y: 214 }, PIV = { x: 80, y: 136 }, SC = 0.8;   /* (Caleb) a lot larger */   // the grip point in the sprite, and the sword's size in the scene
 const DUMMIES = [{ x: 380, y: 214, hp: 1 }, { x: 430, y: 214, hp: 1 }, { x: 350, y: 140, hp: 1, fly: 1 }], NEAR = { x: 240, y: 214 };   /* NEAR stands in reach of the swings */
 const rnd = (k) => { const v = Math.sin(k * 91.7) * 43758.5; return v - Math.floor(v); };
-function bg() { const gr = g.createLinearGradient(0, 0, 0, 270); gr.addColorStop(0, '#0a0814'); gr.addColorStop(1, '#151024'); g.fillStyle = gr; g.fillRect(0, 0, 480, 270);
+function bg() { const gr = g.createLinearGradient(0, 0, 0, 270); gr.addColorStop(0, '#0a0814'); gr.addColorStop(1, '#151024'); g.fillStyle = gr; g.fillRect(-480, -270, 1440, 810);
   for (let i = 0; i < 40; i++) { g.fillStyle = '#2a2050'; g.fillRect(rnd(i) * 480 | 0, rnd(i + 50) * 200 | 0, 1, 1); }
-  g.fillStyle = '#231c36'; g.fillRect(0, 230, 480, 40); g.fillStyle = '#3a2e58'; g.fillRect(0, 230, 480, 2); }
+  g.fillStyle = '#231c36'; g.fillRect(-480, 230, 1440, 300); g.fillStyle = '#3a2e58'; g.fillRect(-480, 230, 1440, 2); }
 function hero(lean) { g.save(); g.translate(HERO.x, HERO.y); g.fillStyle = '#5a5070'; g.fillRect(-7, -14, 14, 30); g.fillStyle = '#6a6084'; g.fillRect(-6, -28, 12, 14); g.fillStyle = '#ffe080'; g.fillRect(1, -23, 2, 2); g.fillStyle = '#4a4060'; g.fillRect(-7, 16, 5, 14); g.fillRect(2, 16, 5, 14); g.restore(); }
 function sword(ang, alpha, x, y, sc, tint, glow) { g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x == null ? HERO.x + 6 : x, y == null ? HERO.y - 8 : y); g.rotate(ang); g.scale((sc || SC) / 4, (sc || SC) / 4); g.imageSmoothingEnabled = true;
   if (glow) { g.shadowColor = glow; g.shadowBlur = 18; }
@@ -138,16 +138,19 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
     return; }
   t -= CH;
   // release: 8 ghost swords fly out in a weaving fan, like the Zenith, toward the enemies
-  const N = 12, FL = 40; label('release at max: 12 full-size ghost swords spin through 2-3 wide loops and come back, like the Zenith');
+  const N = 12, FL = 40; label('release at max: 12 full-size ghost swords fly round one set circle twice (camera zooms out), then shatter into void sparks');
   sword(0.9, 1);
   // (Caleb) like the Zenith: each ghost sword spins as it flies a loop out past the enemies and back to you
-  for (let i = 0; i < N; i++) { const st = i * 1.5, loops = 2 + (i % 2), k = (t - st) / (30 * loops); if (k < 0 || k > 1) continue;
-    const tgt = DUMMIES[i % 3], hx = HERO.x + 8, hy = HERO.y - 30, tx = tgt.x + 20, ty = tgt.y - 16, dx0 = tx - hx, dy0 = ty - hy, len = Math.hypot(dx0, dy0), ux = dx0 / len, uy = dy0 / len;
-    const rx = len / 2 + 40, ry = 44 + (i % 4) * 18, side = i % 2 ? 1 : -1, cx2 = hx + ux * rx, cy2 = hy + uy * rx;
-    const pos = (kk) => { const th = Math.PI + kk * Math.PI * 2 * loops, ex = Math.cos(th) * rx, ey = Math.sin(th) * ry * side; return [cx2 + ex * ux - ey * uy, cy2 + ex * uy + ey * ux]; };
-    for (let tr = 1; tr <= 8; tr++) { const kt = k - tr * 0.008; if (kt < 0) break; const [tx2, ty2] = pos(kt); g.fillStyle = 'rgba(150,90,255,' + (0.45 - tr * 0.06) + ')'; g.fillRect(tx2 - 2, ty2 - 2, 4, 4); }   // a fading trail
-    const [x, y] = pos(k), spin = k * Math.PI * 14 * loops + i;   /* spinning fast */   // spinning as it goes
-    sword(spin, 0.6 * (k > 0.9 ? (1 - k) / 0.1 : 1), x, y, SC, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,1)'); }
+  // (Caleb) one set circle from your hand through the enemies; the ghosts follow it evenly spaced, tips pointing the way they fly
+  const LAP = 26, hx = HERO.x + 8, hy = HERO.y - 30, tx = 420, ty = 190, dx0 = tx - hx, dy0 = ty - hy, len = Math.hypot(dx0, dy0), ux = dx0 / len, uy = dy0 / len, RR = len / 2, CX = hx + ux * RR, CY = hy + uy * RR, TH0 = Math.atan2(-uy, -ux);
+  const pos = (kk) => [CX + Math.cos(TH0 + kk * Math.PI * 2) * RR, CY + Math.sin(TH0 + kk * Math.PI * 2) * RR];
+  for (let i = 0; i < N; i++) { const st = i * LAP / N, laps = 2, lt = (t - st) / LAP; if (lt < 0 || lt > laps) continue; const k = lt / laps;
+    for (let tr = 1; tr <= 8; tr++) { const kt = lt - tr * 0.012; if (kt < 0) break; const [tx2, ty2] = pos(kt); g.fillStyle = 'rgba(150,90,255,' + (0.45 - tr * 0.05) + ')'; g.fillRect(tx2 - 2, ty2 - 2, 4, 4); }
+    const [x, y] = pos(lt), [x2, y2] = pos(lt + 0.01), spin = Math.atan2(y2 - y, x2 - x) + Math.PI / 2;
+    if (k < 0.93) sword(spin, 0.38, x, y, SC, 'rgba(190,140,255,0.75)', 'rgba(180,120,255,0.7)');
+    else { const sk = (k - 0.93) / 0.07;
+      g.save(); g.globalCompositeOperation = 'lighter'; for (let p = 0; p < 26; p++) { const an = rnd(p + i * 31) * Math.PI * 2, sp = 10 + rnd(p + i * 17) * 50, px = x + Math.cos(an) * sp * sk, py = y + Math.sin(an) * sp * sk + sk * sk * 14; g.fillStyle = p % 4 ? 'rgba(150,80,255,' + (1 - sk) + ')' : 'rgba(235,220,255,' + (1 - sk) + ')'; g.fillRect(px - 1, py - 1, p % 3 ? 2 : 3, p % 3 ? 2 : 3); }
+      if (sk < 0.3) sword(spin, 0.38 * (1 - sk / 0.3), x, y, SC, 'rgba(230,210,255,0.8)'); g.restore(); } }
   // hits: a void burst ring, a pull, a rift, and the heart heals you
   DUMMIES.forEach((d, di) => { const hitT = t - (di * 2 + 24); if (hitT < 0) return; const k = hitT / 18;
     d.pull = -Math.min(12, hitT * 1.2); dummy(d, hitT < 6);
@@ -157,5 +160,7 @@ function frame(f) { bg(); let t = f; const label = (s) => text(s, 10, 16, '#b898
   if (t > 26 && t < 56) { text('+' + Math.round((180 + 217 + 254) * 0.05), HERO.x - 8, HERO.y - 40 - (t - 26) * 0.6, '#ff6a8a'); const gl = g.createRadialGradient(HERO.x, HERO.y - 10, 2, HERO.x, HERO.y - 10, 26); gl.addColorStop(0, 'rgba(255,60,100,0.35)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, 480, 270); }   // the heart heals you a little
 }
 window.TOTAL = 10 + 10 + 14 + 6 + 44 + 110;
-window.renderFrame = (f) => { g.setTransform(1, 0, 0, 1, 0, 0); if (f === 0) { window.__hit = null; window.__lastA = null; } DUMMIES.forEach((d) => (d.pull = 0)); frame(f); return cv.toDataURL('image/png'); };
+/* (Caleb) the camera zooms out while the ghost swords fly so they all fit, then back in */
+function zoomAt(f) { const r = f - 84, e = (x) => x * x * (3 - 2 * x); if (r < 0) return 1; if (r < 12) return 1 - 0.38 * e(r / 12); if (r > 96) return 1 - 0.38 * e(Math.max(0, 110 - r) / 14); return 0.62; }
+window.renderFrame = (f) => { const z = zoomAt(f), cx = 300, cy = 190; g.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); if (f === 0) { window.__hit = null; window.__lastA = null; } DUMMIES.forEach((d) => (d.pull = 0)); frame(f); return cv.toDataURL('image/png'); };
 </script></body></html>
