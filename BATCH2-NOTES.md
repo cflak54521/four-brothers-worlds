@@ -258,6 +258,10 @@ Ask Caleb lots of questions about each first, and send previews.
   realistic Leviathan heart in the middle; every legendary has a real heart shape with veins, glowing red; sword and staff ~48 px;
   healer = a lantern flail (lantern ball on a chain); trapper = a mine bag (drops spiky mines behind you); thrower = a shuriken;
   summoner = a worn crown-helm that gives summons (armour slot).
+- 2026-12-17 legendary v9 answers: little gold, abyssal look (dark violet metal, teal glow, bone); shield round like Terraria's
+  Cobalt Shield, no cross; a realistic animal heart (not a love heart); flail chain obvious and coiled; mine bag: 8 mines out at
+  once, each goes off after 20 s or when touched; crown-helm gives 1 strong helper; shuriken special: bursts into 8 fangs that fan
+  out and curl back. Legendaries grander. The 15 mini-boss weapons drawn in the same style (previews/minis15.html).
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,
