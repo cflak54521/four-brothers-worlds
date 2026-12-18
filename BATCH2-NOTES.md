@@ -254,6 +254,10 @@ Ask Caleb lots of questions about each first, and send previews.
 - 2026-12-17 legendary sprites: Terraria-like item sprites (about 40x40), readable at inventory size, outlined in their own dark
   colour, few flat tones. Sword like the Terraria Excalibur in spirit (straight broad blade, fuller, winged guard, gem pommel);
   short arrow on the bow; lots of small varied details down the staff. Fewer straight lines where it fits. Preview v7.
+- 2026-12-17 legendary v8 answers: shield like Terraria's Paladin's Shield, smooth dark abyss purple, few lines, ~28 px, a
+  realistic Leviathan heart in the middle; every legendary has a real heart shape with veins, glowing red; sword and staff ~48 px;
+  healer = a lantern flail (lantern ball on a chain); trapper = a mine bag (drops spiky mines behind you); thrower = a shuriken;
+  summoner = a worn crown-helm that gives summons (armour slot).
 NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar, UI size, shops, chest names, guide pictures,
   main-menu world pictures, then merge batch 2 to main.
   RESUME HERE (older note): build the Esc menu (v4menus.js), move top buttons into it (only rupees stay), pixel minimap frame,

@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0e0c14;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#ffd890}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px;width:280px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style></head><body>
+<h2>Legendary forms v8: more Terraria-like. Sword and staff 48, shield 28 (Paladin-style kite), crown is now a worn helm (26), lantern flail, mine bag, shuriken; a real heart with veins in each</h2>
+<h3>At real inventory size (1×), and at 2×: each one should read at a glance</h3><div class="bag" id="bag1"></div><div style="height:8px"></div><div class="bag" id="bag2"></div>
+<h3>Close up (6×)</h3><div class="row" id="big"></div>
+<script>
+let N = 40;
+const toh = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+// palettes (light to dark): pale steel-violet blade, abyss metal, gold, bone, the heart, wood/leather
+const BL = [[248, 246, 255], [214, 210, 240], [166, 160, 210], [118, 110, 170]], MT = [[156, 146, 214], [108, 98, 170], [72, 62, 124], [44, 36, 82]], GD = [[255, 244, 170], [246, 196, 76], [196, 136, 40], [128, 80, 26]],
+  BN = [[250, 244, 224], [222, 210, 178], [176, 162, 128], [124, 110, 84]], HT = [[255, 210, 220], [255, 70, 100], [200, 22, 60], [120, 10, 36]], WD = [[180, 122, 76], [140, 88, 52], [100, 60, 36], [64, 38, 24]],
+  BLU = [[220, 250, 255], [120, 210, 250], [60, 140, 200], [30, 76, 130]];
+function sprite(draw, n) { N = n || 40;
+  const G = []; for (let i = 0; i < N * N; i++) G.push(null);
+  const P = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N && c) G[y * N + x] = c; };
+  const at = (x, y) => (x >= 0 && y >= 0 && x < N && y < N ? G[y * N + x] : null);
+  // diagonal helper (items lie bottom-left to top-right like Terraria swords): a centre line plus k pixels either side
+  // k > 0 is the lower-right (shadow) side, k < 0 the upper-left (lit) side
+  const dpx = (x, y, k) => { if (k === 0) return [x, y]; const a = Math.abs(k), s = Math.sign(k), h = Math.ceil(a / 2), l = Math.floor(a / 2); return a % 2 ? [x + s * h, y + s * (h - 1)] : [x + s * l, y + s * l]; };
+  const diag = (bx, by, len, wFn, cFn) => { for (let u = 0; u < len; u++) { const w = wFn(u); for (let k = -w; k <= w; k++) { const [x, y] = dpx(bx + u, by - u, k); P(x, y, cFn(u, k, w)); } } };
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P(x + i, y + j, typeof c === 'function' ? c(i, j) : c); };
+  const disc = (cx, cy, r, pal) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d > r + 0.3) continue; P(cx + x, cy + y, pal[d > r - 0.8 ? 3 : x + y < -r * 0.5 ? 0 : x + y < r * 0.3 ? 1 : 2]); } };
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) P(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, typeof c === 'function' ? c(i / n) : c); };
+  // a real-looking heart: two rounded chambers, a point, stubs of vessels on top, dark veins, a glint, a red glow round it
+  const heart = (cx, cy, sz) => { const R = HT; sz = sz || 1;
+    for (let y = -4 * sz; y <= 4 * sz; y++) for (let x = -4 * sz; x <= 4 * sz; x++) { const X = x / sz, Y = y / sz;
+      const lobe = Math.min(Math.hypot(X + 1.6, Y + 0.6), Math.hypot(X - 1.4, Y + 0.4)) < 2.4, body = Y > -0.6 && Math.abs(X + 0.15) < (3.9 - (Y + 0.6) * 0.95); if (!(lobe || body) || Y > 4) continue;
+      const l = -X * 0.5 - Y * 0.6; P(cx + x, cy + y, l > 1.6 ? R[0] : l > 0 ? R[1] : l > -1.8 ? R[2] : R[3]); }
+    P(cx - 1 * sz, cy - 3 * sz, [150, 40, 70]); P(cx - 1 * sz, cy - 4 * sz, [180, 60, 90]); P(cx + 1 * sz, cy - 3 * sz, [130, 30, 60]); P(cx + 2 * sz, cy - 4 * sz, [120, 60, 120]);   // vessels on top
+    [[-1, 0], [0, 1], [1, 2], [1, -1], [2, 0]].forEach(([a, b]) => P(cx + a * sz, cy + b * sz, R[3]));   // veins
+    P(cx - 2 * sz, cy - 2 * sz, [255, 236, 240]); };
+  draw({ P, at, diag, rect, disc, line, dpx, heart });
+  // outline: every empty pixel touching the sprite takes the darkest colour next to it, darkened (Terraria-style coloured outline)
+  const out = G.slice();
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (G[y * N + x]) continue; let best = null;
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const c = at(x + a, y + b); if (c && (!best || c[0] + c[1] + c[2] < best[0] + best[1] + best[2])) best = c; });
+    if (best) out[y * N + x] = mixc(best, [8, 4, 14], 0.62); }
+  out.n = N; return out; }
+function canvasOf(px, scale) { const N = px.n; const c = document.createElement('canvas'); c.width = N * scale; c.height = N * scale; const g = c.getContext('2d'); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = px[y * N + x]; if (!v) continue; g.fillStyle = toh(v); g.fillRect(x * scale, y * scale, scale, scale); } return c; }
+const W = [
+  ['Heirloom of the Drowned King', 'Melee: a broadsword (48)', 48, (D) => {   // straight broad bright blade with a gold fuller, wide winged guard with the heart, wrapped grip, gem pommel
+    D.diag(16, 31, 28, (u) => (u > 24 ? 27 - u : 2), (u, k, w) => (Math.abs(k) === w ? (k < 0 ? BL[1] : BL[3]) : k === 0 ? (u > 2 && u < 23 ? GD[1] : BL[0]) : k < 0 ? BL[0] : BL[2]));
+    D.diag(12, 35, 3, (u) => (u === 1 ? 10 : 8), (u, k, w) => (Math.abs(k) === w ? GD[3] : u === 0 ? (k < 0 ? GD[0] : GD[1]) : u === 1 ? (k < 0 ? GD[1] : GD[2]) : GD[2]));
+    for (const s of [-1, 1]) for (let j = 1; j <= 4; j++) { const [x, y] = D.dpx(13 + j, 34 - j, s * (10 - j)); D.P(x, y, j === 4 ? GD[0] : s < 0 ? GD[1] : GD[2]); }
+    D.heart(13, 34, 0.7);
+    D.diag(6, 41, 6, () => 1, (u, k) => ((u + (k + 3)) % 3 === 0 ? WD[0] : k < 0 ? WD[1] : WD[2]));
+    D.disc(5, 42, 2, GD); D.P(5, 42, BLU[1]); D.P(4, 41, BLU[0]); }],
+  ['Bow of the Last Tide', 'Ranged: a recurve bow', 40, (D) => {
+    for (let s = -1; s <= 1; s += 2) for (let i = 0; i <= 16; i++) { const t = i / 16, x = Math.round(23 - (1 - Math.cos(t * 1.45)) * 13 + (t > 0.8 ? (t - 0.8) * 18 : 0)), y = Math.round(20 + s * t * 17);
+      D.P(x, y, i % 4 === 3 ? MT[1] : BN[1]); D.P(x + 1, y, i % 4 === 3 ? MT[2] : BN[2]); if (t < 0.6) D.P(x - 1, y, BN[0]); if (i > 14) { D.P(x, y, GD[1]); D.P(x + 1, y, GD[2]); } }
+    D.line(14, 3, 14, 37, [200, 236, 255]);
+    D.rect(22, 15, 3, 11, (i, j) => (j % 3 === 0 ? WD[0] : i === 0 ? WD[1] : WD[2])); D.heart(23, 20, 0.6);
+    D.line(14, 20, 29, 20, BN[1]); D.line(14, 21, 28, 21, BN[3]); D.P(30, 20, BL[0]); D.P(29, 19, BL[1]); D.P(29, 21, BL[3]); D.P(31, 20, BL[2]);
+    D.P(15, 19, [210, 60, 80]); D.P(16, 19, [210, 60, 80]); D.P(15, 22, [150, 30, 50]); D.P(16, 22, [150, 30, 50]); }],
+  ['Eye of the Sleeping Deep', 'Magic: a staff (48)', 48, (D) => {
+    D.diag(4, 44, 30, () => 1, (u, k) => (k < 0 ? WD[0] : k === 0 ? WD[1] : WD[3]));
+    [[3, 'ring'], [6, 'wrap'], [9, 'spike'], [12, 'ring'], [15, 'bead'], [18, 'wrap'], [21, 'fang'], [24, 'ring'], [27, 'wrap']].forEach(([u, kind]) => { const x = 4 + u, y = 44 - u;
+      if (kind === 'ring') for (let k = -2; k <= 2; k++) { const [a, b] = D.dpx(x, y, k); D.P(a, b, k < 0 ? GD[0] : k === 0 ? GD[1] : GD[2]); }
+      if (kind === 'wrap') for (let k = -1; k <= 1; k++) { const [a, b] = D.dpx(x, y, k); D.P(a, b, [150, 40, 60]); const [c2, d2] = D.dpx(x + 1, y - 1, k); D.P(c2, d2, [110, 26, 44]); }
+      if (kind === 'spike') { D.P(x - 2, y - 2, BN[1]); D.P(x - 3, y - 3, BN[0]); D.P(x + 2, y + 2, BN[2]); D.P(x + 3, y + 3, BN[3]); }
+      if (kind === 'bead') { D.P(x + 2, y + 1, MT[1]); D.P(x + 2, y + 2, MT[2]); D.P(x + 2, y + 3, BLU[1]); D.P(x + 3, y + 4, BLU[2]); }
+      if (kind === 'fang') { D.P(x - 2, y, BN[0]); D.P(x - 3, y + 1, BN[1]); D.P(x - 4, y + 2, BN[2]); } });
+    for (let a = 0; a < 22; a++) { const t = -0.4 + a / 21 * Math.PI * 1.55, x = Math.round(38 + Math.cos(t) * 7.5), y = Math.round(10 + Math.sin(t) * 7.5); D.P(x, y, MT[a % 3 === 0 ? 0 : 1]); const ix = Math.round(38 + Math.cos(t) * 5.3), iy = Math.round(10 + Math.sin(t) * 5.3); if (a % 2 === 0) D.P(ix, iy, BN[0]); }
+    D.disc(38, 10, 4, [[255, 236, 200], [255, 190, 120], [220, 120, 50], [140, 60, 30]]); for (let y = -2; y <= 2; y++) D.P(38, 10 + y, [30, 6, 10]); D.P(37, 8, [255, 255, 255]); }],
+  ['Lantern of the First Mother', 'Healer: a lantern flail', 40, (D) => {   // a handle, a chain, and a round caged lantern ball with the heart inside
+    D.diag(3, 37, 7, () => 1, (u, k) => (u < 2 ? GD[1] : (u + k) % 3 === 0 ? WD[0] : k < 0 ? WD[1] : WD[2])); D.disc(3, 37, 1, GD);   // handle
+    for (let i = 0; i < 7; i++) { const x = 11 + i * 2, y = 29 - i * 2 + Math.round(Math.sin(i) * 0.6); if (i % 2) { D.P(x, y, MT[0]); D.P(x + 1, y, MT[2]); } else { D.P(x, y, GD[1]); D.P(x, y - 1, GD[2]); } }   // chain
+    D.disc(28, 12, 9, [[96, 20, 44], [120, 26, 52], [90, 16, 40], [60, 10, 28]]); D.heart(28, 12, 1);
+    for (let k = -2; k <= 2; k++) for (let y = -8; y <= 8; y++) { const half = Math.sqrt(Math.max(0, 81 - y * y)); D.P(28 + Math.round(k / 2.5 * half), 12 + y, k < 0 ? BN[0] : k === 0 ? BN[1] : BN[2]); }   // bone bars round the ball
+    D.rect(23, 3, 11, 2, (i, j) => (j === 0 ? GD[0] : GD[2])); D.rect(23, 20, 11, 2, (i, j) => (j === 0 ? GD[1] : GD[3]));   // gold caps
+    [[19, 12], [37, 12], [28, 23]].forEach(([x, y]) => { D.P(x, y, BN[0]); D.P(x + (x < 28 ? -1 : x > 28 ? 1 : 0), y + (y > 12 ? 1 : 0), BN[2]); }); }],   // spikes
+  ['Crown of the Sunken Court', 'Summoner: a worn crown-helm (26)', 26, (D) => {   // a helmet icon: a dark cap with a gold band and five tooth spires, the heart on the brow
+    for (let y = 12; y < 22; y++) for (let x = 3; x < 23; x++) { const d = Math.abs(x - 12.5); if (y > 17 && d > 9) continue; D.P(x, y, y < 14 ? GD[0] : y < 16 ? GD[1] : y > 19 ? GD[2] : (x + y) % 3 ? MT[1] : MT[0]); }
+    for (let x = 4; x < 22; x++) D.P(x, 22, GD[3]);
+    [[5, 5], [9, 7], [13, 10], [17, 7], [21, 5]].forEach(([x, h], i) => { for (let j = 0; j < h; j++) { const w = j < h / 2 ? 1 : 0; for (let dx = -w; dx <= w; dx++) D.P(x + dx - (i === 4 ? 1 : 0), 11 - j, dx < 0 ? BN[0] : dx === 0 ? BN[1] : BN[2]); } D.P(x - (i === 4 ? 1 : 0), 11 - h, i === 2 ? HT[1] : BLU[1]); });
+    D.heart(13, 17, 1); }],
+  ['Bulwark of the Old Blood', 'Tank: a kite shield (28)', 28, (D) => {   // Paladin-style kite shield: smooth dark abyss metal, a pale rim, a raised cross, the heart in the middle
+    const half = (y) => (y < 3 ? 8 + y * 1.5 : y < 12 ? 12 : Math.max(0, 12 - ((y - 12) / 14) ** 1.15 * 12));
+    for (let y = 1; y < 27; y++) for (let x = 0; x < 28; x++) { const d = Math.abs(x - 13.5), h = half(y); if (d > h) continue;
+      const rim = d > h - 1.4 || y < 2; D.P(x, y, rim ? (x < 14 ? [214, 206, 236] : [150, 140, 190]) : x < 9 && y < 10 ? [110, 80, 170] : x < 14 ? [84, 58, 140] : [60, 40, 104]); }
+    for (let y = 4; y < 23; y++) { D.P(13, y, [150, 120, 210]); D.P(14, y, [96, 70, 150]); } for (let x = 4; x < 24; x++) { D.P(x, 9, [150, 120, 210]); D.P(x, 10, [96, 70, 150]); }   // a raised cross
+    D.heart(14, 10, 1); }],
+  ['Snare of the Abyssal Choir', 'Trapper: a mine bag', 40, (D) => {   // a leather pouch tied shut, two spiked mines spilling out, one glowing with the heart
+    for (let y = 14; y < 36; y++) for (let x = 6; x < 30; x++) { const cxp = 18, half = 9 + Math.sin((y - 14) / 22 * Math.PI) * 3; if (Math.abs(x - cxp) > half) continue; D.P(x, y, x < cxp - 3 ? WD[0] : x < cxp + 4 ? WD[1] : WD[2]); }
+    for (let x = 11; x < 26; x++) D.P(x, 15, WD[3]); D.rect(14, 10, 8, 4, (i, j) => (i < 3 ? WD[0] : WD[1])); D.line(13, 13, 22, 13, GD[1]); D.P(12, 14, GD[0]); D.P(23, 14, GD[2]);   // gathered neck, gold cord
+    for (let k = 0; k < 4; k++) D.P(10 + k * 5, 24 + (k % 2), WD[3]);   // stitches
+    const mine = (cx, cy, r, glow) => { D.disc(cx, cy, r, MT); for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; D.P(cx + Math.round(Math.cos(t) * (r + 1)), cy + Math.round(Math.sin(t) * (r + 1)), BN[k < 4 ? 1 : 2]); D.P(cx + Math.round(Math.cos(t) * (r + 2)), cy + Math.round(Math.sin(t) * (r + 2)), BN[0]); } if (glow) D.heart(cx, cy, 1); else { D.P(cx, cy, HT[1]); D.P(cx - 1, cy - 1, HT[0]); } };
+    mine(30, 30, 3, false); mine(29, 9, 4, true); }],
+  ['Star of the Returning Sea', 'Thrower: a shuriken', 40, (D) => {   // a four-pointed throwing star, each point curved, a gold ring round the heart
+    for (let b = 0; b < 4; b++) { const t0 = b / 4 * Math.PI * 2 - Math.PI / 4;
+      for (let i = 0; i < 16; i++) { const t = i / 15, ang = t0 + t * 0.45, r = 4 + t * 14, x = 20 + Math.cos(ang) * r, y = 20 + Math.sin(ang) * r, w = Math.round(3 * (1 - t));
+        for (let k = -w; k <= w; k++) { const nx = -Math.sin(ang), ny = Math.cos(ang); D.P(x + nx * k, y + ny * k, k < 0 ? BL[0] : k === 0 ? BL[1] : BL[2]); } } }
+    D.disc(20, 20, 5, GD); D.disc(20, 20, 3, [[60, 20, 40], [50, 14, 30], [40, 10, 24], [30, 6, 18]]); D.heart(20, 20, 1); }],
+];
+W.forEach(([nm, cls, n, f]) => { const px = sprite(f, n);
+  for (const [id, sc] of [['bag1', 1], ['bag2', 2]]) { const s = document.createElement('div'); s.className = 'slot'; if (sc === 2) { s.style.width = s.style.height = '92px'; } s.append(canvasOf(px, sc)); document.getElementById(id).append(s); }
+  const d = document.createElement('div'); d.className = 'c'; d.append(canvasOf(px, 6)); d.insertAdjacentHTML('beforeend', '<b>' + nm + '</b>' + cls); document.getElementById('big').append(d); });
+</script></body></html>
