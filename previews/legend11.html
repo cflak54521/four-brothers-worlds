@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<style>body{margin:0;background:#0b0a12;color:#e8e0d0;font:13px monospace;padding:16px;width:1250px}h2{margin:6px 0 8px;font-size:17px;color:#9ef0e4}h3{margin:14px 0 6px;font-size:14px;color:#c8c0b0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.c{text-align:center;color:#b8b0a0;font-size:12px;width:296px}.c b{color:#f0e8d8;display:block;margin-top:4px}canvas{image-rendering:pixelated;display:block;margin:0 auto}
+.bag{display:flex;gap:4px;padding:8px;background:#1c2a4a;border:2px solid #0a1224;border-radius:6px;width:max-content}.slot{width:52px;height:52px;background:#3a5a9a;border:2px solid #1a2a50;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #4a6aaa}.slot canvas{margin:0}</style>
+<script src="spritelib.js"></script></head><body>
+<h2>Legendary forms v11: many colours on each (blade, guard, grip, gems, trim, glow) and more detail</h2>
+<h3>Inventory (1×) and 2×</h3><div class="bag" id="b1"></div><div style="height:8px"></div><div class="bag" id="b2"></div>
+<h3>Close up (8×)</h3><div class="row" id="big"></div>
+<script>
+const { ramp } = SL;
+// a wide set of colours to mix on every item
+const C = { SIL: ramp([176, 186, 214]), CY: ramp([70, 220, 230]), DB: ramp([44, 70, 150]), VI: ramp([136, 80, 220]), MG: ramp([226, 70, 170]), BZ: ramp([196, 130, 70]), BN: ramp([226, 214, 182]), LE: ramp([120, 70, 50]), RD: ramp([210, 40, 60]), AM: ramp([250, 176, 60]), GR: ramp([80, 200, 120]) };
+const curl = (D, x, y, a, len, turn, w, pal) => { const pts = []; let px = x, py = y, ang = a; for (let i = 0; i <= 12; i++) { pts.push([px, py]); const t = i / 12; ang += turn * t * 0.5; px += Math.cos(ang) * len / 12; py += Math.sin(ang) * len / 12; } D.stroke(pts, (t) => w * (1 - t * 0.7), pal); };
+const gem = (D, x, y, pal) => { D.P(x, y, pal[1]); D.P(x + 1, y, pal[2]); D.P(x, y + 1, pal[2]); D.P(x + 1, y + 1, pal[3]); D.P(x, y, pal[0]); };
+const items = [
+  ['Heirloom of the Drowned King', 'Melee: a broadsword', SL.sprite(36, (D) => {
+    // blade: silver-blue steel, a cyan glowing edge on one side, a magenta fuller with cyan rune dots, a stepped point
+    D.diag(12, 24, 23, (u) => (u > 19 ? 22 - u : 2), (u, k, w) => (k === -w ? C.CY[0] : k === w ? C.SIL[3] : k === 0 ? (u > 1 && u < 18 ? (u % 4 === 2 ? C.CY[0] : C.MG[1]) : C.SIL[0]) : k < 0 ? C.SIL[0] : C.SIL[2]));
+    // guard: deep blue metal, silver trim, curling ends, bronze studs, the heart in a silver mount
+    D.diag(10, 26, 3, () => 6, (u, k, w) => (Math.abs(k) === w ? C.SIL[1] : u === 1 ? C.DB[1] : u === 0 ? C.SIL[0] : C.DB[2]));
+    curl(D, 6, 21, -2.4, 6, -1.6, 1.2, C.DB); curl(D, 17, 30, 0.85, 6, 1.6, 1.2, C.DB);
+    gem(D, 5, 19, C.CY); gem(D, 17, 31, C.CY); D.P(8, 23, C.BZ[0]); D.P(14, 29, C.BZ[0]);
+    D.disc(11, 25, 2.6, C.SIL); D.heart(11, 26, 0.45);
+    // grip: dark leather wound with silver wire; pommel: a violet gem held in silver claws
+    D.diag(5, 31, 5, () => 1, (u, k) => ((u + k) % 2 ? C.LE[1] : C.SIL[1]));
+    D.disc(3, 33, 2.2, C.SIL); D.disc(3, 33, 1.2, C.VI); D.P(2, 32, C.VI[0]); D.P(1, 35, C.SIL[2]); D.P(5, 35, C.SIL[2]); })],
+  ['Bow of the Last Tide', 'Ranged: a recurve bow', SL.sprite(34, (D) => {
+    for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push([21 - (1 - Math.cos(t * 1.4)) * 11, 17 + s * t * 14]); }
+      D.stroke(pts, (t) => 2 - t * 0.9, C.DB); pts.forEach(([x, y], i) => { if (i % 2 === 1 && i < 11) { D.P(x + 2, y, C.BN[0]); D.P(x + 3, y + s, C.BN[2]); } if (i % 4 === 2) D.P(x - 1, y, C.CY[1]); });
+      const [ex, ey] = pts[12]; curl(D, ex, ey, s * 0.3, 5, s * 1.5, 1, C.SIL); gem(D, ex + 3, ey + s * 2 - (s < 0 ? 1 : 0), C.MG); }
+    D.line(11, 3, 11, 31, C.CY[0]);
+    D.rect(19, 13, 4, 9, (i, j) => (j % 3 === 0 ? C.BZ[1] : i < 2 ? C.LE[0] : C.LE[2])); D.heart(23, 17, 0.45);
+    D.line(11, 17, 27, 17, C.BN[1]); D.P(28, 17, C.SIL[0]); D.P(27, 16, C.SIL[1]); D.P(27, 18, C.SIL[2]); D.P(29, 17, C.SIL[1]);
+    D.P(12, 16, C.MG[0]); D.P(13, 16, C.MG[1]); D.P(12, 18, C.MG[2]); D.P(13, 18, C.MG[2]); })],
+  ['Eye of the Sleeping Deep', 'Magic: a staff', SL.sprite(38, (D) => {
+    for (let u = 0; u < 24; u++) { const x = 4 + u, y = 34 - u; if (u % 3 === 0) D.disc(x, y, 1.6, C.BN); else { D.P(x, y, u % 3 === 1 ? C.VI[1] : C.VI[2]); D.P(x + 1, y, C.VI[3]); } if (u % 6 === 3) D.glow(x - 2, y - 2, [C.CY[0], C.CY[2]]); }   // a spine of bone knuckles and violet joints
+    D.disc(16, 22, 2.4, C.SIL); D.heart(16, 22, 0.45); curl(D, 13, 21, -2.4, 4, -1.6, 0.9, C.SIL); curl(D, 18, 25, 0.8, 4, 1.6, 0.9, C.SIL);   // a silver collar with the heart
+    curl(D, 26, 12, -1.9, 12, 1.6, 1.8, C.DB); curl(D, 26, 12, 0.2, 12, -1.6, 1.8, C.DB);   // deep blue horns...
+    curl(D, 27, 11, -1.9, 9, 1.7, 0.8, C.MG); curl(D, 27, 11, 0.2, 9, -1.7, 0.8, C.MG);   // ...lined with magenta
+    D.disc(29, 8, 4, C.AM); D.disc(29, 8, 2.2, C.CY); for (let y = -2; y <= 2; y++) D.P(29, 8 + y, [16, 10, 20]); D.P(28, 6, [255, 255, 255]);   // an amber eye with a cyan iris
+    [[22, 3], [35, 12], [33, 1]].forEach(([x, y]) => D.glow(x, y, [C.CY[0], C.CY[2]])); })],
+  ['Lantern of the First Mother', 'Healer: a lantern flail', SL.sprite(34, (D) => {
+    D.diag(2, 32, 6, () => 1, (u, k) => (u < 2 ? C.BZ[1] : (u + k) % 2 ? C.LE[1] : C.LE[2])); curl(D, 7, 27, -2.6, 4, -1.4, 1, C.BZ); curl(D, 8, 28, 0.9, 4, 1.4, 1, C.BZ); D.disc(2, 32, 1.6, C.BZ);
+    const pts = []; for (let i = 0; i <= 28; i++) { const t = i / 28; if (t < 0.2) pts.push([9 + t * 25, 25 - t * 25]); else if (t < 0.8) { const a = (t - 0.2) / 0.6 * Math.PI * 2 + Math.PI * 0.75; pts.push([17 + Math.cos(a) * 5.5, 19 + Math.sin(a) * 5.5]); } else { const k = (t - 0.8) / 0.2, x0 = 17 + Math.cos(Math.PI * 2.75) * 5.5, y0 = 19 + Math.sin(Math.PI * 2.75) * 5.5; pts.push([x0 + (23 - x0) * k, y0 + (14 - y0) * k]); } }
+    pts.forEach(([x, y], i) => { D.P(x, y, i % 2 ? C.SIL[0] : C.SIL[2]); if (i % 2) D.P(x + 1, y, C.SIL[3]); });
+    D.disc(27, 9, 6.5, C.DB); D.disc(27, 9, 4.6, C.CY); D.heart(27, 9, 0.45);
+    for (let k = -1; k <= 1; k++) for (let y = -6; y <= 6; y++) D.P(27 + Math.round(k * Math.sqrt(Math.max(0, 42 - y * y)) * 0.6), 9 + y, C.SIL[k + 1]);
+    D.rect(23, 1, 9, 2, (i, j) => (j ? C.BZ[2] : C.BZ[0])); D.rect(23, 15, 9, 2, (i, j) => (j ? C.BZ[3] : C.BZ[1])); gem(D, 27, 0, C.MG); gem(D, 33, 8, C.MG); gem(D, 20, 8, C.MG); })],
+  ['Crown of the Sunken Court', 'Summoner: a crown-helm', SL.sprite(28, (D) => {
+    for (let y = 13; y < 23; y++) for (let x = 3; x < 25; x++) { if (y > 20 && Math.abs(x - 13.5) > 10 - (y - 20) * 2) continue; D.P(x, y, y < 15 ? C.SIL[0] : y < 16 ? C.BZ[1] : y > 18 ? C.SIL[2] : (x + y) % 3 ? C.DB[1] : C.DB[0]); }
+    curl(D, 3, 16, -2.2, 6, 1.6, 1.2, C.DB); curl(D, 24, 16, -0.9, 6, -1.6, 1.2, C.DB);
+    [[6, 5, C.CY], [9.5, 7, C.MG], [13.5, 10, C.RD], [17.5, 7, C.MG], [21, 5, C.CY]].forEach(([x, h, gp]) => { for (let j = 0; j < h; j++) { const w = j < h * 0.4 ? 1 : 0; for (let dx = -w; dx <= w; dx++) D.P(x + dx, 12 - j, dx < 0 ? C.BN[0] : dx === 0 ? C.BN[1] : C.BN[2]); } gem(D, Math.round(x), 11 - h, gp); });
+    D.heart(14, 18, 0.45); gem(D, 7, 17, C.CY); gem(D, 20, 17, C.CY); })],
+  ['Bulwark of the Old Blood', 'Tank: a round shield', SL.sprite(28, (D) => {
+    const half = (y) => (y < 5 ? 10 + Math.sqrt(y) * 1.4 : 13 * Math.sqrt(Math.max(0, 1 - ((y - 5) / 22) ** 2.2)));
+    for (let y = 1; y < 27; y++) for (let x = 0; x < 28; x++) { const d = Math.abs(x - 13.5), h = half(y), top = 1 + (d / 13) ** 2 * 2; if (d > h || y < top) continue;
+      const rim = d > h - 1.5 || y < top + 1.2, inner = d < h - 4 && y > top + 3 && y < 22; D.P(x, y, rim ? (x < 14 ? C.SIL[0] : C.SIL[2]) : inner ? ((x - 13.5) + (y - 11) < 0 ? C.VI[1] : C.VI[2]) : (x < 14 ? C.DB[1] : C.DB[2])); }
+    [[6, 6], [21, 6], [5, 14], [22, 14], [9, 21], [18, 21]].forEach(([x, y]) => { D.P(x, y, C.BN[0]); D.P(x + 1, y + 1, C.BN[2]); });   // bone studs
+    for (let a = 0; a < 30; a++) { const t = a / 30 * Math.PI * 2; D.P(14 + Math.cos(t) * 5.6, 12 + Math.sin(t) * 5.6, a % 2 ? C.CY[1] : C.CY[2]); }
+    curl(D, 14, 4, -2.6, 4, -1.6, 0.9, C.BZ); curl(D, 14, 4, -0.5, 4, 1.6, 0.9, C.BZ); D.heart(14, 12, 0.45); })],
+  ['Snare of the Abyssal Choir', 'Trapper: a mine bag', SL.sprite(32, (D) => {
+    for (let y = 12; y < 30; y++) for (let x = 4; x < 25; x++) { const half = 8.5 + Math.sin((y - 12) / 18 * Math.PI) * 2.5; if (Math.abs(x - 14.5) > half) continue; D.P(x, y, x < 10 ? C.LE[0] : x < 18 ? C.LE[1] : C.LE[2]); }
+    D.rect(8, 18, 6, 6, (i, j) => (i === 0 || j === 0 ? C.VI[0] : C.VI[2])); for (let k = 0; k < 6; k++) D.P(8 + k, 24, C.BN[1]);   // a violet patch, stitched
+    D.rect(10, 8, 9, 4, (i) => (i < 3 ? C.LE[0] : C.LE[1])); D.line(9, 11, 20, 11, C.SIL[1]); D.rect(13, 10, 3, 3, C.SIL[0]); D.P(14, 11, C.DB[2]);   // neck, silver cord and buckle
+    [[17, 17], [20, 22], [15, 26]].forEach(([x, y]) => D.glow(x, y, [C.CY[0], C.CY[2]]));
+    const mine = (cx, cy, r) => { D.disc(cx, cy, r, C.DB); for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2; D.P(cx + Math.round(Math.cos(t) * (r + 1)), cy + Math.round(Math.sin(t) * (r + 1)), C.BN[k < 4 ? 0 : 2]); } D.P(cx, cy, C.MG[0]); D.P(cx + 1, cy, C.MG[1]); D.P(cx, cy + 1, C.MG[2]); };
+    mine(26, 7, 3); mine(27, 26, 2.4); })],
+  ['Star of the Returning Sea', 'Thrower: a splitting shuriken', SL.sprite(32, (D) => {
+    for (let b = 0; b < 4; b++) { const t0 = b / 4 * Math.PI * 2 - Math.PI / 4, pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, a = t0 + t * 0.7; pts.push([16 + Math.cos(a) * (4 + t * 12), 16 + Math.sin(a) * (4 + t * 12)]); }
+      D.stroke(pts, (t) => 2.6 * (1 - t) + 0.3, C.SIL); pts.slice(2, 9).forEach(([x, y]) => D.P(x - 1, y - 1, C.CY[0])); const [rx, ry] = pts[2]; gem(D, Math.round(rx), Math.round(ry), C.MG); }
+    D.disc(16, 16, 4.6, C.DB); for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2; D.P(16 + Math.cos(t) * 4, 16 + Math.sin(t) * 4, a % 2 ? C.BZ[0] : C.BZ[2]); } D.heart(16, 16, 0.45); })],
+];
+SL.show(items, ['b1', 'b2', 'big'], 8);
+</script></body></html>
