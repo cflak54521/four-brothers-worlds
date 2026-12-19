@@ -523,3 +523,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   wip); light + fights live: yes; crystals right; shafts "more realistic" (done: soft spreading layered light, shifting
   inner rays, a pool of light where it lands, dust); ambushes as now; ring bosses +25% like creatures (done, not the
   Leviathan); far sounds right; next: the legendary staff.
+- Chambers floor + outline put live (Caleb yes).
+- LEGENDARY STAFF (Caleb 2026-12-18): ancient rune magic; tall as the hero with a floating orb at the top; violet like
+  the sword; normal mana. Left click: "as grand as the Terraprisma" but MAGICAL, not summoner-like: orbs of rune light.
+  Right click: click -> a rune circle 10 blocks across appears on the floor, then a pillar of void light falls on it.
+  GETTING IT: the heirloom (legendary sword) can be combined with ANY of the Leviathan's drops to make the legendary
+  weapon for ANY class (this staff = the mage's); made at the Hollow Dark forge. PREVIEW first (pictures + animation).
