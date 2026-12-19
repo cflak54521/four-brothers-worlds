@@ -513,3 +513,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   (roof never in sight); truly nothing visible inside but the anvil, hidden until you're within ~30 blocks; flat floor;
   silence (no hum inside); then put the forges and the whole rune system live. Done, 60 fps inside.
 - Chamber follow-ups (Caleb 2026-12-18): a slight outline of the ground around you in the dark (added, wip); anvil seen from 30 blocks is right; keep the echoing steps. NEXT: natural light + scarier fights.
+- Light + fights built (v4mood.js, wip, NOT live): glow crystals in cave walls in each layer's colour (~1 per 3000
+  blocks), glowcaps (glowing mushrooms) on dry floors, pale blue-white light shafts from cracks in cave roofs with
+  drifting dust (also through water), everything a little brighter (ambient x1.12 + 0.015); dark screen edges below 50%
+  health with a quickening heartbeat; creatures 25% faster (not bosses); a growl or hiss when each creature first comes
+  within 11 blocks; far-off moans and clicks every 18-48 s in the deep; every 60-150 s in the deep (not in towns or
+  forges) a creature of a nearby kind bursts out of the cave wall beside you with no warning. Ring bosses +50% not done (ask).
