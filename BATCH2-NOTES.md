@@ -512,3 +512,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Chamber answers (Caleb 2026-12-18): hall stays warm; chambers 300 wide; the Hollow Dark the same height as the others
   (roof never in sight); truly nothing visible inside but the anvil, hidden until you're within ~30 blocks; flat floor;
   silence (no hum inside); then put the forges and the whole rune system live. Done, 60 fps inside.
+- Chamber follow-ups (Caleb 2026-12-18): a slight outline of the ground around you in the dark (added, wip); anvil seen from 30 blocks is right; keep the echoing steps. NEXT: natural light + scarier fights.

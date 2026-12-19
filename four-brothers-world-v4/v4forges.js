@@ -324,6 +324,11 @@
       if (inside && inside.kind !== 'hall') {   // (Caleb) truly nothing but the anvil, hidden until you're close
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
         const f = inside, ac = center(f), c = P.center(), d = Math.hypot(ac.x - c.x, ac.y - c.y) / TS, vis = Math.max(0, Math.min(1, (30 - d) / 15));
+        { // (Caleb) a slight outline of the ground around you: the top edge of the floor, fading with distance
+          const px0 = Math.floor(c.x / TS), py0 = Math.floor(c.y / TS); g.fillStyle = '#8a8698';
+          for (let y = py0 - 10; y <= py0 + 10; y++) for (let x = px0 - 14; x <= px0 + 14; x++) { const t1 = RW.TILES[WD.get(x, y)], t0 = WD.get(x, y - 1); if (!t1 || !t1.solid || (t0 !== STILL && t0 !== T.air)) continue;
+            const dd = Math.hypot(x - px0, y - py0); if (dd > 13) continue; g.globalAlpha = 0.22 * (1 - dd / 13); g.fillRect(x * TS - cam.x, y * TS - cam.y, TS, 1); }
+          g.globalAlpha = 1; }
         if (vis > 0) { const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y, sp = anvilSprite(f.kind), fl = 0.65 + 0.35 * (Math.sin(t * 13) * 0.3 + Math.sin(t * 7.3) * 0.4 + Math.sin(t * 21) * 0.3), gc = TH[f.kind].glow;
           g.globalAlpha = vis * 0.55; g.drawImage(sp.base, ax - 20, ay - 4, 160, 88); g.globalCompositeOperation = 'lighter'; g.globalAlpha = vis * fl; g.drawImage(sp.gl, ax - 20, ay - 4, 160, 88);
           const gr = g.createRadialGradient(ax + 4 * TS, ay + 8, 2, ax + 4 * TS, ay + 8, 90); gr.addColorStop(0, rgba(gc, 0.25 * fl * vis)); gr.addColorStop(1, rgba(gc, 0)); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(ax + 4 * TS - 90, ay + 8 - 90, 180, 180);
