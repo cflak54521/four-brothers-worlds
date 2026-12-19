@@ -187,7 +187,7 @@
     const bEW = G.enterWorld; G.enterWorld = async function (id) {
       const mine = !L.shown; if (mine) { L.show(G.v4joining ? 'join' : 'world'); busy++; }
       if (mine) { L.set(0.06, 'Opening the world…'); await frames(2); }
-      L.set(mine ? 0.12 : 0.62, 'Carving caves and filling the sea…'); await frames(2);
+      L.set(mine ? 0.12 : 0.62, RWx.v4hugeOn && RWx.v4hugeOn() ? 'Carving a Huge world… this takes a minute or two, and the picture may stand still while it works.' : 'Carving caves and filling the sea…'); await frames(2);   // (Caleb 2026-12-18) Huge worlds take a while
       const r = await bEW.apply(this, arguments);
       L.set(mine ? 0.62 : 0.8, 'Waking the townsfolk…'); await frames(1);
       if (mine && !G.v4inStart && !G.v4joining) { busy--; L.hide(); }

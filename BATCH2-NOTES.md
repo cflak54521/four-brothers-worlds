@@ -426,3 +426,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   shows a "needs a strong computer" note and offers Big on weak computers; painted loading scene with progress + tips and
   lore; 6 mini-boss arenas per layer, twice as many towns, more biomes/ores/caves; Small stays 1280 wide). Full chunk
   rewrite only later if it still lags. THEN the rune system as planned (see the plan message 2026-12-18).
+- Built (wip, not live) 2026-12-18: Small / Medium (was Big) / Huge (10240 x 7826) picker when making a world (Medium
+  default, Huge note, offers Medium on weak computers), v4_size@w shown on the world list; Huge = 6 arenas a layer, biomes
+  up to 4x (18), towns 24, loading line warns it takes a minute or two. Measured: Huge makes in ~73 s (2-core test
+  machine), runs ~58 fps (Medium 60), uses ~1.6 GB (Medium ~190 MB). Memory savings still to do (smoothing layers sparse:
+  ~480 MB -> ~130 MB; explored map in bits).
