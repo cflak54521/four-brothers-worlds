@@ -493,3 +493,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   edges below 50% health, with a heartbeat sound; forge cavern heals you fully in 10 s; the rune name burned onto the
   wall stays forever; anvil stepping stones bob gently; next legendary after light + fights = a staff.
   ORDER: forge previews (stills + animations) -> build forges -> rune system live -> natural light + scarier fights -> legendary staff.
+- Forge look answers (Caleb 2026-12-18): Hollow Dark forge twice as tall, a giant ancestor statue over the anvil, many
+  floating islands, a ring of huge runes circling; Scald columns with glowing lava cracks, some broken and leaning;
+  Boneyard ribs from a giant ancient beast; anvils flicker like fire when idle.
