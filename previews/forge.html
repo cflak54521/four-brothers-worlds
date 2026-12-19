@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<title>Rune forge preview</title>
+<style>body{margin:0;background:#07060c;color:#cfc6e8;font:14px monospace}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* The rune forge (Caleb 2026-12-18): a black stone anvil about 3 blocks wide with a glowing rune pit, in a hidden cave in
+   each layer. It activates rune tablets (boss beaten + the layer's ore bars + the quest), upgrades them with mini-boss
+   materials (+10%) and breaks spare tablets into materials. Panels: the cave, the forge window, activating a tablet. */
+const PX = 3, W = 420, H = 300, cv = document.getElementById('c'); cv.width = W * PX; cv.height = H * PX;
+const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d');
+const px = (x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const glow = (x, y, r, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
+const label = (t, x, y, c, s) => { g.fillStyle = c || '#cfc6e8'; g.font = (s || 8) + 'px monospace'; g.fillText(t, x, y); };
+const RUNE = '150,110,255';
+// the anvil, 48 px wide (3 blocks of 16): horn to the left, flat face, a rune pit carved in, waist, wide stepped base
+function anvil(x0, y0, pit) {
+  const B = ['#2c2832', '#1e1b24', '#141218', '#0a090d'];
+  const rows = [[4, 44], [2, 46], [0, 48], [0, 48], [2, 46], [12, 36], [14, 34], [15, 33], [15, 33], [14, 34], [10, 38], [6, 42], [4, 44], [4, 44]];   // [from, to] per 2-px row
+  rows.forEach(([a, b], r) => { for (let yy = 0; yy < 2; yy++) for (let x = a; x < b; x++) { const y = r * 2 + yy, edge = x === a || x === b - 1 || (r === 0 && yy === 0); px(x0 + x, y0 + y, edge ? B[3] : y < 3 ? B[0] : x < a + 3 ? B[1] : (x + y * 3) % 11 === 0 ? B[0] : B[2]); } });
+  for (let x = 0; x < 10; x++) { const t = x / 10; px(x0 - 10 + x, y0 + 2 + t * 3, B[1]); px(x0 - 10 + x, y0 + 3 + t * 3, B[2]); px(x0 - 10 + x, y0 + 4 + t * 2.5, B[3]); }   // the horn
+  // the rune pit: a recessed square in the face, glowing from inside
+  const k = pit == null ? 0.8 : pit; rect(x0 + 18, y0 + 2, 12, 6, '#050408'); glow(x0 + 24, y0 + 5, 18 + k * 10, RUNE, 0.25 + 0.4 * k);
+  [[1, 1], [2, 1], [3, 2], [4, 3], [5, 2], [6, 1], [7, 1], [8, 2], [9, 3], [3, 4], [6, 4], [9, 4]].forEach(([a, b]) => px(x0 + 19 + a, y0 + 2 + b, '#c8a8ff', 0.5 + 0.5 * k));
+  // carved runes on the waist, glowing faintly
+  [[0, 0], [0, 1], [1, 2], [2, 1], [2, 0], [5, 0], [5, 1], [5, 2], [6, 1], [7, 0]].forEach(([a, b]) => px(x0 + 19 + a, y0 + 15 + b, '#6a4ab8', 0.8));
+}
+// ---------------- panel 1: the forge in its hidden cave ----------------
+function cave(x0, y0, w, h) {
+  rect(x0, y0, w, h, '#0a0910');
+  // rough walls: a lumpy ellipse cut out of the rock
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x - w / 2) / (w * 0.46), v = (y - h * 0.55) / (h * 0.5), n = Math.sin(x * 0.4) * 0.05 + Math.sin(y * 0.5 + x * 0.1) * 0.05 + (rnd() - 0.5) * 0.03;
+    if (u * u + v * v > 1 + n) px(x0 + x, y0 + y, (x * 7 + y * 3) % 13 === 0 ? '#2a2632' : (x + y) % 5 === 0 ? '#1c1a22' : '#16141c'); }
+  rect(x0 + 10, y0 + h - 22, w - 20, 22, '#16141c'); for (let x = 10; x < w - 10; x++) px(x0 + x, y0 + h - 22, '#2a2632');   // floor
+  // glowing moss, crystals, a drip
+  for (let i = 0; i < 26; i++) { const x = x0 + 14 + rnd() * (w - 28), y = y0 + h - 23 - rnd() * 3; px(x, y, '#3ae0a0', 0.8); glow(x, y, 5, '58,224,160', 0.15); }
+  [[0.12, 0.45], [0.85, 0.38], [0.2, 0.2]].forEach(([a, b], i) => { const x = x0 + w * a, y = y0 + h * b; for (let k = 0; k < 6; k++) { px(x + (i % 2 ? -k * 0.5 : k * 0.5), y - k, '#7ad0ff'); px(x + (i % 2 ? -k * 0.5 : k * 0.5) + 1, y - k, '#3a7ac8'); } glow(x, y - 3, 12, '122,208,255', 0.25); });
+  anvil(x0 + w / 2 - 24, y0 + h - 50);
+  // a faint light shaft from a crack above
+  g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, 'rgba(120,150,220,0.12)'); gr.addColorStop(1, 'rgba(120,150,220,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + w * 0.55, y0); g.lineTo(x0 + w * 0.6, y0); g.lineTo(x0 + w * 0.68, y0 + h); g.lineTo(x0 + w * 0.5, y0 + h); g.fill(); g.restore();
+  // the hero, to scale (about 1 block)
+  rect(x0 + w / 2 + 40, y0 + h - 37, 10, 15, '#8a8278'); rect(x0 + w / 2 + 39, y0 + h - 40, 12, 5, '#c0704a'); px(x0 + w / 2 + 46, y0 + h - 33, '#f0a030'); px(x0 + w / 2 + 48, y0 + h - 33, '#f0a030');
+}
+// ---------------- panel 2: the forge window ----------------
+function windowPanel(x0, y0) {
+  const w = 190, h = 120; rect(x0, y0, w, h, '#1a1720'); rect(x0 + 2, y0 + 2, w - 4, h - 4, '#24202c'); for (let x = 0; x < w; x++) { px(x0 + x, y0, '#3e3658'); px(x0 + x, y0 + h - 1, '#0c0a10'); }
+  label('RUNE FORGE', x0 + 60, y0 + 14, '#e8dcff', 10);
+  // tabs
+  ['Activate', 'Upgrade', 'Break down'].forEach((t, i) => { rect(x0 + 8 + i * 60, y0 + 20, 56, 12, i === 0 ? '#3e3658' : '#2a2632'); label(t, x0 + 12 + i * 60, y0 + 29, i === 0 ? '#ffffff' : '#9a90b8'); });
+  // the tablet slot
+  rect(x0 + 10, y0 + 40, 30, 36, '#0c0a10'); rect(x0 + 14, y0 + 44, 22, 28, '#4a4452'); [[25, 48], [25, 50], [25, 52], [24, 54], [26, 54], [23, 56], [27, 56], [25, 60], [25, 62]].forEach(([a, b]) => px(x0 + a, y0 + b, '#9a6ae8')); label('Iron rune', x0 + 6, y0 + 86, '#cfc6e8');
+  // the needs
+  const needs = [['Layer boss beaten', true], ['Iron bars  5 / 5', true], ['Quest: The Drowned Bell', true], ['Coins  60 / 60', true]];
+  needs.forEach(([t, ok], i) => { label((ok ? '✓ ' : '✗ ') + t, x0 + 52, y0 + 48 + i * 11, ok ? '#7ae0a0' : '#e07a7a'); });
+  rect(x0 + 52, y0 + 96, 80, 16, '#5a3ab8'); rect(x0 + 53, y0 + 97, 78, 2, '#8a6ae8'); label('ACTIVATE', x0 + 72, y0 + 107, '#ffffff', 9);
+  label('Upgrade: +10% mining with mini-boss materials', x0 + 4, y0 + h + 12, '#8a80a8');
+  label('Break down: spare tablets -> materials', x0 + 4, y0 + h + 22, '#8a80a8');
+}
+// ---------------- panel 3: activating a tablet (frames) ----------------
+function frames(x0, y0) {
+  const N = 5; for (let i = 0; i < N; i++) { const fx = x0 + i * 82, k = i / (N - 1); rect(fx, y0, 78, 70, '#0a0910'); anvil(fx + 15, y0 + 40, 0.3 + k * 0.7);
+    const ty = y0 + 12 + Math.min(1, k * 2) * 22; // the tablet lowers into the pit
+    if (i < 4) { rect(fx + 34, ty, 10, 13, '#4a4452'); rect(fx + 35, ty + 1, 8, 11, '#5a5462'); px(fx + 39, ty + 3, '#9a6ae8'); px(fx + 39, ty + 5, '#9a6ae8'); px(fx + 38, ty + 7, '#9a6ae8'); px(fx + 40, ty + 7, '#9a6ae8'); }
+    if (i >= 2) for (let r = 0; r < 8 * (i - 1); r++) { const a = rnd() * 6.283, d = 6 + rnd() * 20 * k; px(fx + 39 + Math.cos(a) * d, y0 + 42 - Math.abs(Math.sin(a)) * d * 1.4, rnd() < 0.5 ? '#e8dcff' : '#9a6ae8'); }   // runes lift off as sparks
+    if (i === 3) { glow(fx + 39, y0 + 40, 40, RUNE, 0.6); }
+    if (i === 4) { glow(fx + 39, y0 + 30, 50, RUNE, 0.9); rect(fx + 33, y0 + 8, 12, 15, '#6a5ab0'); for (let q = 0; q < 6; q++) px(fx + 39, y0 + 10 + q * 2, '#ffffff'); label('IRON RUNE', fx + 14, y0 + 66, '#e8dcff'); }
+    label(['place', 'lowers in', 'runes lift', 'flash', 'yours'][i], fx + 4, y0 + 8, '#8a80a8'); }
+}
+g.fillStyle = '#07060c'; g.fillRect(0, 0, W, H);
+label('the rune forge in a hidden cave (about 3 blocks wide)', 6, 10); cave(4, 14, 210, 120);
+label('the forge window', 226, 10); windowPanel(222, 16);
+label('activating a tablet', 6, 170); frames(4, 176);
+label('(all the forges are similar anvils; the Coral one may be a sunken ship\'s furnace - asking)', 6, 262, '#8a80a8');
+out.drawImage(lo, 0, 0, W * PX, H * PX);
+</script></body></html>
