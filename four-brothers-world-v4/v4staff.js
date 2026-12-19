@@ -68,7 +68,11 @@
   function circle() {
     if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
     const m = RW.mouseWorld(), tx = Math.floor(m.x / TS); let ty = Math.floor(m.y / TS), n = 0; while (n++ < 40 && !(WD.solid(tx, ty + 1))) ty++; if (n >= 40) ty = Math.floor(m.y / TS);
-    P.mana -= PILLAR_MANA; pillarCd = PILLAR_CD; CIRCLES.push({ x: m.x, y: (ty + 1) * TS, t: 0, hit: false }); snd('choir');
+    // (Caleb: 3D, no overlapping) the circle lies on this floor only: it stops where the floor ends or a wall rises,
+    // and the pillar falls from the roof above, not through it
+    const fy = ty + 1, ok = (x) => WD.solid(x, fy) && !WD.solid(x, fy - 1); let xl = tx, xr = tx; const n5 = Math.ceil(R10 / TS);
+    while (xl > tx - n5 && ok(xl - 1)) xl--; while (xr < tx + n5 && ok(xr + 1)) xr++; let cy2 = ty; while (cy2 > ty - 60 && !WD.solid(tx, cy2 - 1)) cy2--;
+    P.mana -= PILLAR_MANA; pillarCd = PILLAR_CD; CIRCLES.push({ x: m.x, y: fy * TS, t: 0, hit: false, xl: xl * TS, xr: (xr + 1) * TS, roof: cy2 * TS }); snd('choir');
   }
   function updCircles(dt) {
     for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; c.t += dt;
@@ -76,7 +80,7 @@
         foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, PILLAR_DMG, 6, 520); });
         for (let k = 0; k < 40; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, l: 0.9, g: k % 4 === 0 ? k % GLY.length : -1 }); }
       if (c.t > 1.15 && c.t < 2.2 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
-      else if (c.t < 1.15 && RW.fx.light) RW.fx.light(c.x, c.y - 8, 0.25 * c.t, 0.15 * c.t, 0.5 * c.t);
+      else if (c.t < 1.15 && RW.fx.light) for (let k = -2; k <= 2; k++) RW.fx.light(c.x + k * R10 * 0.4, c.y - 8, 0.5 * Math.min(1, c.t * 1.5), 0.32 * Math.min(1, c.t * 1.5), 0.9 * Math.min(1, c.t * 1.5));
       if (c.t > 3.2) CIRCLES.splice(i, 1); }
   }
   // ---------------- input ----------------
@@ -113,6 +117,22 @@
     } catch (e) { /* only a look */ }
     return r;
   };
+  // (Caleb: like Terraria's magic circles) a flat rune circle facing you, standing on the floor (its bottom on the floor
+  // line, so it never covers the ground), turning slowly: three rings that spin opposite ways, runes round the rim and a
+  // star inside; it brightens until the pillar falls through it
+  function ring(g, c, ox, oy, half) {
+    if (half === 'back') return;
+    const u = c.t, R = Math.max(TS * 1.5, Math.min(R10, (c.y - c.roof) / 2 - 2)), cx = c.x + ox, cy = c.y + oy - 1 - R,   /* shrinks to fit a low room, never through the roof */ draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
+    if (fade <= 0) return; g.save(); g.beginPath(); g.rect(cx - R - 8, cy - R - 8, R * 2 + 16, R * 2 + 8); g.clip(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1); gr.addColorStop(0, 'rgba(' + VIO + ',' + (0.18 * draw + 0.22 * bright) * fade + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
+    for (let rg = 0; rg < 3; rg++) { const rr = R * [1, 0.82, 0.5][rg], n = Math.round(200 * draw); g.fillStyle = rg === 1 ? MID : PALE; g.globalAlpha = (0.55 + bright * 0.45) * fade;
+      for (let i = 0; i < n; i++) { const a = i / 200 * Math.PI * 2 + (rg % 2 ? -1 : 1) * u * (0.5 + rg * 0.25) - Math.PI / 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), rg ? 1 : 2, rg ? 1 : 2); } }
+    for (let i = 0; i < 14; i++) { if (i / 14 > draw) continue; const a = i / 14 * Math.PI * 2 + u * 0.5 - Math.PI / 2, gx = Math.round(cx + Math.cos(a) * R * 0.91), gy = Math.round(cy + Math.sin(a) * R * 0.91); g.globalAlpha = (0.7 + bright * 0.3) * fade; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(gx - 1 + p2 * 2, gy - 2 + v * 2, 2, 2)); }
+    g.globalAlpha = (0.5 + bright * 0.5) * fade * draw; g.strokeStyle = MID; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5 - u * 0.7, x = cx + Math.cos(a) * R * 0.5, y = cy + Math.sin(a) * R * 0.5; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();   // the star inside
+    if (u > 1.15 && u < 1.6) { const sw = (u - 1.15) / 0.45; g.globalAlpha = 1 - sw; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * (1 + sw * 0.6), 0, Math.PI * 2); g.stroke(); }   // a ring of light bursts outward as the pillar lands
+    g.restore(); }
+  const baseUnder = RW.fx.drawUnder;
+  RW.fx.drawUnder = function (g, cam) { try { CIRCLES.forEach((c) => ring(g, c, -cam.x, -cam.y, 'back')); } catch (e) { /* only a look */ } return baseUnder.apply(this, arguments); };
   const baseOver = RW.fx.drawOver;
   RW.fx.drawOver = function (g, cam) {
     const r = baseOver.apply(this, arguments);
@@ -128,19 +148,16 @@
         const x = Math.round(q.x + ox), y = Math.round(q.y + oy); glow(x, y, 14, 0.6); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(x, y, 1, 1);
         g.globalAlpha = 0.55; g.fillStyle = MID; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 9 + v, 1, 1)); g.globalAlpha = 1; });
       PARTS.forEach((q) => { g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = PALE; if (q.g >= 0) GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox) + u, Math.round(q.y + oy) + v, 1, 1)); else g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
-      // rune circles and pillars of void light
-      CIRCLES.forEach((c) => { const u = c.t, cx = c.x + ox, cy = c.y + oy - 1, draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
-        if (fade > 0) { for (let ring = 0; ring < 3; ring++) { const rr = R10 * [1, 0.78, 0.45][ring], n = Math.round(140 * draw); g.fillStyle = ring === 1 ? MID : PALE; g.globalAlpha = (0.5 + bright * 0.5) * fade;
-            for (let i = 0; i < n; i++) { const a = i / 140 * Math.PI * 2 + (ring % 2 ? -1 : 1) * u * (0.6 + ring * 0.3); g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr * 0.22), 1, 1); } }
-          for (let i = 0; i < 12; i++) { if (i / 12 > draw) continue; const a = i / 12 * Math.PI * 2 + u * 0.6; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(Math.round(cx + Math.cos(a) * R10 * 0.89) + p2, Math.round(cy - 2 + Math.sin(a) * R10 * 0.2) + v, 1, 1)); }
-          g.globalAlpha = 1; glow(cx, cy, R10 * 1.3, 0.25 * draw * fade + bright * 0.2 * fade); }
-        // the pillar: bigger and darker (Caleb): a wide void core with violet edges and a thin white heart
-        const fall = (u - 0.9) / 0.25; if (fall > 0 && u < 2.6) { const top = -cam.y - 400 + oy * 0 + 0, bot = Math.min(cy, (cy - 900) + fall * 900), life = u < 1.9 ? 1 : Math.max(0, 1 - (u - 1.9) / 0.7), wq = (R10 * 0.62) * life + Math.sin(u * 40) * 1.2, y0 = Math.max(-50, cy - 900);
+      // rune circles (front halves) and pillars of void light
+      CIRCLES.forEach((c) => { ring(g, c, ox, oy, 'front');
+        const u = c.t, cx = c.x + ox, cy = c.y + oy - 1, fall = (u - 0.9) / 0.25;
+        // the pillar: bigger and darker (Caleb): a wide void core with violet edges and a thin white heart, from the roof down
+        if (fall > 0 && u < 2.6) { const y0 = Math.max(c.roof + oy, cy - 900), bot = Math.min(cy, y0 + fall * (cy - y0)), life = u < 1.9 ? 1 : Math.max(0, 1 - (u - 1.9) / 0.7), wq = (R10 * 0.62) * life + Math.sin(u * 40) * 1.2;
+          g.save(); g.beginPath(); g.rect(cx - R10 * 2, y0, R10 * 4, cy - y0 + 2); g.clip();
           const gr = g.createLinearGradient(cx - wq * 1.9, 0, cx + wq * 1.9, 0); gr.addColorStop(0, 'rgba(' + VIO + ',0)'); gr.addColorStop(0.22, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(0.5, 'rgba(240,230,255,' + 0.9 * life + ')'); gr.addColorStop(0.78, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)');
           g.fillStyle = gr; g.fillRect(cx - wq * 1.9, y0, wq * 3.8, bot - y0);
           g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85 * life; g.fillStyle = '#05020c'; g.fillRect(cx - wq * 0.55, y0, wq * 1.1, bot - y0); g.globalAlpha = 0.9 * life; g.fillStyle = '#ffffff'; g.fillRect(Math.round(cx - 1), y0, 2, bot - y0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
-          if (fall >= 1 && u < 1.35) glow(cx, cy, 180, 0.7 * (1 - (u - 1.15) / 0.2), '255,255,255');
-          if (fall >= 1) { const sw = Math.min(1, (u - 1.15) / 0.45); if (sw < 1) { g.globalAlpha = 1 - sw; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R10 * (0.4 + sw * 1.8), R10 * (0.4 + sw * 1.8) * 0.22, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } } } });
+          if (fall >= 1 && u < 1.35) glow(cx, cy, 180, 0.7 * (1 - (u - 1.15) / 0.2), '255,255,255'); g.restore(); } });
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
