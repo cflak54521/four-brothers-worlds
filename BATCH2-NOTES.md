@@ -412,3 +412,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   and Kelp anvils first; anvils: more decorations, bigger glow, shapes differ more per layer; the stone window less
   perfect (rougher, chipped); footsteps loud and eerie; music fades out completely in the cavern; entrance = a sealed
   door that opens when you get close.
+- Forge round 3 preview (previews/forge3.html): themed caverns (Coral drowned temple, Kelp curtains, Scald basalt + lava channels, Boneyard ribcage, Hollow Dark floating stone), rune-covered anvils with their own shapes, rough chipped window, round rune door.
