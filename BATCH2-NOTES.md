@@ -519,3 +519,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   health with a quickening heartbeat; creatures 25% faster (not bosses); a growl or hiss when each creature first comes
   within 11 blocks; far-off moans and clicks every 18-48 s in the deep; every 60-150 s in the deep (not in towns or
   forges) a creature of a nearby kind bursts out of the cave wall beside you with no warning. Ring bosses +50% not done (ask).
+- Answers (Caleb 2026-12-18): chamber floor perfectly flat (done: round top, straight walls, flat floor wall to wall;
+  wip); light + fights live: yes; crystals right; shafts "more realistic" (done: soft spreading layered light, shifting
+  inner rays, a pool of light where it lands, dust); ambushes as now; ring bosses +25% like creatures (done, not the
+  Leviathan); far sounds right; next: the legendary staff.

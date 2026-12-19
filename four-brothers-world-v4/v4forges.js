@@ -74,7 +74,8 @@
   }
   // a dry cavern: a squarish round pocket with a flat floor, ancient stone all round, a floating island with the anvil
   function cavern(li, kind, cx, cy, rw, rh, get, set, setBg, rnd, rock) {
-    const S = STONE[kind], Q = (x, y, g) => (Math.abs((x - cx) / (rw + g)) ** 4 + Math.abs((y - cy) / (rh + g)) ** 4), inside = (x, y) => Q(x, y, 0) < 1;
+    // (Caleb) a perfectly flat floor: round at the top, straight walls in the lower half down to a flat floor
+    const S = STONE[kind], Q = (x, y, g) => (y >= cy ? Math.abs((x - cx) / (rw + g)) ** 4 + (y > cy + rh + g ? 9 : 0) : Math.abs((x - cx) / (rw + g)) ** 4 + Math.abs((y - cy) / (rh + g)) ** 4), inside = (x, y) => Q(x, y, 0) < 1;
     const floorY = cy + Math.round(rh * 0.86);
     let nw = 0, na = 0; for (let q = 0; q < 24; q++) { const a = q / 24 * Math.PI * 2, t = get(Math.round(cx + Math.cos(a) * (rw + 14)), Math.round(cy + Math.sin(a) * (rh + 14))); if (t === T.water) nw++; else if (t === T.air) na++; }
     const OPEN = nw > na ? T.water : T.air;

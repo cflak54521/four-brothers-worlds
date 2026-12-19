@@ -77,12 +77,17 @@
     const r = baseOver.apply(this, arguments);
     try { const S = WD.meta && WD.meta.v4shafts; if (S && WD.def && WD.def.id === 'rock') { const t = performance.now() / 1000, vw = g.canvas.width, vh = g.canvas.height; g.save(); g.globalCompositeOperation = 'lighter';
         for (const s of S) { const x0 = (s.x + 0.5) * TS - cam.x, y0 = s.top * TS - cam.y, y1 = (s.bot + 1) * TS - cam.y; if (x0 < -300 || x0 > vw + 300 || y1 < 0 || y0 > vh) continue;
-          const wTop = s.w * TS * 0.5, wBot = s.w * TS * 1.6, lx = s.lean * (y1 - y0), sh = 0.8 + 0.2 * Math.sin(t * 0.7 + s.x);
-          const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(210,235,255,' + (0.42 * sh) + ')'); gr.addColorStop(0.55, 'rgba(180,215,255,' + (0.18 * sh) + ')'); gr.addColorStop(1, 'rgba(160,200,255,0)');
-          g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - wTop, y0); g.lineTo(x0 + wTop, y0); g.lineTo(x0 + lx + wBot, y1); g.lineTo(x0 + lx - wBot, y1); g.closePath(); g.fill();
-          g.fillStyle = 'rgba(235,248,255,' + (0.7 * sh) + ')'; g.fillRect(Math.round(x0 - wTop), Math.round(y0), Math.round(wTop * 2), 2);   // the bright crack in the roof
-          for (let k = 0; k < 9; k++) { const u = ((t * 0.04 + k * 0.113 + s.x * 0.37) % 1), dy = y0 + u * (y1 - y0), dx = x0 + lx * u + Math.sin(t * 0.6 + k * 2.1) * wBot * 0.6 * u; g.fillStyle = 'rgba(230,245,255,' + (0.35 * (1 - u)) + ')'; g.fillRect(Math.round(dx), Math.round(dy), 1, 1); }
-          if (RW.fx.light && Math.random() < 0.5) { const u = Math.random() * 0.8; RW.fx.light(s.x * TS + 8 + s.lean * u * (s.bot - s.top) * TS, (s.top + u * (s.bot - s.top)) * TS, 0.16, 0.2, 0.26); } }
+          // (Caleb: more realistic) soft-edged light that spreads and fades as it falls, a few brighter rays inside that
+          // shift slowly, a soft pool of light where it lands, and dust drifting through it
+          const H = y1 - y0, lx = s.lean * H, sh = 0.85 + 0.15 * Math.sin(t * 0.5 + s.x), wT = s.w * TS * 0.45, wB = s.w * TS * 2.2;
+          for (let k = 0; k < 5; k++) { const f = 1 + k * 0.45, a = (0.085 / (1 + k * 0.9)) * sh, gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(215,235,255,' + a * 1.4 + ')'); gr.addColorStop(0.35, 'rgba(195,222,255,' + a + ')'); gr.addColorStop(1, 'rgba(180,210,255,0)');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - wT * f, y0); g.lineTo(x0 + wT * f, y0); g.lineTo(x0 + lx + wB * f, y1); g.lineTo(x0 + lx - wB * f, y1); g.closePath(); g.fill(); }
+          for (let k = 0; k < 3; k++) { const o = Math.sin(t * 0.23 + k * 2.4 + s.x) * 0.6, a = 0.05 * (0.6 + 0.4 * Math.sin(t * 0.9 + k * 1.7)), gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(235,245,255,' + a + ')'); gr.addColorStop(0.8, 'rgba(220,235,255,0)');
+            g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + o * wT - 1, y0); g.lineTo(x0 + o * wT + 1, y0); g.lineTo(x0 + lx + o * wB + 3, y0 + H * 0.8); g.lineTo(x0 + lx + o * wB - 3, y0 + H * 0.8); g.closePath(); g.fill(); }
+          const pool = g.createRadialGradient(x0 + lx, y1, 1, x0 + lx, y1, wB * 1.8); pool.addColorStop(0, 'rgba(190,220,255,' + 0.12 * sh + ')'); pool.addColorStop(1, 'rgba(190,220,255,0)'); g.fillStyle = pool; g.save(); g.translate(x0 + lx, y1); g.scale(1, 0.35); g.translate(-(x0 + lx), -y1); g.fillRect(x0 + lx - wB * 2, y1 - wB * 2, wB * 4, wB * 4); g.restore();
+          g.fillStyle = 'rgba(235,248,255,' + (0.45 * sh) + ')'; g.fillRect(Math.round(x0 - wT), Math.round(y0), Math.round(wT * 2), 1);   // the crack in the roof
+          for (let k = 0; k < 14; k++) { const u = ((t * 0.025 + k * 0.0713 + s.x * 0.37) % 1), dy = y0 + u * H, dx = x0 + lx * u + Math.sin(t * 0.4 + k * 2.1) * wB * 0.7 * u; g.fillStyle = 'rgba(235,245,255,' + (0.4 * (1 - u) * (0.5 + 0.5 * Math.sin(t * 2 + k))) + ')'; g.fillRect(Math.round(dx), Math.round(dy), 1, 1); }
+          if (RW.fx.light && Math.random() < 0.5) { const u = Math.random() * 0.9; RW.fx.light(s.x * TS + 8 + s.lean * u * (s.bot - s.top) * TS, (s.top + u * (s.bot - s.top)) * TS, 0.13, 0.16, 0.21); } }
         g.restore(); } } catch (e) { /* only a look */ }
     return r;
   };
@@ -111,7 +116,7 @@
   const bSpawn = E.spawnEnemy;
   E.spawnEnemy = function () {
     const e = bSpawn.apply(this, arguments);
-    try { if (e && WD.def && WD.def.id === 'rock') { const sp = RW.SPECIES[e.sp]; if (sp && !sp.__v4fast && !isBoss(sp, e) && sp.speed) { sp.__v4fast = 1; sp.speed *= 1.25; } } } catch (x) { /* as it was */ }
+    try { if (e && WD.def && WD.def.id === 'rock') { const sp = RW.SPECIES[e.sp]; if (sp && !sp.__v4fast && sp.role !== 'npc' && e.sp !== 'gemscale_leviathan' && sp.speed) { sp.__v4fast = 1; sp.speed *= 1.25; /* (Caleb) ring bosses +25% too */ } } } catch (x) { /* as it was */ }
     return e;
   };
 
