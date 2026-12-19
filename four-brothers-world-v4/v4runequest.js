@@ -114,7 +114,7 @@
   const dirWord = (x) => (x < WD.W * 0.35 ? 'toward the west' : x > WD.W * 0.65 ? 'toward the east' : 'beneath the middle of the world');
   function questLine(q, n) {
     const r = rng(n * 31 + 7), L = LAYER[q.L] || '';
-    if (q.k === 'bring') return 'Bring the Keeper ' + needOf(q).map(([id, k]) => k + ' ' + plural(nm(id).toLowerCase(), k)).join(' and ') + '. ' + pick(r, ['Learn the stone with your hands.', 'The world gives to those who break it.', 'Begin small.']);
+    if (q.k === 'bring') return 'Lay ' + needOf(q).map(([id, k]) => k + ' ' + plural(nm(id).toLowerCase(), k)).join(' and ') + ' on the anvil. ' + pick(r, ['Learn the stone with your hands.', 'The world gives to those who break it.', 'Begin small.']);
     if (q.k === 'kill') return q.L ? 'Silence ' + q.c + ' of what crawls in the ' + L + '.' : pick(r, ['Prove your fist on ' + q.c + ' of the creatures that roam.', 'Strike down ' + q.c + ' creatures. Stone must learn to fight.']);
     if (q.k === 'mini') return 'Something great guards the ' + L + '. Break it.';
     if (q.k === 'find') { const sp = spotFor(n, q.i); return 'A rune of ours sleeps in the ' + L + ', deep in the rock' + (sp ? ', ' + dirWord(sp.x) : '') + '. Find its light.'; }
@@ -123,7 +123,7 @@
     return '';
   }
   const TOUCH = ['We carved this before the sea came.', 'You found us. Good.', 'Our hands were stone, like yours.', 'Listen. The rock remembers.', 'Deeper, child of stone.', 'This one was cut by your blood.'];
-  const TABLET = (n) => 'The ' + RUNES[n].n + ' rune is yours. Take its tablet to the Keeper.';
+  const TABLET = (n) => 'The ' + RUNES[n].n + ' rune is yours. Take its tablet to the forge.';
 
   // ---------------- wall runes: hidden deep in their layer ----------------
   const spots = {};
@@ -255,5 +255,6 @@
   // a button in the bag's header
   try { const ph = document.querySelector('#inv .phead'); if (ph) { const b = el('button', 'btn small', 'Runes (U)'); b.type = 'button'; b.style.marginLeft = 'auto'; b.style.marginRight = '6px'; b.onclick = () => openRunes(); ph.insertBefore(b, ph.querySelector('[data-close]')); } } catch (e) { /* fine */ }
 
-  RW.v4rq = { state: S, questsFor, cur, give, advance, spotFor, speak, openRunes, ACT, line: questLine };
+  RW.v4rq = { state: S, questsFor, cur, give, advance, spotFor, speak, openRunes, ACT, line: questLine, needOf, canPay, pay };
+  RW.v4runeBreaks = (n) => 'You can break ' + BREAKS[n] + '.';
 })(window.RW);

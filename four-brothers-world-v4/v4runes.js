@@ -39,11 +39,11 @@
   Object.keys(ORE_HARD).forEach((k) => { const id = RW.T[k]; if (id != null && RW.TILES[id]) RW.TILES[id].hard = ORE_HARD[k]; });
 
   // ---------------- small extras ----------------
-  RW.v4reach = () => 5.2 + lvl() / MAX;   // up to +1 block by the last rune
-  const senseR = () => (lvl() ? 3 + lvl() * 1.2 : 0);   // ore sense range in blocks
+  RW.v4reach = () => (5.2 + lvl() / MAX) * (RW.v4runeMul ? RW.v4runeMul() : 1);   // forge upgrades add 10% each   // up to +1 block by the last rune
+  const senseR = () => (lvl() ? (3 + lvl() * 1.2) * (RW.v4runeMul ? RW.v4runeMul() : 1) : 0);   // ore sense range in blocks
   const baseUp = E && E.updateShots;
   if (baseUp) E.updateShots = function (dt) { const r = baseUp.apply(this, arguments);
-    try { const n = lvl(); if (n && !P.dead && RW.fx && RW.fx.light) { const c = P.center(), k = 0.1 + n * 0.012, col = RUNES[n].c, rgb = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16) / 255); RW.fx.light(c.x, c.y, k * (0.6 + rgb[0] * 0.4), k * (0.6 + rgb[1] * 0.4), k * (0.6 + rgb[2] * 0.4)); } } catch (e) { /* only light */ }
+    try { const n = lvl(); if (n && !P.dead && RW.fx && RW.fx.light) { const c = P.center(), k = (0.1 + n * 0.012) * (RW.v4runeMul ? RW.v4runeMul() : 1), col = RUNES[n].c, rgb = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16) / 255); RW.fx.light(c.x, c.y, k * (0.6 + rgb[0] * 0.4), k * (0.6 + rgb[1] * 0.4), k * (0.6 + rgb[2] * 0.4)); } } catch (e) { /* only light */ }
     return r; };
   // faster placing: the place cooldown, if the game has one, shrinks a little with each rune
   const baseTP = P.tryPlace;

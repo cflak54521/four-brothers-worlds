@@ -499,3 +499,13 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Forge preview round 5 made (previews/forge5.html + forge-preview5.png, previews/forge5anim.html + forge-anim5.gif):
   Stalagmere cliff hall, all 5 caverns with floating islands + bobbing stepping stones, Hollow Dark grand (ancestor
   statue, rune ring, islands), Wake/Upgrade window, door splitting in 4; animation of the door and the waking.
+- Forges built (v4forges.js, wip, NOT live): Stalagmere hall beside town (runes 1-8, fire light, quests given there),
+  5 layer chambers (~200x200, Hollow Dark 200x400), dry still air water can't enter, unbreakable ancient stone, round
+  door that splits in 4 when touched (2.6 s, rumble), hum within 100 blocks, never on the map, music fades, echoing
+  steps, heal in 10 s, no creatures, no building; click the anvil: Wake (4 s: 3 strikes, tablet floats, wall runes,
+  voice, flash+shake, banner, name burned above the anvil forever) / Upgrade x5 (+10% mining speed, reach, ore sense,
+  light; costs mini-boss material + bars + coins; resets each rune); bring-quests are laid on the anvil; the Rune
+  Keeper now only points the way. 60 fps inside at normal zoom.
+- Caleb 2026-12-18 21:40: "remake all the chambers to massive pitch black rooms with a anvil at the edge furthest away
+  from the enterance" -> done for the 5 layer chambers: no island, steps, themed walls or extra light; pitch black,
+  no back wall; anvil on the floor at the far wall (still glows and flickers). The hall kept as is (asking).
