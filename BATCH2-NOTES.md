@@ -496,3 +496,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Forge look answers (Caleb 2026-12-18): Hollow Dark forge twice as tall, a giant ancestor statue over the anvil, many
   floating islands, a ring of huge runes circling; Scald columns with glowing lava cracks, some broken and leaning;
   Boneyard ribs from a giant ancient beast; anvils flicker like fire when idle.
+- Forge preview round 5 made (previews/forge5.html + forge-preview5.png, previews/forge5anim.html + forge-anim5.gif):
+  Stalagmere cliff hall, all 5 caverns with floating islands + bobbing stepping stones, Hollow Dark grand (ancestor
+  statue, rune ring, islands), Wake/Upgrade window, door splitting in 4; animation of the door and the waking.
