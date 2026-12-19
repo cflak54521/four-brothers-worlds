@@ -380,3 +380,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   runes with smaller steps, costs stay the same, rune marks show on your hero's body, build the mini-boss rune upgrades
   (mine a bit faster each time, max 10). Said both "change what they do" and "mining only": asking which.
 - Gem guardians put live (Caleb: yes).
+- Runes round 2: mining plus small extras; about 20 runes; any rune can be found anywhere (random); marks = glowing carved
+  lines on the body, more as you level, each rune's own colour, always bright; upgrades +10% each; "change the whole
+  rune keeper thing" (asking what instead).
