@@ -538,3 +538,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   per cast of 3), pillar 2600 dmg to everything in the 10-block circle and up, thrown up, 40 mana, 6 s cooldown.
 - Staff: renamed Staff of the Drowned King; thicker, more detailed (4 wide, bands, pulsing inlays, wrapped grip, bigger
   cradle); put live (F9 only). Bow answers: theme "makes stars rain"; grand = a charged shot that pierces everything.
+- BOW answers (Caleb 2026-12-18): stars rain down on whatever the charged shot pierces; charge longer = stronger, up to
+  3 s; the charged shot is a comet with a long tail; it pierces enemies but stops at walls; the bow is dark with a
+  constellation along it; deep blue and white; uses any arrows; preview first.
