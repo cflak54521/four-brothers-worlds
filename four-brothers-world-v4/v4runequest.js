@@ -94,7 +94,7 @@
 
   // ---------------- the ancestor's voice ----------------
   const css = document.createElement('style');
-  css.textContent = '#v4voice{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);max-width:70vw;text-align:center;pointer-events:none;z-index:60;font:italic 600 19px/1.35 Georgia,serif;color:#dfeaff;letter-spacing:.04em;text-shadow:0 0 10px rgba(140,180,255,.9),0 0 24px rgba(90,130,255,.6),0 1px 2px #000;opacity:0;transition:opacity .5s}#v4voice.on{opacity:.92}'
+  css.textContent = '#v4voice{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);max-width:70vw;text-align:center;pointer-events:none;z-index:60;font:italic 600 19px/1.35 Georgia,serif;color:#dfeaff;letter-spacing:.04em;text-shadow:0 0 10px rgba(140,180,255,.9),0 0 24px rgba(90,130,255,.6),0 1px 2px #000;opacity:0;transition:opacity .5s}#v4voice.on{opacity:.92}#v4voice.hush{opacity:0!important}'
     + '#v4runes .panel{max-width:560px;width:92vw;max-height:84vh;overflow:auto}#v4runes .rn{font-size:22px;font-weight:700;letter-spacing:.03em}#v4runes .pw{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 12px}'
     + '#v4runes .pw span:nth-child(odd){opacity:.7}#v4runes h4{margin:12px 0 4px;font-size:14px;opacity:.85}#v4runes .ghost{font:italic 15px/1.45 Georgia,serif;color:#cfe0ff;text-shadow:0 0 8px rgba(120,160,255,.7)}'
     + '#v4runes .ql{margin:3px 0}#v4runes .done{opacity:.45;text-decoration:line-through}';
@@ -221,20 +221,31 @@
   const win = el('div', 'modal hidden-ui'); win.id = 'v4runes';
   const panel = el('div', 'panel stone'); win.append(panel); document.body.appendChild(win);
   win.addEventListener('mousedown', (e) => { if (e.target === win) U.closeModal(); });
+  let tab = 'rune';
   function render() {
     panel.innerHTML = ''; const L = lvl(), q = S(), n = L + 1;
     const head = el('div', 'phead'); head.append(el('h3', null, 'Runes')); const cl = el('button', 'btn small', 'Close (U)'); cl.type = 'button'; cl.onclick = () => U.closeModal(); head.append(cl); panel.append(head);
+    const tabs = el('div'); tabs.style.cssText = 'display:flex;gap:6px;margin:0 0 10px'; [['rune', 'Your rune'], ['quest', 'Quest']].forEach(([k, t]) => { const b = el('button', 'btn small' + (tab === k ? ' primary' : ''), t); b.type = 'button'; b.onclick = () => { tab = k; render(); }; tabs.append(b); }); panel.append(tabs);
+    if (tab === 'quest') { questTab(L, q, n); return; }
     const rn = el('div', 'rn', L ? RUNES[L].n + ' rune' : 'No rune yet'); rn.style.color = RUNES[L].c; rn.style.textShadow = '0 0 10px ' + RUNES[L].c; panel.append(rn);
     panel.append(el('div', 'label', 'Rune ' + L + ' of ' + MAX));
     const pw = el('div', 'pw'); const row = (a, b) => pw.append(el('span', null, a), el('span', null, b));
     row('Mining strength', String(RUNES[L].p)); row('Breaks', BREAKS[L]); row('Reach', (RW.v4reach ? RW.v4reach() : 5.2).toFixed(1) + ' blocks');
     row('Light around you', L ? '+' + Math.round((0.1 + L * 0.012) * 100) + '%' : 'none'); row('Ore sense', L ? (3 + L * 1.2).toFixed(0) + ' blocks' : 'none'); panel.append(pw);
-    // (Caleb 2026-12-18) only your rune and its powers here
+    // (Caleb 2026-12-18) only your rune and its powers here; the quest has its own tab
   }
-  function openRunes() { if (U.open) U.closeModal(); render(); win.classList.remove('hidden-ui'); U.open = 'v4runes'; RW.audio && RW.audio.sfx('ui'); }
+  function questTab(L, q, n) {
+    if (n > MAX) { panel.append(el('div', 'ghost', 'You carry every rune there is.')); return; }
+    panel.append(el('h4', null, 'Next: ' + RUNES[n].n + ' rune'));
+    if (P.count('v4tab_' + n) > 0 || q.r === -n) panel.append(el('div', 'ghost', 'You have the ' + RUNES[n].n + ' Tablet. Take it to a forge to wake it.'));
+    else if (q.r !== n) panel.append(el('div', 'ghost', 'Visit a forge. Your ancestors will speak there.'));
+    else questsFor(n).forEach((qq, i) => { const d = el('div', 'ghost ql' + (i < q.i ? ' done' : ''), i > q.i ? '…' : questLine(qq, n) + (i === q.i && qq.k === 'kill' ? '  (' + q.n + ' / ' + qq.c + ')' : '')); panel.append(d); });
+    if (q.lines.length) { panel.append(el('h4', null, 'Words of your ancestors')); q.lines.slice().reverse().forEach((t) => panel.append(el('div', 'ghost ql', t))); }
+  }
+  function openRunes() { if (U.open) U.closeModal(); render(); win.classList.remove('hidden-ui'); vo.classList.add('hush'); U.open = 'v4runes'; RW.audio && RW.audio.sfx('ui'); }
   const baseOpen = U.openModal, baseClose = U.closeModal;
-  U.openModal = function () { win.classList.add('hidden-ui'); return baseOpen.apply(this, arguments); };
-  U.closeModal = function () { win.classList.add('hidden-ui'); return baseClose.apply(this, arguments); };
+  U.openModal = function (id) { win.classList.add('hidden-ui'); vo.classList.toggle('hush', id !== 'inv'); return baseOpen.apply(this, arguments); };
+  U.closeModal = function () { win.classList.add('hidden-ui'); vo.classList.remove('hush'); return baseClose.apply(this, arguments); };
   RW.ACTIONS && !RW.ACTIONS.some((a) => a[0] === 'runes') && RW.ACTIONS.push(['runes', 'Runes: your rune, its powers and your quest', ['KeyU']]);
   if (RW.binds && !RW.binds.runes) RW.binds.runes = ['KeyU'];
   window.addEventListener('keydown', (e) => {

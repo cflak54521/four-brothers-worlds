@@ -466,3 +466,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Rune part B answers (Caleb 2026-12-18): U is fine; WAIT FOR THE FORGES before the rune system goes live (Keeper stand-in
   stays only for testing); old saves still start at 0; wall glow faint as now; Runes window = only rune + powers (quest and
   words removed from it); the voice waits until windows close. NEXT: part C, the forges.
+- Forge answers (Caleb 2026-12-18): the quest + ancestor's words live in a second 'Quest' tab of the Runes window; runes
+  19-20 are woken at the Hollow Dark forge; the Stalagmere hall is small (1 screen), carved into the cliff beside town;
+  build all forges at once; waking = tablet floats over the anvil + wall runes light up + the ancestor speaks + flash and
+  shake, with hammer strikes on the anvil; PREVIEW the forges first. Voice hides while a window is open.
