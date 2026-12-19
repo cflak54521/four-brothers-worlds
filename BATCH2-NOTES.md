@@ -574,3 +574,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   workbench: wood 12 + flint 2), where ALL bows are now made; every bow uses one arrow a shot (the legendary too: shot or
   comet); never picked back up; ammo slot: an Ammo row in the bag (or right-click arrows), falls back to the next kind;
   an ammo counter by the hotbar while holding a bow. Radiant healer: like Thorium's healer (radiant damage + heals allies).
+- Answers: "fix the trail" -> the comet's tail redrawn as one smooth tapering streak (soft blue glow, ice middle, white
+  core), quick shots get smooth trails too (wip). Arrow recipes right; table recipe right. Next legendary: the SHIELD.
