@@ -565,3 +565,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   charge (after 0.2 s) up to 3 s: arrow brighter each second with a big burst + chime, rising shimmer; release: comet
   (crack sound) piercing every enemy, stopping at walls, 280 -> 2600 dmg by charge; then 5 stars fall on each pierced
   enemy (18% of the comet each, whistle + boom). NO ARROWS needed: the game has no arrow items (asking).
+- Bow: bigger (1.5x) and brighter (soft glow + light); put live (F9). Arrows: Caleb wants arrows added to the game (asking how; earlier plan: ammo crafted from stone/wood, layer ores and bars, creature parts). Caleb asked 'what happened to the other classes': 8 classes / 8 legendaries per the 2026-12-17 plan (sword, shield, staff, bow, lantern flail, mine bag, shuriken, crown-helm).

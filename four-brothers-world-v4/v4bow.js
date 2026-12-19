@@ -90,8 +90,8 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
-    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30, f = FR[Math.floor(performance.now() / 180) % 4], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
-      g.save(); g.translate(Math.round(c.x + Math.cos(a) * 7 - cam.x), Math.round(c.y + Math.sin(a) * 7 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
+    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30 * 1.5,   /* (Caleb) bigger and brighter */ f = FR[Math.floor(performance.now() / 180) % 4], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
+      g.save(); g.translate(Math.round(c.x + Math.cos(a) * 9 - cam.x), Math.round(c.y + Math.sin(a) * 9 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
       g.rotate(0); g.drawImage(f, -6 * s + 0, -15 * s, 14 * s, 30 * s);
       // the string: a chain of tiny stars, pulled back while charging
       const sx = -1 * s - draw * 6; for (let k = 0; k <= 12; k++) { const u = k / 12, y = (-14 + u * 28) * s, x = u < 0.5 ? (-1 * s) + (sx + 1 * s) * (u / 0.5) : sx + (-1 * s - sx) * ((u - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
@@ -106,6 +106,7 @@
     const r = baseOver.apply(this, arguments);
     try { g.save(); g.globalCompositeOperation = 'lighter'; const ox = -cam.x, oy = -cam.y, t = performance.now() / 1000;
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || BLUE) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || BLUE) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
+      if (holding() && !P.dead) { const c = pc(), a = aim(), tw = 0.5 + 0.2 * Math.sin(t * 3); glow(c.x + Math.cos(a) * 10 + ox, c.y + Math.sin(a) * 10 + oy, 26, 0.32 * tw); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.18, 0.26, 0.5); }
       // the charge: brighter with each second, a big flare at each burst
       if (down() && !P.dead) { const ch = Math.max(0, holdT - 0.2), c = pc(), a = aim(), x = c.x + Math.cos(a) * 12 + ox, y = c.y + Math.sin(a) * 12 + oy, b = Math.floor(Math.min(3, ch)), fl = Math.max(0, 1 - (ch % 1) / 0.3) * (ch >= 1 ? 1 : 0);
         glow(x, y, 8 + b * 8 + fl * 26, 0.2 + b * 0.18 + fl * 0.45, '200,220,255'); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.2 + b * 0.12, 0.25 + b * 0.15, 0.5 + b * 0.2);
