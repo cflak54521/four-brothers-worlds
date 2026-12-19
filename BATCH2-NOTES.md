@@ -484,3 +484,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   * Wall runes: a glowing carving on bare rock; stays (dimmer) after you touch it. Mini-boss quests name a specific
     mini-boss. Multiplayer: each player does their own quests.
   * After the forges: natural light + scarier, faster fights.
+- Follow-up answers (Caleb 2026-12-18): rune dust REMOVED entirely (upgrades cost mini-boss materials + layer bars +
+  coins); the voice names the mini-boss by its creature name; natural light = glowing plants/coral + light shafts from
+  cracks above + glowing crystals in walls + a little brighter overall ("a little"); scarier fights = dark screen edges
+  when hurt, creatures +25% faster, creepier creature sounds, creatures that ambush from walls; forge previews as both
+  still pictures and short animations (door, waking).
