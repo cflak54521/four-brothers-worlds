@@ -394,3 +394,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Runes round 5: each layer should have more kinds of ore (separate ask); covered at rune 20 is good; 20 different
   symbols; tablet good; marks pulse slowly; BUILD FIRST: the new rune system (forges, tablets, marks); names = keep the 14
   material names + 6 new; old saves start fresh (rune 0).
+- Runes round 6 (changes earlier answers): runes are earned through QUESTS ONLY (not found in rock); activating at the
+  forge needs the layer's boss beaten + the layer's ore bars + quests; the 6 new runes go some between the old ones and
+  some after Abyssite; forge caves are found by exploring; the Rune Keeper stays and tells you about the forges; 3 ores
+  per layer (for rune activation, weapons/armour, building blocks, selling); preview the rune forge first.
