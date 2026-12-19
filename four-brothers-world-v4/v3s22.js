@@ -66,7 +66,10 @@
   RW.v3layers2On = () => { if (N && N.transport === 'p2p' && !N.isHost && RW.v3layers2Host != null) return !!RW.v3layers2Host; if (window.__v3layers2) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v3_layers2@w' + w, 0)); };
   // (this site, Caleb 2026-12-12) big worlds: twice as wide and every deep layer 1.5x taller (the Hollow above stays as it is)
   const TOP3 = [452, 692, 980, 1325, 1739, 2236], H3 = 2236 + 238;
-  const pickLayout = () => { const big = RW.v4bigOn && RW.v4bigOn(), L2 = RW.v3layers2On() || big, src = big ? TOP3 : L2 ? TOP2 : TOP1; for (let i = 0; i < 6; i++) TOP[i] = src[i]; H = big ? H3 : L2 ? H2 : H1; W = big ? 2560 : 1280; CX = W / 2; return L2; };
+  // (this site, Caleb 2026-12-18) Huge worlds: 4x as wide as Medium and every deep layer 4x as tall (the Hollow above and the
+  // Heart Chamber stay as they are): Coral 960, Kelp 1152, Scald 1380, Bone 1656, Void 1988 tall; 10240 x 7826 in all
+  const TOP4 = [452, 1412, 2564, 3944, 5600, 7588], H4 = 7588 + 238;
+  const pickLayout = () => { const huge = RW.v4hugeOn && RW.v4hugeOn(), big = RW.v4bigOn && RW.v4bigOn(), L2 = RW.v3layers2On() || big, src = huge ? TOP4 : big ? TOP3 : L2 ? TOP2 : TOP1; for (let i = 0; i < 6; i++) TOP[i] = src[i]; H = huge ? H4 : big ? H3 : L2 ? H2 : H1; W = huge ? 10240 : big ? 2560 : 1280; CX = W / 2; return L2; };
   const HALL = 300; // the Heart Chamber hall runs CX-300 .. CX+300
   const RING = ['chamber', 'void', 'bone', 'heat', 'kelp', 'coral'];
   const SEAL = [TL.sealHeart, TL.sealVoid, TL.sealBone, TL.sealHeat, TL.sealKelp, TL.sealCoral];
@@ -226,7 +229,7 @@
     const gen = prevGen.apply(this, arguments);
     if (!RW.v3ringsOn()) { LAY = null; return gen; }
     let out = gen; const L2 = pickLayout();
-    try { out = build(gen); def.store = (RW.v4bigOn && RW.v4bigOn() ? 'rockv7_' : L2 ? 'rockv6_' : 'rockv5_') + ((gen.meta && gen.meta.seed) || 1).toString(36); def.core = out.meta.arena; def.size = [W, H]; } catch (e) { console.warn('rings', e); LAY = null; }
+    try { out = build(gen); def.store = (RW.v4hugeOn && RW.v4hugeOn() ? 'rockv8_' : RW.v4bigOn && RW.v4bigOn() ? 'rockv7_' : L2 ? 'rockv6_' : 'rockv5_') + ((gen.meta && gen.meta.seed) || 1).toString(36); def.core = out.meta.arena; def.size = [W, H]; } catch (e) { console.warn('rings', e); LAY = null; }
     return out;
   };
 
@@ -246,8 +249,8 @@
 
   // ---------------- multiplayer: the host's ring flag goes with the world ----------------
   if (N) {
-    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.big = RW.v4bigOn && RW.v4bigOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.arena = RW.v4arenaOn && RW.v4arenaOn() ? 1 : 0; return bs.apply(this, arguments); };
-    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; RW.v4bigHost = !!m.big; RW.v4arenaHost = !!m.arena; } return br.apply(this, arguments); };
+    const bs = N.send; N.send = function (m) { if (m && m.k === 'world' && m.w === 'rock' && N.isHost) m.rings = RW.v3ringsOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.layers2 = RW.v3layers2On() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.big = RW.v4bigOn && RW.v4bigOn() ? 1 : 0; m.huge = RW.v4hugeOn && RW.v4hugeOn() ? 1 : 0; if (N.isHost && m && m.k === 'world' && m.w === 'rock') m.arena = RW.v4arenaOn && RW.v4arenaOn() ? 1 : 0; return bs.apply(this, arguments); };
+    const br = N.recv; N.recv = function (m) { if (m && m.k === 'world' && m.w === 'rock' && m.to === N.pid && !N.isHost && m.rings != null) { RW.v3ringsHost = !!m.rings; RW.v3layers2Host = !!m.layers2; RW.v4bigHost = !!m.big; RW.v4hugeHost = !!m.huge; RW.v4arenaHost = !!m.arena; } return br.apply(this, arguments); };
   }
 
   // ================= the rings' ways =================

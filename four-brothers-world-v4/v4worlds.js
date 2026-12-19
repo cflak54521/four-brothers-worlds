@@ -110,7 +110,8 @@
       const meta = r.querySelector('.meta'); if (meta) { meta.className = 'v4wmeta'; meta.innerHTML = '';
         [['Last played', ago(s.at || w.at)], ['Played', hms(s.time)], ['Deepest', (s.deep || 0) + ' m']].forEach(([a, b]) => { const sp = el('span'); sp.append(a + ' ', el('b', null, b)); meta.append(sp); });
         // (Caleb 2026-12-17) worlds made before worlds got bigger say so
-        if (!S.get('v4_big@w' + w.id, 0)) { const n = el('span', 'v4wold', 'Made before worlds got bigger'); n.style.cssText = 'opacity:.7;font-style:italic;color:#b8a88a'; meta.append(n); } }
+        { const szn = S.get('v4_size@w' + w.id, 0); if (szn) { const n2 = el('span', 'v4wsize', { small: 'Small', medium: 'Medium', huge: 'Huge' }[szn] || ''); n2.style.cssText = 'opacity:.75;color:#b8c8e0'; meta.append(n2); } }   // (Caleb 2026-12-18) the world's size
+        if (!S.get('v4_big@w' + w.id, 0) && !S.get('v4_size@w' + w.id, 0)) { const n = el('span', 'v4wold', 'Made before worlds got bigger'); n.style.cssText = 'opacity:.7;font-style:italic;color:#b8a88a'; meta.append(n); } }
     });
     requestAnimationFrame(() => organic(box));
   }

@@ -19,7 +19,9 @@
   const def = RW.WORLDS && RW.WORLDS.rock, N = RW.net;
   if (!def || !def.generate) return;
   let W = 1280; const H = 700, SEA = 70;   // (this site, Caleb 2026-12-12) new worlds are twice as wide: 2560 (RW.v4bigOn)
-  RW.v4bigOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4bigHost != null) return !!RW.v4bigHost; if (window.__v4big) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_big@w' + w, 0)); };
+  RW.v4bigOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4bigHost != null) return !!RW.v4bigHost; if (window.__v4big || window.__v4huge) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_big@w' + w, 0)); };
+  // (this site, Caleb 2026-12-18) Huge worlds: 4x Medium (v4_huge@w<id>; tests: window.__v4huge); they count as big too
+  RW.v4hugeOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4hugeHost != null) return !!RW.v4hugeHost; if (window.__v4huge) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_huge@w' + w, 0)); };
   RW.v4arenaOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4arenaHost != null) return !!RW.v4arenaHost; if (window.__v4big) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_arena@w' + w, 0)); };   // (this site, Caleb 2026-12-17) worlds made from now on get mini-boss arenas
   const CAV0 = 210, CAV1 = 432, TUBE0 = 440, TUBE1 = 566;
 
@@ -496,7 +498,7 @@
   let oldCache = null;
   def.generate = function () {
     const seed = RW.v2rockSeed();
-    W = RW.v4bigOn() ? 2560 : 1280; def.size = [W, H];
+    W = RW.v4hugeOn && RW.v4hugeOn() ? 10240 : RW.v4bigOn() ? 2560 : 1280; def.size = [W, H];   // (this site) Huge: 10240 wide
     if (!oldCache) { try { oldCache = oldGen.apply(this, arguments); } catch (e) { oldCache = null; } } // once: the old chain sets up its carvings
     const gen = build(seed);
     try { extras(gen, oldCache); } catch (e) { console.warn('rock extras', e); }
