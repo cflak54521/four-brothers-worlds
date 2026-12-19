@@ -380,3 +380,55 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   runes with smaller steps, costs stay the same, rune marks show on your hero's body, build the mini-boss rune upgrades
   (mine a bit faster each time, max 10). Said both "change what they do" and "mining only": asking which.
 - Gem guardians put live (Caleb: yes).
+- Runes round 2: mining plus small extras; about 20 runes; any rune can be found anywhere (random); marks = glowing carved
+  lines on the body, more as you level, each rune's own colour, always bright; upgrades +10% each; "change the whole
+  rune keeper thing" (asking what instead).
+- Runes round 3: a RUNE FORGE in each layer replaces the Rune Keeper; extras = a little more light around you, mining
+  reach +1, ore sense (ores glow nearby), faster block placing; deeper layers give stronger runes; found in rock (mined
+  out), boss drops, vaults/temples, chests; activating a rune needs progression; only your best rune counts; a found rune
+  is a carved stone tablet; ring seals still need the ring runes. PREVIEW the rune marks on the hero first.
+- Runes round 4: marks bolder, pattern-like, real carved rune symbols; tablet with broken/chipped edges; rune forge =
+  black stone anvil with a glowing rune pit, in a hidden cave in each layer; the forge activates tablets (progression
+  needed), upgrades them with mini-boss materials (+10%), breaks spare tablets into materials; ore sense grows with each
+  rune. On "what counts as progression" Caleb wrote "more ores per a layer" (asking what he means).
+- Runes round 5: each layer should have more kinds of ore (separate ask); covered at rune 20 is good; 20 different
+  symbols; tablet good; marks pulse slowly; BUILD FIRST: the new rune system (forges, tablets, marks); names = keep the 14
+  material names + 6 new; old saves start fresh (rune 0).
+- Runes round 6 (changes earlier answers): runes are earned through QUESTS ONLY (not found in rock); activating at the
+  forge needs the layer's boss beaten + the layer's ore bars + quests; the 6 new runes go some between the old ones and
+  some after Abyssite; forge caves are found by exploring; the Rune Keeper stays and tells you about the forges; 3 ores
+  per layer (for rune activation, weapons/armour, building blocks, selling); preview the rune forge first.
+- Rune quests: given by the ancestor's voice; kinds: beat a creature/mini-boss, bring materials, find a hidden place,
+  solve a riddle; more quests for later runes; reward = a tablet you activate at the forge; quest list in the bag/menu;
+  strictly one after another. Forge preview to show: the forge in its hidden cave, the forge's menu window, and activating
+  a tablet (frames). Each layer's forge looks completely different.
+- Forges: Coral = a sunken ship's furnace; for Kelp Caleb wrote 'make them all similar anvils' (so: similar anvils, asking if Coral stays a ship furnace); about 3 blocks wide; the ancestor speaks in ghostly white-blue floating words. Skipped: Scald/Boneyard/Hollow Dark/first-layer forge looks (re-ask).
+- Forge round 2 (Caleb): all forges are anvils (no ship furnace); the forge caverns look ancient and majestic but perfectly
+  silent except your footsteps echoing through the smooth chamber; anvils differ by the layer's glow colour, the layer's
+  stone and decorations (coral, kelp, bones...); anvil bigger and more detailed; forge window in the stone-panel style of
+  the other menus; activation about 4 s, dramatic; ancestor's words only for big runes; coins stay in the cost.
+  NEXT: one more forge preview round (majestic smooth cavern, bigger detailed anvils per layer, stone-panel window).
+- Forge round 3 asks (Caleb): more runes in the cavern; each layer's cavern fully themed to its layer; improve the Coral
+  and Kelp anvils first; anvils: more decorations, bigger glow, shapes differ more per layer; the stone window less
+  perfect (rougher, chipped); footsteps loud and eerie; music fades out completely in the cavern; entrance = a sealed
+  door that opens when you get close.
+- Forge round 3 preview (previews/forge3.html): themed caverns (Coral drowned temple, Kelp curtains, Scald basalt + lava channels, Boneyard ribcage, Hollow Dark floating stone), rune-covered anvils with their own shapes, rough chipped window, round rune door.
+- Forge round 4 asks done (previews/forge4.html): caverns enclosed in rock, taller with background depth and wall detail, more kelp (roof and floor), even more runes on anvils, big carved round door with rim runes. Build Coral first, then the rest.
+- Forge round 4 answers: build them; fixes: Boneyard real ribs, Scald columns less plain, more coral, more floating pieces
+  in Hollow Dark; door even bigger; cavern size 200x200 blocks (!); random, deep in each layer; found by a deep hum when
+  near; not on the map (remember it); safe (no creatures). Build Coral first.
+- Forge build answers: "make all worlds much much much larger" (asking how much; save size/lag matter); new worlds only;
+  the anvil sits on a floating island of stone; the cavern is a dry air pocket; walls unbreakable ancient stone; build the
+  WHOLE rune system together (not the forge alone); the hum is clearly audible from about 100 blocks.
+  World sizes now: normal 1280x1879, big 2560x2474 (layers Coral 240, Kelp 288, Scald 345, Bone 414, Void 497 tall).
+- PLAN agreed (Caleb 2026-12-18): Huge worlds first (10000x10000-ish, the faster way: blocks in memory, smoothing layers
+  worked out near the camera in chunks, explored map in bits, generation in strips; Small/Big/Huge, Big the default; Huge
+  shows a "needs a strong computer" note and offers Big on weak computers; painted loading scene with progress + tips and
+  lore; 6 mini-boss arenas per layer, twice as many towns, more biomes/ores/caves; Small stays 1280 wide). Full chunk
+  rewrite only later if it still lags. THEN the rune system as planned (see the plan message 2026-12-18).
+- Built (wip, not live) 2026-12-18: Small / Medium (was Big) / Huge (10240 x 7826) picker when making a world (Medium
+  default, Huge note, offers Medium on weak computers), v4_size@w shown on the world list; Huge = 6 arenas a layer, biomes
+  up to 4x (18), towns 24, loading line warns it takes a minute or two. Measured: Huge makes in ~73 s (2-core test
+  machine), runs ~58 fps (Medium 60), uses ~1.6 GB (Medium ~190 MB). Memory savings still to do (smoothing layers sparse:
+  ~480 MB -> ~130 MB; explored map in bits).
+- Huge worlds put live (Caleb: cut memory later); top part and Heart Chamber stay as they are; name Huge; make the loading bar move during making (to do); travel answer mixed (more waystones + long shafts + 'the journey is the point': asking).

@@ -80,7 +80,8 @@
     for (let li = 1; li <= 5; li++) { const j = JOF[li], y0 = L.TOP[5 - j] + 24, y1 = (5 - j + 1 < 6 ? L.TOP[5 - j + 1] : L.TOP[5]) - 24;
       const rock0 = typeof L.ROCK[j] === 'number' ? L.ROCK[j] : T[L.ROCK[j]], rock = rock0 != null ? rock0 : T.deepstone;
       const geo = Object.values(BIO).find((b) => b.layer === li && b.tiles && b.tiles.crust) || null;
-      for (let n = 0; n < 2; n++) for (let tries = 0; tries < 300; tries++) {
+      const per = RW.v4hugeOn && RW.v4hugeOn() ? 6 : 2;   // (Caleb 2026-12-18) Huge worlds: 6 arenas a layer
+      for (let n = 0; n < per; n++) for (let tries = 0; tries < 300; tries++) {
         const kind = KINDS[Math.floor(rnd() * 4)], rx = 23 + Math.floor(rnd() * 5), ry = kind === 'pit' ? 17 + Math.floor(rnd() * 4) : 12 + Math.floor(rnd() * 4);
         const cx = Math.round(70 + rnd() * (W - 140)), cy = Math.round(y0 + ry + 4 + rnd() * Math.max(1, y1 - y0 - 2 * ry - 8));
         if (avoid.some(([ax, ay, r]) => Math.abs(ax - cx) < r + rx && Math.abs(ay - cy) < r + ry)) continue;

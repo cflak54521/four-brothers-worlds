@@ -139,14 +139,21 @@
       b.append(r);
     });
     const mk = el('div', 'v3bar'); const inp = el('input'); inp.placeholder = 'New world name'; inp.maxLength = 28; inp.value = RW.pick(NAME_A) + RW.pick(NAME_B);
+    // (this site, Caleb 2026-12-18) world size: Small (the old normal size), Medium (was 'Big'), Huge (4x Medium; needs a strong computer)
+    const SIZES = [['small', 'Small'], ['medium', 'Medium'], ['huge', 'Huge']]; let size = 'medium';
+    const sz = el('div', 'v4sizes'); sz.style.cssText = 'display:flex;gap:4px;align-items:center'; sz.append(el('span', '', 'Size:'));
+    const szBtns = SIZES.map(([k, n]) => { const b2 = btn(n, 'small', () => { size = k; szBtns.forEach((q) => q.classList.toggle('primary', q === b2)); note.style.display = k === 'huge' ? '' : 'none'; }); if (k === size) b2.classList.add('primary'); return b2; });
+    const note = el('div', 'v4hugenote', 'Huge worlds need a strong computer, and take a minute or two to make.'); note.style.cssText = 'display:none;font-size:12px;color:#e0c890;opacity:.85';
+    sz.append(...szBtns); b.append(sz, note);
     mk.append(inp, btn('Random name', 'small', () => { inp.value = RW.pick(NAME_A) + RW.pick(NAME_B); }), btn('Create world', 'primary', () => {
+      if (size === 'huge' && ((navigator.deviceMemory && navigator.deviceMemory < 8) || (performance.memory && performance.memory.jsHeapSizeLimit < 3.5e9)) && confirm('This computer may not be strong enough for a Huge world. Make a Medium world instead?')) size = 'medium';
       const id = uid('w'), name = (inp.value || '').trim().slice(0, 28) || RW.pick(NAME_A) + RW.pick(NAME_B);
       const l2 = worlds(); l2.push({ id, name, at: Date.now() }); setWorlds(l2);
       raw.set('v2_rockseed@w' + id, 1 + Math.floor(Math.random() * 2147483000));
       raw.set('v3_rings@w' + id, 1); // new worlds have the rings around the Heart Chamber (v3s22)
       raw.set('v3_layers2@w' + id, 1); // 3.43: and layers 20% taller each one down
       raw.set('v3_fine@w' + id, 1); // 3.44: and small blocks (v3s57)
-      raw.set('v4_big@w' + id, 1); raw.set('v4_arena@w' + id, 1); /* (this site, Caleb 2026-12-17) mini-boss arenas */ // (this site, Caleb 2026-12-12) and twice as wide, deep layers 1.5x taller
+      if (size !== 'small') { raw.set('v4_big@w' + id, 1); raw.set('v4_arena@w' + id, 1); } if (size === 'huge') raw.set('v4_huge@w' + id, 1); raw.set('v4_size@w' + id, size);   // (this site) Small keeps the old normal size /* (this site, Caleb 2026-12-17) mini-boss arenas */ // (this site, Caleb 2026-12-12) and twice as wide, deep layers 1.5x taller
       play(id);
     }));
     b.append(mk);
