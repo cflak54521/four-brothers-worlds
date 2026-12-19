@@ -403,3 +403,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   strictly one after another. Forge preview to show: the forge in its hidden cave, the forge's menu window, and activating
   a tablet (frames). Each layer's forge looks completely different.
 - Forges: Coral = a sunken ship's furnace; for Kelp Caleb wrote 'make them all similar anvils' (so: similar anvils, asking if Coral stays a ship furnace); about 3 blocks wide; the ancestor speaks in ghostly white-blue floating words. Skipped: Scald/Boneyard/Hollow Dark/first-layer forge looks (re-ask).
+- Forge round 2 (Caleb): all forges are anvils (no ship furnace); the forge caverns look ancient and majestic but perfectly
+  silent except your footsteps echoing through the smooth chamber; anvils differ by the layer's glow colour, the layer's
+  stone and decorations (coral, kelp, bones...); anvil bigger and more detailed; forge window in the stone-panel style of
+  the other menus; activation about 4 s, dramatic; ancestor's words only for big runes; coins stay in the cost.
+  NEXT: one more forge preview round (majestic smooth cavern, bigger detailed anvils per layer, stone-panel window).
