@@ -432,3 +432,83 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   machine), runs ~58 fps (Medium 60), uses ~1.6 GB (Medium ~190 MB). Memory savings still to do (smoothing layers sparse:
   ~480 MB -> ~130 MB; explored map in bits).
 - Huge worlds put live (Caleb: cut memory later); top part and Heart Chamber stay as they are; name Huge; make the loading bar move during making (to do); travel answer mixed (more waystones + long shafts + 'the journey is the point': asking).
+- Travel in Huge: waystones + long shafts, but they must be found; shafts rare and hidden. Huge loading bar steps: lore lines. NEXT: the rune system.
+- RUNE LADDER approved (Caleb 2026-12-18): 1 Flint 2 Stone 3 Iron 4 Bronze 5 Platinum 6 Stygian 7 Soulsteel 8 Duat |
+  9 Coralite* 10 Fangstone | 11 Verdigrite* 12 Leafscale | 13 Cindrite* 14 Magmashell | 15 Fossilite* 16 Gravesteel |
+  17 Voidglass* 18 Nullstone | 19 Abyssite 20 Sovereign* (*new). Each layer: first rune mines its 3 ores + digs faster,
+  second (ring rune) opens the next seal. Runes 1-8 at a forge in Stalagmere near the Rune Keeper (old dwarven stone hall).
+  Quests: 1 each for runes 1-8, 2 for layer runes, 3 for the last two; first quest = bring 3 flint and 6 rubble; quest
+  list = a 'Runes' tab in the bag; the ancestor's voice gives the next quest when you visit a forge; Sovereign needs the
+  Leviathan's heart + every gem guardian's heartgem. Old saves start at rune 0.
+- Leviathan drops (Caleb 2026-12-18): many drops, enough to craft almost all endgame gear for ONE class from a single kill (asking details).
+- Leviathan drops answers: you craft the class weapon from the drops (any class); one kill covers the class's endgame
+  weapon + full armour (helmet, chest, legs) + ammo/mana items + accessories, except a little that needs layer bars and
+  mini-boss materials; its heart opens and the items float out; each multiplayer friend gets their own; names like
+  Sovereign Scale, Abyssal Fang, Drowned Heart. (Needs the endgame class gear, not built yet: do with the weapons work.)
+- Rune powers (v4runes.js): 0 bare 1 | Flint 2 Stone 3 Iron 4 Bronze 5 Platinum 6 Stygian 7 Soulsteel 8 Duat 9 (Coral
+  seal/rock 9) | Coralite 10 (Coral ores -> 10) Fangstone 11 (Kelp seal/rock 11) | Verdigrite 12 (Kelp ores -> 12) Leafscale
+  13 (Scald 13) | Cindrite 14 (Scald ores -> 14) Magmashell 15 (Bone 15) | Fossilite 16 (Bone ores -> 16) Gravesteel 17
+  (Void 17) | Voidglass 18 (Void ores -> 18) Nullstone 19 (Heart seal 19; Abyssite ore 7 -> 19) | Abyssite 22 Sovereign 26.
+  New save key P.flags.v4rune (old P.flags.rune ignored: everyone starts at 0).
+- Rune system part A built (v4runes.js, not live): 20-rune ladder in P.flags.v4rune, powers, ore hardness, reach (RW.v4reach in 7 places), rune light, ore sense, place cooldown hook, marks baked on your own hero with a slow pulse; F9 picks 0-20. NEXT: part B quests + ancestor voice + Runes tab + tablets; part C forges; part D 3 ores per layer; Rune Keeper talk.
+- Part A answers: fewer marks at mid levels (count = n*n/20: 5->1, 12->7, 20->20); ore sense and rune light good.
+  Part B answers: quest text in ghostly white-blue writing (like the voice) in the Runes tab; reward is just the tablet;
+  riddles are answered by finding the place/thing; hidden-place quests end at a glowing rune on the wall you touch; no map
+  marks, only hints.
+- Quest answers: early quests (runes 1-8) mostly bring materials (teaching mining); beat creatures early, mini-bosses in
+  the layers; quests made fresh from each world (different places); the ancestor speaks in one short line with a low
+  whisper sound; all old quest lines can be re-read in the Runes tab. NEXT: build part B (quests, voice, Runes tab, tablets).
+- Sword (Caleb 2026-12-18): drawn from the rock's body centre (own frame, facing your way), twice as large (92 px), glowing (violet halo + bright copy), lights the cave, 4 sparks/stars a frame while swinging, bigger hit bursts; sounds: a swish every swing (whoosh on wide ones), an impact thump+ring on hits. Not live.
+- Sword (Caleb 2026-12-18 answers): size/grip/glow/particles good; added dark void wisps + glowing rune symbols; sounds deeper and heavier. Caleb said put live.
+- Rune part B answers (Caleb 2026-12-18): Runes tab = bag-header button AND R key; tab shows current rune + its powers;
+  ancestor's words at the bottom like subtitles, 3 s; tablets = dark slab with a glowing violet rune; wall runes deep in each
+  layer off paths, seen as a faint glow through rock; touching one = the ancestor speaks one line.
+- Rune part B answers (Caleb 2026-12-18): U is fine; WAIT FOR THE FORGES before the rune system goes live (Keeper stand-in
+  stays only for testing); old saves still start at 0; wall glow faint as now; Runes window = only rune + powers (quest and
+  words removed from it); the voice waits until windows close. NEXT: part C, the forges.
+- Forge answers (Caleb 2026-12-18): the quest + ancestor's words live in a second 'Quest' tab of the Runes window; runes
+  19-20 are woken at the Hollow Dark forge; the Stalagmere hall is small (1 screen), carved into the cliff beside town;
+  build all forges at once; waking = tablet floats over the anvil + wall runes light up + the ancestor speaks + flash and
+  shake, with hammer strikes on the anvil; PREVIEW the forges first. Voice hides while a window is open.
+- Forge preview answers (Caleb 2026-12-18): Stalagmere hall = open arch with two statues; inside pillars, old dwarven
+  statues, fire braziers, wall carvings of runes 1-8; grey stone with warm fire light; waking hammer is invisible (sound +
+  sparks), 3 strikes; the Hollow Dark forge much grander than the others. NEXT: forge previews (all at once), then build.
+- Forge round 5 answers (Caleb 2026-12-18):
+  * Caverns: the Rune Keeper hints at each forge; never on the map; the round door opens when you TOUCH it and splits
+    into 4 pieces that slide away; no building or torches inside (sacred); no respawn point; you heal slowly inside;
+    floating stepping stones up to the anvil island.
+  * Window: CLICK the anvil. Upgrades: +10% each to mining speed, reach, ore sense and light; 5 upgrades per rune; cost
+    mini-boss materials + that layer's bars + rune dust + coins; each new rune starts at 0 upgrades. 'Break down' removed
+    (there are no spare tablets). Waking can't be cancelled; afterwards a big banner AND the rune name burns onto the
+    wall; your rune marks flash bright then settle.
+  * Wall runes: a glowing carving on bare rock; stays (dimmer) after you touch it. Mini-boss quests name a specific
+    mini-boss. Multiplayer: each player does their own quests.
+  * After the forges: natural light + scarier, faster fights.
+- Follow-up answers (Caleb 2026-12-18): rune dust REMOVED entirely (upgrades cost mini-boss materials + layer bars +
+  coins); the voice names the mini-boss by its creature name; natural light = glowing plants/coral + light shafts from
+  cracks above + glowing crystals in walls + a little brighter overall ("a little"); scarier fights = dark screen edges
+  when hurt, creatures +25% faster, creepier creature sounds, creatures that ambush from walls; forge previews as both
+  still pictures and short animations (door, waking).
+- More answers (Caleb 2026-12-18): light shafts pale blue-white everywhere; wall ambushers give NO warning; dark screen
+  edges below 50% health, with a heartbeat sound; forge cavern heals you fully in 10 s; the rune name burned onto the
+  wall stays forever; anvil stepping stones bob gently; next legendary after light + fights = a staff.
+  ORDER: forge previews (stills + animations) -> build forges -> rune system live -> natural light + scarier fights -> legendary staff.
+- Forge look answers (Caleb 2026-12-18): Hollow Dark forge twice as tall, a giant ancestor statue over the anvil, many
+  floating islands, a ring of huge runes circling; Scald columns with glowing lava cracks, some broken and leaning;
+  Boneyard ribs from a giant ancient beast; anvils flicker like fire when idle.
+- Forge preview round 5 made (previews/forge5.html + forge-preview5.png, previews/forge5anim.html + forge-anim5.gif):
+  Stalagmere cliff hall, all 5 caverns with floating islands + bobbing stepping stones, Hollow Dark grand (ancestor
+  statue, rune ring, islands), Wake/Upgrade window, door splitting in 4; animation of the door and the waking.
+- Forges built (v4forges.js, wip, NOT live): Stalagmere hall beside town (runes 1-8, fire light, quests given there),
+  5 layer chambers (~200x200, Hollow Dark 200x400), dry still air water can't enter, unbreakable ancient stone, round
+  door that splits in 4 when touched (2.6 s, rumble), hum within 100 blocks, never on the map, music fades, echoing
+  steps, heal in 10 s, no creatures, no building; click the anvil: Wake (4 s: 3 strikes, tablet floats, wall runes,
+  voice, flash+shake, banner, name burned above the anvil forever) / Upgrade x5 (+10% mining speed, reach, ore sense,
+  light; costs mini-boss material + bars + coins; resets each rune); bring-quests are laid on the anvil; the Rune
+  Keeper now only points the way. 60 fps inside at normal zoom.
+- Caleb 2026-12-18 21:40: "remake all the chambers to massive pitch black rooms with a anvil at the edge furthest away
+  from the enterance" -> done for the 5 layer chambers: no island, steps, themed walls or extra light; pitch black,
+  no back wall; anvil on the floor at the far wall (still glows and flickers). The hall kept as is (asking).
+- Chamber answers (Caleb 2026-12-18): hall stays warm; chambers 300 wide; the Hollow Dark the same height as the others
+  (roof never in sight); truly nothing visible inside but the anvil, hidden until you're within ~30 blocks; flat floor;
+  silence (no hum inside); then put the forges and the whole rune system live. Done, 60 fps inside.
