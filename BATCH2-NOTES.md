@@ -473,3 +473,14 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Forge preview answers (Caleb 2026-12-18): Stalagmere hall = open arch with two statues; inside pillars, old dwarven
   statues, fire braziers, wall carvings of runes 1-8; grey stone with warm fire light; waking hammer is invisible (sound +
   sparks), 3 strikes; the Hollow Dark forge much grander than the others. NEXT: forge previews (all at once), then build.
+- Forge round 5 answers (Caleb 2026-12-18):
+  * Caverns: the Rune Keeper hints at each forge; never on the map; the round door opens when you TOUCH it and splits
+    into 4 pieces that slide away; no building or torches inside (sacred); no respawn point; you heal slowly inside;
+    floating stepping stones up to the anvil island.
+  * Window: CLICK the anvil. Upgrades: +10% each to mining speed, reach, ore sense and light; 5 upgrades per rune; cost
+    mini-boss materials + that layer's bars + rune dust + coins; each new rune starts at 0 upgrades. 'Break down' removed
+    (there are no spare tablets). Waking can't be cancelled; afterwards a big banner AND the rune name burns onto the
+    wall; your rune marks flash bright then settle.
+  * Wall runes: a glowing carving on bare rock; stays (dimmer) after you touch it. Mini-boss quests name a specific
+    mini-boss. Multiplayer: each player does their own quests.
+  * After the forges: natural light + scarier, faster fights.
