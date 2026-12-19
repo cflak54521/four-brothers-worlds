@@ -591,3 +591,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   casting nonstop on the 2-core test machine (was 58; the heat shimmer costs most).
 - Crown-helm answers: the helper is a floating crown of blades; it orbits you and strikes what comes close; look: a bone
   crown with a heart gem; just wear it (always there); preview first.
+- VFX put live with a setting (Settings > Performance > Weapon effects: Full / Less (faster) / Off); the heat shimmer is off in Performance mode and in Less. Crown of blades: 12 blades; the bone crown with a heart gem is small and sits on the cap.

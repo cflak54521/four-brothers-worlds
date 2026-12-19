@@ -24,7 +24,11 @@
     v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 } };
   const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
     lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
-  const theme = () => { const h = P.held && P.held(); if (!h) return null; if (LEG[h.id]) return LEG[h.id]; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
+  // (Caleb) Settings > Performance > Weapon effects: Full, Less, Off. The heat shimmer is off in Performance mode.
+  const ST = RW.store, level = () => { try { return ST.get('v4_wfx', 'full'); } catch (e) { return 'full'; } };
+  const perf = () => !!(RW.v3perf && RW.v3perf.mode), shimmerOn = () => level() === 'full' && !perf();
+  const theme = () => { const L = level(); if (L === 'off') return null; const t0 = theme0(); if (!t0 || L === 'full') return t0; return Object.assign({}, t0, { s: t0.s * 0.4, less: true }); };
+  const theme0 = () => { const h = P.held && P.held(); if (!h) return null; if (LEG[h.id]) return LEG[h.id]; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
     const b = SMALL[it.fx] || SMALL.plain; return { c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -123,8 +127,8 @@
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
     try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y;
-      RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
-      if (th && th.s > 1 && !P.dead) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you
+      if (shimmerOn()) RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
+      if (th && th.s > 1 && !P.dead && shimmerOn()) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you
       g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s;
@@ -147,4 +151,11 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
+  // the setting's row, under Performance
+  const U = RW.ui, bOpts = U && U.renderOpts;
+  if (bOpts) U.renderOpts = function () { const r = bOpts.apply(this, arguments);
+    try { const box = document.getElementById('optbody'); if (!box || box.querySelector('#v4wfxrow')) return r; const row = document.createElement('label'); row.className = 'opt-row'; row.id = 'v4wfxrow'; const t = document.createElement('span'); t.textContent = 'Weapon effects (sparks, lightning, glows around weapons)'; const sel = document.createElement('select');
+      [['full', 'Full'], ['less', 'Less (faster)'], ['off', 'Off']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; if (level() === v) o.selected = true; sel.append(o); }); sel.onchange = () => { try { ST.set('v4_wfx', sel.value); } catch (e) { } };
+      row.append(t, sel); const fpsRow = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow) fpsRow.before(row); else box.append(row); } catch (e) { /* settings still work */ }
+    return r; };
 })(window.RW);
