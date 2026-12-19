@@ -431,3 +431,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   up to 4x (18), towns 24, loading line warns it takes a minute or two. Measured: Huge makes in ~73 s (2-core test
   machine), runs ~58 fps (Medium 60), uses ~1.6 GB (Medium ~190 MB). Memory savings still to do (smoothing layers sparse:
   ~480 MB -> ~130 MB; explored map in bits).
+- Huge worlds put live (Caleb: cut memory later); top part and Heart Chamber stay as they are; name Huge; make the loading bar move during making (to do); travel answer mixed (more waystones + long shafts + 'the journey is the point': asking).
