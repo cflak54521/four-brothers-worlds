@@ -433,3 +433,10 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   ~480 MB -> ~130 MB; explored map in bits).
 - Huge worlds put live (Caleb: cut memory later); top part and Heart Chamber stay as they are; name Huge; make the loading bar move during making (to do); travel answer mixed (more waystones + long shafts + 'the journey is the point': asking).
 - Travel in Huge: waystones + long shafts, but they must be found; shafts rare and hidden. Huge loading bar steps: lore lines. NEXT: the rune system.
+- RUNE LADDER approved (Caleb 2026-12-18): 1 Flint 2 Stone 3 Iron 4 Bronze 5 Platinum 6 Stygian 7 Soulsteel 8 Duat |
+  9 Coralite* 10 Fangstone | 11 Verdigrite* 12 Leafscale | 13 Cindrite* 14 Magmashell | 15 Fossilite* 16 Gravesteel |
+  17 Voidglass* 18 Nullstone | 19 Abyssite 20 Sovereign* (*new). Each layer: first rune mines its 3 ores + digs faster,
+  second (ring rune) opens the next seal. Runes 1-8 at a forge in Stalagmere near the Rune Keeper (old dwarven stone hall).
+  Quests: 1 each for runes 1-8, 2 for layer runes, 3 for the last two; first quest = bring 3 flint and 6 rubble; quest
+  list = a 'Runes' tab in the bag; the ancestor's voice gives the next quest when you visit a forge; Sovereign needs the
+  Leviathan's heart + every gem guardian's heartgem. Old saves start at rune 0.
