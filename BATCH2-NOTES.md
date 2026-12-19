@@ -391,3 +391,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   black stone anvil with a glowing rune pit, in a hidden cave in each layer; the forge activates tablets (progression
   needed), upgrades them with mini-boss materials (+10%), breaks spare tablets into materials; ore sense grows with each
   rune. On "what counts as progression" Caleb wrote "more ores per a layer" (asking what he means).
+- Runes round 5: each layer should have more kinds of ore (separate ask); covered at rune 20 is good; 20 different
+  symbols; tablet good; marks pulse slowly; BUILD FIRST: the new rune system (forges, tablets, marks); names = keep the 14
+  material names + 6 new; old saves start fresh (rune 0).
