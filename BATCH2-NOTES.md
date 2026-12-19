@@ -376,3 +376,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Gem guardians v3/v4: darker abyssal gems, more horns, longer snout, more jagged shards, transparent bodies (rims and gems solid). Health 1/20 of the Leviathan each, gone when killed, heal the Leviathan slowly while alive, dart quickly; gem-scale armour helmet/chest/legs + gem-colour set bonus.
 - Guardians: more transparent (ghostly); build them in game now; set bonus Ruby damage / Sapphire defence / Emerald regen / Amethyst mana; heal beam = thin gem-coloured beam; on death the Leviathan roars; replace the old guardians fully. Next after: natural light. Leviathan changes put live (Caleb: yes).
 - Gem guardians built in game (v4guardians.js): serpents replace the crystal knights/archer/mage/healer, still hold the shield; 20000 hp each (1/20); heal beams; shard fans; coil + strike; drops Heartgem + Gem Scales. Not live.
+- Runes (Caleb 2026-12-18): change how you get them (a mix: Rune Keeper, found in vaults/temples, dropped by bosses), more
+  runes with smaller steps, costs stay the same, rune marks show on your hero's body, build the mini-boss rune upgrades
+  (mine a bit faster each time, max 10). Said both "change what they do" and "mining only": asking which.
+- Gem guardians put live (Caleb: yes).
