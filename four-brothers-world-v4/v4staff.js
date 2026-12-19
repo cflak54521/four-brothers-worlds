@@ -14,7 +14,7 @@
   if (!P || !E || !WD || !A || !R || !R.item) return;
   const ID = 'v4_runestaff', TS = RW.TILE || 16, VIO = '170,110,255', PALE = '#efe4ff', MID = '#b48aff', DEEP = '#6a30d0';
   const ORB_DMG = 120, CAST_MANA = 4, PILLAR_DMG = 2600, PILLAR_MANA = 40, PILLAR_CD = 6, R10 = 5 * TS;
-  R.item({ id: ID, name: 'Staff of the First Runes', kind: 'weapon', stack: 1, power: 1, dmg: ORB_DMG, spd: 0.25, knock: 3, reach: 20, tier: 'legend', v4own: true, v3glowc: '#9a6aff', icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
+  R.item({ id: ID, name: 'Staff of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: ORB_DMG, spd: 0.25, knock: 3, reach: 20, tier: 'legend', v4own: true, v3glowc: '#9a6aff', icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
     desc: 'Legendary mage staff. Left click (hold): orbs of rune light that fly where you aim and curve onto enemies. Right click: a rune circle on the floor, then a pillar of void light (6 s). Uses mana.' });
   // ---------------- the pictures ----------------
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
@@ -100,8 +100,16 @@
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
     try { const now = performance.now() / 1000, f = P.face || 1, c = pc(), h = P.h * (P.scale ? P.scale() : 1), x = Math.round(c.x + f * 9 - cam.x), top = Math.round(P.y + P.h - h - cam.y), bot = Math.round(P.y + P.h - 2 - cam.y);
-      for (let y = top; y <= bot; y++) { g.fillStyle = (y - top) % 5 === 2 ? '#3a3050' : '#241c34'; g.fillRect(x, y, 2, 1); if ((y - top) % 4 === 1) { g.fillStyle = MID; g.globalAlpha = 0.85; g.fillRect(x + ((y - top) % 8 === 1 ? 0 : 1), y, 1, 1); g.globalAlpha = 1; } }
-      g.fillStyle = '#3a3050'; g.fillRect(x - 2, top, 6, 1); g.fillRect(x - 2, top - 1, 1, 1); g.fillRect(x + 3, top - 1, 1, 1); g.fillStyle = MID; g.fillRect(x - 3, top - 2, 1, 1); g.fillRect(x + 4, top - 2, 1, 1);
+      // (Caleb: thicker, more detailed) a 4-wide shaft: lit edge, body, shadow; carved bands, glowing rune inlays that
+      // pulse, a wrapped grip at the hand, a capped foot, and a bigger three-pronged cradle for the orb
+      const pulse = 0.55 + 0.45 * Math.sin(now * 2.4), x0 = x - 1, L = bot - top;
+      for (let y = top + 2; y <= bot; y++) { const k = y - top; g.fillStyle = '#4a3c62'; g.fillRect(x0, y, 1, 1); g.fillStyle = '#2a2038'; g.fillRect(x0 + 1, y, 2, 1); g.fillStyle = '#140e1e'; g.fillRect(x0 + 3, y, 1, 1);
+        if (k % 7 === 3) { g.fillStyle = '#5a4a78'; g.fillRect(x0, y, 4, 1); }                                  // carved bands
+        if (k % 7 === 5) { g.globalAlpha = pulse; g.fillStyle = MID; g.fillRect(x0 + 1, y, 2, 1); g.globalAlpha = 1; } }   // rune inlays
+      const gy = top + Math.round(L * 0.55); for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#3a2a1e' : '#5a4230'; g.fillRect(x0 - 1, gy + k, 6, 1); }   // the wrapped grip
+      g.fillStyle = '#5a4a78'; g.fillRect(x0 - 1, bot - 1, 6, 2); g.fillStyle = '#140e1e'; g.fillRect(x0, bot + 1, 4, 1);   // the foot
+      g.fillStyle = '#4a3c62'; g.fillRect(x0 - 2, top + 1, 8, 2); g.fillStyle = '#2a2038'; g.fillRect(x0 - 3, top - 1, 2, 2); g.fillRect(x0 + 5, top - 1, 2, 2); g.fillRect(x0 + 1, top - 2, 2, 2);   // the cradle and its prongs
+      g.fillStyle = MID; g.globalAlpha = pulse; g.fillRect(x0 - 3, top - 2, 1, 1); g.fillRect(x0 + 6, top - 2, 1, 1); g.fillRect(x0 + 2, top - 3, 1, 1); g.globalAlpha = 1;
     } catch (e) { /* only a look */ }
     return r;
   };
@@ -136,5 +144,5 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
-  RW.v4staff = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the First Runes: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
+  RW.v4staff = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the Drowned King: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
 })(window.RW);

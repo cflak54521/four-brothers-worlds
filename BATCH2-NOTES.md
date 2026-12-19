@@ -536,3 +536,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   class legendary: the archer's bow.
 - Staff built (v4staff.js, wip, NOT live; F9 > Legendary staff): Staff of the First Runes, orbs 120 dmg each (4 mana
   per cast of 3), pillar 2600 dmg to everything in the 10-block circle and up, thrown up, 40 mana, 6 s cooldown.
+- Staff: renamed Staff of the Drowned King; thicker, more detailed (4 wide, bands, pulsing inlays, wrapped grip, bigger
+  cradle); put live (F9 only). Bow answers: theme "makes stars rain"; grand = a charged shot that pierces everything.
