@@ -414,3 +414,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   door that opens when you get close.
 - Forge round 3 preview (previews/forge3.html): themed caverns (Coral drowned temple, Kelp curtains, Scald basalt + lava channels, Boneyard ribcage, Hollow Dark floating stone), rune-covered anvils with their own shapes, rough chipped window, round rune door.
 - Forge round 4 asks done (previews/forge4.html): caverns enclosed in rock, taller with background depth and wall detail, more kelp (roof and floor), even more runes on anvils, big carved round door with rim runes. Build Coral first, then the rest.
+- Forge round 4 answers: build them; fixes: Boneyard real ribs, Scald columns less plain, more coral, more floating pieces
+  in Hollow Dark; door even bigger; cavern size 200x200 blocks (!); random, deep in each layer; found by a deep hum when
+  near; not on the map (remember it); safe (no creatures). Build Coral first.
