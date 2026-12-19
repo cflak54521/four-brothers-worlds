@@ -11,6 +11,9 @@
 //  * Every attack: a flash and a spray of sparks from the weapon, a ring.
 //  * Every hit: a big spray of sparks, smoke, two soft waves, glyphs popping, a light flash, a small shake; crits flash.
 //  * Every kill: an explosion of light, sparks, smoke and debris, a shockwave, a column of embers.
+//  Round 3 (Caleb: more realistic): sparks are streaks that bounce off the floor, bright things bloom, no floating glyphs,
+//  the air ripples (heat shimmer) around shockwaves and above you, flashes light the walls and floor, lightning flickers
+//  and lingers, and dust is kicked up off the ground.
 (function (RW) {
   'use strict';
   const P = RW.player, E = RW.ent, FX = RW.fx; if (!P || !E || !FX) return;
@@ -27,13 +30,16 @@
   const pick = (a) => a[(Math.random() * a.length) | 0];
   const MAXP = 1800, spawn = (o) => { if ((FX.parts ? FX.parts.length : 0) < MAXP && FX.spawn) FX.spawn(o); };
   // sparks that fly in arcs and fall; glowing embers that float; smoke that rises and spreads; debris that drops
-  function sparks(x, y, th, n, sp, up) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.35 + Math.random() * 0.65); spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 60), life: 0.35 + Math.random() * 0.5, color: pick(th.c.slice(0, 3)), add: true, kind: 'spark', size: Math.random() < 0.2 ? 2 : 1, grav: 620, drag: 0.94 }); } }
+  const SP = [], DUST = [], WD = RW.world, TS = RW.TILE || 16;
+  function sparks(x, y, th, n, sp, up) { for (let i = 0; i < n && SP.length < 700; i++) { const a = Math.random() * 6.283, v = sp * (0.35 + Math.random() * 0.65); SP.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 60), l: 0.45 + Math.random() * 0.6, m: 1, col: pick(th.c.slice(0, 3)), rgb: th.rgb, b: 0 }); SP[SP.length - 1].m = SP[SP.length - 1].l; } }
+  function dust(x, y, n) { for (let i = 0; i < n && DUST.length < 160; i++) { const d = Math.random() < 0.5 ? -1 : 1; DUST.push({ x: x + (Math.random() - 0.5) * 10, y: y - Math.random() * 3, vx: d * (30 + Math.random() * 90), vy: -10 - Math.random() * 30, r: 3 + Math.random() * 4, l: 0.8 + Math.random() * 0.7, m: 1.5 }); } }
+  const floorBelow = (x, y) => { const tx = Math.floor(x / TS); let ty = Math.floor(y / TS); for (let k = 0; k < 6; k++, ty++) if (WD.solid && WD.solid(tx, ty)) return ty * TS; return null; };
   function embers(x, y, th, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * Math.random(); spawn({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 30 - Math.random() * 50, life: 0.8 + Math.random() * 0.9, color: pick(th.c.slice(1, 4)), add: true, kind: 'glow', size: Math.random() < 0.3 ? 2 : 1, grav: -30, drag: 0.97 }); } }
   function smoke(x, y, n, col) { for (let i = 0; i < n; i++) spawn({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 40, life: 0.7 + Math.random() * 0.8, color: col || pick(['#2a2630', '#3a3440', '#1c1824']), add: false, kind: 'smoke', size: 3 + Math.random() * 3, grav: -20, drag: 0.95 }); }
   function debris(x, y, n) { for (let i = 0; i < n; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 220; spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6 + Math.random() * 0.6, color: pick(['#4a4440', '#2a2622', '#6a6258', '#1a1612']), add: false, kind: 'dot', size: 1 + (Math.random() < 0.4 ? 1 : 0), grav: 900, drag: 0.99 }); } }
-  const WAVES = [], POPS = [], ARCS = [], GHOSTS = [], TRAILS = [];
+  const WAVES = [], POPS = [], ARCS = [], GHOSTS = [], TRAILS = [], RIP = [];
   const wave = (x, y, th, r, d, w) => WAVES.push({ x, y, rgb: th.rgb, r, d, w: w || 6, t: 0 });
-  const flash = (x, y, th, k) => { if (!FX.light) return; const rgb = th.rgb.split(',').map((v) => +v / 255); for (let i = 0; i < 3; i++) FX.light(x + (i - 1) * 30 * k, y, rgb[0] * 1.6 * k, rgb[1] * 1.6 * k, rgb[2] * 1.6 * k); };
+  const FLASH = []; const flash = (x, y, th, k) => FLASH.push({ x, y, rgb: th.rgb.split(',').map((v) => +v / 255), k, t: 0, d: 0.25 + 0.2 * k });   // lights the walls and floor for a moment, fading
   // ---------------- every attack ----------------
   let wasA = false, wasU = false, ghostT = 0, arcT = 0, boltT = 3; const killSeen = new WeakSet();
   const bAct = P.actions;
@@ -53,12 +59,13 @@
     const r = bDmg.apply(this, arguments);
     try { const th = theme(); if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = n > 600 || crit;
         sparks(x, y, th, Math.round((big ? 60 : 30) * S), (big ? 380 : 260) * Math.sqrt(S), 80); embers(x, y, th, Math.round(12 * S), 80); smoke(x, y, Math.round(3 * S));
+        if (big) RIP.push({ x, y, r: 70 * Math.min(1.4, S), t: 0, d: 0.45 });
         wave(x, y, th, (26 + Math.min(70, n / 25)) * S, 0.4, 7); wave(x, y, th, (44 + Math.min(100, n / 15)) * S, 0.6, 4);
-        if (S > 1) for (let k = 0; k < (big ? 4 : 2); k++) POPS.push({ x: x + (Math.random() - 0.5) * 26, y: y - 6 - Math.random() * 12, t: 0, g: (Math.random() * 6) | 0, col: th.glyph });
+        { const fy = floorBelow(x, y); if (fy != null && fy - y < 40) dust(x, fy, Math.round((big ? 10 : 4) * Math.max(0.5, S))); }
         flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09);
         if (crit && S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.2); FX.flashC = th.c[2]; }
         if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e);
-          sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S));
+          sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S)); { const fy = floorBelow(x, y); if (fy != null) dust(x, fy, Math.round(22 * Math.max(0.5, S))); } RIP.push({ x, y, r: 120 * Math.min(1.4, S), t: 0, d: 0.6 });
           wave(x, y, th, 110 * S, 0.6, 10); wave(x, y, th, 170 * S, 0.9, 5); wave(x, y, th, 60 * S, 0.3, 14);
           flash(x, y, th, 1.5 * Math.min(1, S)); if (S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.3); FX.flashC = th.c[1]; } if (FX.shake) FX.shake(5 * Math.min(1, S), 0.3);
           for (let i = 0; i < Math.round(30 * S); i++) spawn({ x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 30, vy: -180 - Math.random() * 320, life: 0.9 + Math.random() * 0.6, color: pick(th.c), add: true, kind: 'glow', size: 2, grav: 200, drag: 0.97 }); } } } catch (x) { /* only a look */ }
@@ -69,7 +76,13 @@
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
     try { const th = theme(); dt = dt || 0.016;
-      [WAVES, POPS, ARCS, GHOSTS, TRAILS].forEach((L) => L.forEach((q) => (q.t += dt)));
+      [WAVES, POPS, ARCS, GHOSTS, TRAILS, RIP, FLASH].forEach((L) => L.forEach((q) => (q.t += dt)));
+      for (let i = RIP.length - 1; i >= 0; i--) if (RIP[i].t > RIP[i].d) RIP.splice(i, 1);
+      for (let i = FLASH.length - 1; i >= 0; i--) { const f = FLASH[i]; if (f.t > f.d) { FLASH.splice(i, 1); continue; } const a = 1 - f.t / f.d; if (FX.light) for (let k = -2; k <= 2; k++) FX.light(f.x + k * 34 * f.k, f.y + (k % 2) * 16, f.rgb[0] * 2.2 * f.k * a, f.rgb[1] * 2.2 * f.k * a, f.rgb[2] * 2.2 * f.k * a); }
+      for (let i = SP.length - 1; i >= 0; i--) { const q = SP[i]; q.l -= dt; if (q.l <= 0) { SP.splice(i, 1); continue; } q.px = q.x; q.py = q.y; q.vy += 700 * dt; q.vx *= Math.pow(0.985, dt * 60); q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.vy > 0 && WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS))) { if (q.b < 2 && q.vy > 80) { q.b++; q.y = Math.floor(q.y / TS) * TS - 0.5; q.vy = -q.vy * 0.38; q.vx *= 0.65; } else { SP.splice(i, 1); continue; } }
+        if (i % 12 === 0 && FX.light) FX.light(q.x, q.y, 0.12, 0.1, 0.14); }
+      for (let i = DUST.length - 1; i >= 0; i--) { const q = DUST[i]; q.l -= dt; if (q.l <= 0) { DUST.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= Math.pow(0.9, dt * 60); q.vy *= Math.pow(0.92, dt * 60); q.r += dt * 8; }
       for (let i = WAVES.length - 1; i >= 0; i--) if (WAVES[i].t > WAVES[i].d) WAVES.splice(i, 1);
       for (let i = POPS.length - 1; i >= 0; i--) if (POPS[i].t > 0.8) POPS.splice(i, 1);
       for (let i = ARCS.length - 1; i >= 0; i--) if (ARCS[i].t > ARCS[i].d) ARCS.splice(i, 1);
@@ -80,8 +93,8 @@
       if (Math.random() < dt * 45 * S) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.8, y: P.y + P.h - Math.random() * 6, vx: (Math.random() - 0.5) * 24, vy: -50 - Math.random() * 70, life: 0.7 + Math.random() * 0.6, color: pick(th.c), add: true, kind: Math.random() < 0.4 ? 'glow' : 'spark', size: 1, grav: -40, drag: 0.98 });
       if (FX.light) FX.light(c.x, c.y, 0.25 * S, 0.22 * S, 0.32 * S);
       if (S > 1) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
-        arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.12, rgb: th.rgb, seed: Math.random() }); }
-        boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; ARCS.push({ ground: true, t: 0, d: 0.18, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
+        arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
+        boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
       ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0) { ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
     } catch (e) { /* only a look */ }
     return r;
@@ -98,10 +111,22 @@
     for (let k = 1; k < n; k++) { const u = k / n; pts.push([x1 + (x2 - x1) * u + (rnd() - 0.5) * 12, y1 + (y2 - y1) * u + (rnd() - 0.5) * 12]); } pts.push([x2, y2]);
     [[6, 'rgba(' + rgb + ',' + 0.25 * a + ')'], [2.5, 'rgba(' + rgb + ',' + 0.7 * a + ')'], [1, 'rgba(255,255,255,' + a + ')']].forEach(([w, col]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); });
     if (branch) for (let b = 0; b < 2; b++) { const [bx, by] = pts[2 + b * 2]; bolt(g, bx, by, bx + (rnd() - 0.5) * 30, by + rnd() * 20, rnd(), rgb, a * 0.6, false); } }
+  const blooms = {}; function BLOOM(rgb) { if (blooms[rgb]) return blooms[rgb]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.15, 'rgba(' + rgb + ',0.7)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (blooms[rgb] = c); }
+  // heat shimmer: the picture already drawn is shifted in thin rows, a little, so the air seems to ripple
+  function shimmer(g, x, y, w, h, amp, t) { const cw = g.canvas.width, ch = g.canvas.height; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (x + w < 0 || y + h < 0 || x > cw || y > ch) return;
+    const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cw, x + w), y1 = Math.min(ch, y + h); if (x1 - x0 < 4 || y1 - y0 < 4) return;
+    const tr = g.getTransform ? g.getTransform() : null; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85;
+    const sx = tr ? tr.a : 1, sy = tr ? tr.d : 1, ex = tr ? tr.e : 0, ey = tr ? tr.f : 0;
+    for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(g.canvas, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); }
+    g.restore(); }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
-    try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y;
+      RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
+      if (th && th.s > 1 && !P.dead) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you
+      g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s;
         // the aura: a soft glow, and flickering tongues of light rising off you
         const R0 = 40 * Math.min(1.4, S), gr = g.createRadialGradient(cx, cy, 2, cx, cy, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + 0.25 * Math.min(1, S) + ')'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',' + 0.08 * Math.min(1, S) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - R0 - 6, cy - R0 - 6, (R0 + 6) * 2, (R0 + 6) * 2);
@@ -110,10 +135,15 @@
         // the motes and their streaks
         if (S > 1) { TRAILS.forEach((q) => { const a = 1 - q.t / 0.35; g.globalAlpha = a * (q.front ? 0.5 : 0.2); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
           for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 8 - 2, front = Math.sin(a) > 0, g3 = g.createRadialGradient(x, y, 0, x, y, 9); g3.addColorStop(0, 'rgba(' + th.rgb + ',' + (front ? 0.7 : 0.3) + ')'); g3.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g3; g.fillRect(x - 9, y - 9, 18, 18); g.fillStyle = front ? '#ffffff' : th.c[2]; g.fillRect(Math.round(x) - (front ? 1 : 0), Math.round(y) - (front ? 1 : 0), front ? 3 : 1, front ? 3 : 1); }
-          ARCS.forEach((q) => { const a = 1 - q.t / q.d; if (q.ground) bolt(g, cx, cy - 4, q.gx + ox, P.y + P.h + oy, q.seed, q.rgb, a, true); else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, q.seed, q.rgb, a, Math.random() < 0.3); }); } }
+          ARCS.forEach((q) => { const a = (1 - q.t / q.d) * (Math.random() < 0.25 ? 0.25 : 1), sd = q.seed + Math.floor(q.t / 0.05) * 0.137; if (q.ground) bolt(g, cx, cy - 4, q.gx + ox, P.y + P.h + oy, sd % 1, q.rgb, a, true); else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, sd % 1, q.rgb, a, Math.random() < 0.3); }); } }
       // soft glowing waves
       WAVES.forEach((q) => { const a = q.t / q.d, rr = q.r * (0.15 + 0.85 * Math.sqrt(a)), x = q.x + ox, y = q.y + oy; if (rr < 2) return; const gr = g.createRadialGradient(x, y, Math.max(0, rr - q.w), x, y, rr + q.w * 0.4); gr.addColorStop(0, 'rgba(' + q.rgb + ',0)'); gr.addColorStop(0.7, 'rgba(' + q.rgb + ',' + 0.45 * (1 - a) + ')'); gr.addColorStop(0.85, 'rgba(255,255,255,' + 0.35 * (1 - a) + ')'); gr.addColorStop(1, 'rgba(' + q.rgb + ',0)'); g.fillStyle = gr; g.fillRect(x - rr - q.w, y - rr - q.w, (rr + q.w) * 2, (rr + q.w) * 2); });
-      POPS.forEach((q) => { const a = q.t / 0.8, s = 2 + a * 3; g.globalAlpha = 1 - a; g.fillStyle = q.col; GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox + (u - 1) * s), Math.round(q.y + oy - a * 18 + (v - 2) * s), Math.ceil(s), Math.ceil(s))); }); g.globalAlpha = 1;
+      // sparks: streaks, with a soft bloom around them
+      SP.forEach((q, i) => { const a = Math.min(1, q.l / q.m * 1.6), x = q.x + ox, y = q.y + oy, lx = (q.x - q.px) * 1.8, ly = (q.y - q.py) * 1.8;
+        if (i % 3 === 0) { g.globalAlpha = 0.35 * a; g.drawImage(BLOOM(q.rgb), x - 6, y - 6, 12, 12); }
+        g.globalAlpha = a; g.strokeStyle = q.col; g.lineWidth = 1; g.beginPath(); g.moveTo(x - lx, y - ly); g.lineTo(x, y); g.stroke(); }); g.globalAlpha = 1;
+      // the brightest moments bloom
+      FLASH.forEach((f) => { const a = 1 - f.t / f.d, R = 60 * f.k + 30; g.globalAlpha = 0.5 * a; g.drawImage(BLOOM(f.rgb.map((v) => Math.round(v * 255)).join(',')), f.x + ox - R, f.y + oy - R, R * 2, R * 2); }); g.globalAlpha = 1;
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
