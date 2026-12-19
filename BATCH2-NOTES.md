@@ -576,3 +576,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   an ammo counter by the hotbar while holding a bow. Radiant healer: like Thorium's healer (radiant damage + heals allies).
 - Answers: "fix the trail" -> the comet's tail redrawn as one smooth tapering streak (soft blue glow, ice middle, white
   core), quick shots get smooth trails too (wip). Arrow recipes right; table recipe right. Next legendary: the SHIELD.
+- Trail + arrows put live (Caleb yes). SHIELD: Dec 17 look (round like Terraria's Cobalt Shield, smooth dark abyss purple, a real glowing Leviathan heart in the middle); a tank/guardian class; left click bashes forward; right click: the heart pulses, healing you and hurting enemies near; preview first.
