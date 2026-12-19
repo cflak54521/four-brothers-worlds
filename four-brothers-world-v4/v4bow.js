@@ -7,7 +7,7 @@
 //  * Release a charged shot: a comet with a long tail and a sharp crack, that pierces every enemy in its path and stops at
 //    the first wall. Then stars rain down on everything it pierced (5 each), whistling as they fall and booming as they
 //    land. At a full 3 s the comet hits as hard as the staff's pillar.
-//  * For now it comes from the F9 test menu and needs no arrows (there are no arrows in the game yet).
+//  * For now it comes from the F9 test menu. Each shot or comet uses one arrow (v4arrows.js).
 (function (RW) {
   'use strict';
   const P = RW.player, E = RW.ent, WD = RW.world, A = RW.art, R = RW.register;
@@ -52,8 +52,8 @@
   const SHOTS = [], COMETS = [], STARS = [], PARTS = [];
   let holdT = 0, wasDown = false, lastBurst = 0;
   const spark = (x, y, n, sp, life, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.4 + Math.random() * 0.6); PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: life, m: life, c: col || (i % 2 ? '#ffffff' : ICE) }); } };
-  function shoot() { const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
-  function comet(ch) { const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
+  function shoot() { const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
+  function comet(ch) { const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
     COMETS.push({ x: c.x + Math.cos(a) * 12, y: c.y + Math.sin(a) * 12, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, t: 0, tail: [], hit: new Set(), dmg, k, done: false });
     snd('crack'); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
   function rain(e, dmg) { const q = ctr(e); for (let i = 0; i < 5; i++) STARS.push({ e, x: q.x + (i - 2) * 6 + (Math.random() - 0.5) * 6, y0: q.y - 260 - Math.random() * 60, wait: 0.35 + i * 0.22 + Math.random() * 0.08, t: 0, dmg: Math.round(dmg * STAR_K), played: false }); }

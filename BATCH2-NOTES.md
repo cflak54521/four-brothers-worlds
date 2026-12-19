@@ -569,3 +569,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Answers (Caleb 2026-12-18): the HEALER class becomes RADIANT damage "like Calamity" (that's Thorium's healer: radiant
   damage that also heals allies; asking); arrows: the Dec 17 plan (crafted from stone/wood, layer ores and bars, creature
   parts); ALL bows use arrows; special arrows too (fire, poison).
+- Arrows built (v4arrows.js, wip, NOT live): Wooden (wood 5), Stone (wood 3 + stone 5, +3 dmg), Fire (wood 3 + ember gland,
+  burns), Poison (wood 3 + scorpion stinger, poisons), 25 per craft at a Fletcher's Table (made at a knapping stone/
+  workbench: wood 12 + flint 2), where ALL bows are now made; every bow uses one arrow a shot (the legendary too: shot or
+  comet); never picked back up; ammo slot: an Ammo row in the bag (or right-click arrows), falls back to the next kind;
+  an ammo counter by the hotbar while holding a bow. Radiant healer: like Thorium's healer (radiant damage + heals allies).
