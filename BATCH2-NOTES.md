@@ -413,3 +413,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   perfect (rougher, chipped); footsteps loud and eerie; music fades out completely in the cavern; entrance = a sealed
   door that opens when you get close.
 - Forge round 3 preview (previews/forge3.html): themed caverns (Coral drowned temple, Kelp curtains, Scald basalt + lava channels, Boneyard ribcage, Hollow Dark floating stone), rune-covered anvils with their own shapes, rough chipped window, round rune door.
+- Forge round 4 asks done (previews/forge4.html): caverns enclosed in rock, taller with background depth and wall detail, more kelp (roof and floor), even more runes on anvils, big carved round door with rim runes. Build Coral first, then the rest.
