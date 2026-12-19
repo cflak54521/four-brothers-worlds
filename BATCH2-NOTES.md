@@ -541,3 +541,11 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - BOW answers (Caleb 2026-12-18): stars rain down on whatever the charged shot pierces; charge longer = stronger, up to
   3 s; the charged shot is a comet with a long tail; it pierces enemies but stops at walls; the bow is dark with a
   constellation along it; deep blue and white; uses any arrows; preview first.
+- Bow preview (previews/bow.html + bow-anim.gif): normal arrow shot; hold to charge up to 3 s while the constellation's 7
+  stars light one by one; release: a comet with one long blue-white tail piercing every enemy, stopping at the wall;
+  then stars rain down on each pierced enemy.
+- 3D fix (Caleb 2026-12-18 "fix all of the 3d things ... not overlap but easy to tell they're 3d, like the staff circle"):
+  the staff's rune circle and its shockwave are split: the far half behind the creatures (thin, dim), the near half in
+  front (thick, bright, its runes casting thin standing lights); both clipped to the floor they lie on (stop where it
+  ends or a wall rises); the pillar starts at the roof, not through it. Light-shaft pools are clipped to their floor.
+  (wip; staff is live, so asking before the fix goes live)
