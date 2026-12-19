@@ -509,3 +509,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Caleb 2026-12-18 21:40: "remake all the chambers to massive pitch black rooms with a anvil at the edge furthest away
   from the enterance" -> done for the 5 layer chambers: no island, steps, themed walls or extra light; pitch black,
   no back wall; anvil on the floor at the far wall (still glows and flickers). The hall kept as is (asking).
+- Chamber answers (Caleb 2026-12-18): hall stays warm; chambers 300 wide; the Hollow Dark the same height as the others
+  (roof never in sight); truly nothing visible inside but the anvil, hidden until you're within ~30 blocks; flat floor;
+  silence (no hum inside); then put the forges and the whole rune system live. Done, 60 fps inside.

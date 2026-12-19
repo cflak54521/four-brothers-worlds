@@ -58,7 +58,7 @@
     const list = [];
     for (let li = 1; li <= 5; li++) {
       const kind = KIND[li], j = 6 - li, k = L.BJ.indexOf(j), y0 = L.TOP[k] + 8, y1 = (k < 5 ? L.TOP[k + 1] : H) - 8, band = y1 - y0;
-      const rw = Math.min(100, Math.floor((W - 120) / 2)), rh = Math.max(24, Math.min(li === 5 ? 200 : 100, Math.floor(band / 2) - 14));   // half sizes: 200 x 200 (the Hollow Dark 200 x 400) where it fits
+      const rw = Math.min(150, Math.floor((W - 160) / 2)), rh = Math.max(24, Math.min(100, Math.floor(band / 2) - 14));   // (Caleb 2026-12-18) 300 wide; all the same height, the roof far out of sight   // half sizes: 200 x 200 (the Hollow Dark 200 x 400) where it fits
       let best = null;
       for (let tries = 0; tries < 400 && !best; tries++) {
         const cx = Math.round(60 + rw + rnd() * (W - 120 - 2 * rw)), cy = Math.round(y0 + rh + 6 + rnd() * Math.max(1, band - 2 * rh - 12));
@@ -257,7 +257,7 @@
     const c = P.center(), list = forges(); near = null; let best = 1e9;
     list.forEach((f) => { const ac = center(f), d = Math.hypot(ac.x - c.x, ac.y - c.y) / TS - Math.max(f.rw, f.rh); if (d < best) { best = d; near = f; } });
     // the hum, heard from about 100 blocks
-    humSet(near && near.kind !== 'hall' && best < 100 ? 0.09 * Math.pow(1 - Math.max(0, best) / 100, 2) : 0);
+    humSet(near && near.kind !== 'hall' && best < 100 && !(near && insideAir(near)) ? 0.09 * Math.pow(1 - Math.max(0, best) / 100, 2) : 0);
     if (near && best < 60) { if (!built || built.f !== near) built = buildDecor(near); } else built = null;
     inside = near && insideAir(near) ? near : null;
     // music fades out inside, and comes back after
@@ -321,6 +321,15 @@
         if (f.door) { const a = doorAnim[f.id], d = f.door; if (WD.get(d.x, d.y) === HIDE || a) drawDoor(g, f, d.x * TS - cam.x + TS / 2, (d.y + 0.5) * TS - cam.y, a ? Math.min(1, a.t / 2.6) : 0, true); }
         // the names burned above the anvil, kept forever
         const names = (FL().names[f.id] || []); g.globalCompositeOperation = 'source-over'; names.forEach((nm, i) => { g.font = 'bold 22px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = TH[f.kind].rune; g.shadowColor = rgba(gc, 1); g.shadowBlur = 10; g.globalAlpha = 0.85; g.fillText(nm.toUpperCase(), ax + 4 * TS, ay - 60 - i * 26); g.shadowBlur = 0; g.globalAlpha = 1; }); g.globalCompositeOperation = 'lighter'; });
+      if (inside && inside.kind !== 'hall') {   // (Caleb) truly nothing but the anvil, hidden until you're close
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+        const f = inside, ac = center(f), c = P.center(), d = Math.hypot(ac.x - c.x, ac.y - c.y) / TS, vis = Math.max(0, Math.min(1, (30 - d) / 15));
+        if (vis > 0) { const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y, sp = anvilSprite(f.kind), fl = 0.65 + 0.35 * (Math.sin(t * 13) * 0.3 + Math.sin(t * 7.3) * 0.4 + Math.sin(t * 21) * 0.3), gc = TH[f.kind].glow;
+          g.globalAlpha = vis * 0.55; g.drawImage(sp.base, ax - 20, ay - 4, 160, 88); g.globalCompositeOperation = 'lighter'; g.globalAlpha = vis * fl; g.drawImage(sp.gl, ax - 20, ay - 4, 160, 88);
+          const gr = g.createRadialGradient(ax + 4 * TS, ay + 8, 2, ax + 4 * TS, ay + 8, 90); gr.addColorStop(0, rgba(gc, 0.25 * fl * vis)); gr.addColorStop(1, rgba(gc, 0)); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(ax + 4 * TS - 90, ay + 8 - 90, 180, 180);
+          const names = (FL().names[f.id] || []); g.globalCompositeOperation = 'source-over'; names.forEach((nm, i) => { g.font = 'bold 22px Georgia, serif'; g.textAlign = 'center'; g.fillStyle = TH[f.kind].rune; g.shadowColor = rgba(gc, 1); g.shadowBlur = 10; g.globalAlpha = 0.85 * vis; g.fillText(nm.toUpperCase(), ax + 4 * TS, ay - 60 - i * 26); g.shadowBlur = 0; g.globalAlpha = 1; }); }
+        g.globalCompositeOperation = 'lighter';
+        if (built && built.dark && wake && wake.f === built.f) { const gc = TH[built.f.kind].glow; built.f.wallRunes.forEach(([x, y], i) => { const on = Math.max(0, Math.min(1, (wake.t - 1.8 - i * 0.03) / 0.4)) * (wake.t > 4 ? Math.max(0, 1 - (wake.t - 4) * 2.5) : 1); if (on <= 0) return; GLY[i % GLY.length].forEach(([u, v]) => { g.fillStyle = rgba(gc, on); g.fillRect(x + u * 6 - cam.x, y + v * 6 - cam.y, 6, 6); }); }); } }
       if (wake) wakeDraw(g, cam);
       g.restore(); } catch (e) { /* only a look */ }
     return r;
