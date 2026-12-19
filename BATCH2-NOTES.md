@@ -402,3 +402,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   solve a riddle; more quests for later runes; reward = a tablet you activate at the forge; quest list in the bag/menu;
   strictly one after another. Forge preview to show: the forge in its hidden cave, the forge's menu window, and activating
   a tablet (frames). Each layer's forge looks completely different.
+- Forges: Coral = a sunken ship's furnace; for Kelp Caleb wrote 'make them all similar anvils' (so: similar anvils, asking if Coral stays a ship furnace); about 3 blocks wide; the ancestor speaks in ghostly white-blue floating words. Skipped: Scald/Boneyard/Hollow Dark/first-layer forge looks (re-ask).
