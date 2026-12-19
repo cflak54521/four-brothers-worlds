@@ -1,0 +1,140 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// Stalagmere (this site, Caleb 2026-12-18): the legendary staff, for mages. Ancient rune magic, violet like the sword.
+//  * As tall as the hero, dark and rune-carved, with an orb floating above its cradle and tiny runes circling the orb.
+//  * Left click (hold to keep casting): three orbs of rune light bloom around the orb with a chime, then fly with a deep
+//    whoosh toward where you aim and curve onto enemies near their path, trailing violet light; each bursts into rune
+//    glyphs on a hit. Uses mana.
+//  * Right click: a rune circle 10 blocks across draws itself on the floor where you click (with a low choir hum), then a
+//    big, dark pillar of void light falls onto it with a thunder boom: a huge hit to everything in the circle, which is
+//    thrown up. 6 seconds before the next. Uses a lot of mana.
+//  * For now it comes from the F9 test menu. (Later: the heirloom combined with a Leviathan drop at the Hollow Dark forge.)
+(function (RW) {
+  'use strict';
+  const P = RW.player, E = RW.ent, WD = RW.world, A = RW.art, R = RW.register;
+  if (!P || !E || !WD || !A || !R || !R.item) return;
+  const ID = 'v4_runestaff', TS = RW.TILE || 16, VIO = '170,110,255', PALE = '#efe4ff', MID = '#b48aff', DEEP = '#6a30d0';
+  const ORB_DMG = 120, CAST_MANA = 4, PILLAR_DMG = 2600, PILLAR_MANA = 40, PILLAR_CD = 6, R10 = 5 * TS;
+  R.item({ id: ID, name: 'Staff of the First Runes', kind: 'weapon', stack: 1, power: 1, dmg: ORB_DMG, spd: 0.25, knock: 3, reach: 20, tier: 'legend', v4own: true, v3glowc: '#9a6aff', icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
+    desc: 'Legendary mage staff. Left click (hold): orbs of rune light that fly where you aim and curve onto enemies. Right click: a rune circle on the floor, then a pillar of void light (6 s). Uses mana.' });
+  // ---------------- the pictures ----------------
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
+  const ICON = (() => { const c = mk(16, 16), g = c.ctx, p = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    for (let k = 0; k < 12; k++) p(2 + k, 15 - k - 2, k % 4 === 1 ? '#7a5ad8' : '#2a2038'); for (let k = 0; k < 11; k++) p(3 + k, 15 - k - 2, '#16121e');
+    p(12, 3, '#3a3050'); p(14, 5, '#3a3050'); g.fillStyle = '#6a30d0'; g.fillRect(12, 0, 3, 3); g.fillStyle = '#b48aff'; g.fillRect(13, 0, 2, 2); p(13, 0, '#ffffff'); c.__noHD = true; return c; })();
+  const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
+  const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
+  const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
+  // where the orb floats: above the staff in your front hand
+  const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
+  const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
+  const boxOf = (e) => (e.hitbox ? e.hitbox() : e), ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
+  function hurt(e, d, kn, up) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (P.magicMul ? P.magicMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
+    E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 3, c, '#b48aff'); if (up && !(e.isBoss || e === E.boss || e.w * e.h > 900)) e.vy = -up; }
+  // ---------------- sounds ----------------
+  const AU = RW.audio;
+  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+      const env = (node, v, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
+      if (n === 'chime') [1318, 1976, 2637].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02); env(o, [0.022, 0.012, 0.006][i], 0.5); o.start(t); o.stop(t + 0.55); });
+      if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.35); s.connect(f); env(f, 0.07, 0.4, 0.06); s.start(t); s.stop(t + 0.42); }
+      if (n === 'pop') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(440, t + 0.12); env(o, 0.025, 0.18); o.start(t); o.stop(t + 0.2); }
+      if (n === 'choir') [110, 165, 220, 277].forEach((f, i) => { const o = C.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f; const v = C.createOscillator(), vg = C.createGain(); v.frequency.value = 5 + i; vg.gain.value = f * 0.006; v.connect(vg); vg.connect(o.frequency); env(o, 0.02, 1.1, 0.5); o.start(t); v.start(t); o.stop(t + 1.15); v.stop(t + 1.15); });
+      if (n === 'boom') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(60, t + 1.4); s.connect(f); env(f, 0.4, 1.6, 0.005); s.start(t); s.stop(t + 1.7);
+        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.0); env(o, 0.22, 1.1, 0.005); o.start(t); o.stop(t + 1.15); }
+    } catch (e) { /* only a sound */ } }
+  // ---------------- left click: orbs of rune light ----------------
+  const ORBS = [], PARTS = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
+  let castT = 0, castN = 0, pillarCd = 0; const CIRCLES = [];
+  function cast(now) {
+    if (P.mana < CAST_MANA) { if (!cast.warned) { cast.warned = 1; RW.ui && RW.ui.toast('Not enough mana.'); } return; } cast.warned = 0; P.mana -= CAST_MANA;
+    const o = orbAt(now), m = RW.mouseWorld ? RW.mouseWorld() : { x: o.x + P.face * 200, y: o.y }, a0 = Math.atan2(m.y - o.y, m.x - o.x); castN++;
+    for (let i = 0; i < 3; i++) ORBS.push({ t: 0, ph: (castN * 0.7 + i / 3) * Math.PI * 2, tx: m.x, ty: m.y, a: a0 + (i - 1) * 0.35, x: o.x, y: o.y, vx: 0, vy: 0, tr: [], g: (castN * 3 + i) % GLY.length, tgt: null, life: 1.8 });
+    snd('chime'); setTimeout(() => snd('whoosh'), 140);
+  }
+  function updOrbs(dt, now) {
+    for (let i = ORBS.length - 1; i >= 0; i--) { const q = ORBS[i]; q.t += dt; q.life -= dt;
+      if (q.t < 0.14) { const o = orbAt(now), k = q.t / 0.14, a = q.ph + q.t * 9; q.x = o.x + Math.cos(a) * 12 * k; q.y = o.y + Math.sin(a) * 12 * k; if (q.t + dt >= 0.14) { q.vx = Math.cos(q.a) * 520; q.vy = Math.sin(q.a) * 520; } continue; }
+      // fly toward the aim, then curve onto an enemy near the path
+      if (!q.tgt || q.tgt.dead) { let best = null, bd = 170; foes().forEach((e) => { const c = ctr(e), d = Math.hypot(c.x - q.x, c.y - q.y); if (d < bd) { bd = d; best = e; } }); q.tgt = best; }
+      const want = q.tgt ? (() => { const c = ctr(q.tgt); return Math.atan2(c.y - q.y, c.x - q.x); })() : Math.atan2(q.ty - q.y, q.tx - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy);
+      let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (q.tgt ? 9 : 4)), na = cur + turn, ns = Math.min(760, sp + dt * 300);
+      q.vx = Math.cos(na) * ns; q.vy = Math.sin(na) * ns; q.tr.push([q.x, q.y]); if (q.tr.length > 10) q.tr.shift(); q.x += q.vx * dt; q.y += q.vy * dt;
+      let hit = null; for (const e of foes()) { const b = boxOf(e); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
+      const wall = WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS));
+      if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
+      if (RW.fx.light && Math.random() < 0.4) RW.fx.light(q.x, q.y, 0.25, 0.16, 0.5); }
+    for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
+  }
+  // ---------------- right click: the rune circle and the pillar of void light ----------------
+  function circle() {
+    if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
+    const m = RW.mouseWorld(), tx = Math.floor(m.x / TS); let ty = Math.floor(m.y / TS), n = 0; while (n++ < 40 && !(WD.solid(tx, ty + 1))) ty++; if (n >= 40) ty = Math.floor(m.y / TS);
+    P.mana -= PILLAR_MANA; pillarCd = PILLAR_CD; CIRCLES.push({ x: m.x, y: (ty + 1) * TS, t: 0, hit: false }); snd('choir');
+  }
+  function updCircles(dt) {
+    for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; c.t += dt;
+      if (!c.hit && c.t >= 1.15) { c.hit = true; snd('boom'); RW.fx.shake && RW.fx.shake(7, 0.5); RW.fx.flashA = 0.5; RW.fx.flashC = '#cbb4ff';
+        foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, PILLAR_DMG, 6, 520); });
+        for (let k = 0; k < 40; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, l: 0.9, g: k % 4 === 0 ? k % GLY.length : -1 }); }
+      if (c.t > 1.15 && c.t < 2.2 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
+      else if (c.t < 1.15 && RW.fx.light) RW.fx.light(c.x, c.y - 8, 0.25 * c.t, 0.15 * c.t, 0.5 * c.t);
+      if (c.t > 3.2) CIRCLES.splice(i, 1); }
+  }
+  // ---------------- input ----------------
+  const baseSwing = P.startSwing;
+  P.startSwing = function () { if (holding()) return; return baseSwing.apply(this, arguments); };   // the staff casts instead of swinging
+  ['rockSlam', 'cast'].forEach((k) => { const b = P[k]; if (typeof b === 'function') P[k] = function () { if (holding()) return; return b.apply(this, arguments); }; });
+  const baseActions = P.actions;
+  P.actions = function (dt) {
+    const I = RW.input, now = performance.now() / 1000, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking();
+    pillarCd -= dt;
+    if (holding() && I && I.act && !blocked && !P.dead) {
+      if (I.act('attack')) { castT -= dt; if (castT <= 0) { castT = 0.24; cast(now); } } else castT = 0;
+      if (I.actHit && I.actHit('use')) circle(); if (I.act('use')) I.__v4eat = true;
+    }
+    try { updOrbs(dt, now); updCircles(dt); } catch (e) { /* next frame */ }
+    return baseActions.apply(this, arguments);
+  };
+  // ---------------- drawing ----------------
+  const baseDP = E.drawPlayer;
+  E.drawPlayer = function (g, cam, p, look, opts) {
+    if (p !== P || !holding()) return baseDP.apply(this, arguments);
+    const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
+    try { const now = performance.now() / 1000, f = P.face || 1, c = pc(), h = P.h * (P.scale ? P.scale() : 1), x = Math.round(c.x + f * 9 - cam.x), top = Math.round(P.y + P.h - h - cam.y), bot = Math.round(P.y + P.h - 2 - cam.y);
+      for (let y = top; y <= bot; y++) { g.fillStyle = (y - top) % 5 === 2 ? '#3a3050' : '#241c34'; g.fillRect(x, y, 2, 1); if ((y - top) % 4 === 1) { g.fillStyle = MID; g.globalAlpha = 0.85; g.fillRect(x + ((y - top) % 8 === 1 ? 0 : 1), y, 1, 1); g.globalAlpha = 1; } }
+      g.fillStyle = '#3a3050'; g.fillRect(x - 2, top, 6, 1); g.fillRect(x - 2, top - 1, 1, 1); g.fillRect(x + 3, top - 1, 1, 1); g.fillStyle = MID; g.fillRect(x - 3, top - 2, 1, 1); g.fillRect(x + 4, top - 2, 1, 1);
+    } catch (e) { /* only a look */ }
+    return r;
+  };
+  const baseOver = RW.fx.drawOver;
+  RW.fx.drawOver = function (g, cam) {
+    const r = baseOver.apply(this, arguments);
+    try { const now = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
+      const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || VIO) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || VIO) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
+      // the floating orb and its tiny runes
+      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 12 + pw * 10, 0.4 + pw * 0.35);
+        g.fillStyle = DEEP; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = MID; g.fillRect(x - 1, y - 2, 2, 4); g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 1, 1); g.fillStyle = '#fff'; g.fillRect(x, y - 1, 1, 1);
+        for (let i = 0; i < 4; i++) { const a = now * 1.6 + i * Math.PI / 2; g.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(a)); g.fillStyle = PALE; g.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 2.2), 1, 1); } g.globalAlpha = 1;
+        if (RW.fx.light) RW.fx.light(o.x, o.y, 0.3, 0.2, 0.6); }
+      // the orbs of rune light, their trails and their glyphs
+      ORBS.forEach((q) => { q.tr.forEach(([tx, ty], k) => { g.globalAlpha = (k + 1) / q.tr.length * 0.6; g.fillStyle = MID; g.fillRect(Math.round(tx + ox), Math.round(ty + oy), 2, 2); }); g.globalAlpha = 1;
+        const x = Math.round(q.x + ox), y = Math.round(q.y + oy); glow(x, y, 14, 0.6); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(x, y, 1, 1);
+        g.globalAlpha = 0.55; g.fillStyle = MID; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 9 + v, 1, 1)); g.globalAlpha = 1; });
+      PARTS.forEach((q) => { g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = PALE; if (q.g >= 0) GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox) + u, Math.round(q.y + oy) + v, 1, 1)); else g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
+      // rune circles and pillars of void light
+      CIRCLES.forEach((c) => { const u = c.t, cx = c.x + ox, cy = c.y + oy - 1, draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
+        if (fade > 0) { for (let ring = 0; ring < 3; ring++) { const rr = R10 * [1, 0.78, 0.45][ring], n = Math.round(140 * draw); g.fillStyle = ring === 1 ? MID : PALE; g.globalAlpha = (0.5 + bright * 0.5) * fade;
+            for (let i = 0; i < n; i++) { const a = i / 140 * Math.PI * 2 + (ring % 2 ? -1 : 1) * u * (0.6 + ring * 0.3); g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr * 0.22), 1, 1); } }
+          for (let i = 0; i < 12; i++) { if (i / 12 > draw) continue; const a = i / 12 * Math.PI * 2 + u * 0.6; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(Math.round(cx + Math.cos(a) * R10 * 0.89) + p2, Math.round(cy - 2 + Math.sin(a) * R10 * 0.2) + v, 1, 1)); }
+          g.globalAlpha = 1; glow(cx, cy, R10 * 1.3, 0.25 * draw * fade + bright * 0.2 * fade); }
+        // the pillar: bigger and darker (Caleb): a wide void core with violet edges and a thin white heart
+        const fall = (u - 0.9) / 0.25; if (fall > 0 && u < 2.6) { const top = -cam.y - 400 + oy * 0 + 0, bot = Math.min(cy, (cy - 900) + fall * 900), life = u < 1.9 ? 1 : Math.max(0, 1 - (u - 1.9) / 0.7), wq = (R10 * 0.62) * life + Math.sin(u * 40) * 1.2, y0 = Math.max(-50, cy - 900);
+          const gr = g.createLinearGradient(cx - wq * 1.9, 0, cx + wq * 1.9, 0); gr.addColorStop(0, 'rgba(' + VIO + ',0)'); gr.addColorStop(0.22, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(0.5, 'rgba(240,230,255,' + 0.9 * life + ')'); gr.addColorStop(0.78, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)');
+          g.fillStyle = gr; g.fillRect(cx - wq * 1.9, y0, wq * 3.8, bot - y0);
+          g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85 * life; g.fillStyle = '#05020c'; g.fillRect(cx - wq * 0.55, y0, wq * 1.1, bot - y0); g.globalAlpha = 0.9 * life; g.fillStyle = '#ffffff'; g.fillRect(Math.round(cx - 1), y0, 2, bot - y0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
+          if (fall >= 1 && u < 1.35) glow(cx, cy, 180, 0.7 * (1 - (u - 1.15) / 0.2), '255,255,255');
+          if (fall >= 1) { const sw = Math.min(1, (u - 1.15) / 0.45); if (sw < 1) { g.globalAlpha = 1 - sw; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R10 * (0.4 + sw * 1.8), R10 * (0.4 + sw * 1.8) * 0.22, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; } } } });
+      g.restore(); } catch (e) { /* only a look */ }
+    return r;
+  };
+  RW.v4staff = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the First Runes: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
+})(window.RW);

@@ -530,3 +530,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   GETTING IT: the heirloom (legendary sword) can be combined with ANY of the Leviathan's drops to make the legendary
   weapon for ANY class (this staff = the mage's); made at the Hollow Dark forge. PREVIEW first (pictures + animation).
 - Staff preview made (previews/staff.html + staff-anim.gif): orbs of rune light bloom around the orb then arc out at enemies with trails and rune bursts; right click: a 10-block rune circle draws itself on the floor, then a pillar of void light (black core, violet edges, white heart) falls, shockwave, enemies thrown up.
+- Staff answers (Caleb 2026-12-18): "more orbs" + 3 per click -> 3 orbs per cast, casting every 0.24 s while held;
+  aim, then curve onto enemies; pillar bigger and darker; huge hit, 6 s cooldown; sounds: chimes as orbs bloom, deep
+  whoosh as they fly, low choir hum while the circle draws, thunder boom when the pillar lands; idle runes good; next
+  class legendary: the archer's bow.
+- Staff built (v4staff.js, wip, NOT live; F9 > Legendary staff): Staff of the First Runes, orbs 120 dmg each (4 mana
+  per cast of 3), pillar 2600 dmg to everything in the 10-block circle and up, thrown up, 40 mana, 6 s cooldown.
