@@ -459,3 +459,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   the layers; quests made fresh from each world (different places); the ancestor speaks in one short line with a low
   whisper sound; all old quest lines can be re-read in the Runes tab. NEXT: build part B (quests, voice, Runes tab, tablets).
 - Sword (Caleb 2026-12-18): drawn from the rock's body centre (own frame, facing your way), twice as large (92 px), glowing (violet halo + bright copy), lights the cave, 4 sparks/stars a frame while swinging, bigger hit bursts; sounds: a swish every swing (whoosh on wide ones), an impact thump+ring on hits. Not live.
+- Sword (Caleb 2026-12-18 answers): size/grip/glow/particles good; added dark void wisps + glowing rune symbols; sounds deeper and heavier. Caleb said put live.

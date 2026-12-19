@@ -71,11 +71,14 @@
   const AU = RW.audio; let hum = null;
   function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
       const env = (node, v, dur, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); node.connect(g); g.connect(out); return g; };
-      if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.3); s.connect(f); env(f, 0.09, 0.34, 0.08); s.start(t); s.stop(t + 0.36); }
-      if (n === 'swish') { const s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; const f2 = C.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 2; const f0 = 700 + Math.random() * 400; f2.frequency.setValueAtTime(f0, t); f2.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + 0.16); s2.connect(f2); env(f2, 0.06, 0.2, 0.03); s2.start(t); s2.stop(t + 0.22);
-        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1040, t + 0.15); env(o, 0.012, 0.18); o.start(t); o.stop(t + 0.2); }
-      if (n === 'impact') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18); env(o, 0.07, 0.22, 0.005); o.start(t); o.stop(t + 0.24);
-        const o2 = C.createOscillator(); o2.type = 'sine'; o2.frequency.value = 1900 + Math.random() * 500; env(o2, 0.018, 0.25); o2.start(t); o2.stop(t + 0.27); }
+      // (Caleb 2026-12-18) deeper, heavier: low air rush + a sub thump under every swing, a heavy body hit
+      if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.32); s.connect(f); env(f, 0.13, 0.4, 0.08); s.start(t); s.stop(t + 0.42);
+        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35); env(o, 0.06, 0.4, 0.06); o.start(t); o.stop(t + 0.42); }
+      if (n === 'swish') { const s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; const f2 = C.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 1.6; const f0 = 260 + Math.random() * 120; f2.frequency.setValueAtTime(f0, t); f2.frequency.exponentialRampToValueAtTime(f0 * 2, t + 0.2); s2.connect(f2); env(f2, 0.09, 0.24, 0.04); s2.start(t); s2.stop(t + 0.26);
+        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.2); env(o, 0.04, 0.24, 0.03); o.start(t); o.stop(t + 0.26); }
+      if (n === 'impact') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.28); env(o, 0.11, 0.34, 0.004); o.start(t); o.stop(t + 0.36);
+        const s3 = C.createBufferSource(); s3.buffer = AU.noiseBuf; const f3 = C.createBiquadFilter(); f3.type = 'lowpass'; f3.frequency.value = 500; s3.connect(f3); env(f3, 0.09, 0.16, 0.003); s3.start(t); s3.stop(t + 0.18);
+        const o2 = C.createOscillator(); o2.type = 'sine'; o2.frequency.value = 620 + Math.random() * 120; env(o2, 0.012, 0.4); o2.start(t); o2.stop(t + 0.42); }
       if (n === 'chime') { [1568, 2352].forEach((fq, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = fq; env(o, i ? 0.012 : 0.025, 0.28); o.start(t); o.stop(t + 0.3); }); }
       if (n === 'glass') { for (let i = 0; i < 6; i++) { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = 2200 + Math.random() * 2400; const g2 = C.createGain(), t0 = t + i * 0.025; g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(0.03, t0 + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22); o.connect(g2); g2.connect(out); o.start(t0); o.stop(t0 + 0.25); }
         const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; s.connect(f); env(f, 0.06, 0.25); s.start(t); s.stop(t + 0.26); }
@@ -88,6 +91,7 @@
   // ---------------- left click: the combo ----------------
   let combo = 0, comboT = 0, swingNo = 0;
   const FXS = [];   // rings, ghosts
+  const RUNEFX = [], RUNECH = ['ᚱ', 'ᚦ', 'ᛟ', 'ᚨ', 'ᛉ', 'ᛞ', 'ᚹ', 'ᛗ', 'ᛝ', 'ᛇ'];   // (Caleb 2026-12-18) little glowing runes off the blade
   const baseSwing = P.startSwing;
   P.startSwing = function () {
     if (holding() && parryT > 0) return;
@@ -146,6 +150,9 @@
           RW.fx.light && RW.fx.light(mx, my, 0.35, 0.18, 0.6);
           if (swinging && RW.fx.spawn) for (let k = 0; k < 4; k++) { const u = 0.35 + Math.random() * 0.65, px = bx + f * Math.cos(ta) * tl * u, py = by + Math.sin(ta) * tl * u, sp = 40 + Math.random() * 120, an = Math.random() * 6.283;
             RW.fx.spawn({ x: px, y: py, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 20, life: 0.35 + Math.random() * 0.35, color: k === 0 ? '#ffffff' : k === 1 ? '#e8d8ff' : '#9a5aff', add: true, kind: k ? 'spark' : 'glow', size: k ? 1 : 2, drag: 0.9 }); }
+          // (Caleb 2026-12-18) dark void wisps and glowing rune symbols as well
+          if (swinging && RW.fx.spawn && Math.random() < 0.6) { const u = 0.3 + Math.random() * 0.7; RW.fx.spawn({ x: bx + f * Math.cos(ta) * tl * u, y: by + Math.sin(ta) * tl * u, vx: (Math.random() - 0.5) * 30, vy: -15 - Math.random() * 20, life: 0.6 + Math.random() * 0.4, color: Math.random() < 0.5 ? '#1a0838' : '#2a0f55', kind: 'glow', size: 3, drag: 0.95 }); }
+          if (swinging && Math.random() < 0.18) { const u = 0.4 + Math.random() * 0.6; RUNEFX.push({ x: bx + f * Math.cos(ta) * tl * u, y: by + Math.sin(ta) * tl * u, t: 0, ch: RUNECH[(Math.random() * RUNECH.length) | 0], vy: -18 - Math.random() * 14 }); if (RUNEFX.length > 24) RUNEFX.shift(); }
           void tx; void ty; }
         return; }
       return raw.apply(this, arguments);
@@ -298,6 +305,10 @@
     return r;
   };
   function draw(g, ox, oy) {
+    if (RUNEFX.length) { const now = performance.now(); g.save(); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 11px serif'; g.shadowColor = '#b88cff'; g.shadowBlur = 8;
+      for (let i = RUNEFX.length - 1; i >= 0; i--) { const r = RUNEFX[i]; if (!r.b) r.b = now; const a = (now - r.b) / 1000; if (a > 0.9) { RUNEFX.splice(i, 1); continue; }
+        const al = a < 0.12 ? a / 0.12 : 1 - (a - 0.12) / 0.78; g.fillStyle = 'rgba(225,205,255,' + al.toFixed(3) + ')'; g.fillText(r.ch, r.x + ox, r.y + r.vy * a + oy); }
+      g.restore(); }
     if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
     if (!FXS.length && !(charge > 0)) return;
     const c = pc(); g.save(); g.imageSmoothingEnabled = true;
