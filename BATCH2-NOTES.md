@@ -417,3 +417,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Forge round 4 answers: build them; fixes: Boneyard real ribs, Scald columns less plain, more coral, more floating pieces
   in Hollow Dark; door even bigger; cavern size 200x200 blocks (!); random, deep in each layer; found by a deep hum when
   near; not on the map (remember it); safe (no creatures). Build Coral first.
+- Forge build answers: "make all worlds much much much larger" (asking how much; save size/lag matter); new worlds only;
+  the anvil sits on a floating island of stone; the cavern is a dry air pocket; walls unbreakable ancient stone; build the
+  WHOLE rune system together (not the forge alone); the hum is clearly audible from about 100 blocks.
+  World sizes now: normal 1280x1879, big 2560x2474 (layers Coral 240, Kelp 288, Scald 345, Bone 414, Void 497 tall).
