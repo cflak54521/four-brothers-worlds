@@ -117,19 +117,19 @@
     } catch (e) { /* only a look */ }
     return r;
   };
-  // a ring lying on the floor, seen from the side: the far half (above the floor line) behind the creatures, dimmer and
-  // thinner; the near half (below it) in front, brighter and thicker; clipped to the floor it lies on
+  // (Caleb: like Terraria's magic circles) a flat rune circle facing you, standing on the floor (its bottom on the floor
+  // line, so it never covers the ground), turning slowly: three rings that spin opposite ways, runes round the rim and a
+  // star inside; it brightens until the pillar falls through it
   function ring(g, c, ox, oy, half) {
-    const u = c.t, cx = c.x + ox, cy = c.y + oy - 1 - Math.ceil(R10 * 0.22) - 1, draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1, back = half === 'back', k = back ? 0.5 : 1;   // (Caleb) lifted so its near edge rests on the floor line and nothing covers the ground
-    if (fade <= 0) return; g.save(); g.beginPath(); g.rect(c.xl + ox, cy - R10, c.xr - c.xl, (c.y + oy - 1) - (cy - R10)); g.clip(); g.globalCompositeOperation = 'lighter';
-    for (let rg = 0; rg < 3; rg++) { const rr = R10 * [1, 0.78, 0.45][rg], n = Math.round(160 * draw); g.fillStyle = rg === 1 ? MID : PALE; g.globalAlpha = (0.5 + bright * 0.5) * fade * k;
-      for (let i = 0; i < n; i++) { const a = i / 160 * Math.PI * 2 + (rg % 2 ? -1 : 1) * u * (0.6 + rg * 0.3), sy = Math.sin(a); if (back ? sy > 0 : sy <= 0) continue; const th = back || rg ? 1 : 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + sy * rr * 0.22), th, th); } }
-    for (let i = 0; i < 12; i++) { if (i / 12 > draw) continue; const a = i / 12 * Math.PI * 2 + u * 0.6, sy = Math.sin(a); if (back ? sy > 0 : sy <= 0) continue; const gx = Math.round(cx + Math.cos(a) * R10 * 0.89), gy = Math.round(cy - 3 + sy * R10 * 0.2);
-      g.globalAlpha = (0.6 + bright * 0.4) * fade * k; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(gx + p2, gy + v, 1, 1));
-      if (!back && bright > 0) { g.globalAlpha = 0.35 * bright * fade; g.fillRect(gx + 1, gy - 10, 1, 9); } }   // the near runes cast a thin standing light
-    if (back) { g.globalAlpha = 1; g.save(); g.translate(cx, cy); g.scale(1, 0.22); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R10 * 1.1); gr.addColorStop(0, 'rgba(' + VIO + ',' + (0.3 * draw + 0.25 * bright) * fade + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(-R10 * 1.2, -R10 * 1.2, R10 * 2.4, R10 * 2.4); g.restore(); }
-    // the shockwave when the pillar lands, split the same way
-    if (u > 1.15 && u < 1.6) { const sw = (u - 1.15) / 0.45, rr = R10 * (0.4 + sw * 1.8); g.globalAlpha = (1 - sw) * k; g.strokeStyle = PALE; g.lineWidth = back ? 1 : 2; g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.22, 0, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI); g.stroke(); }
+    if (half === 'back') return;
+    const u = c.t, R = Math.max(TS * 1.5, Math.min(R10, (c.y - c.roof) / 2 - 2)), cx = c.x + ox, cy = c.y + oy - 1 - R,   /* shrinks to fit a low room, never through the roof */ draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
+    if (fade <= 0) return; g.save(); g.beginPath(); g.rect(cx - R - 8, cy - R - 8, R * 2 + 16, R * 2 + 8); g.clip(); g.globalCompositeOperation = 'lighter';
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1); gr.addColorStop(0, 'rgba(' + VIO + ',' + (0.18 * draw + 0.22 * bright) * fade + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
+    for (let rg = 0; rg < 3; rg++) { const rr = R * [1, 0.82, 0.5][rg], n = Math.round(200 * draw); g.fillStyle = rg === 1 ? MID : PALE; g.globalAlpha = (0.55 + bright * 0.45) * fade;
+      for (let i = 0; i < n; i++) { const a = i / 200 * Math.PI * 2 + (rg % 2 ? -1 : 1) * u * (0.5 + rg * 0.25) - Math.PI / 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), rg ? 1 : 2, rg ? 1 : 2); } }
+    for (let i = 0; i < 14; i++) { if (i / 14 > draw) continue; const a = i / 14 * Math.PI * 2 + u * 0.5 - Math.PI / 2, gx = Math.round(cx + Math.cos(a) * R * 0.91), gy = Math.round(cy + Math.sin(a) * R * 0.91); g.globalAlpha = (0.7 + bright * 0.3) * fade; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(gx - 1 + p2 * 2, gy - 2 + v * 2, 2, 2)); }
+    g.globalAlpha = (0.5 + bright * 0.5) * fade * draw; g.strokeStyle = MID; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5 - u * 0.7, x = cx + Math.cos(a) * R * 0.5, y = cy + Math.sin(a) * R * 0.5; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();   // the star inside
+    if (u > 1.15 && u < 1.6) { const sw = (u - 1.15) / 0.45; g.globalAlpha = 1 - sw; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * (1 + sw * 0.6), 0, Math.PI * 2); g.stroke(); }   // a ring of light bursts outward as the pillar lands
     g.restore(); }
   const baseUnder = RW.fx.drawUnder;
   RW.fx.drawUnder = function (g, cam) { try { CIRCLES.forEach((c) => ring(g, c, -cam.x, -cam.y, 'back')); } catch (e) { /* only a look */ } return baseUnder.apply(this, arguments); };

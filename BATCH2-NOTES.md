@@ -555,3 +555,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Bow design answers (Caleb 2026-12-18): The Last Constellation = two wings of starlight, night-sky glass with stars
   inside, the string a chain of tiny stars, as tall as the hero; while charging the ARROW glows brighter and brighter in
   bursts every second. Staff circle on top of the floor: "still not right" (mocking up options).
+- Circle answer (Caleb 2026-12-18): "same as Terraria magic circles" -> the staff's rune circle is now a flat circle facing
+  you (like Terraria's), standing on the floor (bottom on the floor line, nothing on the ground), turning, three rings,
+  rim runes, a star inside, a ring of light bursting out when the pillar lands; it shrinks to fit low rooms; light pools
+  stay above the floor line. Everything on-the-floor follows this. Put live "when it's right" (asking).
