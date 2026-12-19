@@ -421,3 +421,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   the anvil sits on a floating island of stone; the cavern is a dry air pocket; walls unbreakable ancient stone; build the
   WHOLE rune system together (not the forge alone); the hum is clearly audible from about 100 blocks.
   World sizes now: normal 1280x1879, big 2560x2474 (layers Coral 240, Kelp 288, Scald 345, Bone 414, Void 497 tall).
+- PLAN agreed (Caleb 2026-12-18): Huge worlds first (10000x10000-ish, the faster way: blocks in memory, smoothing layers
+  worked out near the camera in chunks, explored map in bits, generation in strips; Small/Big/Huge, Big the default; Huge
+  shows a "needs a strong computer" note and offers Big on weak computers; painted loading scene with progress + tips and
+  lore; 6 mini-boss arenas per layer, twice as many towns, more biomes/ores/caves; Small stays 1280 wide). Full chunk
+  rewrite only later if it still lags. THEN the rune system as planned (see the plan message 2026-12-18).
