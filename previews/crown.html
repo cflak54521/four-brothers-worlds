@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<title>Legendary crown-helm preview</title>
+<style>body{margin:0;background:#07060c}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* The summoner's legendary crown-helm (Caleb 2026-12-19): a small bone crown with a heart gem, sitting on the cap; worn, it
+   is always there. Its helper is a floating crown of 12 blades that orbits you and strikes whatever comes close. */
+const PX = 3, W = 240, H = 135, cv = document.getElementById('c'); cv.width = W * PX; cv.height = H * PX;
+const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d');
+const px = (x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
+const rect = (x, y, w, h, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); g.globalAlpha = 1; };
+const glow = (x, y, r, rgb, a) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
+const FLOOR = 104, HX = 110;
+let seed = 6; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const stars = []; for (let i = 0; i < 60; i++) stars.push([rnd() * W, rnd() * FLOOR, rnd()]);
+function scene(t) { rect(0, 0, W, H, '#0a0812'); stars.forEach(([x, y, k]) => px(x, y, '#2a2440', 0.4 + 0.4 * Math.sin(t * 2 + k * 9))); for (let i = 0; i < 6; i++) rect(i * 44 + 6, 30 + (i % 3) * 12, 22, FLOOR - 30 - (i % 3) * 12, '#120e1c'); rect(0, FLOOR, W, H - FLOOR, '#1c1824'); rect(0, FLOOR, W, 1, '#3a3448'); }
+function hero(x, y, t) { rect(x, y - 15, 10, 15, '#8a8278'); rect(x - 1, y - 18, 12, 5, '#c0704a'); px(x + 3, y - 11, '#f0a030'); px(x + 6, y - 11, '#f0a030');
+  // the small bone crown on the cap: five worn points, a band, and a heart gem in the front
+  const cy = y - 19; rect(x, cy, 10, 2, '#d8d0bc'); rect(x, cy + 1, 10, 1, '#a89e88'); [0, 2, 5, 7, 9].forEach((k, i) => { const h = i === 2 ? 3 : i % 2 ? 2 : 1; rect(x + k, cy - h, 1, h, '#e8e0cc'); px(x + k, cy - h, '#ffffff'); });
+  const b = Math.max(0, Math.sin(t * 6)) ** 4; rect(x + 4, cy, 2, 2, '#c02040'); px(x + 4, cy, '#ff7090'); glow(x + 5, cy + 1, 4 + b * 4, '255,60,90', 0.5 + b * 0.4); }
+function blade(x, y, a, c) { // a small curved blade, pointing along a
+  const dx = Math.cos(a), dy = Math.sin(a); for (let k = -3; k <= 4; k++) { const w = k < 3 ? 1 : 0; px(x + dx * k - dy * w * 0.5, y + dy * k + dx * w * 0.5, k > 2 ? '#ffffff' : c); }
+  px(x - dx * 4 - dy, y - dy * 4 + dx, '#6a4a3a'); px(x - dx * 4 + dy, y - dy * 4 - dx, '#6a4a3a'); }
+function foe(x, y, hit) { rect(x, y - 12, 12, 12, hit ? '#ffffff' : '#3a5a3a'); rect(x + 1, y - 14, 10, 3, hit ? '#ffffff' : '#2a4a2a'); px(x + 3, y - 9, '#ff5040'); px(x + 8, y - 9, '#ff5040'); }
+window.TOTAL = 300;
+const foes = [{ x: 4, vx: 0.55, hit: 0, hp: 3 }, { x: 236, vx: -0.45, hit: 0, hp: 3 }, { x: 260, vx: -0.6, hit: 0, hp: 3 }];
+const B = []; for (let i = 0; i < 12; i++) B.push({ i, st: 'orbit', t: 0, x: 0, y: 0, tgt: null, cd: 0 });
+const parts = [], trails = [];
+window.renderFrame = function (f) { const t = f / 30; scene(t); const cx = HX + 5, cy = FLOOR - 9;
+  // enemies walk in
+  foes.forEach((e) => { if (e.hp <= 0) return; if (Math.abs(e.x + 6 - cx) > 26) e.x += e.vx; e.hit = Math.max(0, e.hit - 1); });
+  // the blades: a tilted ring around you, turning; the nearest ones dart at an enemy inside 50 px, strike, and come back
+  B.forEach((b) => { const a = t * 1.4 + b.i / 12 * Math.PI * 2, ox = cx + Math.cos(a) * 22, oy = cy - 4 + Math.sin(a) * 7;
+    if (b.st === 'orbit') { b.x = ox; b.y = oy; b.cd -= 1 / 30; if (b.cd <= 0) { const e = foes.find((q) => q.hp > 0 && Math.abs(q.x + 6 - cx) < 50 && Math.abs(q.x + 6 - b.x) < 30); if (e && b.i % 3 === Math.floor(t * 3) % 3) { b.st = 'go'; b.t = 0; b.tgt = e; b.sx = b.x; b.sy = b.y; } } }
+    if (b.st === 'go') { b.t += 1 / 30; const u = Math.min(1, b.t / 0.18), tx = b.tgt.x + 6, ty = FLOOR - 7; b.x = b.sx + (tx - b.sx) * u; b.y = b.sy + (ty - b.sy) * u - Math.sin(u * Math.PI) * 10; trails.push({ x: b.x, y: b.y, l: 8 });
+      if (u >= 1) { b.tgt.hit = 4; if (Math.random() < 0.25) b.tgt.hp--; for (let q = 0; q < 8; q++) parts.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, l: 16, c: q % 2 ? '#ffffff' : '#ffb0c0' }); b.st = 'back'; b.t = 0; b.bx = b.x; b.by = b.y; } }
+    if (b.st === 'back') { b.t += 1 / 30; const u = Math.min(1, b.t / 0.25); b.x = b.bx + (ox - b.bx) * u; b.y = b.by + (oy - b.by) * u; trails.push({ x: b.x, y: b.y, l: 6 }); if (u >= 1) { b.st = 'orbit'; b.cd = 0.4; } }
+    const front = b.st !== 'orbit' || Math.sin(a) > 0; b.front = front; b.a = b.st === 'orbit' ? a + Math.PI / 2 : Math.atan2(b.y - (b.sy || b.y), b.x - (b.sx || b.x)) || 0; });
+  // back blades behind you, front ones in front
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = trails.length - 1; i >= 0; i--) { const q = trails[i]; q.l--; if (q.l <= 0) { trails.splice(i, 1); continue; } px(q.x, q.y, '#ff7090', q.l / 10); } g.restore();
+  B.forEach((b) => { if (!b.front) { blade(b.x, b.y, b.a, '#9a8a98'); } });
+  foes.forEach((e) => { if (e.hp > 0) foe(e.x, FLOOR, e.hit > 0); else if (!e.dead) { e.dead = 1; for (let q = 0; q < 30; q++) parts.push({ x: e.x + 6, y: FLOOR - 6, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3.5, l: 24, c: q % 3 ? '#ff7090' : '#ffffff' }); } });
+  hero(HX, FLOOR, t); glow(cx, cy - 4, 30, '255,60,90', 0.12);
+  B.forEach((b) => { if (b.front) { glow(b.x, b.y, 5, '255,110,140', 0.35); blade(b.x, b.y, b.a, '#d8d0e0'); } });
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.l--; if (q.l <= 0) { parts.splice(i, 1); continue; } px(q.x, q.y, q.c, q.l / 16); } g.restore();
+  g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillStyle = '#efe4ff'; g.fillText('the crown of blades guards you', W / 2, 18); g.textAlign = 'left';
+  out.fillStyle = '#000'; out.fillRect(0, 0, cv.width, cv.height); out.drawImage(lo, 0, 0, W * PX, H * PX); return cv.toDataURL('image/png'); };
+window.renderFrame(0);
+</script></body></html>

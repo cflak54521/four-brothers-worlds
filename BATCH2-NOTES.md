@@ -592,3 +592,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Crown-helm answers: the helper is a floating crown of blades; it orbits you and strikes what comes close; look: a bone
   crown with a heart gem; just wear it (always there); preview first.
 - VFX put live with a setting (Settings > Performance > Weapon effects: Full / Less (faster) / Off); the heat shimmer is off in Performance mode and in Less. Crown of blades: 12 blades; the bone crown with a heart gem is small and sits on the cap.
+- Crown-helm preview (previews/crown.html + crown-anim.gif): small bone crown with a beating heart gem on the cap; 12 blades orbit on a tilted ring (back ones behind you), the near ones dart at an enemy within ~3 blocks, strike, and return, with pink-white trails.
