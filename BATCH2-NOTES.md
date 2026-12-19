@@ -578,3 +578,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   core), quick shots get smooth trails too (wip). Arrow recipes right; table recipe right. Next legendary: the SHIELD.
 - Trail + arrows put live (Caleb yes). SHIELD: Dec 17 look (round like Terraria's Cobalt Shield, smooth dark abyss purple, a real glowing Leviathan heart in the middle); a tank/guardian class; left click bashes forward; right click: the heart pulses, healing you and hurting enemies near; preview first.
 - Shield preview (previews/shield.html + shield-anim.gif): round abyss-purple shield with a beating, veined Leviathan heart; left click bash forward (lunge, arc, knockback); right click heart pulse (3 rings, +8 heal each, hurts enemies the ring passes; kept above the floor).
+- Shield answers (Caleb 2026-12-19): bigger heart with more veins, more rim detail, and the shield FACING A DIRECTION (seen
+  at an angle, turned the way you face); bigger bash shockwave; the heart keeps pulsing while right click is held; heal
+  5% of your health per pulse; 6 s cooldown; while holding the shield, hits from the front do less damage; name: The
+  Abyssal Aegis; one more preview before building.
+- Shield preview v2: turned to face a direction (oval at an angle, thick edge showing), engraved rim with rivets and runes, bigger veined heart; bash = three big arcs (wider reach); pulses every 0.8 s while held, then 6 s to recharge.
