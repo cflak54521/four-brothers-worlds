@@ -440,3 +440,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   Quests: 1 each for runes 1-8, 2 for layer runes, 3 for the last two; first quest = bring 3 flint and 6 rubble; quest
   list = a 'Runes' tab in the bag; the ancestor's voice gives the next quest when you visit a forge; Sovereign needs the
   Leviathan's heart + every gem guardian's heartgem. Old saves start at rune 0.
+- Leviathan drops (Caleb 2026-12-18): many drops, enough to craft almost all endgame gear for ONE class from a single kill (asking details).
