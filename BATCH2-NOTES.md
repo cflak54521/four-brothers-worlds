@@ -398,3 +398,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   forge needs the layer's boss beaten + the layer's ore bars + quests; the 6 new runes go some between the old ones and
   some after Abyssite; forge caves are found by exploring; the Rune Keeper stays and tells you about the forges; 3 ores
   per layer (for rune activation, weapons/armour, building blocks, selling); preview the rune forge first.
+- Rune quests: given by the ancestor's voice; kinds: beat a creature/mini-boss, bring materials, find a hidden place,
+  solve a riddle; more quests for later runes; reward = a tablet you activate at the forge; quest list in the bag/menu;
+  strictly one after another. Forge preview to show: the forge in its hidden cave, the forge's menu window, and activating
+  a tablet (frames). Each layer's forge looks completely different.
