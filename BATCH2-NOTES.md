@@ -529,3 +529,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   Right click: click -> a rune circle 10 blocks across appears on the floor, then a pillar of void light falls on it.
   GETTING IT: the heirloom (legendary sword) can be combined with ANY of the Leviathan's drops to make the legendary
   weapon for ANY class (this staff = the mage's); made at the Hollow Dark forge. PREVIEW first (pictures + animation).
+- Staff preview made (previews/staff.html + staff-anim.gif): orbs of rune light bloom around the orb then arc out at enemies with trails and rune bursts; right click: a 10-block rune circle draws itself on the floor, then a pillar of void light (black core, violet edges, white heart) falls, shockwave, enemies thrown up.
