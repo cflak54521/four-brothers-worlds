@@ -408,3 +408,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   stone and decorations (coral, kelp, bones...); anvil bigger and more detailed; forge window in the stone-panel style of
   the other menus; activation about 4 s, dramatic; ancestor's words only for big runes; coins stay in the cost.
   NEXT: one more forge preview round (majestic smooth cavern, bigger detailed anvils per layer, stone-panel window).
+- Forge round 3 asks (Caleb): more runes in the cavern; each layer's cavern fully themed to its layer; improve the Coral
+  and Kelp anvils first; anvils: more decorations, bigger glow, shapes differ more per layer; the stone window less
+  perfect (rougher, chipped); footsteps loud and eerie; music fades out completely in the cavern; entrance = a sealed
+  door that opens when you get close.
