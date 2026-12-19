@@ -583,3 +583,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   5% of your health per pulse; 6 s cooldown; while holding the shield, hits from the front do less damage; name: The
   Abyssal Aegis; one more preview before building.
 - Shield preview v2: turned to face a direction (oval at an angle, thick edge showing), engraved rim with rivets and runes, bigger veined heart; bash = three big arcs (wider reach); pulses every 0.8 s while held, then 6 s to recharge.
+- Shield built and put live (F9 > Legendary shield): The Abyssal Aegis, turned more (oval at sx 0.45), bash = lunge + 3 huge arcs (260, throws enemies), hold right click = pulse every 0.45 s up to 4 s then 6 s rest (heal 5% each, ring 150 px hurting 240), front hits halved, rings kept above your floor. Caleb 2026-12-19: 'add much more unnecessary vfx to all the weapons' (doing next).
