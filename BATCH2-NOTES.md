@@ -560,3 +560,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   rim runes, a star inside, a ring of light bursting out when the pillar lands; it shrinks to fit low rooms; light pools
   stay above the floor line. Everything on-the-floor follows this. Put live "when it's right" (asking).
 - Bow preview redesigned (bow-anim.gif): two wings of night-sky glass with stars inside and feather-tips, a string that is a chain of tiny stars; charging: the arrow glows brighter in a burst every second (1, 2, 3 s), 'full' at 3 s.
+- Circle put live (Caleb yes). Bow: wings good, build it; bursts bigger + a sound each burst; sounds: rising shimmer while charging, sharp crack on release, whistle as stars fall, small booms as they land.
