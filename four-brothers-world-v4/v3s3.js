@@ -22,7 +22,7 @@
   RW.v4bigOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4bigHost != null) return !!RW.v4bigHost; if (window.__v4big || window.__v4huge) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_big@w' + w, 0)); };
   // (this site, Caleb 2026-12-18) Huge worlds: 4x Medium (v4_huge@w<id>; tests: window.__v4huge); they count as big too
   RW.v4hugeOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4hugeHost != null) return !!RW.v4hugeHost; if (window.__v4huge) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_huge@w' + w, 0)); };
-  RW.v4arenaOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4arenaHost != null) return !!RW.v4arenaHost; if (window.__v4big) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_arena@w' + w, 0)); };   // (this site, Caleb 2026-12-17) worlds made from now on get mini-boss arenas
+  RW.v4arenaOn = () => { const N2 = RW.net; if (N2 && N2.transport === 'p2p' && !N2.isHost && RW.v4arenaHost != null) return !!RW.v4arenaHost; if (window.__v4big || window.__v4huge) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_arena@w' + w, 0)); };   // (this site, Caleb 2026-12-17) worlds made from now on get mini-boss arenas
   const CAV0 = 210, CAV1 = 432, TUBE0 = 440, TUBE1 = 566;
 
   // ---------------- new tiles ----------------

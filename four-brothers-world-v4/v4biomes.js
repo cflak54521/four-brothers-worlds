@@ -305,7 +305,8 @@
       avoid.push([L.CX + 120, TOP[0] - 20, 30]); // the shaft down from the Hollow
       const placed = [];
       // a different order every world, so when a layer is too full it isn't always the same biome left out
-      const order = LIST.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const reps = RW.v4hugeOn && RW.v4hugeOn() ? 4 : 1;   // (Caleb 2026-12-18) Huge worlds: each biome can turn up to 4 times
+      const order = [].concat(...Array.from({ length: reps }, () => LIST)); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
       order.forEach((b) => {
         const ch = b.chance[0] + rnd() * (b.chance[1] - b.chance[0]); if (rnd() > ch && !window.__v4allBiomes) return; // this world doesn't have it
         const [y0, y1] = band(b.layer), rx = Math.round(b.w / 2), ry = Math.min(Math.round(b.h / 2), Math.floor((y1 - y0) / 2) - 2); if (ry < 20) return;
