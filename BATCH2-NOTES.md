@@ -559,3 +559,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   you (like Terraria's), standing on the floor (bottom on the floor line, nothing on the ground), turning, three rings,
   rim runes, a star inside, a ring of light bursting out when the pillar lands; it shrinks to fit low rooms; light pools
   stay above the floor line. Everything on-the-floor follows this. Put live "when it's right" (asking).
+- Bow preview redesigned (bow-anim.gif): two wings of night-sky glass with stars inside and feather-tips, a string that is a chain of tiny stars; charging: the arrow glows brighter in a burst every second (1, 2, 3 s), 'full' at 3 s.
