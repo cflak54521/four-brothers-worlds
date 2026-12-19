@@ -549,3 +549,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   front (thick, bright, its runes casting thin standing lights); both clipped to the floor they lie on (stop where it
   ends or a wall rises); the pillar starts at the roof, not through it. Light-shaft pools are clipped to their floor.
   (wip; staff is live, so asking before the fix goes live)
+- 3D answers (Caleb 2026-12-18): not live yet; the near half must NOT cover the ground -> the circle is lifted so its near
+  edge rests on the floor line, nothing drawn on the ground (wip). Bow: change its design (asking how); charged shot at
+  full 3 s does a huge hit (like the pillar); 5 stars per pierced enemy; name: The Last Constellation.

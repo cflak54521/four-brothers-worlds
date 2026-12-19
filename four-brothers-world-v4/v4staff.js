@@ -120,8 +120,8 @@
   // a ring lying on the floor, seen from the side: the far half (above the floor line) behind the creatures, dimmer and
   // thinner; the near half (below it) in front, brighter and thicker; clipped to the floor it lies on
   function ring(g, c, ox, oy, half) {
-    const u = c.t, cx = c.x + ox, cy = c.y + oy - 1, draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1, back = half === 'back', k = back ? 0.5 : 1;
-    if (fade <= 0) return; g.save(); g.beginPath(); g.rect(c.xl + ox, cy - R10, c.xr - c.xl, R10 * 2); g.clip(); g.globalCompositeOperation = 'lighter';
+    const u = c.t, cx = c.x + ox, cy = c.y + oy - 1 - Math.ceil(R10 * 0.22) - 1, draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1, back = half === 'back', k = back ? 0.5 : 1;   // (Caleb) lifted so its near edge rests on the floor line and nothing covers the ground
+    if (fade <= 0) return; g.save(); g.beginPath(); g.rect(c.xl + ox, cy - R10, c.xr - c.xl, (c.y + oy - 1) - (cy - R10)); g.clip(); g.globalCompositeOperation = 'lighter';
     for (let rg = 0; rg < 3; rg++) { const rr = R10 * [1, 0.78, 0.45][rg], n = Math.round(160 * draw); g.fillStyle = rg === 1 ? MID : PALE; g.globalAlpha = (0.5 + bright * 0.5) * fade * k;
       for (let i = 0; i < n; i++) { const a = i / 160 * Math.PI * 2 + (rg % 2 ? -1 : 1) * u * (0.6 + rg * 0.3), sy = Math.sin(a); if (back ? sy > 0 : sy <= 0) continue; const th = back || rg ? 1 : 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + sy * rr * 0.22), th, th); } }
     for (let i = 0; i < 12; i++) { if (i / 12 > draw) continue; const a = i / 12 * Math.PI * 2 + u * 0.6, sy = Math.sin(a); if (back ? sy > 0 : sy <= 0) continue; const gx = Math.round(cx + Math.cos(a) * R10 * 0.89), gy = Math.round(cy - 3 + sy * R10 * 0.2);
