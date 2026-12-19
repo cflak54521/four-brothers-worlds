@@ -445,3 +445,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   weapon + full armour (helmet, chest, legs) + ammo/mana items + accessories, except a little that needs layer bars and
   mini-boss materials; its heart opens and the items float out; each multiplayer friend gets their own; names like
   Sovereign Scale, Abyssal Fang, Drowned Heart. (Needs the endgame class gear, not built yet: do with the weapons work.)
+- Rune powers (v4runes.js): 0 bare 1 | Flint 2 Stone 3 Iron 4 Bronze 5 Platinum 6 Stygian 7 Soulsteel 8 Duat 9 (Coral
+  seal/rock 9) | Coralite 10 (Coral ores -> 10) Fangstone 11 (Kelp seal/rock 11) | Verdigrite 12 (Kelp ores -> 12) Leafscale
+  13 (Scald 13) | Cindrite 14 (Scald ores -> 14) Magmashell 15 (Bone 15) | Fossilite 16 (Bone ores -> 16) Gravesteel 17
+  (Void 17) | Voidglass 18 (Void ores -> 18) Nullstone 19 (Heart seal 19; Abyssite ore 7 -> 19) | Abyssite 22 Sovereign 26.
+  New save key P.flags.v4rune (old P.flags.rune ignored: everyone starts at 0).
