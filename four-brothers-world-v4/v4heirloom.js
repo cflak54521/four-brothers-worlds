@@ -40,7 +40,9 @@
   // a tinted copy for the ghost swords
   const GHOST = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(190,140,255,0.75)'; c.ctx.fillRect(0, 0, N, N); return c; })();
 
-  const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand
+  const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand (old size)
+  const SZ = 92, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body
+  const HELD_L = shrink(HELD, SZ, SZ); HELD_L.__noHD = true;
   const UP_S = shrink(UP, 48, 48); UP_S.__noHD = true;          // thrown
   const GHOST_S = shrink(GHOST, 48, 48); GHOST_S.__noHD = true; // ghost swords
   const GHOST_B = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(50,70,210,0.8)'; c.ctx.fillRect(0, 0, N, N); return shrink(c, 48, 48); })();   // deep blue afterimages
@@ -69,7 +71,14 @@
   const AU = RW.audio; let hum = null;
   function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
       const env = (node, v, dur, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); node.connect(g); g.connect(out); return g; };
-      if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.3); s.connect(f); env(f, 0.09, 0.34, 0.08); s.start(t); s.stop(t + 0.36); }
+      // (Caleb 2026-12-18) deeper, heavier: low air rush + a sub thump under every swing, a heavy body hit
+      if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.32); s.connect(f); env(f, 0.13, 0.4, 0.08); s.start(t); s.stop(t + 0.42);
+        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35); env(o, 0.06, 0.4, 0.06); o.start(t); o.stop(t + 0.42); }
+      if (n === 'swish') { const s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; const f2 = C.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 1.6; const f0 = 260 + Math.random() * 120; f2.frequency.setValueAtTime(f0, t); f2.frequency.exponentialRampToValueAtTime(f0 * 2, t + 0.2); s2.connect(f2); env(f2, 0.09, 0.24, 0.04); s2.start(t); s2.stop(t + 0.26);
+        const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.2); env(o, 0.04, 0.24, 0.03); o.start(t); o.stop(t + 0.26); }
+      if (n === 'impact') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.28); env(o, 0.11, 0.34, 0.004); o.start(t); o.stop(t + 0.36);
+        const s3 = C.createBufferSource(); s3.buffer = AU.noiseBuf; const f3 = C.createBiquadFilter(); f3.type = 'lowpass'; f3.frequency.value = 500; s3.connect(f3); env(f3, 0.09, 0.16, 0.003); s3.start(t); s3.stop(t + 0.18);
+        const o2 = C.createOscillator(); o2.type = 'sine'; o2.frequency.value = 620 + Math.random() * 120; env(o2, 0.012, 0.4); o2.start(t); o2.stop(t + 0.42); }
       if (n === 'chime') { [1568, 2352].forEach((fq, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = fq; env(o, i ? 0.012 : 0.025, 0.28); o.start(t); o.stop(t + 0.3); }); }
       if (n === 'glass') { for (let i = 0; i < 6; i++) { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = 2200 + Math.random() * 2400; const g2 = C.createGain(), t0 = t + i * 0.025; g2.gain.setValueAtTime(0.0001, t0); g2.gain.linearRampToValueAtTime(0.03, t0 + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22); o.connect(g2); g2.connect(out); o.start(t0); o.stop(t0 + 0.25); }
         const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; s.connect(f); env(f, 0.06, 0.25); s.start(t); s.stop(t + 0.26); }
@@ -82,6 +91,7 @@
   // ---------------- left click: the combo ----------------
   let combo = 0, comboT = 0, swingNo = 0;
   const FXS = [];   // rings, ghosts
+  const RUNEFX = [], RUNECH = ['ᚱ', 'ᚦ', 'ᛟ', 'ᚨ', 'ᛉ', 'ᛞ', 'ᚹ', 'ᛗ', 'ᛝ', 'ᛇ'];   // (Caleb 2026-12-18) little glowing runes off the blade
   const baseSwing = P.startSwing;
   P.startSwing = function () {
     if (holding() && parryT > 0) return;
@@ -92,7 +102,8 @@
       combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
       if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
       aimOff = aimFor(combo);   // (Caleb) each swing is centred on the mouse
-      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90; snd('whoosh');   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
+      snd(combo === 1 || combo === 3 ? 'whoosh' : 'swish');
+      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90;   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
       if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
@@ -121,14 +132,29 @@
         if (p === P && swinging) want = wantAt(combo, prog);
         else if (p === P && parryT > 0) want = -1.55;   // parry: the blade held up across you
         else if (swinging) want = base;
-        this.rotate(want - base);
-        // (Caleb, like the Ark) the blade stretches out in the middle of a swing
+        // (Caleb 2026-12-18) drawn from the rock's body, not the shoulder: its own frame, centred on the body, facing your way
+        this.save(); const vs = (RW.view && RW.view.scale) || 1, f = p.face || 1, sc = opts.scale || 1, bx = p.x + p.w / 2, by = p.y + p.h * 0.58;
+        this.setTransform(vs, 0, 0, vs, 0, 0); this.translate(bx - Math.round(cam.x), by - Math.round(cam.y)); this.scale(f * sc, sc); this.rotate(want + Math.PI / 4);
         const preStretch = this.getTransform();
-        if (p === P && swinging) { const st = 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI); this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); hand && (hand.st = st); }
-        if (p === P) { const m = this.getTransform(), vs = (RW.view && RW.view.scale) || 1; hand = { x: m.e / vs + cam.x, y: m.f / vs + cam.y, sc: opts.scale || 1, f: p.face || 1, st: swinging ? 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI) : 1 }; }
-        // the trail goes first, under the blade, so the blade stays easy to see
-        if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   /* drawn unstretched so the streaks line up with the blade */
-        this.save(); SMOOTH(this, true); const r = raw.call(this, HELD_S, -6, -40, 46, 46); this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.28 + 0.5 * (RW.v4levNear ? RW.v4levNear() : 0); raw.call(this, HELD_S, -6, -40, 46, 46);   /* brighter near the Leviathan (it resonates) */ this.restore(); return r; }   /* a faint glow of its own so the blade reads in the dark */
+        const st = p === P && swinging ? 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI) : 1;   // the blade stretches mid-swing (like the Ark)
+        if (st !== 1) { this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); }
+        if (p === P) hand = { x: bx, y: by, sc, f, st };
+        if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   // the trail under the blade, unstretched
+        // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top
+        SMOOTH(this, true); const near = RW.v4levNear ? RW.v4levNear() : 0;
+        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_L, HX, HY, SZ, SZ); this.shadowBlur = 0;
+        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_L, HX, HY, SZ, SZ);
+        this.restore();
+        // it lights the cave around it, and throws sparks and stars off the blade as it swings
+        if (p === P && RW.fx) { const ta = want, tl = SZ * 0.95 * st * sc, tx = bx + f * Math.cos(ta) * tl, ty = by + Math.sin(ta) * tl, mx = bx + f * Math.cos(ta) * tl * 0.5, my = by + Math.sin(ta) * tl * 0.5;
+          RW.fx.light && RW.fx.light(mx, my, 0.35, 0.18, 0.6);
+          if (swinging && RW.fx.spawn) for (let k = 0; k < 4; k++) { const u = 0.35 + Math.random() * 0.65, px = bx + f * Math.cos(ta) * tl * u, py = by + Math.sin(ta) * tl * u, sp = 40 + Math.random() * 120, an = Math.random() * 6.283;
+            RW.fx.spawn({ x: px, y: py, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 20, life: 0.35 + Math.random() * 0.35, color: k === 0 ? '#ffffff' : k === 1 ? '#e8d8ff' : '#9a5aff', add: true, kind: k ? 'spark' : 'glow', size: k ? 1 : 2, drag: 0.9 }); }
+          // (Caleb 2026-12-18) dark void wisps and glowing rune symbols as well
+          if (swinging && RW.fx.spawn && Math.random() < 0.6) { const u = 0.3 + Math.random() * 0.7; RW.fx.spawn({ x: bx + f * Math.cos(ta) * tl * u, y: by + Math.sin(ta) * tl * u, vx: (Math.random() - 0.5) * 30, vy: -15 - Math.random() * 20, life: 0.6 + Math.random() * 0.4, color: Math.random() < 0.5 ? '#1a0838' : '#2a0f55', kind: 'glow', size: 3, drag: 0.95 }); }
+          if (swinging && Math.random() < 0.18) { const u = 0.4 + Math.random() * 0.6; RUNEFX.push({ x: bx + f * Math.cos(ta) * tl * u, y: by + Math.sin(ta) * tl * u, t: 0, ch: RUNECH[(Math.random() * RUNECH.length) | 0], vy: -18 - Math.random() * 14 }); if (RUNEFX.length > 24) RUNEFX.shift(); }
+          void tx; void ty; }
+        return; }
       return raw.apply(this, arguments);
     };
     const swing = opts.swing > 0, prog = swing ? 1 - opts.swing / (opts.swingDur || 0.3) : 0, active = p === P && (swing || FXS.some((q) => q.k === 'zen') || throwing());
@@ -149,12 +175,12 @@
     if (span < 0.05) return;
     const st = (hand && hand.st) || 1, tipA = -Math.PI / 4;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-    [[31, 0.55, 1.0], [35, 0.75, 1.2], [39, 0.9, 1.3], [43, 1.0, 1.4], [47, 0.85, 1.1]]   /* (Caleb) closer together */.forEach(([r0, lenK, w], si) => {
+    [[31, 0.55, 1.6], [35, 0.75, 1.9], [39, 0.9, 2.1], [43, 1.0, 2.3], [47, 0.85, 1.8]].map(([r0, a2, w2]) => [r0 * SZ / 47, a2, w2])   /* (Caleb) closer together */.forEach(([r0, lenK, w], si) => {
       const len = span * lenK, steps = 10, r = r0 * st;
       for (let k = 0; k < steps; k++) { const t0 = k / steps, t1 = (k + 1) / steps, a0 = tipA + dir * len * (1 - t0), a1 = tipA + dir * len * (1 - t1), al = 0.04 + t1 * (si === 3 ? 0.55 : 0.38);
         g.strokeStyle = si === 3 ? 'rgba(225,205,255,' + al + ')' : 'rgba(150,90,255,' + al + ')'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, Math.min(a0, a1), Math.max(a0, a1)); g.stroke(); } });
     // stars twinkling along the streaks
-    for (let q = 0; q < 6; q++) { const sa = tipA + dir * span * ((q * 0.37 + prog * 3) % 1), rr = (26 + ((q * 13) % 20)) * st, tw = 0.5 + 0.5 * Math.sin(prog * 40 + q * 2.1); star(g, Math.cos(sa) * rr, Math.sin(sa) * rr, 1.5 + (q % 2), 0.5 * tw); }
+    for (let q = 0; q < 12; q++) { const sa = tipA + dir * span * ((q * 0.37 + prog * 3) % 1), rr = (26 + ((q * 13) % 20)) * SZ / 47 * st, tw = 0.5 + 0.5 * Math.sin(prog * 40 + q * 2.1); star(g, Math.cos(sa) * rr, Math.sin(sa) * rr, 1.5 + (q % 2), 0.5 * tw); }
     g.restore(); }
 
   // the hits follow the blade itself: anything the blade passes through this swing is hit once
@@ -164,8 +190,8 @@
     if (combo === 4 || !hand || !(P.swingT > 0)) return;
     const prog = 1 - P.swingT / P.swingDur, a = wantAt(combo, prog), h = RW.ITEMS[ID], dx = hand.f * Math.cos(a), dy = Math.sin(a);
     foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
-      for (let d = 4; d <= 50 * (hand.st || 1); d += 4) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
-        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 3, h.knock); RW.fx.shake(1.5, 0.1); break; } } });
+      for (let d = 6; d <= SZ * 1.05 * (hand.st || 1); d += 5) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
+        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 3, h.knock); RW.fx.shake(2, 0.12); snd('impact'); const q = ctr(e); RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], 26, 220, { add: true, kind: 'spark', life: 0.5, drag: 0.9 }); break; } } });
   };
 
   // ---------------- right click: charge and release ----------------
@@ -279,6 +305,10 @@
     return r;
   };
   function draw(g, ox, oy) {
+    if (RUNEFX.length) { const now = performance.now(); g.save(); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 11px serif'; g.shadowColor = '#b88cff'; g.shadowBlur = 8;
+      for (let i = RUNEFX.length - 1; i >= 0; i--) { const r = RUNEFX[i]; if (!r.b) r.b = now; const a = (now - r.b) / 1000; if (a > 0.9) { RUNEFX.splice(i, 1); continue; }
+        const al = a < 0.12 ? a / 0.12 : 1 - (a - 0.12) / 0.78; g.fillStyle = 'rgba(225,205,255,' + al.toFixed(3) + ')'; g.fillText(r.ch, r.x + ox, r.y + r.vy * a + oy); }
+      g.restore(); }
     if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
     if (!FXS.length && !(charge > 0)) return;
     const c = pc(); g.save(); g.imageSmoothingEnabled = true;
