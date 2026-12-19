@@ -455,3 +455,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   Part B answers: quest text in ghostly white-blue writing (like the voice) in the Runes tab; reward is just the tablet;
   riddles are answered by finding the place/thing; hidden-place quests end at a glowing rune on the wall you touch; no map
   marks, only hints.
+- Quest answers: early quests (runes 1-8) mostly bring materials (teaching mining); beat creatures early, mini-bosses in
+  the layers; quests made fresh from each world (different places); the ancestor speaks in one short line with a low
+  whisper sound; all old quest lines can be re-read in the Runes tab. NEXT: build part B (quests, voice, Runes tab, tablets).
