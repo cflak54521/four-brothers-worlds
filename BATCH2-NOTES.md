@@ -463,3 +463,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Rune part B answers (Caleb 2026-12-18): Runes tab = bag-header button AND R key; tab shows current rune + its powers;
   ancestor's words at the bottom like subtitles, 3 s; tablets = dark slab with a glowing violet rune; wall runes deep in each
   layer off paths, seen as a faint glow through rock; touching one = the ancestor speaks one line.
+- Rune part B answers (Caleb 2026-12-18): U is fine; WAIT FOR THE FORGES before the rune system goes live (Keeper stand-in
+  stays only for testing); old saves still start at 0; wall glow faint as now; Runes window = only rune + powers (quest and
+  words removed from it); the voice waits until windows close. NEXT: part C, the forges.

@@ -106,7 +106,8 @@
       const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 1.9);
       const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(98, t); o.frequency.linearRampToValueAtTime(82, t + 1.6); const g2 = C.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.025, t + 0.4); g2.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); o.connect(g2); g2.connect(out); o.start(t); o.stop(t + 1.9);
     } catch (e) { /* only a sound */ } }
-  function nextVoice() { if (vT || !VQ.length) return; vo.textContent = VQ.shift(); vo.classList.add('on'); whisper(); vT = setTimeout(() => { vo.classList.remove('on'); setTimeout(() => { vT = null; nextVoice(); }, 600); }, 3000); }
+  function nextVoice() { if (vT || !VQ.length) return; if (U.open && U.open !== 'inv') { vT = setTimeout(() => { vT = null; nextVoice(); }, 400); return; }   // (Caleb) waits until windows close
+    vo.textContent = VQ.shift(); vo.classList.add('on'); whisper(); vT = setTimeout(() => { vo.classList.remove('on'); setTimeout(() => { vT = null; nextVoice(); }, 600); }, 3000); }
   function speak(line) { const q = S(); q.lines.push(line); if (q.lines.length > 200) q.lines.shift(); VQ.push(line); nextVoice(); save(); }
 
   // ---------------- the lines ----------------
@@ -228,11 +229,7 @@
     const pw = el('div', 'pw'); const row = (a, b) => pw.append(el('span', null, a), el('span', null, b));
     row('Mining strength', String(RUNES[L].p)); row('Breaks', BREAKS[L]); row('Reach', (RW.v4reach ? RW.v4reach() : 5.2).toFixed(1) + ' blocks');
     row('Light around you', L ? '+' + Math.round((0.1 + L * 0.012) * 100) + '%' : 'none'); row('Ore sense', L ? (3 + L * 1.2).toFixed(0) + ' blocks' : 'none'); panel.append(pw);
-    if (n <= MAX) { panel.append(el('h4', null, 'Next: ' + RUNES[n].n + ' rune')); const list = questsFor(n);
-      if (P.count('v4tab_' + n) > 0 || q.r === -n) panel.append(el('div', 'ghost', 'You have the ' + RUNES[n].n + ' Tablet. Take it to the Rune Keeper to wake it.'));
-      else if (q.r !== n) panel.append(el('div', 'ghost', 'Visit the Rune Keeper in Stalagmere. Your ancestors will speak there.'));
-      else list.forEach((qq, i) => { const d = el('div', 'ghost ql' + (i < q.i ? ' done' : ''), questLine(qq, n) + (i === q.i && qq.k === 'kill' ? '  (' + q.n + ' / ' + qq.c + ')' : '')); if (i > q.i) d.textContent = '…'; panel.append(d); }); }
-    if (q.lines.length) { panel.append(el('h4', null, 'Words of your ancestors')); q.lines.slice().reverse().forEach((s) => panel.append(el('div', 'ghost ql', s))); }
+    // (Caleb 2026-12-18) only your rune and its powers here
   }
   function openRunes() { if (U.open) U.closeModal(); render(); win.classList.remove('hidden-ui'); U.open = 'v4runes'; RW.audio && RW.audio.sfx('ui'); }
   const baseOpen = U.openModal, baseClose = U.closeModal;
