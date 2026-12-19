@@ -387,3 +387,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   reach +1, ore sense (ores glow nearby), faster block placing; deeper layers give stronger runes; found in rock (mined
   out), boss drops, vaults/temples, chests; activating a rune needs progression; only your best rune counts; a found rune
   is a carved stone tablet; ring seals still need the ring runes. PREVIEW the rune marks on the hero first.
+- Runes round 4: marks bolder, pattern-like, real carved rune symbols; tablet with broken/chipped edges; rune forge =
+  black stone anvil with a glowing rune pit, in a hidden cave in each layer; the forge activates tablets (progression
+  needed), upgrades them with mini-boss materials (+10%), breaks spare tablets into materials; ore sense grows with each
+  rune. On "what counts as progression" Caleb wrote "more ores per a layer" (asking what he means).
