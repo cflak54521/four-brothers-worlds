@@ -470,3 +470,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   19-20 are woken at the Hollow Dark forge; the Stalagmere hall is small (1 screen), carved into the cliff beside town;
   build all forges at once; waking = tablet floats over the anvil + wall runes light up + the ancestor speaks + flash and
   shake, with hammer strikes on the anvil; PREVIEW the forges first. Voice hides while a window is open.
+- Forge preview answers (Caleb 2026-12-18): Stalagmere hall = open arch with two statues; inside pillars, old dwarven
+  statues, fire braziers, wall carvings of runes 1-8; grey stone with warm fire light; waking hammer is invisible (sound +
+  sparks), 3 strikes; the Hollow Dark forge much grander than the others. NEXT: forge previews (all at once), then build.
