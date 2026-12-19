@@ -441,3 +441,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   list = a 'Runes' tab in the bag; the ancestor's voice gives the next quest when you visit a forge; Sovereign needs the
   Leviathan's heart + every gem guardian's heartgem. Old saves start at rune 0.
 - Leviathan drops (Caleb 2026-12-18): many drops, enough to craft almost all endgame gear for ONE class from a single kill (asking details).
+- Leviathan drops answers: you craft the class weapon from the drops (any class); one kill covers the class's endgame
+  weapon + full armour (helmet, chest, legs) + ammo/mana items + accessories, except a little that needs layer bars and
+  mini-boss materials; its heart opens and the items float out; each multiplayer friend gets their own; names like
+  Sovereign Scale, Abyssal Fang, Drowned Heart. (Needs the endgame class gear, not built yet: do with the weapons work.)
