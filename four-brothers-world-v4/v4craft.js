@@ -22,7 +22,7 @@
   const flags = () => (P.flags = P.flags || {});
   const save = () => { U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); };
   const name = (id) => (RW.ITEMS[id] ? RW.ITEMS[id].name : id);
-  const STN = { forge: 'a forge', knap: 'a knapping stone', grow: 'a growing altar', v3brew: 'a brewing cauldron' };
+  const STN = { forge: 'a forge', knap: 'a knapping stone', grow: 'a growing altar', v3brew: 'a brewing cauldron', fletch: 'a Fletcher\'s Table' };   // (this site) fletch: v4arrows.js
 
   // ---------------- chests within 10 blocks ----------------
   const baseNearby = CH.nearby;
