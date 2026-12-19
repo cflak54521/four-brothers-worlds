@@ -30,10 +30,10 @@
     box.innerHTML = ''; box.append(el('h3', 'Test menu (F9)'));
     box.append(row(el('button', (P.god ? 'God mode: ON' : 'God mode: off'), () => { P.god = !P.god; render(); }), el('button', (P.noclip ? 'Noclip: ON' : 'Noclip: off'), () => { P.noclip = !P.noclip; render(); say(P.noclip ? 'Noclip: WASD to fly, Shift for fast' : 'Noclip off'); }), el('button', 'Full heal', () => { P.hp = P.maxhp || P.hp; if (P.stamina != null) P.stamina = 999; }), el('button', 'Reveal map', () => { if (WD.explored) WD.explored.fill(1); if (RW.v3map) { const m = RW.v3map.state(); if (m) { m.img = null; } } say('Map revealed'); })));
     if (RW.v4heirloom) box.append(row(el('button', 'Legendary sword: Heirloom of the Drowned King', () => { RW.v4heirloom.give(); })));   // (this site)
-    box.append(lab('Rune (mining strength): now ' + ((P.flags && P.flags.rune) | 0)));
-    const rs = el('select'); for (let i = 0; i <= 14; i++) { const o = el('option', i + (RW.v2runes ? '' : '')); o.value = i; if (((P.flags && P.flags.rune) | 0) === i) o.selected = true; rs.append(o); }
-    rs.onchange = () => { P.flags.rune = +rs.value; P.flags.v3runeMig = 1; say('Rune set to ' + rs.value); render(); };
-    box.append(row(rs, el('button', 'Max rune', () => { P.flags.rune = 14; P.flags.v3runeMig = 1; render(); })));
+    // (this site, Caleb 2026-12-18) the new 20-rune ladder (v4runes.js)
+    { const RR = RW.v4runes; box.append(lab('Rune (mining strength): now ' + (RR ? RR.lvl() + ' ' + RR.RUNES[RR.lvl()].n : (P.flags && P.flags.rune) | 0)));
+      const rs = el('select'); const max = RR ? RR.MAX : 14; for (let i = 0; i <= max; i++) { const o = el('option', i + (RR ? ' ' + RR.RUNES[i].n : '')); o.value = i; if ((RR ? RR.lvl() : (P.flags && P.flags.rune) | 0) === i) o.selected = true; rs.append(o); }
+      rs.onchange = () => { if (RR) RR.set(+rs.value); else { P.flags.rune = +rs.value; P.flags.v3runeMig = 1; } say('Rune set to ' + rs.value); render(); }; box.append(row(rs, el('button', 'Max rune', () => { if (RR) RR.set(RR.MAX); else { P.flags.rune = 14; P.flags.v3runeMig = 1; } render(); }))); }
     if (WD.def && WD.def.id === 'rock') {
       box.append(lab('Go to'));
       const r = row(); const L = RW.v3ringsLib, M = WD.meta || {};

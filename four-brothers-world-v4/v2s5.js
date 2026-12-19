@@ -225,7 +225,7 @@
     S.noSlam = false; if (!RW.input.act('attack')) S.aim = null;
     if (P.species === 'rock' && RW.input.actHit('use')) {
       const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), pc = P.center();
-      const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= 5.2 * TS * P.scale(), t = W().tile(tx, ty);
+      const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale(), t = W().tile(tx, ty);
       if (reach && (t.toggle || t.use || t.loot || t.storage || t.key === 'runestone' || t.key === 'runestone_lit')) S.noSlam = true;
     }
     try { return baseActions.apply(this, arguments); } finally { S.noSlam = false; }

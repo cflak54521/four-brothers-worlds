@@ -432,7 +432,7 @@
   const placingNow = () => { const h = P.held(); return !!(h && (h.kind === 'place' || h.kind === 'torch' || h.plant)); };
   function smartPick(m) {
     if (!F.on || !F.smart || placingNow() || !P.center) return null;
-    const pc = P.center(), R = 5.2 * TS * (P.scale ? P.scale() : 1), mcx = Math.floor(m.x / C), mcy = Math.floor(m.y / C);
+    const pc = P.center(), R = (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * (P.scale ? P.scale() : 1), mcx = Math.floor(m.x / C), mcy = Math.floor(m.y / C);
     const d = Math.hypot(m.x - pc.x, m.y - pc.y);
     if (cellAt(mcx, mcy) !== -1 && d <= R) return null;   // a block right under the mouse, in reach: that one
     const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), tt = TL()[WD.get(tx, ty)];
@@ -457,7 +457,7 @@
     const real = RW.mouseWorld(), sp = smartPick(real), m = sp || real, tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
     const h = P.held(), placing = placingNow();
     const fineHere = fineTile(tx, ty) || (placing && h.place != null && F.isFine(T()[h.place]));
-    const pc = P.center(), inReach = sp ? true : RW.dist(pc.x, pc.y, m.x, m.y) <= 5.2 * TS * P.scale();
+    const pc = P.center(), inReach = sp ? true : RW.dist(pc.x, pc.y, m.x, m.y) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
     const col = inReach ? 'rgba(255,226,40,0.95)' : 'rgba(255,240,150,0.3)';   // McKay: more yellow
     g.save(); g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1;
     if (!fineHere) { brackets(g, tx * TS - rc.x, ty * TS - rc.y, tx * TS - rc.x + TS, ty * TS - rc.y + TS); }

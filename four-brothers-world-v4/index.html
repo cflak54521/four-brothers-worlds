@@ -6567,7 +6567,7 @@ window.RW = window.RW || {};
     if (I.mouse.wheel) { P.sel = (P.sel + (I.mouse.wheel > 0 ? 1 : 9)) % 10; RW.ui.dirty(); }
     // LEFT: swing / mine / place
     const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
-    const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= 5.2 * TS * P.scale();
+    const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
     const atk = I.act('attack'), atkHit = I.actHit('attack');
     if (atk || atkHit) {
       if (held && (held.kind === 'place' || held.kind === 'torch') && atkHit) P.tryPlace(tx, ty, held, reach);
@@ -11172,13 +11172,13 @@ window.RW = window.RW || {};
 <script src="v2s2.js?v=c755f58079"></script>
 <script src="v2s3.js?v=17f3acde16"></script>
 <script src="v2s4.js?v=edcb2c6990"></script>
-<script src="v2s5.js?v=b30e74598b"></script>
+<script src="v2s5.js?v=63abec77ff"></script>
 <script src="v2s6.js?v=922ae910f5"></script>
 <script src="v2s7.js?v=c045f3864c"></script>
 <script src="v2s8.js?v=ac7374c3de"></script>
 <script src="v2s9.js?v=e4b8320a5e"></script>
 <script src="v2s10.js?v=0134891aa5"></script>
-<script src="v2s11.js?v=1614ddcd25"></script>
+<script src="v2s11.js?v=7eb0d9b43f"></script>
 <script src="v2s12.js?v=f0ea00a09a"></script>
 <script src="v2s13.js?v=f5d1e6fa05"></script>
 <script src="v2s14.js?v=613a21e667"></script>
@@ -11220,10 +11220,10 @@ window.RW = window.RW || {};
 <script src="v3s21.js?v=0fadacb563"></script>
 <script src="v3s22.js?v=2f81400386"></script>
 <script src="v3s23.js?v=647f6f15ba"></script>
-<script src="v3s24.js?v=2ede85e97c"></script>
+<script src="v3s24.js?v=c479459eaa"></script>
 <script src="v3s25.js?v=64c432acbd"></script>
 <script src="v3s26.js?v=3277b1b921"></script>
-<script src="v3s27.js?v=0da45f5fe9"></script>
+<script src="v3s27.js?v=6c78a057b5"></script>
 <script src="v3s28.js?v=1ccce1cacf"></script>
 <script src="v3s29.js?v=9bcf00e735"></script>
 <script src="v3s30.js?v=fa608e51ec"></script>
@@ -11253,7 +11253,7 @@ window.RW = window.RW || {};
 <script src="v3s54.js?v=90ef86743a"></script>
 <script src="v3s55.js?v=8cc8b6e222"></script>
 <script src="v3s56.js?v=5cb91ebf9c"></script>
-<script src="v3s57.js?v=8be5041313"></script>
+<script src="v3s57.js?v=2ffb96b80b"></script>
 <script src="v3s58.js?v=287160e529"></script>
 <script src="v3s59.js?v=aaf84b7da7"></script>
 <script src="v3s60.js?v=f7abf71910"></script>
@@ -11273,6 +11273,7 @@ window.RW = window.RW || {};
 <script src="v4water.js?v=2ca16ee8c8"></script>
 <script src="v4falls.js?v=09562c4f4e"></script>
 <script src="v4biomes.js?v=9b7862c4d2"></script>
+<script src="v4runes.js?v=ffb48c9dcc"></script><!-- (this site) the new rune system -->
 <script src="v4guardians.js?v=041cf0b78f"></script><!-- (this site) the gem guardians as gem serpents -->
 <script src="v4levgrand.js?v=cad38815a1"></script><!-- (this site) the Leviathan's grand attacks -->
 <script src="v4heirloom.js?v=3358608559"></script><!-- (this site) the legendary sword, to test from F9 -->
@@ -11602,7 +11603,7 @@ window.RW = window.RW || {};
     // target tile + crack overlay
     if (G.playing && !P.dead && !RW.ui.blocking()) {
       const m = RW.mouseWorld(); const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
-      const pc = P.center(); const near = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= 5.2 * TS * P.scale();
+      const pc = P.center(); const near = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
       if (RW.v3fine && RW.v3fine.on) RW.v3fine.drawTarget(g, rc, near); else { // v3s57: small blocks
       g.strokeStyle = near ? 'rgba(255,233,176,0.75)' : 'rgba(255,255,255,0.18)'; g.lineWidth = 1;
       g.strokeRect(tx * TS - rc.x + 0.5, ty * TS - rc.y + 0.5, TS - 1, TS - 1);

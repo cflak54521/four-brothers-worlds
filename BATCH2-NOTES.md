@@ -450,3 +450,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   13 (Scald 13) | Cindrite 14 (Scald ores -> 14) Magmashell 15 (Bone 15) | Fossilite 16 (Bone ores -> 16) Gravesteel 17
   (Void 17) | Voidglass 18 (Void ores -> 18) Nullstone 19 (Heart seal 19; Abyssite ore 7 -> 19) | Abyssite 22 Sovereign 26.
   New save key P.flags.v4rune (old P.flags.rune ignored: everyone starts at 0).
+- Rune system part A built (v4runes.js, not live): 20-rune ladder in P.flags.v4rune, powers, ore hardness, reach (RW.v4reach in 7 places), rune light, ore sense, place cooldown hook, marks baked on your own hero with a slow pulse; F9 picks 0-20. NEXT: part B quests + ancestor voice + Runes tab + tablets; part C forges; part D 3 ores per layer; Rune Keeper talk.

@@ -59,7 +59,7 @@
   P.actions = function (dt, m) {
     if (!m || (U.blocking && U.blocking())) return baseActions.apply(this, arguments);
     const held = P.held(), pc = P.center(), tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
-    const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= 5.2 * TS * P.scale();
+    const reach = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
     if (!I.act('attack')) leftLock = false;
     if (I.actHit('attack') && leftInteract(tx, ty, m, reach)) leftLock = true;
     if (I.act('use') || I.actHit('use')) rightUse(held, tx, ty, m, reach, dt || 0.016, I.actHit('use')); else placeT = 0;

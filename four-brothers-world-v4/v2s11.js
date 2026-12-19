@@ -45,7 +45,7 @@
     const h = P.held && P.held();
     if (h && (h.kind === 'place' || h.kind === 'torch' || h.plant)) return null;
     const m = RW.mouseWorld(), tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), pc = P.center();
-    const reach = Math.hypot(pc.x - (tx * TS + 8), pc.y - (ty * TS + 8)) <= 5.2 * TS * (P.scale ? P.scale() : 1);
+    const reach = Math.hypot(pc.x - (tx * TS + 8), pc.y - (ty * TS + 8)) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * (P.scale ? P.scale() : 1);
     if (reach && RW.world.solid(tx, ty)) { lastRock = { tx, ty, t: now() }; return lastRock; }
     if (reach && lastRock && now() - lastRock.t < 0.3) return lastRock;
     return null;
