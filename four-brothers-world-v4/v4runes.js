@@ -72,7 +72,8 @@
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
     const out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d'); g.drawImage(fr, 0, 0);
     const lay = document.createElement('canvas'); lay.width = w; lay.height = h; const q = lay.getContext('2d'); q.fillStyle = RUNES[n].c;
-    for (let k = 0; k < n && spots.length; k++) { const [x, y] = spots[k % spots.length]; SYM[k % SYM.length].forEach(([a, b]) => q.fillRect(x + a, y + b, 1, 1)); }
+    const cnt = Math.max(1, Math.round(n * n / MAX));   // (Caleb) fewer in the middle levels, covered at the top: 5 -> 1, 12 -> 7, 20 -> 20
+    for (let k = 0; k < cnt && spots.length; k++) { const [x, y] = spots[k % spots.length]; SYM[k % SYM.length].forEach(([a, b]) => q.fillRect(x + a, y + b, 1, 1)); }
     g.drawImage(lay, 0, 0); out.__v4marks = lay; return out;
   }
   const baseRS = A.rockSprites;
