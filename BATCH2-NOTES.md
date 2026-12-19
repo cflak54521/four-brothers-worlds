@@ -489,3 +489,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   cracks above + glowing crystals in walls + a little brighter overall ("a little"); scarier fights = dark screen edges
   when hurt, creatures +25% faster, creepier creature sounds, creatures that ambush from walls; forge previews as both
   still pictures and short animations (door, waking).
+- More answers (Caleb 2026-12-18): light shafts pale blue-white everywhere; wall ambushers give NO warning; dark screen
+  edges below 50% health, with a heartbeat sound; forge cavern heals you fully in 10 s; the rune name burned onto the
+  wall stays forever; anvil stepping stones bob gently; next legendary after light + fights = a staff.
+  ORDER: forge previews (stills + animations) -> build forges -> rune system live -> natural light + scarier fights -> legendary staff.
