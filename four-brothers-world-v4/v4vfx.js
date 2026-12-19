@@ -1,36 +1,48 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// Stalagmere (this site, Caleb 2026-12-19: "add much more unnecessary vfx to all the weapons"): extra effects on top of the
-// four legendaries (sword, staff, bow, shield), each in its own colours.
-//  * While held: a glowing aura, motes orbiting you, a constant stream of rising sparks, little lightning crackles between
-//    the motes, a glow on the ground under you, and afterimages of you when you move fast.
-//  * Every attack (left or right click): a flash and a burst of sparks at your weapon, and a ring.
-//  * Every hit: a big burst, two rings, sparks shooting out, glyphs/stars popping, a small shake; crits flash the screen.
-//  * Every kill: an explosion of light, a shockwave, a column of sparks.
+// Stalagmere (this site, Caleb 2026-12-19: "add much more unnecessary vfx to all the weapons", then "more realistic vfx and
+// even more"): extra effects on every weapon. The four legendaries (sword, staff, bow, shield) get the full show in their
+// own colours; every other weapon gets a smaller version in its own colour (fire orange, poison green, lightning cyan,
+// otherwise warm white-gold).
+//  Realistic: sparks fly in arcs and fall under gravity; hits and kills throw up smoke and bits of debris; light flashes
+//  light up the cave around them; shockwaves are soft glowing waves; the aura is flickering tongues of light rising off
+//  you; lightning branches, and sometimes strikes down to the ground; orbiting motes leave streaks.
+//  * While held: the aura, motes orbiting you, rising sparks and embers, crackling lightning, a glow on the floor under
+//    you (kept to the floor line), afterimages when you move fast.
+//  * Every attack: a flash and a spray of sparks from the weapon, a ring.
+//  * Every hit: a big spray of sparks, smoke, two soft waves, glyphs popping, a light flash, a small shake; crits flash.
+//  * Every kill: an explosion of light, sparks, smoke and debris, a shockwave, a column of embers.
 (function (RW) {
   'use strict';
   const P = RW.player, E = RW.ent, FX = RW.fx; if (!P || !E || !FX) return;
-  const THEME = {
-    v4_heirloom: { c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff' },
-    v4_runestaff: { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff' },
-    v4_lastconst: { c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff' },
-    v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0' } };
-  const theme = () => { const h = P.held && P.held(); return h && THEME[h.id] ? THEME[h.id] : null; };
+  const LEG = {
+    v4_heirloom: { c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff', s: 1.6 },
+    v4_runestaff: { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff', s: 1.6 },
+    v4_lastconst: { c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff', s: 1.6 },
+    v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 } };
+  const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
+    lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
+  const theme = () => { const h = P.held && P.held(); if (!h) return null; if (LEG[h.id]) return LEG[h.id]; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
+    const b = SMALL[it.fx] || SMALL.plain; return { c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const pick = (a) => a[(Math.random() * a.length) | 0];
-  const MAXP = 900; const parts = () => (FX.parts ? FX.parts.length : 0);
-  const spawn = (o) => { if (parts() < MAXP && FX.spawn) FX.spawn(o); };
-  function burst(x, y, th, n, sp, life) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.3 + Math.random() * 0.7); spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: life * (0.6 + Math.random() * 0.6), color: pick(th.c), add: true, kind: i % 4 ? 'spark' : 'glow', size: i % 5 ? 1 : 2, drag: 0.92 }); } }
-  const RINGS = [], POPS = [], ARCS = [], GHOSTS = [];
-  const ring = (x, y, th, r, d, w) => RINGS.push({ x, y, rgb: th.rgb, r, d, w: w || 2, t: 0 });
+  const MAXP = 1800, spawn = (o) => { if ((FX.parts ? FX.parts.length : 0) < MAXP && FX.spawn) FX.spawn(o); };
+  // sparks that fly in arcs and fall; glowing embers that float; smoke that rises and spreads; debris that drops
+  function sparks(x, y, th, n, sp, up) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.35 + Math.random() * 0.65); spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 60), life: 0.35 + Math.random() * 0.5, color: pick(th.c.slice(0, 3)), add: true, kind: 'spark', size: Math.random() < 0.2 ? 2 : 1, grav: 620, drag: 0.94 }); } }
+  function embers(x, y, th, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * Math.random(); spawn({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5 - 30 - Math.random() * 50, life: 0.8 + Math.random() * 0.9, color: pick(th.c.slice(1, 4)), add: true, kind: 'glow', size: Math.random() < 0.3 ? 2 : 1, grav: -30, drag: 0.97 }); } }
+  function smoke(x, y, n, col) { for (let i = 0; i < n; i++) spawn({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 8, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 40, life: 0.7 + Math.random() * 0.8, color: col || pick(['#2a2630', '#3a3440', '#1c1824']), add: false, kind: 'smoke', size: 3 + Math.random() * 3, grav: -20, drag: 0.95 }); }
+  function debris(x, y, n) { for (let i = 0; i < n; i++) { const a = -Math.PI * Math.random(), v = 120 + Math.random() * 220; spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6 + Math.random() * 0.6, color: pick(['#4a4440', '#2a2622', '#6a6258', '#1a1612']), add: false, kind: 'dot', size: 1 + (Math.random() < 0.4 ? 1 : 0), grav: 900, drag: 0.99 }); } }
+  const WAVES = [], POPS = [], ARCS = [], GHOSTS = [], TRAILS = [];
+  const wave = (x, y, th, r, d, w) => WAVES.push({ x, y, rgb: th.rgb, r, d, w: w || 6, t: 0 });
+  const flash = (x, y, th, k) => { if (!FX.light) return; const rgb = th.rgb.split(',').map((v) => +v / 255); for (let i = 0; i < 3; i++) FX.light(x + (i - 1) * 30 * k, y, rgb[0] * 1.6 * k, rgb[1] * 1.6 * k, rgb[2] * 1.6 * k); };
   // ---------------- every attack ----------------
-  let wasA = false, wasU = false, ghostT = 0, arcT = 0, killSeen = new WeakSet();
+  let wasA = false, wasU = false, ghostT = 0, arcT = 0, boltT = 3; const killSeen = new WeakSet();
   const bAct = P.actions;
   P.actions = function (dt) {
     const r = bAct.apply(this, arguments);
     try { const th = theme(), I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); if (!th || !I || !I.act || blocked || P.dead) { wasA = wasU = false; return r; }
-      const a = I.act('attack'), u = I.act('use'), c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 50, y: c.y }, ang = Math.atan2(m.y - c.y, m.x - c.x), wx = c.x + Math.cos(ang) * 14, wy = c.y + Math.sin(ang) * 14;
-      if ((a && !wasA) || (u && !wasU)) { burst(wx, wy, th, 22, 180, 0.45); ring(wx, wy, th, 26, 0.3, 2); FX.light && FX.light(wx, wy, 1, 0.8, 1); }
-      if (a || u) { for (let i = 0; i < 2; i++) spawn({ x: wx + (Math.random() - 0.5) * 8, y: wy + (Math.random() - 0.5) * 8, vx: Math.cos(ang) * 120 + (Math.random() - 0.5) * 60, vy: Math.sin(ang) * 120 + (Math.random() - 0.5) * 60, life: 0.3, color: pick(th.c), add: true, kind: 'spark', size: 1, drag: 0.9 }); }
+      const a = I.act('attack'), u = I.act('use'), c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 50, y: c.y }, ang = Math.atan2(m.y - c.y, m.x - c.x), wx = c.x + Math.cos(ang) * 14, wy = c.y + Math.sin(ang) * 14, S = th.s;
+      if ((a && !wasA) || (u && !wasU)) { sparks(wx, wy, th, Math.round(26 * S), 260 * Math.sqrt(S), 40); embers(wx, wy, th, Math.round(10 * S), 60); wave(wx, wy, th, 30 * S, 0.35, 4); flash(wx, wy, th, 0.5 * S); }
+      if ((a || u) && Math.random() < S) for (let i = 0; i < Math.ceil(2 * S); i++) spawn({ x: wx + (Math.random() - 0.5) * 8, y: wy + (Math.random() - 0.5) * 8, vx: Math.cos(ang) * 160 + (Math.random() - 0.5) * 80, vy: Math.sin(ang) * 160 + (Math.random() - 0.5) * 80, life: 0.35, color: pick(th.c), add: true, kind: 'spark', size: 1, grav: 400, drag: 0.92 });
       wasA = a; wasU = u;
     } catch (e) { /* only a look */ }
     return r;
@@ -39,55 +51,69 @@
   const bDmg = E.damage;
   E.damage = function (e, n, dir, kn, crit) {
     const r = bDmg.apply(this, arguments);
-    try { const th = theme(); if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, big = n > 600 || crit;
-        burst(x, y, th, big ? 40 : 18, big ? 320 : 220, 0.5); ring(x, y, th, 20 + Math.min(60, n / 30), 0.35, 2); ring(x, y, th, 34 + Math.min(80, n / 20), 0.5, 1);
-        for (let k = 0; k < (big ? 3 : 1); k++) POPS.push({ x: x + (Math.random() - 0.5) * 20, y: y - 6 - Math.random() * 10, t: 0, g: (Math.random() * 6) | 0, col: th.glyph });
-        FX.light && FX.light(x, y, 1.2, 1, 1.4); if (FX.shake) FX.shake(big ? 2.5 : 1, 0.08);
-        if (crit) { FX.flashA = Math.max(FX.flashA || 0, 0.18); FX.flashC = th.c[2]; }
-        if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e); burst(x, y, th, 70, 420, 0.9); ring(x, y, th, 90, 0.6, 3); ring(x, y, th, 140, 0.8, 1); FX.flashA = Math.max(FX.flashA || 0, 0.22); FX.flashC = th.c[1]; if (FX.shake) FX.shake(4, 0.25);
-          for (let i = 0; i < 24; i++) spawn({ x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 30, vy: -150 - Math.random() * 260, life: 0.8 + Math.random() * 0.5, color: pick(th.c), add: true, kind: 'glow', size: 2, drag: 0.97 }); } } } catch (x) { /* only a look */ }
+    try { const th = theme(); if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = n > 600 || crit;
+        sparks(x, y, th, Math.round((big ? 60 : 30) * S), (big ? 380 : 260) * Math.sqrt(S), 80); embers(x, y, th, Math.round(12 * S), 80); smoke(x, y, Math.round(3 * S));
+        wave(x, y, th, (26 + Math.min(70, n / 25)) * S, 0.4, 7); wave(x, y, th, (44 + Math.min(100, n / 15)) * S, 0.6, 4);
+        if (S > 1) for (let k = 0; k < (big ? 4 : 2); k++) POPS.push({ x: x + (Math.random() - 0.5) * 26, y: y - 6 - Math.random() * 12, t: 0, g: (Math.random() * 6) | 0, col: th.glyph });
+        flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09);
+        if (crit && S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.2); FX.flashC = th.c[2]; }
+        if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e);
+          sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S));
+          wave(x, y, th, 110 * S, 0.6, 10); wave(x, y, th, 170 * S, 0.9, 5); wave(x, y, th, 60 * S, 0.3, 14);
+          flash(x, y, th, 1.5 * Math.min(1, S)); if (S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.3); FX.flashC = th.c[1]; } if (FX.shake) FX.shake(5 * Math.min(1, S), 0.3);
+          for (let i = 0; i < Math.round(30 * S); i++) spawn({ x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 30, vy: -180 - Math.random() * 320, life: 0.9 + Math.random() * 0.6, color: pick(th.c), add: true, kind: 'glow', size: 2, grav: 200, drag: 0.97 }); } } } catch (x) { /* only a look */ }
     return r;
   };
-  // ---------------- while held: aura, orbiting motes, rising sparks, crackles, afterimages ----------------
+  // ---------------- while held ----------------
   const bUp = E.updateShots;
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
     try { const th = theme(); dt = dt || 0.016;
-      RINGS.forEach((q) => (q.t += dt)); for (let i = RINGS.length - 1; i >= 0; i--) if (RINGS[i].t > RINGS[i].d) RINGS.splice(i, 1);
-      POPS.forEach((q) => (q.t += dt)); for (let i = POPS.length - 1; i >= 0; i--) if (POPS[i].t > 0.7) POPS.splice(i, 1);
-      ARCS.forEach((q) => (q.t += dt)); for (let i = ARCS.length - 1; i >= 0; i--) if (ARCS[i].t > 0.12) ARCS.splice(i, 1);
-      GHOSTS.forEach((q) => (q.t += dt)); for (let i = GHOSTS.length - 1; i >= 0; i--) if (GHOSTS[i].t > 0.35) GHOSTS.splice(i, 1);
+      [WAVES, POPS, ARCS, GHOSTS, TRAILS].forEach((L) => L.forEach((q) => (q.t += dt)));
+      for (let i = WAVES.length - 1; i >= 0; i--) if (WAVES[i].t > WAVES[i].d) WAVES.splice(i, 1);
+      for (let i = POPS.length - 1; i >= 0; i--) if (POPS[i].t > 0.8) POPS.splice(i, 1);
+      for (let i = ARCS.length - 1; i >= 0; i--) if (ARCS[i].t > ARCS[i].d) ARCS.splice(i, 1);
+      for (let i = GHOSTS.length - 1; i >= 0; i--) if (GHOSTS[i].t > 0.4) GHOSTS.splice(i, 1);
+      for (let i = TRAILS.length - 1; i >= 0; i--) if (TRAILS[i].t > 0.35) TRAILS.splice(i, 1);
       if (!th || P.dead || !(RW.game && RW.game.playing)) return r;
-      const c = pc();
-      if (Math.random() < dt * 30) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.6, y: P.y + P.h - Math.random() * 4, vx: (Math.random() - 0.5) * 20, vy: -40 - Math.random() * 60, life: 0.7 + Math.random() * 0.5, color: pick(th.c), add: true, kind: Math.random() < 0.3 ? 'glow' : 'spark', size: 1, drag: 0.98 });
-      FX.light && FX.light(c.x, c.y, 0.35, 0.3, 0.45);
-      arcT -= dt; if (arcT <= 0) { arcT = 0.18 + Math.random() * 0.5; const t = performance.now() / 1000, a1 = t * 2.4 + Math.floor(Math.random() * 6) * 1.047, a2 = a1 + 1.047 * (1 + ((Math.random() * 2) | 0)); ARCS.push({ a1, a2, t: 0, rgb: th.rgb }); }
-      ghostT -= dt; if (Math.abs(P.vx) > 160 && ghostT <= 0) { ghostT = 0.05; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
+      const c = pc(), S = th.s;
+      if (Math.random() < dt * 45 * S) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.8, y: P.y + P.h - Math.random() * 6, vx: (Math.random() - 0.5) * 24, vy: -50 - Math.random() * 70, life: 0.7 + Math.random() * 0.6, color: pick(th.c), add: true, kind: Math.random() < 0.4 ? 'glow' : 'spark', size: 1, grav: -40, drag: 0.98 });
+      if (FX.light) FX.light(c.x, c.y, 0.25 * S, 0.22 * S, 0.32 * S);
+      if (S > 1) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
+        arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.12, rgb: th.rgb, seed: Math.random() }); }
+        boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; ARCS.push({ ground: true, t: 0, d: 0.18, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
+      ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0) { ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
     } catch (e) { /* only a look */ }
     return r;
   };
   const GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,1],[1,0],[2,1],[1,2],[0,3],[2,3]]];
   const bUnder = FX.drawUnder;
   FX.drawUnder = function (g, cam) {
-    try { const th = theme(); if (th && !P.dead) { const c = pc(), x = c.x - cam.x, y = P.y + P.h - cam.y, t = performance.now() / 1000;   // a glow on the ground under you (kept to the floor line, nothing on the ground)
-        g.save(); g.globalCompositeOperation = 'lighter'; g.beginPath(); g.rect(x - 60, y - 40, 120, 40); g.clip(); g.translate(x, y); g.scale(1, 0.3); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 40); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.35 + 0.1 * Math.sin(t * 3)) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-40, -40, 80, 80); g.restore(); }
-      GHOSTS.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * (1 - q.t / 0.35); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), q.w, q.h); g.restore(); }); } catch (e) { /* only a look */ }
+    try { const th = theme(); if (th && !P.dead) { const c = pc(), x = c.x - cam.x, y = P.y + P.h - cam.y, t = performance.now() / 1000, R = 44 * Math.min(1.3, th.s + 0.3);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.beginPath(); g.rect(x - R * 1.5, y - 40, R * 3, 40); g.clip(); g.translate(x, y); g.scale(1, 0.3); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.3 + 0.12 * Math.sin(t * 5)) * Math.min(1, th.s) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); g.restore(); }
+      GHOSTS.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * (1 - q.t / 0.4); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), q.w, q.h); g.restore(); }); } catch (e) { /* only a look */ }
     return bUnder.apply(this, arguments);
   };
+  function bolt(g, x1, y1, x2, y2, seed, rgb, a, branch) { let s = seed * 9999; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647); const pts = [[x1, y1]], n = 7;
+    for (let k = 1; k < n; k++) { const u = k / n; pts.push([x1 + (x2 - x1) * u + (rnd() - 0.5) * 12, y1 + (y2 - y1) * u + (rnd() - 0.5) * 12]); } pts.push([x2, y2]);
+    [[6, 'rgba(' + rgb + ',' + 0.25 * a + ')'], [2.5, 'rgba(' + rgb + ',' + 0.7 * a + ')'], [1, 'rgba(255,255,255,' + a + ')']].forEach(([w, col]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); });
+    if (branch) for (let b = 0; b < 2; b++) { const [bx, by] = pts[2 + b * 2]; bolt(g, bx, by, bx + (rnd() - 0.5) * 30, by + rnd() * 20, rnd(), rgb, a * 0.6, false); } }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
-    try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
-      if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy;
-        // the aura
-        const gr = g.createRadialGradient(cx, cy, 2, cx, cy, 34 + 4 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',0.22)'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',0.08)'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - 40, cy - 40, 80, 80);
-        // six motes orbiting you, on a tilted ring
-        const pts = []; for (let i = 0; i < 6; i++) { const a = t * 2.4 + i * 1.047, x = cx + Math.cos(a) * 20, y = cy + Math.sin(a) * 7 - 2; pts.push([x, y]); const front = Math.sin(a) > 0; g.globalAlpha = front ? 1 : 0.45; g.fillStyle = th.c[front ? 0 : 2]; g.fillRect(Math.round(x), Math.round(y), front ? 2 : 1, front ? 2 : 1); const g2 = g.createRadialGradient(x, y, 0, x, y, 6); g2.addColorStop(0, 'rgba(' + th.rgb + ',0.5)'); g2.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g2; g.fillRect(x - 6, y - 6, 12, 12); }
-        g.globalAlpha = 1;
-        // lightning crackles between motes
-        ARCS.forEach((q) => { const p1 = [cx + Math.cos(q.a1) * 20, cy + Math.sin(q.a1) * 7 - 2], p2 = [cx + Math.cos(q.a2) * 20, cy + Math.sin(q.a2) * 7 - 2]; g.strokeStyle = 'rgba(255,255,255,' + (1 - q.t / 0.12) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(p1[0], p1[1]); for (let k = 1; k < 5; k++) { const u = k / 5; g.lineTo(p1[0] + (p2[0] - p1[0]) * u + (Math.random() - 0.5) * 6, p1[1] + (p2[1] - p1[1]) * u + (Math.random() - 0.5) * 6); } g.lineTo(p2[0], p2[1]); g.stroke(); }); }
-      RINGS.forEach((q) => { const a = q.t / q.d; g.strokeStyle = 'rgba(' + q.rgb + ',' + (1 - a) + ')'; g.lineWidth = q.w; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r * (0.2 + 0.8 * Math.sqrt(a)), 0, Math.PI * 2); g.stroke(); });
-      POPS.forEach((q) => { const a = q.t / 0.7, s = 2 + a * 2; g.globalAlpha = 1 - a; g.fillStyle = q.col; GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox + (u - 1) * s), Math.round(q.y + oy - a * 14 + (v - 2) * s), Math.ceil(s), Math.ceil(s))); }); g.globalAlpha = 1;
+    try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s;
+        // the aura: a soft glow, and flickering tongues of light rising off you
+        const R0 = 40 * Math.min(1.4, S), gr = g.createRadialGradient(cx, cy, 2, cx, cy, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + 0.25 * Math.min(1, S) + ')'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',' + 0.08 * Math.min(1, S) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - R0 - 6, cy - R0 - 6, (R0 + 6) * 2, (R0 + 6) * 2);
+        if (S > 1) for (let i = 0; i < 7; i++) { const x = cx + (i - 3) * P.w * 0.28, h = 10 + 8 * (0.5 + 0.5 * Math.sin(t * 9 + i * 2.1)) + 6 * Math.sin(t * 4.3 + i), sw = Math.sin(t * 6 + i) * 2, base = P.y + P.h + oy, g2 = g.createLinearGradient(0, base - P.h - h, 0, base); g2.addColorStop(0, 'rgba(' + th.rgb + ',0)'); g2.addColorStop(0.6, 'rgba(' + th.rgb + ',0.12)'); g2.addColorStop(1, 'rgba(' + th.rgb + ',0.2)');
+          g.fillStyle = g2; g.beginPath(); g.moveTo(x - 3, base); g.quadraticCurveTo(x - 2 + sw, base - P.h * 0.6, x + sw * 2, base - P.h - h); g.quadraticCurveTo(x + 2 + sw, base - P.h * 0.6, x + 3, base); g.closePath(); g.fill(); }
+        // the motes and their streaks
+        if (S > 1) { TRAILS.forEach((q) => { const a = 1 - q.t / 0.35; g.globalAlpha = a * (q.front ? 0.5 : 0.2); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
+          for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 8 - 2, front = Math.sin(a) > 0, g3 = g.createRadialGradient(x, y, 0, x, y, 9); g3.addColorStop(0, 'rgba(' + th.rgb + ',' + (front ? 0.7 : 0.3) + ')'); g3.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g3; g.fillRect(x - 9, y - 9, 18, 18); g.fillStyle = front ? '#ffffff' : th.c[2]; g.fillRect(Math.round(x) - (front ? 1 : 0), Math.round(y) - (front ? 1 : 0), front ? 3 : 1, front ? 3 : 1); }
+          ARCS.forEach((q) => { const a = 1 - q.t / q.d; if (q.ground) bolt(g, cx, cy - 4, q.gx + ox, P.y + P.h + oy, q.seed, q.rgb, a, true); else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, q.seed, q.rgb, a, Math.random() < 0.3); }); } }
+      // soft glowing waves
+      WAVES.forEach((q) => { const a = q.t / q.d, rr = q.r * (0.15 + 0.85 * Math.sqrt(a)), x = q.x + ox, y = q.y + oy; if (rr < 2) return; const gr = g.createRadialGradient(x, y, Math.max(0, rr - q.w), x, y, rr + q.w * 0.4); gr.addColorStop(0, 'rgba(' + q.rgb + ',0)'); gr.addColorStop(0.7, 'rgba(' + q.rgb + ',' + 0.45 * (1 - a) + ')'); gr.addColorStop(0.85, 'rgba(255,255,255,' + 0.35 * (1 - a) + ')'); gr.addColorStop(1, 'rgba(' + q.rgb + ',0)'); g.fillStyle = gr; g.fillRect(x - rr - q.w, y - rr - q.w, (rr + q.w) * 2, (rr + q.w) * 2); });
+      POPS.forEach((q) => { const a = q.t / 0.8, s = 2 + a * 3; g.globalAlpha = 1 - a; g.fillStyle = q.col; GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox + (u - 1) * s), Math.round(q.y + oy - a * 18 + (v - 2) * s), Math.ceil(s), Math.ceil(s))); }); g.globalAlpha = 1;
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
