@@ -577,3 +577,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Answers: "fix the trail" -> the comet's tail redrawn as one smooth tapering streak (soft blue glow, ice middle, white
   core), quick shots get smooth trails too (wip). Arrow recipes right; table recipe right. Next legendary: the SHIELD.
 - Trail + arrows put live (Caleb yes). SHIELD: Dec 17 look (round like Terraria's Cobalt Shield, smooth dark abyss purple, a real glowing Leviathan heart in the middle); a tank/guardian class; left click bashes forward; right click: the heart pulses, healing you and hurting enemies near; preview first.
+- Shield preview (previews/shield.html + shield-anim.gif): round abyss-purple shield with a beating, veined Leviathan heart; left click bash forward (lunge, arc, knockback); right click heart pulse (3 rings, +8 heal each, hurts enemies the ring passes; kept above the floor).
