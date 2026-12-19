@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<title>Rune circle options</title><style>body{margin:0;background:#07060c}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas><script>
+/* Four ways the staff's rune circle could sit in the world (Caleb: "still not right"). */
+const PX = 3, W = 480, H = 280, cv = document.getElementById('c'); cv.width = W * PX; cv.height = H * PX; const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d');
+const rect = (x, y, w, h, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); g.globalAlpha = 1; };
+const px = (x, y, c, a) => rect(x, y, 1, 1, c, a);
+const glow = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, 'rgba(170,110,255,' + a + ')'); gr.addColorStop(1, 'rgba(170,110,255,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); };
+const GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]]];
+function panel(x0, y0, title) { rect(x0, y0, 236, 136, '#0e0b18'); const F = y0 + 100; rect(x0, F, 236, 36, '#1c1824'); rect(x0, F, 236, 1, '#3a3448'); for (let x = 0; x < 236; x += 9) rect(x0 + x, F + 6 + (x % 4), 5, 1, '#16121e');
+  g.font = 'bold 9px monospace'; g.fillStyle = '#efe4ff'; g.fillText(title, x0 + 6, y0 + 12); return F; }
+const hero = (x, y) => { rect(x, y - 15, 10, 15, '#8a8278'); rect(x - 1, y - 18, 12, 5, '#c0704a'); };
+const foe = (x, y) => { rect(x, y - 12, 12, 12, '#3a5a3a'); rect(x + 1, y - 14, 10, 3, '#2a4a2a'); px(x + 3, y - 9, '#ff5040'); px(x + 8, y - 9, '#ff5040'); };
+function ellipseRing(cx, cy, rx, ry, which, a, th) { for (let i = 0; i < 260; i++) { const an = i / 260 * Math.PI * 2, s = Math.sin(an); if (which === 'back' && s > 0) continue; if (which === 'front' && s <= 0) continue; rect(cx + Math.cos(an) * rx, cy + s * ry, th, th, i % 3 ? '#efe4ff' : '#b48aff', a); } }
+g.fillStyle = '#07060c'; g.fillRect(0, 0, W, H);
+// A: edge-on: a thin bright line along the floor with a wall of light rising from it
+{ const F = panel(2, 2, 'A: flat on the floor, edge-on'); const cx = 120; rect(cx - 40, F - 2, 80, 2, '#efe4ff'); for (let x = -40; x <= 40; x += 2) { const h = 10 + 6 * Math.sin(x * 0.3); const gr = g.createLinearGradient(0, F - 2 - h, 0, F - 2); gr.addColorStop(0, 'rgba(170,110,255,0)'); gr.addColorStop(1, 'rgba(170,110,255,0.6)'); g.fillStyle = gr; g.fillRect(cx + x, F - 2 - h, 1, h); }
+  for (let i = 0; i < 8; i++) GLY[i % 4].forEach(([u, v]) => px(cx - 36 + i * 10 + u, F - 8 + v, '#efe4ff')); hero(30, F); foe(108, F); foe(140, F); }
+// B: standing up, facing you, like a portal ring on the floor
+{ const F = panel(242, 2, 'B: standing up, facing you'); const cx = 360, cy = F - 34; for (let r = 0; r < 3; r++) { const rr = [32, 25, 14][r]; for (let i = 0; i < 200; i++) { const an = i / 200 * Math.PI * 2; px(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr, r === 1 ? '#b48aff' : '#efe4ff', 0.9); } }
+  for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; GLY[i % 4].forEach(([u, v]) => px(cx + Math.cos(an) * 29 - 1 + u, cy + Math.sin(an) * 29 - 2 + v, '#efe4ff')); } glow(cx, cy, 40, 40, 0.35); hero(270, F); foe(348, F); foe(376, F); }
+// C: lying on the floor, the near half hidden by the ground (only the far half shows above the floor)
+{ const F = panel(2, 142, 'C: on the floor, near half hidden'); const cx = 120; glow(cx, F, 46, 10, 0.4); ellipseRing(cx, F, 44, 10, 'back', 0.6, 1); ellipseRing(cx, F, 32, 7, 'back', 0.6, 1); for (let i = 0; i < 6; i++) GLY[i % 4].forEach(([u, v]) => px(cx - 40 + i * 15 + u, F - 6 - Math.sin(i / 5 * Math.PI) * 4 + v, '#efe4ff')); hero(30, F); foe(108, F); foe(140, F); }
+// D: hovering a little above the floor, tilted more (rounder), back half behind the enemies, front half in front
+{ const F = panel(242, 142, 'D: hovering just above, rounder'); const cx = 360, cy = F - 18; glow(cx, cy, 46, 18, 0.35); ellipseRing(cx, cy, 44, 16, 'back', 0.5, 1); foe(348, F); foe(376, F); ellipseRing(cx, cy, 44, 16, 'front', 1, 2); ellipseRing(cx, cy, 30, 11, 'front', 0.9, 1); rect(cx - 44, F - 1, 88, 1, '#6a30d0', 0.5); hero(270, F); }
+out.drawImage(lo, 0, 0, W * PX, H * PX);
+</script></body></html>

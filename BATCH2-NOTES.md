@@ -552,3 +552,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 3D answers (Caleb 2026-12-18): not live yet; the near half must NOT cover the ground -> the circle is lifted so its near
   edge rests on the floor line, nothing drawn on the ground (wip). Bow: change its design (asking how); charged shot at
   full 3 s does a huge hit (like the pillar); 5 stars per pierced enemy; name: The Last Constellation.
+- Bow design answers (Caleb 2026-12-18): The Last Constellation = two wings of starlight, night-sky glass with stars
+  inside, the string a chain of tiny stars, as tall as the hero; while charging the ARROW glows brighter and brighter in
+  bursts every second. Staff circle on top of the floor: "still not right" (mocking up options).
