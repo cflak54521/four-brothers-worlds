@@ -35,6 +35,7 @@
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   // (Caleb 2026-12-20: why can't you aim the shield) the shield turns to the mouse: drawn, bash, pulse and ghost all follow it
+  const OUT = 24;   // (Caleb 2026-12-20: my character is invisible) the shield is held well out in front, so the hero shows beside it
   const aimA = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : null; return m ? Math.atan2(m.y - c.y, m.x - c.x) : ((P.face || 1) > 0 ? 0 : Math.PI); };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e) => (e.hitbox ? e.hitbox() : e), ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
@@ -85,7 +86,7 @@
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
     try { const f = P.face || 1, c = pc(), now = performance.now() / 1000, b = Math.max(beatShow, Math.max(0, Math.sin(now * 7)) ** 6), fr = PIC[f][Math.min(3, Math.round(b * 3))], s = (P.h * (P.scale ? P.scale() : 1)) / 26;
-      const G = 1.8, A1 = aimA(), f1 = Math.cos(A1) >= 0 ? 1 : -1, fr1 = PIC[f1][Math.min(3, Math.round(b * 3))]; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(c.x + Math.cos(A1) * 13 - cam.x), Math.round(c.y + Math.sin(A1) * 13 - cam.y + 1)); g.rotate(f1 > 0 ? A1 : A1 - Math.PI); g.drawImage(fr1, -17 * s * G, -17 * s * G, 34 * s * G, 34 * s * G); g.restore(); }   /* (Caleb 2026-12-19: more grand, then bigger still) 1.8x */ catch (e) { /* only a look */ }
+      const G = 1.8, A1 = aimA(), f1 = Math.cos(A1) >= 0 ? 1 : -1, fr1 = PIC[f1][Math.min(3, Math.round(b * 3))]; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(c.x + Math.cos(A1) * OUT - cam.x), Math.round(c.y + Math.sin(A1) * OUT - cam.y + 1)); g.rotate(f1 > 0 ? A1 : A1 - Math.PI); g.drawImage(fr1, -17 * s * G, -17 * s * G, 34 * s * G, 34 * s * G); g.restore(); }   /* (Caleb 2026-12-19: more grand, then bigger still) 1.8x */ catch (e) { /* only a look */ }
     return r;
   };
   const baseOver = RW.fx.drawOver;
@@ -99,7 +100,7 @@
         const gl = g.createRadialGradient(x, y, 0, x, y, W + 10); gl.addColorStop(0, 'rgba(170,110,255,' + (0.35 * heat).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(170,110,255,0)'); g.fillStyle = gl; g.fillRect(x - W - 10, y - 20, (W + 10) * 2, 30);
         g.restore(); if (q.t < 0.05 && RW.fx.burst) RW.fx.burst(q.x, q.y - 2, ['#5a4a6a', '#8a7a9a', '#2a2030'], 18, 220, { life: 0.6 }); }); } catch (e) { /* only a look */ }
     try { g.save(); g.globalCompositeOperation = 'lighter'; const ox = -cam.x, oy = -cam.y;
-      if (holding() && !P.dead) { const c = pc(), f = P.face || 1, AA = aimA(), hx = Math.cos(AA) * 13, hy = Math.sin(AA) * 13, now = performance.now() / 1000, b = Math.max(beatShow, Math.max(0, Math.sin(now * 7)) ** 6), gr = g.createRadialGradient(c.x + hx + ox, c.y + hy + oy, 0, c.x + hx + ox, c.y + hy + oy, 18 + b * 30); gr.addColorStop(0, 'rgba(' + RED + ',' + (0.4 + b * 0.55) + ')');   /* (Caleb) the heart glows more */ gr.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = gr; g.fillRect(c.x + hx + ox - 50, c.y + hy + oy - 50, 100, 100); if (RW.fx.light) RW.fx.light(c.x + hx, c.y + hy, 0.55 + b * 0.7, 0.1, 0.2);
+      if (holding() && !P.dead) { const c = pc(), f = P.face || 1, AA = aimA(), hx = Math.cos(AA) * OUT, hy = Math.sin(AA) * OUT, now = performance.now() / 1000, b = Math.max(beatShow, Math.max(0, Math.sin(now * 7)) ** 6), gr = g.createRadialGradient(c.x + hx + ox, c.y + hy + oy, 0, c.x + hx + ox, c.y + hy + oy, 18 + b * 30); gr.addColorStop(0, 'rgba(' + RED + ',' + (0.4 + b * 0.55) + ')');   /* (Caleb) the heart glows more */ gr.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = gr; g.fillRect(c.x + hx + ox - 50, c.y + hy + oy - 50, 100, 100); if (RW.fx.light) RW.fx.light(c.x + hx, c.y + hy, 0.55 + b * 0.7, 0.1, 0.2);
         // (Caleb 2026-12-19: more grand) a slow ring of runes turning round the shield, always
         { const sx0 = c.x + hx + ox, sy0 = c.y + hy + oy; g.strokeStyle = 'rgba(' + VIO + ',' + (0.35 + b * 0.3) + ')'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(sx0, sy0, 16, 30, AA, 0, Math.PI * 2); g.stroke();
           for (let i = 0; i < 6; i++) { const an = now * 0.9 + i * 1.047, lx = Math.cos(an) * 16, ly = Math.sin(an) * 30, rx = sx0 + lx * Math.cos(AA) - ly * Math.sin(AA), ry = sy0 + lx * Math.sin(AA) + ly * Math.cos(AA); g.fillStyle = 'rgba(230,210,255,' + (0.5 + 0.4 * Math.sin(now * 3 + i)) + ')'; g.fillRect(Math.round(rx) - 1, Math.round(ry) - 1, 2, 2); } }
