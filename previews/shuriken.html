@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8"><meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<title>Legendary shuriken preview</title>
+<style>body{margin:0;background:#07060c}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* The thrower's legendary shuriken (Caleb 2026-12-19): blood red like the Leviathan's heart, 6 points. Left click: a fan of
+   3, spinning. Special: one big shuriken that bursts into 8 fangs that fan out and curl back to you. Never used up. */
+const PX = 3, W = 240, H = 135, cv = document.getElementById('c'); cv.width = W * PX; cv.height = H * PX;
+const out = cv.getContext('2d'); out.imageSmoothingEnabled = false;
+const lo = document.createElement('canvas'); lo.width = W; lo.height = H; const g = lo.getContext('2d');
+const px = (x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
+const rect = (x, y, w, h, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); g.globalAlpha = 1; };
+const glow = (x, y, r, rgb, a) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); };
+const FLOOR = 104, HX = 30, RED = '255,50,70';
+let seed = 8; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const stars = []; for (let i = 0; i < 60; i++) stars.push([rnd() * W, rnd() * FLOOR, rnd()]);
+function scene(t) { rect(0, 0, W, H, '#0c080c'); stars.forEach(([x, y, k]) => px(x, y, '#2a1a24', 0.4 + 0.4 * Math.sin(t * 2 + k * 9))); for (let i = 0; i < 6; i++) rect(i * 44 + 6, 30 + (i % 3) * 12, 22, FLOOR - 30 - (i % 3) * 12, '#160c12'); rect(0, FLOOR, W, H - FLOOR, '#1c1418'); rect(0, FLOOR, W, 1, '#3a2830'); }
+function hero(x, y, arm) { rect(x, y - 15, 10, 15, '#8a8278'); rect(x - 1, y - 18, 12, 5, '#c0704a'); px(x + 3, y - 11, '#f0a030'); px(x + 6, y - 11, '#f0a030'); rect(x + 9, y - 10 - arm * 3, 3, 2, '#6a6458'); }
+// the shuriken: 6 curved points in deep blood red with darker veins, a bone-white ring round a beating heart-red core
+function shuriken(x, y, s, rot, beat) { for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; for (let k = 0; k < 7 * s; k++) { const u = k / (7 * s), bend = u * u * 0.5, xx = x + Math.cos(a + bend) * (2 + k), yy = y + Math.sin(a + bend) * (2 + k), w = Math.max(0, 1.6 * s * (1 - u));
+      px(xx, yy, u > 0.8 ? '#ffd0d0' : u > 0.4 ? '#c01828' : '#801020'); if (w > 0.8) px(xx - Math.sin(a) * 1, yy + Math.cos(a) * 1, '#5a0a14'); } }
+  for (let a = 0; a < 6.28; a += 0.4) px(x + Math.cos(a) * 2.2 * s, y + Math.sin(a) * 2.2 * s, '#d8d0bc'); rect(x - 1, y - 1, 2, 2, beat > 0.5 ? '#ff7090' : '#e02040'); glow(x, y, 4 + 5 * s + beat * 3, RED, 0.45 + beat * 0.3); }
+function foe(x, y, hit) { rect(x, y - 12, 12, 12, hit ? '#ffffff' : '#3a5a3a'); rect(x + 1, y - 14, 10, 3, hit ? '#ffffff' : '#2a4a2a'); px(x + 3, y - 9, '#ff5040'); px(x + 8, y - 9, '#ff5040'); }
+window.TOTAL = 300;
+const foes = [{ x: 120, y: FLOOR }, { x: 160, y: FLOOR }, { x: 196, y: FLOOR - 26 }];
+const tr = [], parts = [];
+window.renderFrame = function (f) { const t = f / 30; scene(t); rect(186, FLOOR - 26, 30, 4, '#2a1a24');
+  const hits = foes.map(() => 0); let arm = 0; const beat = Math.max(0, Math.sin(t * 6)) ** 4, ox = HX + 12, oy = FLOOR - 9;
+  // ---- left click: a fan of 3 (twice) ----
+  if (t < 4.2) { [0.2, 2.2].forEach((t0) => { const u = t - t0; if (u < 0 || u > 1.6) return; arm = u < 0.15 ? 1 : 0;
+      [-0.22, 0, 0.22].forEach((da, k) => { const d = Math.min(1, u / 0.9), ang = -0.12 + da, dist = d * 190, x = ox + Math.cos(ang) * dist, y = oy + Math.sin(ang) * dist + d * d * 6; if (x > 236) return;
+        tr.push({ x, y, l: 10 }); shuriken(x, y, 1, t * 22 + k, beat);
+        foes.forEach((e, i) => { if (Math.abs(e.x + 6 - x) < 8 && Math.abs(e.y - 7 - y) < 9) { hits[i] = 1; if (Math.random() < 0.4) parts.push({ x, y, vx: (Math.random() - 0.3) * 3, vy: -Math.random() * 2.5, l: 16, c: Math.random() < 0.5 ? '#ff3a50' : '#ffd0d0' }); } }); }); }); }
+  else { // ---- special: one big shuriken that bursts into 8 fangs, which fan out and curl back to you ----
+    const u = t - 4.4; arm = u > 0 && u < 0.2 ? 1 : 0;
+    if (u > 0 && u < 0.6) { const d = u / 0.6, x = ox + d * 90, y = oy - 4; tr.push({ x, y, l: 12 }); shuriken(x, y, 1.8, t * 26, beat); }
+    if (u >= 0.6 && u < 0.7) { glow(ox + 90, oy - 4, 40, RED, 0.9); for (let q = 0; q < 30; q++) parts.push({ x: ox + 90, y: oy - 4, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, l: 22, c: q % 2 ? '#ffffff' : '#ff3a50' }); }
+    if (u >= 0.6 && u < 3.4) { const v = u - 0.6, cx = ox + 90, cy = oy - 4;
+      for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, out = Math.min(1, v / 0.7), back = Math.max(0, (v - 1.0) / 1.6), curl = back * 2.6,
+          r = 46 * out * (1 - back) + 0, sx = cx + Math.cos(a0 + curl) * r, sy = cy + Math.sin(a0 + curl) * r * 0.85, x = sx + (ox - sx) * back * back, y = Math.min(FLOOR - 4, sy + (oy - sy) * back * back);   /* never into the ground */
+        if (back >= 1) continue; tr.push({ x, y, l: 9 });
+        // a fang: a curved red tooth pointing along its path
+        const ang = a0 + curl + Math.PI / 2 * (back > 0 ? 1.4 : 0.3); for (let k = 0; k < 7; k++) { const kk = k / 7; px(x + Math.cos(ang) * (k - 3) + Math.sin(ang) * kk * kk * 2, y + Math.sin(ang) * (k - 3) - Math.cos(ang) * kk * kk * 2, k > 5 ? '#ffe0e0' : k > 2 ? '#e02040' : '#801020'); }
+        glow(x, y, 5, RED, 0.5);
+        foes.forEach((e, j) => { if (Math.abs(e.x + 6 - x) < 9 && Math.abs(e.y - 7 - y) < 10) hits[j] = 1; }); } } }
+  // trails, then everything else
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = tr.length - 1; i >= 0; i--) { const q = tr[i]; q.l--; if (q.l <= 0) { tr.splice(i, 1); continue; } px(q.x, q.y, '#ff3a50', q.l / 12); } g.restore();
+  foes.forEach((e, i) => foe(e.x, e.y, hits[i]));
+  hero(HX, FLOOR, arm); if (t < 4.2 || t > 7.9) shuriken(HX + 11, FLOOR - 9, 0.6, t * 3, beat);
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.l--; if (q.l <= 0) { parts.splice(i, 1); continue; } px(q.x, q.y, q.c, q.l / 16); } g.restore();
+  g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillStyle = '#ffe0e4'; g.fillText(t < 4.2 ? 'left click: a fan of 3' : 'special: bursts into 8 fangs that curl back', W / 2, 18); g.textAlign = 'left';
+  out.fillStyle = '#000'; out.fillRect(0, 0, cv.width, cv.height); out.drawImage(lo, 0, 0, W * PX, H * PX); return cv.toDataURL('image/png'); };
+window.renderFrame(0);
+</script></body></html>

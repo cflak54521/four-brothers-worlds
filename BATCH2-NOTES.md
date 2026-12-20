@@ -603,3 +603,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   edges, its pulses layered with a jagged edge. F9 bow gives 250 wooden + 100 fire + 100 poison arrows. Pillar: sparks
   spiralling up, lightning down its sides, a ring of energy at its foot, embers and dust from its foot. (wip)
 - Put live (Caleb yes): shockwaves, crown blades above the head, F9 bow arrows, bigger pillar. SHURIKEN answers: blood red like the heart; left click throws a fan of 3; special = bursts into 8 fangs that fan out and curl back (Dec 17 plan); 6 points; preview first.
+- Shuriken preview (previews/shuriken.html + shuriken-anim.gif): blood-red 6-point shuriken with a bone ring and a beating heart core; left click fan of 3 spinning; special: one big shuriken bursts into 8 fangs that fan out and curl back to you (kept above the floor).
