@@ -690,3 +690,13 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   flash; 1000 damage; 1 s pull; thrown to the mouse, any distance on screen. Next: lantern flail, then the rune chambers
   (Caleb 15:55: "after this we need to work on the rune chambers").
 - Caleb 15:54 "wheres the minimap": it shows top right in a fresh game (dark box, 'Hide minimap (N)'); asked where it's missing.
+- RUNE CHAMBERS redesign (Caleb 2026-12-20): the entrance (the big round rune door, now) teleports you to a separate empty
+  chamber so it doesn't take up space in the world. Found by the deep hum (now) + the rune keeper gives a hint + a faint
+  blue light leaks from the door. Teleport: the screen ripples like water. A long hall, 1000 blocks long. Everything
+  black with the glossy look of marble; no light source (a small blue light makes everything seem like marble).
+  Traps (spikes from the floor, swinging blades, falling floor tiles, sweeping rune beams), very rare so they surprise;
+  they do damage. No puzzles. Anvil at the far end: wakes your rune, upgrades your rune, upgrades weapons. A door appears
+  after you finish to get out. Solved once for good. The Stalagmere hall by town stays as it is but only for simpler things.
+- Minimap: works; make it bigger with a round frame.
+- Lantern flail: a glass orb lantern with a heart inside, on a chain of light.
+- Caleb 15:58: make all the text in the game pixelated.
