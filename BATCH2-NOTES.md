@@ -617,3 +617,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Aura extras: sword ghost blades (swing after you), staff drowned hands (grab: enemies at 40% speed for 0.6 s), bow shooting stars, shield cracks of light, Heartrender veins + blood mist, crown ghost king (faint) + petals.
 - Balance: Terraria-like curve. Steps = the mini bosses we talked about + the normal layer bosses. Legendaries endgame only (after the Leviathan). A few big new bosses wanted. Sheet "Stalagmere balance numbers" (Claude Sheet): Claude fills the New columns first, Caleb checks. Shuriken weakening: decide in the rebalance.
 - Still to do: mine bag preview, lantern flail preview, real legendary recipe, rebalance.
+- Rebalance answers (2026-12-19): normal enemies 3x health per layer (sort by where they spawn), 2 to 3 hits with the layer's
+  gear; mini bosses stay random per world (suggested values in the sheet are each layer's middle); weapons 2x per layer;
+  death drops 50% of rupees, pick them back up; legendaries stay in F9. Mini bosses = the 2 (planned 3) per deep layer
+  arenas (v4minis); layer bosses = the Fangstone/Leafscale/Magmashell/Gravesteel bosses (planned, not built) + Leviathan.
+- Crystal Spider Queen (first new big boss): a huge web cave (crystal webs, eggs, hidden layer-3 cavern); 3 phases: webs,
+  then eggs that hatch, then shatters her crystal shell and gets fast; 5+ minutes with good gear; own theme.
