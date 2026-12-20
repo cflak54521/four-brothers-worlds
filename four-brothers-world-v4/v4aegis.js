@@ -12,7 +12,7 @@
   'use strict';
   const P = RW.player, E = RW.ent, WD = RW.world, A = RW.art, R = RW.register;
   if (!P || !E || !WD || !A || !R || !R.item) return;
-  const ID = 'v4_aegis', TS = RW.TILE || 16, BASH_DMG = 260, PULSE_DMG = 240, VIO = '170,110,255', RED = '255,60,90';
+  const ID = 'v4_aegis', TS = RW.TILE || 16, BASH_DMG = 520 /* (Caleb 2026-12-20) 2x */, PULSE_DMG = 240, VIO = '170,110,255', RED = '255,60,90';
   R.item({ id: ID, name: 'The Abyssal Aegis', kind: 'weapon', stack: 1, power: 1, dmg: BASH_DMG, spd: 0.5, knock: 10, reach: 30, tier: 'legend', v4own: true, v3glowc: '#c02040', icon: { s: 'shield', a: '#3a2260', b: '#d02040' },
     desc: 'Legendary shield. Left click: bash forward. Hold right click: the heart pulses, healing you 5% each time and hurting what is near (4 s, then 6 s to recharge). Hits from the front do half damage while you hold it.' });
   // ---------------- the picture: 4 beats x 2 facings ----------------
@@ -48,27 +48,41 @@
       if (n === 'beat') [0, 0.14].forEach((d, i) => { const o = C.createOscillator(), g = C.createGain(), t0 = t + d; o.type = 'sine'; o.frequency.setValueAtTime(i ? 55 : 66, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.14); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(i ? 0.22 : 0.34, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);   /* (Caleb 2026-12-19) louder */ o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.22); });
     } catch (e) { /* only a sound */ } }
   // ---------------- left click: the bash ----------------
-  const FX = [], CRATERS = []; let bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0;
+  const FX = [], CRATERS = [], GHOSTS = []; let bashAt = -9, ghostT = 0, slam = null, slamCd = 0, perfectT = 0; let bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0;
   const baseSwing = P.startSwing;
   P.startSwing = function () {
     if (!holding()) return baseSwing.apply(this, arguments);
     if (bashCd > 0) return; bashCd = 0.55; const A0 = aimA(), ux = Math.cos(A0), uy = Math.sin(A0), f = ux >= 0 ? 1 : -1, c = pc(); P.face = f;
-    P.vx = ux * 460; if (uy < -0.3) P.vy = Math.min(P.vy || 0, uy * 380); else if (uy > 0.3) P.vy = Math.max(P.vy || 0, uy * 300); P.swingT = 0.3; P.swingDur = 0.3; P.swingHit = new Set([...foes()]);   /* the bash does its own hits */ snd('bash'); RW.fx.shake && RW.fx.shake(3, 0.2);
+    P.vx = ux * 690; bashAt = performance.now() / 1000; ghostT = 0.32;   /* (Caleb 2026-12-20) 1.5x as far */ if (uy < -0.3) P.vy = Math.min(P.vy || 0, uy * 380); else if (uy > 0.3) P.vy = Math.max(P.vy || 0, uy * 300); P.swingT = 0.3; P.swingDur = 0.3; P.swingHit = new Set([...foes()]);   /* the bash does its own hits */ snd('bash'); RW.fx.shake && RW.fx.shake(3, 0.2);
     FX.push({ k: 'bash', t: 0, x: c.x + ux * 14, y: c.y + uy * 14, f, a: A0, floor: P.y + P.h });
     if (RW.v4ripple) { RW.v4ripple(c.x + ux * 14, c.y + uy * 14, { shape: 'cone', a: A0, r: 120, d: 0.5, bend: true, push: true, power: 360 }); RW.v4ripple(c.x + ux * 40, P.y + P.h, { shape: 'floor', r: 50, d: 0.5, dust: true, bend: false, w: 0.6 }); }   // (Caleb 2026-12-20) a cone of ripple forward, dust, enemies pushed
     if (uy > -0.5) CRATERS.push({ x: c.x + ux * 40, y: P.y + P.h, t: 0, f, seed: Math.random() * 99 }); if (CRATERS.length > 6) CRATERS.shift();   // (Caleb 2026-12-19) the bash leaves a crater
-    setTimeout(() => { const c2 = pc(); foes().forEach((e) => { const q = ctr(e), rx = q.x - c2.x, ry = q.y - c2.y, along = rx * ux + ry * uy, across = Math.abs(rx * uy - ry * ux); if (along > -8 && along < 64 + q.r && across < 40 + q.r) { hurt(e, BASH_DMG, 10); if (!big(e)) { e.vx = ux * 520; e.vy = uy * 520 - 200; } RW.fx.burst && RW.fx.burst(q.x, q.y, ['#e0ccff', '#a070ff', '#ffffff'], 14, 200, { add: true, kind: 'spark', life: 0.4 }); } }); }, 90);
+    setTimeout(() => { const c2 = pc(); foes().forEach((e) => { const q = ctr(e), rx = q.x - c2.x, ry = q.y - c2.y, along = rx * ux + ry * uy, across = Math.abs(rx * uy - ry * ux); if (along > -8 && along < 96 + q.r && across < 44 + q.r) { hurt(e, BASH_DMG, 10); if (!big(e)) { e.vx = ux * 520; e.vy = uy * 520 - 200; } RW.fx.burst && RW.fx.burst(q.x, q.y, ['#e0ccff', '#a070ff', '#ffffff'], 14, 200, { add: true, kind: 'spark', life: 0.4 }); } }); }, 90);
   };
+  function landSlam(x, fy, fall) { const k = Math.min(1, 0.6 + fall / 400), mx = P.maxHp ? P.maxHp() : 100;
+    snd('beat'); snd('bash'); RW.fx.shake && RW.fx.shake(10 * k + 4, 0.5); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.35); RW.fx.flashC = '#ffb0c0'; beatShow = 1;
+    P.hp = Math.min(mx, P.hp + mx * 0.1); RW.fx.text && RW.fx.text(x, fy - P.h - 8, '+' + Math.round(mx * 0.1), '#7ae07a');
+    if (RW.v4ripple) { RW.v4ripple(x, fy, { shape: 'floor', r: 260 * k, d: 0.8, dust: true, rocks: true, bend: true, push: true, power: 520 }); RW.v4ripple(x, fy - 20, { r: 150 * k, d: 0.6, bend: true }); RW.v4ripple(x, fy, { shape: 'floor', r: 120 * k, d: 0.45, bend: false, w: 1.4 }); }
+    CRATERS.push({ x, y: fy, t: 0, f: 1, seed: Math.random() * 99, big: 1 }); if (CRATERS.length > 6) CRATERS.shift();
+    FX.push({ k: 'slam', t: 0, x, y: fy - 4, floor: fy });
+    foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - x, q.y - fy); if (d < 140 * k + q.r) hurt(e, Math.round(PULSE_DMG * 3 * k), 12); }); }
   // ---------------- hold right click: the heart pulses ----------------
   function pulse() { const c = pc(), mx = P.maxHp ? P.maxHp() : 100; P.hp = Math.min(mx, P.hp + mx * 0.05); RW.fx.text && RW.fx.text(c.x, P.y - 8, '+' + Math.round(mx * 0.05), '#7ae07a'); snd('beat'); beatShow = 1; const PA = aimA(); if (RW.v4ripple) RW.v4ripple(c.x + Math.cos(PA) * 10, c.y + Math.sin(PA) * 10, { r: 158, d: 0.6, bend: true }); FX.push({ k: 'pulse', t: 0, x: c.x + Math.cos(PA) * 10, y: c.y + Math.sin(PA) * 10, hit: new Set(), floor: P.y + P.h }); }
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); bashCd -= dt; pulseCd -= dt; beatShow = Math.max(0, beatShow - dt * 3);
     if (holding() && !P.dead && !blocked) { try { P.face = Math.cos(aimA()) >= 0 ? 1 : -1; } catch (e) { /* */ } }
-    const held = holding() && I && I.act && !blocked && !P.dead && I.act('use');
-    if (held) I.__v4eat = true;
-    if (held && pulseCd <= 0) { pulseHeld += dt; pulseT -= dt; if (pulseT <= 0) { pulseT = 0.45; pulse(); } if (pulseHeld >= 4) { pulseCd = 6; pulseHeld = 0; pulseT = 0; RW.ui && RW.ui.toast && RW.ui.toast('The heart rests (6 s).'); } }
-    else if (!held && pulseHeld > 0) { pulseCd = 6; pulseHeld = 0; pulseT = 0; }
+    // (Caleb 2026-12-20) right click: GROUND SLAM. Leap up, then slam down: a huge clear shockwave along the floor (big rings),
+    // enemies hurt and thrown back, rocks and dust, a crater; the heart beats and heals you 10% on landing. 1.2 s before the next.
+    slamCd -= dt; perfectT = Math.max(0, perfectT - dt);
+    if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) I.__v4eat = true;
+    if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('use') && !slam && slamCd <= 0) { slam = { st: P.ground ? 'up' : 'down', t: 0, y0: P.y }; if (P.ground) P.vy = -600; snd('bash'); }   // about 8 blocks up
+    if (slam) { slam.t += dt; ghostT = Math.max(ghostT, 0.05);
+      if (slam.st === 'up' && (P.vy >= -40 || slam.t > 0.6)) slam.st = 'down';
+      if (slam.st === 'down') { P.vy = Math.max(P.vy || 0, 950); P.vx *= 0.8; }
+      if (slam.st === 'down' && (P.ground || slam.t > 2.5)) { const c = pc(), fy = P.y + P.h, fall = Math.max(0, fy - slam.y0 - P.h); slam = null; slamCd = 1.2; landSlam(c.x, fy, fall); } }
+    ghostT -= dt; if (ghostT > 0 && GHOSTS.length < 40) GHOSTS.push({ x: P.x + P.w / 2, y: P.y + P.h / 2, a: aimA(), t: 0 });   // the ghost-shield trail
+    for (let i = GHOSTS.length - 1; i >= 0; i--) { GHOSTS[i].t += dt; if (GHOSTS[i].t > 0.35) GHOSTS.splice(i, 1); }
     for (let i = CRATERS.length - 1; i >= 0; i--) { CRATERS[i].t += dt; if (CRATERS[i].t > 4) CRATERS.splice(i, 1); }
     // the rings move out and hurt what they pass
     for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += dt;
@@ -79,7 +93,13 @@
   ['rockSlam', 'cast'].forEach((k) => { const b = P[k]; if (typeof b === 'function') P[k] = function () { if (holding()) return; return b.apply(this, arguments); }; });
   // ---------------- hits from the front do half ----------------
   const baseHurt = P.hurt;
-  P.hurt = function (d, dir, src) { if (holding() && !P.dead && dir && Math.sign(dir) === -(P.face || 1)) { arguments[0] = Math.round(d * 0.5); const c = pc(); RW.fx.burst && RW.fx.burst(c.x + (P.face || 1) * 12, c.y, ['#a070ff', '#ffffff'], 6, 120, { add: true, kind: 'spark', life: 0.25 }); } return baseHurt.apply(this, arguments); };
+  P.hurt = function (d, dir, src) {
+    if (holding() && !P.dead && performance.now() / 1000 - bashAt < 0.3 && (!dir || Math.sign(dir) === -(P.face || 1))) {   // (Caleb 2026-12-20) a perfect block: no damage, and a counter
+      const c = pc(), f = P.face || 1; perfectT = 0.4; snd('bash'); RW.fx.shake && RW.fx.shake(5, 0.25); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.4); RW.fx.flashC = '#ffffff';
+      RW.fx.text && RW.fx.text(c.x, P.y - 12, 'PERFECT BLOCK', '#ffd0e0', true); RW.fx.burst && RW.fx.burst(c.x + f * 16, c.y, ['#ffffff', '#ffb0c0', '#a070ff'], 40, 260, { add: true, kind: 'spark', life: 0.45 });
+      if (RW.v4ripple) RW.v4ripple(c.x + f * 16, c.y, { shape: 'cone', a: f > 0 ? 0 : Math.PI, r: 140, d: 0.5, bend: true, push: true, power: 600 });
+      foes().forEach((e) => { const q = ctr(e), dx = (q.x - c.x) * f; if (dx > -10 && dx < 120 + q.r && Math.abs(q.y - c.y) < 60 + q.r) hurt(e, BASH_DMG * 2, 14); }); return; }
+    if (holding() && !P.dead && dir && Math.sign(dir) === -(P.face || 1)) { const c0 = pc(); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.15); RW.fx.flashC = '#ffd0e0'; RW.fx.burst && RW.fx.burst(c0.x + (P.face || 1) * 14, c0.y, ['#ffffff', '#ffd0e0', '#a070ff'], 18, 200, { add: true, kind: 'spark', life: 0.35 });   /* (Caleb) a block: sparks and a flash */ arguments[0] = Math.round(d * 0.5); const c = pc(); RW.fx.burst && RW.fx.burst(c.x + (P.face || 1) * 12, c.y, ['#a070ff', '#ffffff'], 6, 120, { add: true, kind: 'spark', life: 0.25 }); } return baseHurt.apply(this, arguments); };
   // ---------------- drawing ----------------
   const baseDP = E.drawPlayer;
   E.drawPlayer = function (g, cam, p, look, opts) {
@@ -92,7 +112,7 @@
   const baseOver = RW.fx.drawOver;
   RW.fx.drawOver = function (g, cam) {
     const r = baseOver.apply(this, arguments);
-    try { const ox0 = -cam.x, oy0 = -cam.y; CRATERS.forEach((q) => { const a = Math.min(1, q.t / 0.15), fade = q.t < 3 ? 1 : 1 - (q.t - 3), x = q.x + ox0, y = q.y + oy0, W = 30 * a;   // a scorched dip in the floor, cracks glowing violet, cooling down
+    try { const ox0 = -cam.x, oy0 = -cam.y; CRATERS.forEach((q) => { const a = Math.min(1, q.t / 0.15), fade = q.t < 3 ? 1 : 1 - (q.t - 3), x = q.x + ox0, y = q.y + oy0, W = (q.big ? 62 : 30) * a;   // a scorched dip in the floor, cracks glowing violet, cooling down
         g.save(); g.globalAlpha = 0.75 * fade; g.fillStyle = '#0a0610'; g.beginPath(); g.ellipse(x, y, W, 5 * a, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a1024'; g.beginPath(); g.ellipse(x, y - 1, W * 0.7, 3 * a, 0, 0, Math.PI * 2); g.fill();
         g.globalCompositeOperation = 'lighter'; const heat = Math.max(0, 1 - q.t / 2.5) * fade; let sd = q.seed; const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
         for (let k = 0; k < 7; k++) { const an = (k / 7) * Math.PI * 2 + rnd(); let px = x, py = y; g.strokeStyle = 'rgba(190,130,255,' + (0.9 * heat).toFixed(3) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(px, py);
@@ -103,13 +123,18 @@
       if (holding() && !P.dead) { const c = pc(), f = P.face || 1, AA = aimA(), hx = Math.cos(AA) * OUT, hy = Math.sin(AA) * OUT, now = performance.now() / 1000, b = Math.max(beatShow, Math.max(0, Math.sin(now * 7)) ** 6), gr = g.createRadialGradient(c.x + hx + ox, c.y + hy + oy, 0, c.x + hx + ox, c.y + hy + oy, 18 + b * 30); gr.addColorStop(0, 'rgba(' + RED + ',' + (0.4 + b * 0.55) + ')');   /* (Caleb) the heart glows more */ gr.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = gr; g.fillRect(c.x + hx + ox - 50, c.y + hy + oy - 50, 100, 100); if (RW.fx.light) RW.fx.light(c.x + hx, c.y + hy, 0.55 + b * 0.7, 0.1, 0.2);
         // (Caleb 2026-12-19: more grand) a slow ring of runes turning round the shield, always
         { const sx0 = c.x + hx + ox, sy0 = c.y + hy + oy; g.strokeStyle = 'rgba(' + VIO + ',' + (0.35 + b * 0.3) + ')'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(sx0, sy0, 16, 30, AA, 0, Math.PI * 2); g.stroke();
-          for (let i = 0; i < 6; i++) { const an = now * 0.9 + i * 1.047, lx = Math.cos(an) * 16, ly = Math.sin(an) * 30, rx = sx0 + lx * Math.cos(AA) - ly * Math.sin(AA), ry = sy0 + lx * Math.sin(AA) + ly * Math.cos(AA); g.fillStyle = 'rgba(230,210,255,' + (0.5 + 0.4 * Math.sin(now * 3 + i)) + ')'; g.fillRect(Math.round(rx) - 1, Math.round(ry) - 1, 2, 2); } }
+          for (let i = 0; i < 6; i++) { const an = now * 0.9 + i * 1.047, lx = Math.cos(an) * 16, ly = Math.sin(an) * 30, rx = sx0 + lx * Math.cos(AA) - ly * Math.sin(AA), ry = sy0 + lx * Math.sin(AA) + ly * Math.cos(AA); g.fillStyle = 'rgba(230,210,255,' + (0.55 + 0.4 * Math.sin(now * 3 + i)) + ')'; GLY[i % GLY.length].forEach(([gx2, gy2]) => g.fillRect(Math.round(rx) - 1 + gx2, Math.round(ry) - 2 + gy2, 1, 1)); } }   /* (Caleb) runes orbit it */
+        // (Caleb 2026-12-20) the heart beats visibly: red veins light up out from it with each beat
+        { const vx0 = c.x + hx + ox, vy0 = c.y + hy + oy; g.strokeStyle = 'rgba(255,70,110,' + (0.25 + b * 0.65).toFixed(3) + ')'; g.lineWidth = 1 + b; g.lineCap = 'round';
+          for (let v = 0; v < 6; v++) { const va = AA + Math.PI / 2 + (v - 2.5) * 0.5 + (v % 2 ? 0.15 : -0.15), L1 = 7 + b * 5, L2 = 12 + b * 6; g.beginPath(); g.moveTo(vx0, vy0); g.lineTo(vx0 + Math.cos(va) * L1 * 0.6, vy0 + Math.sin(va) * L1); g.lineTo(vx0 + Math.cos(va + 0.3) * L2 * 0.6, vy0 + Math.sin(va + 0.3) * L2); g.stroke(); }
+          const hb = g.createRadialGradient(vx0, vy0, 0, vx0, vy0, 6 + b * 10); hb.addColorStop(0, 'rgba(255,120,150,' + (0.4 + b * 0.5).toFixed(3) + ')'); hb.addColorStop(1, 'rgba(255,60,90,0)'); g.fillStyle = hb; g.fillRect(vx0 - 20, vy0 - 20, 40, 40); }
         // while the heart pulses: a huge ghost of the shield stands in front of you, with a dome of light behind it
         if (pulseHeld > 0) { const k2 = Math.min(1, pulseHeld / 0.3), gx = c.x + Math.cos(AA) * 34 + ox, gy = c.y + Math.sin(AA) * 34 + oy - 6, G2 = 3.2 + 0.15 * b, fA = Math.cos(AA) >= 0 ? 1 : -1, pic = PIC[fA][Math.min(3, Math.round(b * 3))];
           const dg = g.createRadialGradient(c.x + ox, c.y + oy, 10, c.x + ox, c.y + oy, 58); dg.addColorStop(0, 'rgba(' + VIO + ',0)'); dg.addColorStop(0.8, 'rgba(' + VIO + ',' + 0.12 * k2 + ')'); dg.addColorStop(0.97, 'rgba(255,230,240,' + 0.35 * k2 + ')'); dg.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = dg; g.beginPath(); g.arc(c.x + ox, c.y + oy, 58, Math.PI, 0); g.lineTo(c.x + ox + 58, P.y + P.h + oy); g.lineTo(c.x + ox - 58, P.y + P.h + oy); g.closePath(); g.fill();
           g.globalAlpha = 0.38 * k2 * (0.8 + 0.2 * b); g.imageSmoothingEnabled = false; g.save(); g.translate(gx, gy); g.rotate(fA > 0 ? AA : AA - Math.PI); g.drawImage(pic, -17 * G2, -17 * G2, 34 * G2, 34 * G2); g.restore(); g.globalAlpha = 1;
           g.strokeStyle = 'rgba(' + RED + ',' + 0.5 * k2 + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(gx, gy, 30, 54, AA, 0, Math.PI * 2); g.stroke(); }
       }
+      GHOSTS.forEach((q) => { const fA = Math.cos(q.a) >= 0 ? 1 : -1, pic = PIC[fA][2], G4 = 1.5; g.save(); g.globalAlpha = 0.35 * (1 - q.t / 0.35); g.imageSmoothingEnabled = false; g.translate(q.x + Math.cos(q.a) * 20 + ox, q.y + Math.sin(q.a) * 20 + oy); g.rotate(fA > 0 ? q.a : q.a - Math.PI); g.drawImage(pic, -17 * G4, -17 * G4, 34 * G4, 34 * G4); g.restore(); });   // (Caleb) a trail of ghost shields
       FX.forEach((q) => { g.save(); g.beginPath(); g.rect(q.x + ox - 400, q.floor + oy - 800, 800, 800); g.clip();   // above the floor you stood on
         if (q.k === 'bash') { const a = q.t / 0.4, k = 1 - a, a0 = (q.a != null ? q.a : (q.f > 0 ? 0 : Math.PI)) - 1.15, a1 = a0 + 2.3;
           { const G3 = 1.6 + a * 1.8, QA = q.a != null ? q.a : (q.f > 0 ? 0 : Math.PI), pic = PIC[q.f][3]; g.globalAlpha = 0.55 * k; g.imageSmoothingEnabled = false; g.save(); g.translate(q.x + ox + Math.cos(QA) * a * 70, q.y + oy + Math.sin(QA) * a * 70); g.rotate(q.f > 0 ? QA : QA - Math.PI); g.drawImage(pic, -17 * G3, -17 * G3, 34 * G3, 34 * G3); g.restore(); g.globalAlpha = 1; }   /* (Caleb: more grand) a giant ghost of the shield slams forward */
@@ -121,5 +146,5 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
-  RW.v4aegis = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Abyssal Aegis: left click to bash, hold right click for the heart pulse.'); }, ID };
+  RW.v4aegis = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Abyssal Aegis: left click to bash, right click to ground slam; bash just before a hit for a perfect block.'); }, ID };
 })(window.RW);
