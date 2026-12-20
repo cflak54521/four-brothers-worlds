@@ -32,6 +32,11 @@
         for (let x = 0; x < 80; x++) d.data[at(x, y) + 3] = 0; const n0 = row.length, n1 = 80 - want;
         for (let i = 0; i < n1; i++) { const src = row[Math.min(n0 - 1, Math.floor(i * n0 / n1))]; const q = at(want + i, y); d.data[q] = src[0]; d.data[q + 1] = src[1]; d.data[q + 2] = src[2]; d.data[q + 3] = src[3]; } };
       // (Caleb 2026-12-20) the head is kept exactly as it was (the original), only the handle changes
+      // (Caleb 2026-12-20: remove the squiggle lines on the side) down the blade, each column of the outer band (x 60-73) takes the
+      // colour it has most often, so the zigzag checker and the jagged outer edge become clean straight stripes
+      for (let x = 60; x <= 73; x++) { const count = new Map(); for (let y = 20; y <= 101; y++) { const q = at(x, y), k = d.data[q + 3] ? d.data[q] + ',' + d.data[q + 1] + ',' + d.data[q + 2] + ',' + d.data[q + 3] : 'none'; count.set(k, (count.get(k) || 0) + 1); }
+        let best = 'none', bn = -1; count.forEach((n, k) => { if (n > bn) { bn = n; best = k; } }); const v = best === 'none' ? [0, 0, 0, 0] : best.split(',').map(Number);
+        for (let y = 20; y <= 101; y++) { const q = at(x, y); for (let k = 0; k < 4; k++) d.data[q + k] = v[k]; } }
       // (Caleb 2026-12-20: the handle straight up and down, not angled) under the gem the handle narrowed in a V (rows 120-134);
       // the middle piece there is now the same straight 5 px column, the wings either side untouched
       for (let y = 120; y < 135; y++) { if (!d.data[at(79, y) + 3]) continue; let st = 79; while (st > 0 && d.data[at(st - 1, y) + 3]) st--; if (st < 66) continue;
