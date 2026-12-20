@@ -147,9 +147,12 @@
         for (let i = 0; i < 4; i++) { const a = now * 1.6 + i * Math.PI / 2; g.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(a)); g.fillStyle = PALE; g.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 2.2), 1, 1); } g.globalAlpha = 1;
         if (RW.fx.light) RW.fx.light(o.x, o.y, 0.3, 0.2, 0.6); }
       // the orbs of rune light, their trails and their glyphs
-      ORBS.forEach((q) => { q.tr.forEach(([tx, ty], k) => { g.globalAlpha = (k + 1) / q.tr.length * 0.6; g.fillStyle = MID; g.fillRect(Math.round(tx + ox), Math.round(ty + oy), 2, 2); }); g.globalAlpha = 1;
-        const x = Math.round(q.x + ox), y = Math.round(q.y + oy); glow(x, y, 14, 0.6); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(x, y, 1, 1);
-        g.globalAlpha = 0.55; g.fillStyle = MID; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 9 + v, 1, 1)); g.globalAlpha = 1; });
+      // (Caleb 2026-12-20: projectiles much more visible, the glow shaped like the projectile) a bigger orb with its rune inside,
+      // a tapering tail along its path, and a glow that follows their shapes
+      ORBS.forEach((q) => { const x = Math.round(q.x + ox), y = Math.round(q.y + oy); g.save(); g.shadowColor = MID; g.shadowBlur = 10; g.lineCap = 'round';
+        for (let k = 1; k < q.tr.length; k++) { const u = k / q.tr.length; g.globalAlpha = 0.75 * u; g.strokeStyle = k > q.tr.length - 3 ? PALE : MID; g.lineWidth = 0.6 + 4 * u; g.beginPath(); g.moveTo(q.tr[k - 1][0] + ox, q.tr[k - 1][1] + oy); g.lineTo(q.tr[k][0] + ox, q.tr[k][1] + oy); g.stroke(); }
+        g.globalAlpha = 1; g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 5.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 3.6, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 18, 0.55); });
       PARTS.forEach((q) => { g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = PALE; if (q.g >= 0) GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox) + u, Math.round(q.y + oy) + v, 1, 1)); else g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       // rune circles (front halves) and pillars of void light
       CIRCLES.forEach((c) => { ring(g, c, ox, oy, 'front');
