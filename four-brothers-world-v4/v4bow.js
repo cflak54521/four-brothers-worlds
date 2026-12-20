@@ -69,7 +69,7 @@
         if (RW.fx.light) RW.fx.light(c.x, c.y, 0.5, 0.65, 1.1); }
       while (c.tail.length > 80) c.tail.shift(); if (c.done && c.t - c.doneT > 0.7) COMETS.splice(i, 1); }
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; if (s.wait > 0) { s.wait -= dt; continue; } if (!s.played) { s.played = true; snd('whistle'); } s.t += dt;
-      const tgt = s.e && !s.e.dead ? ctr(s.e) : { x: s.x, y: s.y0 + 260 }; s.x += (tgt.x - s.x) * Math.min(1, dt * 6); const y = s.y0 + (tgt.y - s.y0) * Math.min(1, s.t / 0.3);
+      let tgt = s.e && !s.e.dead ? ctr(s.e) : { x: s.x, y: s.y0 + 260 }; if (!Number.isFinite(tgt.x) || !Number.isFinite(tgt.y)) tgt = { x: Number.isFinite(s.x) ? s.x : 0, y: s.y0 + 260 }; s.x += (tgt.x - s.x) * Math.min(1, dt * 6); const y = s.y0 + (tgt.y - s.y0) * Math.min(1, s.t / 0.3);
       s.y = y; if (RW.fx.light) RW.fx.light(s.x, y, 0.3, 0.4, 0.8);
       if (s.t >= 0.3) { if (s.e && !s.e.dead) hurt(s.e, s.dmg, 1); snd('boom'); spark(s.x, y, 12, 140, 0.45); if (RW.v4ripple) RW.v4ripple(s.x, y, { r: 26, d: 0.4, bend: false, dust: true });   /* each star lands with a small ring */ STARS.splice(i, 1); } }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.vx *= 0.96; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
@@ -126,7 +126,7 @@
           g.beginPath(); g.moveTo(x0 + ox, y0 + oy); g.lineTo(x1 + ox, y1 + oy); g.stroke(); }
         g.globalAlpha = 1; if (!c.done) { glow(c.x + ox, c.y + oy, 18 + c.k * 18, 0.9, '200,220,255'); g.fillStyle = '#fff'; g.beginPath(); g.arc(c.x + ox, c.y + oy, 2.5 + c.k, 0, Math.PI * 2); g.fill(); } });
       // falling stars: a white head, a blue streak above it
-      STARS.forEach((s) => { if (s.wait > 0) return; const x = s.x + ox, y = s.y + oy, gr = g.createLinearGradient(x, y - 40, x, y); gr.addColorStop(0, 'rgba(' + BLUE + ',0)'); gr.addColorStop(1, 'rgba(220,235,255,0.95)'); g.fillStyle = gr; g.fillRect(Math.round(x) - 1, Math.round(y) - 40, 2, 40); glow(x, y, 10, 0.8); g.fillStyle = '#fff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); });
+      STARS.forEach((s) => { if (s.wait > 0 || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return; const x = s.x + ox, y = s.y + oy,   /* (Caleb) a star with no proper place is skipped, not allowed to break the drawing */ gr = g.createLinearGradient(x, y - 40, x, y); gr.addColorStop(0, 'rgba(' + BLUE + ',0)'); gr.addColorStop(1, 'rgba(220,235,255,0.95)'); g.fillStyle = gr; g.fillRect(Math.round(x) - 1, Math.round(y) - 40, 2, 40); glow(x, y, 10, 0.8); g.fillStyle = '#fff'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); });
       PARTS.forEach((q) => { g.globalAlpha = Math.max(0, q.l / q.m); g.fillStyle = q.c; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       g.restore(); } catch (e) { /* only a look */ }
     return r;
