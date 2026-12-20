@@ -56,7 +56,7 @@
     // crystal fins on the outer side, swept back toward the tip
     (O.fins || [[0.14, 10], [0.4, 9.5], [0.66, 8], [0.88, 5.5]]).forEach(([t, len, sw], fi) => { sw = sw == null ? 1.05 : sw; { const s = S[Math.round(t * 120)], w = wid(t) / 2; const bx = s.x + s.nx * w, by = s.y + s.ny * w;
       const tx = cl(Math.min(1, t + 0.01), sd).x - cl(t, sd).x, ty = cl(Math.min(1, t + 0.01), sd).y - cl(t, sd).y, L = Math.hypot(tx, ty); const ax = bx + s.nx * len + tx / L * len * sw, ay = by + s.ny * len * 0.85 + ty / L * len * sw;
-      const bw2 = O.W ? len * (O.finNoOut ? 0.8 : 0.55) : 6, bw1 = O.W ? len * (O.finNoOut ? 0.2 : 0.12) : 1.5, b2x = bx + tx / L * bw2, b2y = by + ty / L * bw2, b1x = bx - tx / L * bw1, b1y = by - ty / L * bw1;
+      const bw2 = O.W ? len * (O.finBold ? 0.95 : 0.55) : 6, bw1 = O.W ? len * (O.finBold ? 0.25 : 0.12) : 1.5,   /* (Caleb) bolder fins */ b2x = bx + tx / L * bw2, b2y = by + ty / L * bw2, b1x = bx - tx / L * bw1, b1y = by - ty / L * bw1;
       const tri = (x, y) => { const s1 = (b2x - b1x) * (y - b1y) - (b2y - b1y) * (x - b1x), s2 = (ax - b2x) * (y - b2y) - (ay - b2y) * (x - b2x), s3 = (b1x - ax) * (y - ay) - (b1y - ay) * (x - ax); return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0); };
       for (let y = Math.floor(Math.min(ay, b1y, b2y)) - 1; y <= Math.ceil(Math.max(ay, b1y, b2y)) + 1; y++) for (let x = Math.floor(Math.min(ax, b1x, b2x)) - 1; x <= Math.ceil(Math.max(ax, b1x, b2x)) + 1; x++) { if (!tri(x + 0.5, y + 0.5) || shape.has(key(x, y)) && !M.has(key(x, y))) continue; if (edge.has(key(x, y))) continue;
         const along = ((x - bx) * (ax - bx) + (y - by) * (ay - by)) / (len * len * 1.9), lx = ax - b1x, ly = ay - b1y, ld = Math.abs((x + 0.5 - b1x) * ly - (y + 0.5 - b1y) * lx) / Math.hypot(lx, ly); put(x, y, ld < 1 ? (along > 0.5 ? FC[0] : FC[1]) : along > 0.7 ? FC[2] : along > 0.4 ? FC[3] : along > 0.15 ? FC[4] : FC[5]); if (!O.finNoOut) shape.add(key(x, y)); }
@@ -90,7 +90,7 @@
   const HOT = ['#ffffff', '#ffffff', '#fff6e8', '#ffe4c0', '#ffc0e0', '#b890ff'];
   const optA = (Z, spread) => Object.assign({ W: Math.ceil(84 * Z), H: Math.ceil(110 * Z), CY: Math.round(55 * Z), GX: Math.round(46 * Z), gem: Math.max(2, Math.round(5 * Z)), gripH: Math.max(4, Math.round(8 * Z)), horn: Math.max(3, Math.round(6 * Z)),
     wid: (t) => (12 - 8 * t) * Z, cl: (t, sd, GX, CY) => ({ x: GX + 6 * Z * Math.sin(t * Math.PI * 0.85) - 32 * Z * t * t, y: CY + sd * (9 + t * 40) * Z }),
-    finNoOut: Z < 1.2, fins: (Z < 1.2 ? [[0.1, 16, 1.15], [0.32, 15, 1.2], [0.54, 13, 1.25], [0.75, 10, 1.2], [0.93, 6, 1]] : [[0.08, 15, 1.2], [0.24, 14, 1.25], [0.4, 13, 1.3], [0.55, 11, 1.3], [0.7, 9, 1.3], [0.84, 7, 1.2], [0.95, 5, 1]]).map(([t, l, w]) => [t, l * Z * (spread ? 1.3 : 1), spread ? w * 0.45 : w]) }, NB, spread ? { fc: HOT } : {});
+    finNoOut: false, finBold: Z < 1.2, fins: (Z < 1.2 ? [[0.1, 18, 1.1], [0.32, 17, 1.15], [0.54, 15, 1.2], [0.75, 12, 1.15], [0.93, 7, 1]] : [[0.08, 15, 1.2], [0.24, 14, 1.25], [0.4, 13, 1.3], [0.55, 11, 1.3], [0.7, 9, 1.3], [0.84, 7, 1.2], [0.95, 5, 1]]).map(([t, l, w]) => [t, l * Z * (spread ? 1.3 : 1), spread ? w * 0.45 : w]) }, NB, spread ? { fc: HOT } : {});
   const BOWC = {}; function bowFrame(Z, spread, f) { const k = Z.toFixed(2) + (spread ? 's' : 'n') + f; return BOWC[k] || (BOWC[k] = bowArt3(f, optA(Z, spread))); }
   const FR = [bowFrame(0.62, false, 0)];
   const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -7, -9, 14, 18); c.__noHD = true; return c; })();
@@ -169,9 +169,9 @@
       g.save(); g.translate(ox0, oy0); g.rotate(a); g.imageSmoothingEnabled = false;
       const G = L(f.grip.x + 1, f.grip.y - 1);
       // behind: the spinning ring of stars round the gem, and the tiny stars orbiting the whole bow (back half)
-      g.save(); g.globalCompositeOperation = 'lighter'; const RR = 7.5 + 1.5 * k, spin = t * (1.2 + 4 * k);
+      g.save(); g.globalCompositeOperation = 'lighter'; const RR = 11.5 + 2.5 * k, spin = t * (1.2 + 4 * k);
       g.globalAlpha = 0.35 + 0.3 * k; g.strokeStyle = '#8ab0ff'; g.lineWidth = 0.6; g.beginPath(); g.arc(G.x, G.y, RR, 0, Math.PI * 2); g.stroke();
-      for (let i = 0; i < 10; i++) { const an = spin + i / 10 * Math.PI * 2, x = G.x + Math.cos(an) * RR, y = G.y + Math.sin(an) * RR; g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); g.fillStyle = i % 3 ? '#cfe0ff' : '#ffffff'; g.fillRect(x - 0.5, y - 0.5, i % 3 ? 1 : 1.5, i % 3 ? 1 : 1.5); }
+      for (let i = 0; i < 14; i++) { const an = spin + i / 14 * Math.PI * 2, x = G.x + Math.cos(an) * RR, y = G.y + Math.sin(an) * RR; g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); g.fillStyle = i % 3 ? '#cfe0ff' : '#ffffff'; g.fillRect(x - 0.5, y - 0.5, i % 3 ? 1 : 1.5, i % 3 ? 1 : 1.5); }
       /* (the orbiting stars are drawn in front, below) */
       g.restore();
       g.drawImage(f, Math.round(gx - f.grip.x * u), Math.round(-f.grip.y * u), Math.round(f.width * u), Math.round(f.height * u));
@@ -184,7 +184,7 @@
       // the gem: bigger glow, brighter while charging
       { const gr = g.createRadialGradient(G.x, G.y, 0, G.x, G.y, 4 + 7 * k); gr.addColorStop(0, 'rgba(200,240,255,' + (0.35 + 0.6 * k) + ')'); gr.addColorStop(0.5, 'rgba(140,60,220,' + (0.2 + 0.4 * k) + ')'); gr.addColorStop(1, 'rgba(60,20,120,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(G.x - 12, G.y - 12, 24, 24); }
       // crystal shards floating round it
-      for (let i = 0; i < 4; i++) { const an = t * 0.7 + i * 1.57, x = gx + 10 + Math.cos(an) * 4 + (i % 2) * 3, y = (i - 1.5) * h * 0.42 + Math.sin(t * 1.6 + i) * 2; g.globalAlpha = 0.85; g.fillStyle = '#6a90e8'; g.beginPath(); g.moveTo(x, y - 2.5); g.lineTo(x + 1.2, y); g.lineTo(x, y + 2.5); g.lineTo(x - 1.2, y); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 0.3, y - 1.8, 0.6, 1.4); }
+      for (let i = 0; i < 8; i++) { const an = t * 0.7 + i * 0.785, x = gx + 11 + Math.cos(an) * 4 + (i % 2) * 4, y = (i - 3.5) * h * 0.24 + Math.sin(t * 1.6 + i) * 2;   /* 8 shards (Caleb) */ g.globalAlpha = 0.85; g.fillStyle = '#6a90e8'; g.beginPath(); g.moveTo(x, y - 2.5); g.lineTo(x + 1.2, y); g.lineTo(x, y + 2.5); g.lineTo(x - 1.2, y); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 0.3, y - 1.8, 0.6, 1.4); }
       // tiny stars orbiting (front half)
       for (let i = 0; i < 7; i++) { const an = t * 0.6 + i / 7 * Math.PI * 2; g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4 + i * 2); g.fillStyle = i % 2 ? '#cfe0ff' : '#ffffff'; g.fillRect(gx - 2 + Math.cos(an) * 16, Math.sin(an) * h * 1.0, 1, 1); }
       g.restore();
