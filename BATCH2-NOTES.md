@@ -686,3 +686,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Crown passives: enemies near you 40% weaker; ghost blades hit by themselves for 100.
 - Lantern flail heals: its light heals friends nearby, each hit heals you a bit, right-click spin heals over time, kills drop healing motes.
 - Mine bag extras: mines visible to other players; mines pulse faster before going off.
+- LIVE: crown passives. Landmine answers: rune more detailed; implosion a pure black hole; then an extremely short massive
+  flash; 1000 damage; 1 s pull; thrown to the mouse, any distance on screen. Next: lantern flail, then the rune chambers
+  (Caleb 15:55: "after this we need to work on the rune chambers").
+- Caleb 15:54 "wheres the minimap": it shows top right in a fresh game (dark box, 'Hide minimap (N)'); asked where it's missing.
