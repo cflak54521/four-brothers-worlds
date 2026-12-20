@@ -2,7 +2,7 @@
 // Stalagmere (this site, Caleb 2026-12-19): a training dummy that never dies, for trying weapons.
 //  * F9 test menu > "Training dummy": stands on the floor in front of you. It takes every hit (damage numbers show) but its
 //    health never goes down, it never moves and never hurts you. Above it: damage in the last hit and damage per second
-//    (over the last 3 s). "Remove training dummies" takes them all away.
+//    (over the last 3 s), and the total since it was placed. "Remove training dummies" takes them all away.
 (function (RW) {
   'use strict';
   const P = RW.player, E = RW.ent, TS = RW.TILE || 16; if (!P || !E || !RW.SPECIES) return;
@@ -14,7 +14,7 @@
   const LOG = new Map();   // dummy -> [[time, damage], ...]
   const bD = E.damage;
   E.damage = function (e, n) { const isD = e && e.sp === ID; const r = bD.apply(this, arguments);
-    if (isD) { e.hp = e.maxhp = BIG; e.dead = false; const now = performance.now() / 1000, L = LOG.get(e) || []; L.push([now, Math.max(0, +n || 0)]); while (L.length && now - L[0][0] > 3) L.shift(); LOG.set(e, L); e.__last = +n || 0; e.__wob = 1; }
+    if (isD) { e.hp = e.maxhp = BIG; e.dead = false; const now = performance.now() / 1000, L = LOG.get(e) || []; L.push([now, Math.max(0, +n || 0)]); while (L.length && now - L[0][0] > 3) L.shift(); LOG.set(e, L); e.__last = +n || 0; e.__tot = (e.__tot || 0) + (+n || 0); e.__wob = 1; }
     return r; };
   if (E.kill) { const bK = E.kill; E.kill = function (e) { if (e && e.sp === ID) { e.hp = e.maxhp = BIG; e.dead = false; return; } return bK.apply(this, arguments); }; }
   function spawn() { const f = P.face || 1; let tx = Math.floor((P.x + P.w / 2) / TS) + f * 3, ty = Math.floor((P.y + P.h) / TS);
@@ -39,7 +39,8 @@
       const L = LOG.get(e) || [], t0 = now - 3; while (L.length && L[0][0] < t0) L.shift(); const sum = L.reduce((a, q) => a + q[1], 0), span = L.length ? Math.max(1, now - L[0][0]) : 1, dps = L.length ? Math.round(sum / span) : 0;
       g.font = '10px VT323, monospace'; g.textAlign = 'center';
       const t1 = 'DPS ' + dps.toLocaleString() + (e.__last ? '  ·  last ' + Math.round(e.__last).toLocaleString() : '');
-      g.fillStyle = '#0c0a10'; g.fillText(t1, bx + 1, by - 41); g.fillStyle = '#ffe9b0'; g.fillText(t1, bx, by - 42); }); } catch (err) { /* only a look */ }
+      g.fillStyle = '#0c0a10'; g.fillText(t1, bx + 1, by - 41); g.fillStyle = '#ffe9b0'; g.fillText(t1, bx, by - 42);
+      if (e.__tot) { const t2 = 'Total ' + Math.round(e.__tot).toLocaleString(); g.fillStyle = '#0c0a10'; g.fillText(t2, bx + 1, by - 51); g.fillStyle = '#c8b898'; g.fillText(t2, bx, by - 52);  /* (Caleb) total damage too */ } }); } catch (err) { /* only a look */ }
     return r; };
   RW.v4dummy = { spawn, clear, ID };
 })(window.RW);
