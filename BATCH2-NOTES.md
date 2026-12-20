@@ -658,3 +658,14 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Legendaries obtained: a combo of the heirloom and a boss drop.
 - Every legendary gets a right-click charge. Holding a legendary makes the hero's eyes glow.
 - Not tried yet: Blood Orbit strength, invisible hero after a comet. Staff "and also" still unanswered.
+- Bow shape A (wing of blades), stays 2 heroes; spinning star ring behind the gem; curled tips with stars drifting off;
+  gem darker with other colours; crystal shards floating round it; tiny orbiting stars; lines join the fin tips at full
+  charge; faint star trail as you aim; fins spread a lot and turn white-hot at full charge; whoosh bigger with charge.
+- Mushroom head: players choose in hero selection (default not mushroom); existing mushroom heroes change to the new default;
+  mushroom stays a choice.
+- Eyes glow in the weapon's colour while holding a legendary.
+- Crown is armour: no abilities, insane passives instead.
+- Legendaries: the heirloom awakens on the boss kill.
+- Mine bag: Caleb asked "?" (explain what it was).
+- Lantern flail: lights up as you swing, burns what it hits, lights the cave when held, spins round you on right click, radiant damage.
+- Staff (14:20): the falling magic beam much much more insane, with bigger sounds and screen shake.
