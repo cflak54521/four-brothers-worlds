@@ -606,3 +606,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Shuriken preview (previews/shuriken.html + shuriken-anim.gif): blood-red 6-point shuriken with a bone ring and a beating heart core; left click fan of 3 spinning; special: one big shuriken bursts into 8 fangs that fan out and curl back to you (kept above the floor).
 - Heartrender preview v2: sharper hooked points thinning to needle tips; the fan of 3 bounces from enemy to enemy (3 each); throws 1-4 are fans, every 5th throw is the special (8 fangs that curl back). Name: The Heartrender. Caleb wants one more preview round before building.
 - Heartrender v3: each of the 3 hunts a different enemy first, 3 bounces, then vanishes in a red spark; keep the fast-spin blur.
+- Heartrender answers: 140 per hit; 2 fans a second; sounds: whirring spin, metal ting each bounce, a heartbeat on the 5th throw, a wet tearing sound for the fangs; 'more changes first' (asking which).
