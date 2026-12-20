@@ -28,7 +28,8 @@
   const ST = RW.store, level = () => { try { return ST.get('v4_wfx', 'full'); } catch (e) { return 'full'; } };
   const perf = () => !!(RW.v3perf && RW.v3perf.mode), shimmerOn = () => level() === 'full' && !perf();
   const theme = () => { const L = level(); if (L === 'off') return null; const t0 = theme0(); if (!t0 || L === 'full') return t0; return Object.assign({}, t0, { s: t0.s * 0.4, less: true }); };
-  const theme0 = () => { const h = P.held && P.held(); if (!h) return null; if (LEG[h.id]) return LEG[h.id]; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
+  const CROWN = { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#8a5ae0', '#3a2260'], rgb: '180,120,255', glyph: '#efe4ff', s: 1.6 };   // the worn crown-helm gets the full show
+  const theme0 = () => { const h = P.held && P.held(); if (h && LEG[h.id]) return LEG[h.id]; if (RW.v4crown && RW.v4crown.wearing()) return CROWN; if (!h) return null; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
     const b = SMALL[it.fx] || SMALL.plain; return { c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -58,15 +59,16 @@
     return r;
   };
   // ---------------- every hit, every kill ----------------
-  const bDmg = E.damage;
+  let lastHit = 0; const bDmg = E.damage;
   E.damage = function (e, n, dir, kn, crit) {
     const r = bDmg.apply(this, arguments);
-    try { const th = theme(); if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = n > 600 || crit;
+    try { const th0 = theme(), now = performance.now(), quick = now - lastHit < 130; lastHit = now; const th = th0 && quick ? Object.assign({}, th0, { s: th0.s * 0.3 }) : th0;   // back-to-back hits get small effects, so rapid hitters don't blind you
+      if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = (n > 600 || crit) && !quick;
         sparks(x, y, th, Math.round((big ? 60 : 30) * S), (big ? 380 : 260) * Math.sqrt(S), 80); embers(x, y, th, Math.round(12 * S), 80); smoke(x, y, Math.round(3 * S));
         if (big) RIP.push({ x, y, r: 70 * Math.min(1.4, S), t: 0, d: 0.45 });
         wave(x, y, th, (26 + Math.min(70, n / 25)) * S, 0.4, 7); wave(x, y, th, (44 + Math.min(100, n / 15)) * S, 0.6, 4);
         { const fy = floorBelow(x, y); if (fy != null && fy - y < 40) dust(x, fy, Math.round((big ? 10 : 4) * Math.max(0.5, S))); }
-        flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09);
+        if (!quick) { flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09); }
         if (crit && S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.2); FX.flashC = th.c[2]; }
         if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e);
           sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S)); { const fy = floorBelow(x, y); if (fy != null) dust(x, fy, Math.round(22 * Math.max(0.5, S))); } RIP.push({ x, y, r: 120 * Math.min(1.4, S), t: 0, d: 0.6 });
