@@ -680,3 +680,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Lantern flail: more healing themed look; holy white-gold fire.
 - Landmine bag: implosion 8 blocks; breaks only dirt and stone; glowing rune mines; big boom; a little self damage;
   heirloom + boss drop; (Dec 17/19: up to 8 out, 20 s or touched, thrown where you aim, void implosion pulls in).
+- LIVE 2026-12-20 ~16:00: the grand bow (shape A, 3.5 heroes, constellation themed, black space crystal + silver plates
+  (every other segment) + starlight veins + silver-blue crescent moon tips, white-blue at full charge) and its right
+  click (hold 3 s: 5-20 stars; flies flat; hangs 0.5 s; all burst with a deep thump; homing stars 2x; 6 s cooldown; 1 arrow).
+- Crown passives: enemies near you 40% weaker; ghost blades hit by themselves for 100.
+- Lantern flail heals: its light heals friends nearby, each hit heals you a bit, right-click spin heals over time, kills drop healing motes.
+- Mine bag extras: mines visible to other players; mines pulse faster before going off.
