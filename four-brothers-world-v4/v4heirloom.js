@@ -244,7 +244,7 @@
     const prog = 1 - P.swingT / P.swingDur, a = wantAt(combo, prog), h = RW.ITEMS[ID], dx = hand.f * Math.cos(a), dy = Math.sin(a);
     foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
       for (let d = 6; d <= SZ * 1.05 * (hand.st || 1); d += 5) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
-        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 3, h.knock); RW.fx.shake(2, 0.12); snd('impact'); const q = ctr(e); RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], 26, 220, { add: true, kind: 'spark', life: 0.5, drag: 0.9 }); break; } } });
+        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 5, h.knock);   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ RW.fx.shake(2, 0.12); snd('impact'); const q = ctr(e); RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], 26, 220, { add: true, kind: 'spark', life: 0.5, drag: 0.9 }); break; } } });
   };
 
   // ---------------- right click: charge and release ----------------

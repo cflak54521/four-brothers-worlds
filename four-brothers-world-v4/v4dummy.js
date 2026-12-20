@@ -10,7 +10,9 @@
   RW.SPECIES[ID] = { id: ID, type: 'monsters', name: 'Admin Dummy', world: 'rock', role: 'enemy', status: 'hidden', w: 18, h: 34, hp: BIG, dmg: 0, speed: 0, behavior: 'v4dummy',
     art: Object.assign({}, (RW.SPECIES.creepy_fish || {}).art || {}), blurb: 'A straw dummy for practice. It never falls.' };
   E.behaviors = E.behaviors || {};
-  E.behaviors.v4dummy = function (e) { e.vx = 0; e.vy = 0; if (e.homeX != null) { e.x = e.homeX; e.y = e.homeY; } e.harmless = true; e.customDraw = true; e.hp = e.maxhp = BIG; };
+  E.behaviors.v4dummy = function (e) { e.vx = 0; e.vy = 0; const K = e.v4k || 1; e.w = 18 * K; e.h = 34 * K; if (e.homeX != null) { e.x = e.homeX; e.y = e.homeY; }
+    // (Caleb 2026-12-20: a better hitbox) the box matches the drawing at any size: arms to arms, head to foot
+    if (!e.hitbox) e.hitbox = () => { const k = e.v4k || 1, cx = e.x + e.w / 2, by = e.y + e.h; return { x: cx - 12 * k, y: by - 37 * k, w: 24 * k, h: 37 * k }; }; e.harmless = true; e.customDraw = true; e.hp = e.maxhp = BIG; };
   const LOG = new Map();   // dummy -> [[time, damage], ...]
   const bD = E.damage;
   E.damage = function (e, n) { const isD = e && e.sp === ID; const r = bD.apply(this, arguments);

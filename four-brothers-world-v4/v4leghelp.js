@@ -9,7 +9,7 @@
   const P = RW.player, U = RW.ui; if (!P) return;
   const MOVES = {
     v4_heirloom: ['Heirloom of the Drowned King', [['L', 'Click', 'Combo: upslash, wide spin, then throw the blade on a chain (click again to snap it)'], ['R', 'Hold', 'Ghost swords stream out to the mouse and back (hits heal you)'], ['LR', 'Both', 'Parry: block a hit, shockwave, enemies slow down']]],
-    v4_runestaff: ['Staff of the Drowned King', [['L', 'Hold', 'Orbs of rune light (3 a cast, 4 mana)'], ['R', 'Click', 'Void pillar from the roof (40 mana, 6 s wait)']]],
+    v4_runestaff: ['Staff of the Drowned King', [['L', 'Hold', 'Orbs of rune light (3 a cast, 4 mana)'], ['R', 'Hold', 'Charge the rune circle (up to 3 s), let go: the void pillar falls (800 to 4,000; 40 mana, 6 s wait)']]],
     v4_lastconst: ['The Last Constellation', [['L', 'Click', 'Shoot an arrow of light (uses arrows)'], ['L', 'Hold', 'Charge up to 3 s, let go: a comet, stars rain down']]],
     v4_aegis: ['The Abyssal Aegis', [['L', 'Click', 'Shield bash: dash forward, knock enemies away'], ['R', 'Hold', 'Heart pulse: rings hurt enemies, heal 5% each (up to 4 s, then 6 s rest)'], ['', 'Always', 'Hits from the front do half damage']]],
     v4_heartrender: ['The Heartrender', [['L', 'Click', 'Throw 3 hunting blades (every 5th throw bursts into fangs)'], ['R', 'Hold', 'Blood Orbit: blades spin round you, more the longer you hold (up to 12); let go to fire them']]],
