@@ -155,4 +155,17 @@
       const e = E.spawnEnemy(sp, x * TS + (side < 0 ? TS - (S.w || 16) : 0), (y + 1) * TS - (S.h || 16)); if (e) { e.vx = -side * (S.speed || 80) * 2.2; e.vy = -120; e.v4growled = 1; e.aggro = true; }
       RW.fx.burst && RW.fx.burst(x * TS + 8, y * TS + 8, ['#4a4440', '#2a2622', '#8a8070'], 28, 200, { life: 0.6, grav: 500 }); RW.fx.shake && RW.fx.shake(4, 0.3); eerie('burst', 1); eerie('growl', 1.2); return; }
   }
+  // (Caleb 2026-12-19: lamps flicker a little) every light-giving block on screen gets a soft glow of its own colour that
+  // breathes and flickers gently, each at its own pace (drawn after the light, so it shows in the dark)
+  if (RW.fx && RW.fx.drawOver) { const bF = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) {
+    const r = bF.apply(this, arguments);
+    try { const WD = RW.world, TS = RW.TILE || 16, v = RW.view; if (!WD || !WD.fg || !cam || !v || (RW.v3zoom && RW.v3zoom.far())) return r;
+      const x0 = Math.floor(cam.x / TS) - 1, y0 = Math.floor(cam.y / TS) - 1, x1 = Math.ceil((cam.x + v.w) / TS) + 1, y1 = Math.ceil((cam.y + v.h) / TS) + 1, t = performance.now() / 1000, TL = RW.TILES;
+      g.save(); g.globalCompositeOperation = 'lighter'; let n = 0;
+      for (let y = y0; y <= y1 && n < 60; y++) for (let x = x0; x <= x1 && n < 60; x++) { const tl = TL[WD.get(x, y)]; if (!tl || !Array.isArray(tl.light)) continue; const L = tl.light; if (L[0] + L[1] + L[2] < 0.25) continue; n++;
+        const h = (x * 73856093 ^ y * 19349663) & 1023, f = Math.max(0.15, 0.55 + 0.25 * Math.sin(t * (2.1 + (h % 7) * 0.3) + h) + 0.15 * Math.sin(t * (9.3 + (h % 5)) + h * 0.7) + 0.12 * Math.sin(t * 23 + h * 1.3)), R = 20 + 12 * f;   // (Caleb: clear, like a candle)
+        const cx = x * TS + 8 - cam.x, cy = y * TS + 8 - cam.y, gr = g.createRadialGradient(cx, cy, 0, cx, cy, R), c = 'rgba(' + Math.round(L[0] * 255) + ',' + Math.round(L[1] * 255) + ',' + Math.round(L[2] * 255) + ',';
+        gr.addColorStop(0, c + (0.34 * f).toFixed(3) + ')'); gr.addColorStop(0.4, c + (0.12 * f).toFixed(3) + ')'); gr.addColorStop(1, c + '0)'); g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2); }
+      g.restore(); } catch (e) { /* only a look */ }
+    return r; }; }
 })(window.RW);
