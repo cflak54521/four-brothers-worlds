@@ -18,20 +18,20 @@
   'use strict';
   const P = RW.player, E = RW.ent, FX = RW.fx; if (!P || !E || !FX) return;
   const LEG = {
-    v4_heirloom: { c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff', s: 1.6 },
-    v4_runestaff: { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff', s: 1.6 },
-    v4_lastconst: { c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff', s: 1.6 },
-    v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 },
-    v4_heartrender: { c: ['#ffffff', '#ffe0e4', '#ff3a50', '#c01020', '#5a0810'], rgb: '255,50,70', glyph: '#ffe0e4', s: 1.6 } };
+    v4_heirloom: { k: 'flame', c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff', s: 1.6 },
+    v4_runestaff: { k: 'rune', c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff', s: 1.6 },
+    v4_lastconst: { k: 'stars', c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff', s: 1.6 },
+    v4_aegis: { k: 'ward', c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 },
+    v4_heartrender: { k: 'blood', c: ['#ffffff', '#ffe0e4', '#ff3a50', '#c01020', '#5a0810'], rgb: '255,50,70', glyph: '#ffe0e4', s: 1.6 } };
   const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
     lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
   // (Caleb) Settings > Performance > Weapon effects: Full, Less, Off. The heat shimmer is off in Performance mode.
   const ST = RW.store, level = () => { try { return ST.get('v4_wfx', 'full'); } catch (e) { return 'full'; } };
   const perf = () => !!(RW.v3perf && RW.v3perf.mode), shimmerOn = () => level() === 'full' && !perf();
   const theme = () => { const L = level(); if (L === 'off') return null; const t0 = theme0(); if (!t0 || L === 'full') return t0; return Object.assign({}, t0, { s: t0.s * 0.4, less: true }); };
-  const CROWN = { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#8a5ae0', '#3a2260'], rgb: '180,120,255', glyph: '#efe4ff', s: 1.6 };   // the worn crown-helm gets the full show
+  const CROWN = { k: 'crown', c: ['#ffffff', '#efe4ff', '#c8a8ff', '#8a5ae0', '#3a2260'], rgb: '180,120,255', glyph: '#efe4ff', s: 1.6 };   // the worn crown-helm gets the full show
   const theme0 = () => { const h = P.held && P.held(); if (h && LEG[h.id]) return LEG[h.id]; if (RW.v4crown && RW.v4crown.wearing()) return CROWN; if (!h) return null; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
-    const b = SMALL[it.fx] || SMALL.plain; return { c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
+    const b = SMALL[it.fx] || SMALL.plain; return { k: 'small', c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const pick = (a) => a[(Math.random() * a.length) | 0];
   const MAXP = 1800, spawn = (o) => { if ((FX.parts ? FX.parts.length : 0) < MAXP && FX.spawn) FX.spawn(o); };
@@ -64,7 +64,7 @@
   let lastHit = 0; const bDmg = E.damage;
   E.damage = function (e, n, dir, kn, crit) {
     const r = bDmg.apply(this, arguments);
-    try { const th0 = theme(), now = performance.now(), quick = now - lastHit < 130; lastHit = now; const th = th0 && quick ? Object.assign({}, th0, { s: th0.s * 0.3 }) : th0;   // back-to-back hits get small effects, so rapid hitters don't blind you
+    try { const th0 = theme(), now = performance.now(), quick = now - lastHit < 130 || !!RW.__v4smallHit; lastHit = now; const th = th0 && quick ? Object.assign({}, th0, { s: th0.s * 0.3 }) : th0;   // back-to-back hits get small effects, so rapid hitters don't blind you
       if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = (n > 600 || crit) && !quick;
         sparks(x, y, th, Math.round((big ? 60 : 30) * S), (big ? 380 : 260) * Math.sqrt(S), 80); embers(x, y, th, Math.round(12 * S), 80); smoke(x, y, Math.round(3 * S));
         if (big) RIP.push({ x, y, r: 70 * Math.min(1.4, S), t: 0, d: 0.45 });
@@ -98,27 +98,55 @@
       for (let i = TRAILS.length - 1; i >= 0; i--) if (TRAILS[i].t > 0.35) TRAILS.splice(i, 1);
       if (!th || P.dead || !(RW.game && RW.game.playing)) return r;
       const c = pc(), S = th.s;
-      if (Math.random() < dt * 45 * S) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.8, y: P.y + P.h - Math.random() * 6, vx: (Math.random() - 0.5) * 24, vy: -50 - Math.random() * 70, life: 0.7 + Math.random() * 0.6, color: pick(th.c), add: true, kind: Math.random() < 0.4 ? 'glow' : 'spark', size: 1, grav: -40, drag: 0.98 });
+      const K = th.k;   // (Caleb 2026-12-19) every legendary has its own aura
+      if (K === 'stars') { if (Math.random() < dt * 30 * S) spawn({ x: c.x + (Math.random() - 0.5) * 60, y: c.y + (Math.random() - 0.5) * 56, vx: 0, vy: -4, life: 0.5 + Math.random() * 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.9 }); }
+      else if (K === 'blood') { if (Math.random() < dt * 18 * S) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.6, y: c.y + (Math.random() - 0.5) * P.h, vx: (Math.random() - 0.5) * 10, vy: 10, life: 0.8 + Math.random() * 0.5, color: pick(th.c.slice(2)), add: true, kind: 'spark', size: 1, grav: 160, drag: 0.99 }); }
+      else if (K === 'rune') { if (Math.random() < dt * 30 * S) { const a = Math.random() * 6.283, r0 = 34 + Math.random() * 10; spawn({ x: c.x + Math.cos(a) * r0, y: c.y + Math.sin(a) * r0, vx: -Math.cos(a) * 40 - Math.sin(a) * 30, vy: -Math.sin(a) * 40 + Math.cos(a) * 30, life: 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.96 }); } }
+      else if (K === 'ward') { if (Math.random() < dt * 22 * S) { const a = Math.random() * 6.283; spawn({ x: c.x + Math.cos(a) * 30, y: c.y + Math.sin(a) * 36, vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, life: 0.4 + Math.random() * 0.3, color: pick(th.c), add: true, kind: 'spark', size: 1, grav: 0, drag: 0.9 }); } }
+      else if (Math.random() < dt * 45 * S) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.8, y: P.y + P.h - Math.random() * 6, vx: (Math.random() - 0.5) * 24, vy: -50 - Math.random() * 70, life: 0.7 + Math.random() * 0.6, color: pick(th.c), add: true, kind: Math.random() < 0.4 ? 'glow' : 'spark', size: 1, grav: -40, drag: 0.98 });
       if (FX.light) FX.light(c.x, c.y, 0.25 * S, 0.22 * S, 0.32 * S);
-      if (S > 1) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
+      if (S > 1 && (K === 'flame' || K === 'crown')) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
         arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
-        boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
+        if (K === 'flame') boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
       ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0) { ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
     } catch (e) { /* only a look */ }
     return r;
   };
   // (Caleb 2026-12-19: the hero was lost in the glow) the aura is drawn BEHIND the hero now
-  function drawAura(g, cam) { const th = theme(); if (!th || P.dead) return; const t = performance.now() / 1000, ox = -cam.x, oy = -cam.y, c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s; g.save(); g.globalCompositeOperation = 'lighter';
-        const R0 = 40 * Math.min(1.4, S), gr = g.createRadialGradient(cx, cy, 2, cx, cy, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + 0.25 * Math.min(1, S) + ')'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',' + 0.08 * Math.min(1, S) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - R0 - 6, cy - R0 - 6, (R0 + 6) * 2, (R0 + 6) * 2);
-        if (S > 1) for (let i = 0; i < 7; i++) { const x = cx + (i - 3) * P.w * 0.28, h = 10 + 8 * (0.5 + 0.5 * Math.sin(t * 9 + i * 2.1)) + 6 * Math.sin(t * 4.3 + i), sw = Math.sin(t * 6 + i) * 2, base = P.y + P.h + oy, g2 = g.createLinearGradient(0, base - P.h - h, 0, base); g2.addColorStop(0, 'rgba(' + th.rgb + ',0)'); g2.addColorStop(0.6, 'rgba(' + th.rgb + ',0.12)'); g2.addColorStop(1, 'rgba(' + th.rgb + ',0.2)');
-          g.fillStyle = g2; g.beginPath(); g.moveTo(x - 3, base); g.quadraticCurveTo(x - 2 + sw, base - P.h * 0.6, x + sw * 2, base - P.h - h); g.quadraticCurveTo(x + 2 + sw, base - P.h * 0.6, x + 3, base); g.closePath(); g.fill(); }
+  function drawAura(g, cam) { const th = theme(); if (!th || P.dead) return; const t = performance.now() / 1000, ox = -cam.x, oy = -cam.y, c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s, K = th.k, rgb = th.rgb, M = Math.min(1, S);
+    const col = (a) => 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // a soft round glow round the whole body, egg-shaped (rounded under the feet too, no straight edge)
+    const R0 = 40 * Math.min(1.4, S); g.save(); g.translate(cx, cy + 2); g.scale(0.8, 1); const gr = g.createRadialGradient(0, 0, 2, 0, 0, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, col(0.24 * M)); gr.addColorStop(0.6, col(0.08 * M)); gr.addColorStop(1, col(0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R0 + 6, 0, 6.283); g.fill(); g.restore();
+    const H = P.h, W = P.w, top = P.y + oy, feet = P.y + P.h + oy;
+    if (S > 1 && K === 'flame') {   // the sword: violet flames wrapping round the body from a rounded bowl under the feet
+      for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, x = cx + u * W * 0.75, h = 10 + 8 * (0.5 + 0.5 * Math.sin(t * 9 + i * 2.1)) + 6 * Math.sin(t * 4.3 + i), sw = Math.sin(t * 6 + i) * 2.5, base = feet + 5 * Math.sqrt(1 - u * u * 0.9), tip = top - h + Math.abs(u) * 12;
+        const g2 = g.createLinearGradient(0, tip, 0, base); g2.addColorStop(0, col(0)); g2.addColorStop(0.55, col(0.12)); g2.addColorStop(1, col(0.2)); g.fillStyle = g2;
+        g.beginPath(); g.moveTo(x - 3.5, base - 2); g.quadraticCurveTo(x - 2 + sw, (base + tip) / 2, x + sw * 2, tip); g.quadraticCurveTo(x + 2 + sw, (base + tip) / 2, x + 3.5, base - 2); g.quadraticCurveTo(x, base + 3, x - 3.5, base - 2); g.fill(); } }
+    else if (S > 1 && K === 'rune') {   // the staff: three runes slowly circling on a tilted ring, with a swirl of abyss mist
+      for (let k = 0; k < 3; k++) { const a = t * 0.9 + k * 2.094, rx = cx + Math.cos(a) * 30, ry = cy + Math.sin(a) * 12 - 2, al = 0.5 + 0.35 * Math.sin(a); const gl = GLY[(k * 2 + Math.floor(t / 3)) % GLY.length];
+        g.fillStyle = col(0.18 * al); g.beginPath(); g.arc(rx, ry, 9, 0, 6.283); g.fill(); g.fillStyle = 'rgba(235,220,255,' + (0.8 * al).toFixed(3) + ')'; gl.forEach(([gx, gy]) => g.fillRect(Math.round(rx - 3 + gx * 2), Math.round(ry - 4 + gy * 2), 2, 2)); }
+      g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a0 = t * 1.6 + k * 2.094; g.strokeStyle = col(0.22); g.beginPath(); g.ellipse(cx, cy, 26 + k * 4, 30 + k * 3, 0, a0, a0 + 1.6); g.stroke(); } }
+    else if (S > 1 && K === 'stars') {   // the bow: a slowly turning constellation round you, stars joined by faint lines, twinkling
+      const pts = []; for (let k = 0; k < 7; k++) { const a = t * 0.35 + k * 0.898, r = 30 + 6 * Math.sin(k * 2.7); pts.push([cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r]); }
+      g.strokeStyle = col(0.22); g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke();
+      pts.forEach(([x, y], k) => { const tw = 0.5 + 0.5 * Math.sin(t * 5 + k * 1.9), L = 3 + tw * 4; g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * tw).toFixed(3) + ')'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); g.fillStyle = col(0.45 * tw); g.fillRect(Math.round(x - L), Math.round(y), Math.round(L * 2), 1); g.fillRect(Math.round(x), Math.round(y - L), 1, Math.round(L * 2)); }); }
+    else if (S > 1 && K === 'ward') {   // the shield: a shell of hexagons round you, pieces flickering in and out
+      for (let k = 0; k < 14; k++) { const a = k * 0.449 + t * 0.3, hx = cx + Math.cos(a) * 28, hy = cy + Math.sin(a) * 34, on = 0.5 + 0.5 * Math.sin(t * 3 + k * 1.3); if (on < 0.25) continue;
+        g.strokeStyle = col(0.45 * on); g.fillStyle = col(0.07 * on); g.lineWidth = 1; g.beginPath(); for (let v = 0; v < 6; v++) { const b = v * 1.047 + 0.52, px = hx + Math.cos(b) * 6, py = hy + Math.sin(b) * 6; v ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.fill(); g.stroke(); } }
+    else if (S > 1 && K === 'blood') {   // the Heartrender: a heartbeat; two thumps send out round red rings, then a rest
+      const ph = (t % 1.1); [[0, 1], [0.22, 0.7]].forEach(([d, s2]) => { const q = (ph - d) / 0.6; if (q < 0 || q > 1) return; g.strokeStyle = col(0.5 * (1 - q) * s2); g.lineWidth = 3 * (1 - q) + 1; g.beginPath(); g.ellipse(cx, cy + 2, 16 + q * 26, 20 + q * 30, 0, 0, 6.283); g.stroke(); });
+      const beat = Math.max(0, 1 - ph / 0.15) + 0.7 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.12); g.fillStyle = col(0.18 * beat); g.beginPath(); g.ellipse(cx, cy + 2, 20, 26, 0, 0, 6.283); g.fill(); }
+    else if (S > 1 && K === 'crown') {   // the crown: a ring of light round the head and a soft column of light down the body
+      g.strokeStyle = col(0.4 + 0.15 * Math.sin(t * 3)); g.lineWidth = 2; g.beginPath(); g.ellipse(cx, top - 6, 13, 4, 0, 0, 6.283); g.stroke();
+      const g3 = g.createLinearGradient(0, top - 6, 0, feet + 6); g3.addColorStop(0, col(0.16)); g3.addColorStop(1, col(0)); g.fillStyle = g3; g.beginPath(); g.ellipse(cx, (top + feet) / 2, W * 0.9, H * 0.65, 0, 0, 6.283); g.fill(); }
     g.restore(); }
   const GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,1],[1,0],[2,1],[1,2],[0,3],[2,3]]];
   const bUnder = FX.drawUnder;
   FX.drawUnder = function (g, cam) {
     try { drawAura(g, cam); } catch (e) { /* only a look */ }
     try { const th = theme(); if (th && !P.dead) { const c = pc(), x = c.x - cam.x, y = P.y + P.h - cam.y, t = performance.now() / 1000, R = 44 * Math.min(1.3, th.s + 0.3);
-        g.save(); g.globalCompositeOperation = 'lighter'; g.beginPath(); g.rect(x - R * 1.5, y - 40, R * 3, 40); g.clip(); g.translate(x, y); g.scale(1, 0.3); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.3 + 0.12 * Math.sin(t * 5)) * Math.min(1, th.s) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); g.restore(); }
+        g.save(); g.globalCompositeOperation = 'lighter'; g.translate(x, y - 1); g.scale(1, 0.3); g.beginPath(); g.arc(0, 0, R, 0, 6.283); g.clip(); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.3 + 0.12 * Math.sin(t * 5)) * Math.min(1, th.s) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); g.restore(); }
       GHOSTS.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * (1 - q.t / 0.4); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), q.w, q.h); g.restore(); }); } catch (e) { /* only a look */ }
     return bUnder.apply(this, arguments);
   };
