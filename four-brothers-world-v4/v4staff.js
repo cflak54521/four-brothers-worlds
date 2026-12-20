@@ -42,7 +42,7 @@
         const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.0); env(o, 0.22, 1.1, 0.005); o.start(t); o.stop(t + 1.15); }
     } catch (e) { /* only a sound */ } }
   // ---------------- left click: orbs of rune light ----------------
-  const ORBS = [], PARTS = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
+  const ORBS = [], PARTS = [], ORBRUNES = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
   let castT = 0, castN = 0, pillarCd = 0; const CIRCLES = [];
   function cast(now) {
     if (P.mana < CAST_MANA) { if (!cast.warned) { cast.warned = 1; RW.ui && RW.ui.toast('Not enough mana.'); } return; } cast.warned = 0; P.mana -= CAST_MANA;
@@ -122,8 +122,10 @@
       // pulse, a wrapped grip at the hand, a capped foot, and a bigger three-pronged cradle for the orb
       const pulse = 0.55 + 0.45 * Math.sin(now * 2.4), x0 = x - 1, L = bot - top;
       for (let y = top + 2; y <= bot; y++) { const k = y - top; g.fillStyle = '#4a3c62'; g.fillRect(x0, y, 1, 1); g.fillStyle = '#2a2038'; g.fillRect(x0 + 1, y, 2, 1); g.fillStyle = '#140e1e'; g.fillRect(x0 + 3, y, 1, 1);
-        if (k % 7 === 3) { g.fillStyle = '#5a4a78'; g.fillRect(x0, y, 4, 1); }                                  // carved bands
+        if (k % 7 === 3) { const bone = Math.floor(k / 7) % 2 === 0; g.fillStyle = '#140e1e'; g.fillRect(x0 - 1, y - 1, 6, 3); g.fillStyle = bone ? '#d8d0bc' : '#c8d0e0'; g.fillRect(x0 - 1, y, 6, 1); g.fillStyle = bone ? '#f0e8d8' : '#ffffff'; g.fillRect(x0 - 1, y, 2, 1); g.fillStyle = bone ? '#a89e88' : '#7a8498'; g.fillRect(x0 + 3, y, 2, 1); }   // (Caleb 2026-12-20) bone and silver bands
         if (k % 7 === 5) { g.globalAlpha = pulse; g.fillStyle = MID; g.fillRect(x0 + 1, y, 2, 1); g.globalAlpha = 1; } }   // rune inlays
+      for (let y = top + 3; y <= bot - 2; y++) { const ph = (y - top) * 0.42 + now * 0.6, sx = Math.sin(ph), front = Math.cos(ph) > 0, vx = Math.round(x0 + 1.5 + sx * 3.2); g.fillStyle = front ? '#0a0612' : 'rgba(10,6,18,0.5)'; g.fillRect(vx, y, 1, 1);   // (Caleb) vines of shadow winding round it
+        if (front && (y - top) % 9 === 4) { g.fillStyle = '#3a1a5a'; g.fillRect(vx + (sx > 0 ? 1 : -1), y - 1, 1, 1); g.globalAlpha = 0.5 + 0.5 * pulse; g.fillStyle = MID; g.fillRect(vx + (sx > 0 ? 1 : -1), y - 2, 1, 1); g.globalAlpha = 1; } }   // a thorn with a glint
       const gy = top + Math.round(L * 0.55); for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#3a2a1e' : '#5a4230'; g.fillRect(x0 - 1, gy + k, 6, 1); }   // the wrapped grip
       g.fillStyle = '#5a4a78'; g.fillRect(x0 - 1, bot - 1, 6, 2); g.fillStyle = '#140e1e'; g.fillRect(x0, bot + 1, 4, 1);   // the foot
       g.fillStyle = '#4a3c62'; g.fillRect(x0 - 2, top + 1, 8, 2); g.fillStyle = '#2a2038'; g.fillRect(x0 - 3, top - 1, 2, 2); g.fillRect(x0 + 5, top - 1, 2, 2); g.fillRect(x0 + 1, top - 2, 2, 2);   // the cradle and its prongs
@@ -153,9 +155,20 @@
     try { const now = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || VIO) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || VIO) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
       // the floating orb and its tiny runes
-      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 12 + pw * 10, 0.4 + pw * 0.35);
-        g.fillStyle = DEEP; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = MID; g.fillRect(x - 1, y - 2, 2, 4); g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 1, 1); g.fillStyle = '#fff'; g.fillRect(x, y - 1, 1, 1);
-        for (let i = 0; i < 4; i++) { const a = now * 1.6 + i * Math.PI / 2; g.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(a)); g.fillStyle = PALE; g.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 2.2), 1, 1); } g.globalAlpha = 1;
+      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 14 + pw * 10, 0.16 + pw * 0.22);   /* softer, so the orb's shading shows */
+        // (Caleb 2026-12-20: more detail; runes drifting off it like sparks) a shaded orb, 11 px across: a dark rim, a violet body,
+        // a pale highlight top-left, a rune glowing inside, and a slow pulse
+        const pu = 0.5 + 0.5 * Math.sin(now * 3);
+        for (let yy = -6; yy <= 6; yy++) for (let xx = -6; xx <= 6; xx++) { const d = Math.hypot(xx, yy); if (d > 5.4 && d <= 6.3) { g.fillStyle = '#0c0616'; g.fillRect(x + xx, y + yy, 1, 1); continue; } if (d > 5.4) continue;   /* a crisp dark edge */
+          const lit = (-xx - yy) / 7.5, col = d > 4.5 ? DEEP : lit > 0.55 ? '#ffffff' : lit > 0.25 ? PALE : lit > -0.3 ? MID : '#7a48d0'; g.fillStyle = col; g.fillRect(x + xx, y + yy, 1, 1); }
+        g.globalAlpha = 0.6 + 0.4 * pu; g.fillStyle = '#ffe8ff'; GLY[Math.floor(now / 1.5) % GLY.length].forEach(([u2, v2]) => g.fillRect(x - 1 + u2, y - 1 + v2, 1, 1)); g.globalAlpha = 1;
+        // runes drifting off like sparks
+        if (Math.random() < 0.35) { const an = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, sp = 60 + Math.random() * 70; ORBRUNES.push({ x: o.x + Math.cos(an) * 6, y: o.y + Math.sin(an) * 6, px: o.x, py: o.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 1, g: Math.floor(Math.random() * GLY.length), c: Math.random() });   /* (Caleb: more like sparks) they shoot out, arc and fall */
+          if (ORBRUNES.length > 40) ORBRUNES.shift(); }
+        ORBRUNES.forEach((q) => { q.l -= 0.016 / 0.75; q.px = q.x; q.py = q.y; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vy += 220 * 0.016; q.vx *= 0.97; if (q.l <= 0) return; const a2 = Math.min(1, q.l * 1.8);
+          g.globalAlpha = a2 * 0.7; g.strokeStyle = q.c < 0.8 ? MID : '#ff9ad8'; g.lineWidth = 1; g.beginPath(); g.moveTo(q.px + ox - q.vx * 0.03, q.py + oy - q.vy * 0.03); g.lineTo(q.x + ox, q.y + oy); g.stroke();   // the streak
+          g.globalAlpha = a2; g.fillStyle = q.l > 0.6 ? '#ffffff' : q.c < 0.5 ? PALE : q.c < 0.8 ? MID : '#ff9ad8'; GLY[q.g].forEach(([u2, v2]) => g.fillRect(Math.round(q.x + ox) - 1 + u2, Math.round(q.y + oy) - 1 + v2, 1, 1)); }); g.globalAlpha = 1;   // the rune at its head, white-hot first
+        for (let i = ORBRUNES.length - 1; i >= 0; i--) if (ORBRUNES[i].l <= 0) ORBRUNES.splice(i, 1);
         if (RW.fx.light) RW.fx.light(o.x, o.y, 0.3, 0.2, 0.6); }
       // the orbs of rune light, their trails and their glyphs
       // (Caleb 2026-12-20: projectiles much more visible, the glow shaped like the projectile) a bigger orb with its rune inside,
