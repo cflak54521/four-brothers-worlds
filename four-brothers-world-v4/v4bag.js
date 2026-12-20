@@ -167,6 +167,18 @@
       e.preventDefault(); e.stopPropagation(); const half = Math.ceil(s.n / 2); s.n -= half; U.cursor = { id: s.id, n: half };
       const h = document.getElementById('held'); if (h) { h.classList.remove('hidden-ui'); paint(h, s.id); } RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); }
   }, true);
+  // (Caleb 2026-12-20: dragging looked like it duplicated things) real drag and drop: press on a slot, move, let go over
+  // another slot and the item lands there (swapping or stacking, like a second click). Let go on the same slot and it stays
+  // picked up, as before. Let go outside the bag and nothing changes (click the world to throw it).
+  let dragFrom = -1, dragAt = null;
+  document.addEventListener('mousedown', (e) => { dragFrom = -1; const g = document.getElementById('invgrid'); if (e.button !== 0 || !g || !g.contains(e.target) || e.shiftKey) return;
+    const d = e.target.closest('.slot'); if (!d || d.parentElement !== g) return; const i = slotsOf(g).indexOf(d); if (i >= 0 && P.inv[i] && !U.cursor) { dragFrom = i; dragAt = [e.clientX, e.clientY]; } }, true);
+  document.addEventListener('mouseup', (e) => { const from = dragFrom; dragFrom = -1; if (from < 0 || e.button !== 0 || !U.cursor) return;
+    if (dragAt && Math.hypot(e.clientX - dragAt[0], e.clientY - dragAt[1]) < 6) return;   // a click, not a drag
+    const g = document.getElementById('invgrid'), el2 = document.elementFromPoint(e.clientX, e.clientY), d = el2 && el2.closest && el2.closest('.slot'); if (!g || !d || d.parentElement !== g) return;
+    const i = slotsOf(g).indexOf(d); if (i < 0 || i === from) return;
+    d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY }));   // the same as clicking there
+    const h = document.getElementById('held'); if (h && !U.cursor) h.classList.add('hidden-ui'); }, true);
   document.addEventListener('auxclick', (e) => { if (e.button === 1 && e.target.closest && e.target.closest('#invgrid')) e.preventDefault(); }, true);
 
   // ---------------- chests: put everything in, search ----------------
