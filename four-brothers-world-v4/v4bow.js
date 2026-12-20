@@ -125,5 +125,5 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
-  RW.v4bow = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
+  RW.v4bow = { give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
 })(window.RW);

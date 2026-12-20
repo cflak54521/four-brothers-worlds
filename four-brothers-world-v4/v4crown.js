@@ -24,7 +24,8 @@
   // ---------------- the blades ----------------
   const B = []; for (let i = 0; i < N; i++) B.push({ i, st: 'orbit', t: 0, x: 0, y: 0, cd: Math.random() * 0.3, tr: [] });
   let spin = 0, pickT = 0;
-  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2; return { x: c.x + Math.cos(a) * 24, y: c.y - 4 + Math.sin(a) * 8, a, front: Math.sin(a) > 0 }; };
+  // (Caleb 2026-12-19) the ring floats above your head, wider, and the blades are larger
+  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2, top = P.y + P.h - P.h * (P.scale ? P.scale() : 1); return { x: c.x + Math.cos(a) * 30, y: top - 16 + Math.sin(a) * 7, a, front: Math.sin(a) > 0 }; };
   const bUp = E.updateShots;
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
@@ -45,8 +46,9 @@
     return r;
   };
   // ---------------- drawing ----------------
-  function blade(g, x, y, a, back) { const dx = Math.cos(a), dy = Math.sin(a); g.globalAlpha = back ? 0.55 : 1;
-    for (let k = -4; k <= 5; k++) { g.fillStyle = k > 3 ? '#ffffff' : back ? '#5a3a8a' : k > 0 ? '#c8a8ff' : '#8a5ae0'; g.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), 1, 1); if (k < 3 && k > -2) { g.fillStyle = back ? '#3a2260' : '#6a3ab0'; g.fillRect(Math.round(x + dx * k - dy), Math.round(y + dy * k + dx), 1, 1); } }
+  function blade(g, x, y, a, back) { g.save(); g.translate(x, y); g.scale(1.7, 1.7); g.translate(-x, -y); blade1(g, x, y, a, back); g.restore(); }   // larger
+  function blade1(g, x, y, a, back) { const dx = Math.cos(a), dy = Math.sin(a); g.globalAlpha = back ? 0.55 : 1;
+    for (let k = -4; k <= 5; k++) { g.fillStyle = k > 3 ? '#ffffff' : back ? '#5a3a8a' : k > 0 ? '#c8a8ff' : '#8a5ae0'; g.fillRect(x + dx * k, y + dy * k, 1, 1); if (k < 3 && k > -2) { g.fillStyle = back ? '#3a2260' : '#6a3ab0'; g.fillRect(Math.round(x + dx * k - dy), Math.round(y + dy * k + dx), 1, 1); } }
     g.fillStyle = '#d8d0bc'; g.fillRect(Math.round(x - dx * 5 - dy * 1.5), Math.round(y - dy * 5 + dx * 1.5), 1, 1); g.fillRect(Math.round(x - dx * 5 + dy * 1.5), Math.round(y - dy * 5 - dx * 1.5), 1, 1); g.globalAlpha = 1; }
   const bUnder = FX.drawUnder;
   FX.drawUnder = function (g, cam) { try { if (wearing() && !P.dead) B.forEach((b) => { if (!b.front && b.st === 'orbit') blade(g, b.x - cam.x, b.y - cam.y, b.ang, true); }); } catch (e) { /* only a look */ } return bUnder.apply(this, arguments); };

@@ -80,6 +80,8 @@
         foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, PILLAR_DMG, 6, 520); });
         for (let k = 0; k < 40; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, l: 0.9, g: k % 4 === 0 ? k % GLY.length : -1 }); }
       if (c.t > 1.15 && c.t < 2.2 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
+      if (c.t > 1.15 && c.t < 2.2 && RW.fx.spawn) { for (let k = 0; k < 6; k++) RW.fx.spawn({ x: c.x + (Math.random() - 0.5) * R10 * 1.4, y: c.y - 2, vx: (Math.random() - 0.5) * 60, vy: -200 - Math.random() * 300, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.4 ? '#ffffff' : '#b48aff', add: true, kind: Math.random() < 0.5 ? 'spark' : 'glow', size: 1 + (Math.random() < 0.3 ? 1 : 0), drag: 0.97 });
+        for (let k = 0; k < 2; k++) RW.fx.spawn({ x: c.x + (Math.random() < 0.5 ? -1 : 1) * R10 * (0.6 + Math.random() * 0.6), y: c.y - 3, vx: (Math.random() - 0.5) * 120, vy: -15 - Math.random() * 30, life: 0.8, color: '#6a6070', add: false, kind: 'smoke', size: 4, drag: 0.94 }); }
       else if (c.t < 1.15 && RW.fx.light) for (let k = -2; k <= 2; k++) RW.fx.light(c.x + k * R10 * 0.4, c.y - 8, 0.5 * Math.min(1, c.t * 1.5), 0.32 * Math.min(1, c.t * 1.5), 0.9 * Math.min(1, c.t * 1.5));
       if (c.t > 3.2) CIRCLES.splice(i, 1); }
   }
@@ -157,7 +159,13 @@
           const gr = g.createLinearGradient(cx - wq * 1.9, 0, cx + wq * 1.9, 0); gr.addColorStop(0, 'rgba(' + VIO + ',0)'); gr.addColorStop(0.22, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(0.5, 'rgba(240,230,255,' + 0.9 * life + ')'); gr.addColorStop(0.78, 'rgba(' + VIO + ',' + 0.75 * life + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)');
           g.fillStyle = gr; g.fillRect(cx - wq * 1.9, y0, wq * 3.8, bot - y0);
           g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85 * life; g.fillStyle = '#05020c'; g.fillRect(cx - wq * 0.55, y0, wq * 1.1, bot - y0); g.globalAlpha = 0.9 * life; g.fillStyle = '#ffffff'; g.fillRect(Math.round(cx - 1), y0, 2, bot - y0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
-          if (fall >= 1 && u < 1.35) glow(cx, cy, 180, 0.7 * (1 - (u - 1.15) / 0.2), '255,255,255'); g.restore(); } });
+          if (fall >= 1 && u < 1.35) glow(cx, cy, 180, 0.7 * (1 - (u - 1.15) / 0.2), '255,255,255');
+          // (Caleb: more vfx on the pillar) sparks spiralling up it, lightning crackling down its sides, a ring of energy at its foot
+          if (fall >= 1) { const H2 = bot - y0, life2 = life; g.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < 26; k++) { const ph = (u * 1.6 + k / 26) % 1, yy = bot - ph * H2, an = ph * 18 + k, xx = cx + Math.cos(an) * wq * 1.25; g.globalAlpha = life2 * (1 - ph) * (Math.sin(an) > 0 ? 1 : 0.4); g.fillStyle = k % 3 ? MID : '#ffffff'; g.fillRect(Math.round(xx), Math.round(yy), 2, 3); }
+            for (let side = -1; side <= 1; side += 2) if (Math.random() < 0.6) { let lx = cx + side * wq * 1.1, ly = y0 + Math.random() * H2 * 0.3; g.strokeStyle = 'rgba(230,210,255,' + 0.9 * life2 + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(lx, ly); for (let q2 = 0; q2 < 7; q2++) { lx += side * (Math.random() * 6 - 1.5); ly += H2 / 9; g.lineTo(lx, ly); } g.stroke(); }
+            const rr = R10 * (1.1 + 0.15 * Math.sin(u * 20)); g.globalAlpha = 0.8 * life2; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy - 2, rr, 4, 0, Math.PI, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+          g.restore(); } });
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
