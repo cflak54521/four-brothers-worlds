@@ -2,8 +2,8 @@
 // Stalagmere (this site, Caleb 2026-12-18): the archer's legendary bow, The Last Constellation. Deep blue and white.
 //  * Two wings of night-sky glass with stars inside, as tall as the hero, a string that is a chain of tiny stars; it
 //    turns to aim at the mouse.
-//  * Click: a quick shot of starlight. Hold to charge (up to 3 s, longer = stronger): only the arrow on the string brightens;
-//    nothing else happens until the arrow is shot (Caleb 2026-12-20).
+//  * Click: a quick shot of starlight. Hold to charge (up to 3 s, longer = stronger): the arrow glows brighter in a big
+//    burst every second, with a sound each burst and a rising shimmer.
 //  * Release a charged shot: a comet with a long tail and a sharp crack, that pierces every enemy in its path and stops at
 //    the first wall. Then stars rain down on everything it pierced (5 each), whistling as they fall and booming as they
 //    land. At a full 3 s the comet hits as hard as the staff's pillar.
@@ -79,7 +79,8 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(), down = holding() && I && I.act && !blocked && !P.dead && I.act('attack');
-    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); const b = Math.floor(ch); if (ch > 0 && b > lastBurst && b <= 3) lastBurst = b; }   // (Caleb 2026-12-20) nothing happens while charging: no sparks, shake, sound or shimmer until the arrow is shot
+    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); shimmerSet(ch > 0 ? Math.min(1, ch / 3) : 0);   // (Caleb 2026-12-20: brought back) a burst each second while charging
+      const b = Math.floor(ch); if (ch > 0 && b > lastBurst && b <= 3) { lastBurst = b; snd('burst', b); const c = pc(), a = aim(); spark(c.x + Math.cos(a) * 10, c.y + Math.sin(a) * 10, 18 + b * 10, 120 + b * 50, 0.5); RW.fx.shake && RW.fx.shake(1 + b, 0.1); } }
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
     else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
@@ -109,7 +110,7 @@
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || BLUE) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || BLUE) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
       if (holding() && !P.dead) { const c = pc(), a = aim(), tw = 0.5 + 0.2 * Math.sin(t * 3); glow(c.x + Math.cos(a) * 10 + ox, c.y + Math.sin(a) * 10 + oy, 26, 0.32 * tw); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.18, 0.26, 0.5); }
       // the charge: brighter with each second, a big flare at each burst
-      if (down() && !P.dead) { const ch = Math.max(0, holdT - 0.2), c = pc(), a = aim(), x = c.x + Math.cos(a) * 12 + ox, y = c.y + Math.sin(a) * 12 + oy, b = Math.floor(Math.min(3, ch)), fl = 0;   /* (Caleb 2026-12-20) no flare each second, just a steady glow on the arrow */
+      if (down() && !P.dead) { const ch = Math.max(0, holdT - 0.2), c = pc(), a = aim(), x = c.x + Math.cos(a) * 12 + ox, y = c.y + Math.sin(a) * 12 + oy, b = Math.floor(Math.min(3, ch)), fl = Math.max(0, 1 - (ch % 1) / 0.3) * (ch >= 1 ? 1 : 0);
         glow(x, y, 8 + b * 8 + fl * 26, 0.2 + b * 0.18 + fl * 0.45, '200,220,255'); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.2 + b * 0.12, 0.25 + b * 0.15, 0.5 + b * 0.2);
         if (ch >= 3) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 12); g.fillStyle = '#ffffff'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('FULL', c.x + ox, P.y + oy - 12); g.textAlign = 'left'; g.globalAlpha = 1; } }
       SHOTS.forEach((s) => { g.lineCap = 'round'; for (let k = 1; k < s.tr.length; k++) { const u = k / s.tr.length; g.globalAlpha = 0.6 * u; g.strokeStyle = ICE; g.lineWidth = 0.5 + 1.5 * u; g.beginPath(); g.moveTo(s.tr[k - 1][0] + ox, s.tr[k - 1][1] + oy); g.lineTo(s.tr[k][0] + ox, s.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(s.x + ox, s.y + oy, 18, 0.7);
