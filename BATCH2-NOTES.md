@@ -648,3 +648,13 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   damage + counter), bash 1.5x far / 2x damage, ghost-shield trail, beating heart veins, orbiting runes, block sparks.
 - Unsolved: hero invisible once after a comet while flying in noclip + god mode (could not reproduce).
 - To do: other legendaries symmetrical/detailed like the sword; staff rune stream around the orb.
+
+## Answers 2026-12-20 (bow v3, next steps)
+- Blood Orbit enhancement: live.
+- Bow v3 (ornate crystal): change the shape more; colours deep night blue; string a chain of tiny stars; gem bigger and
+  brighter while charging; fins glow while charging, twinkle always, spread out at full charge; covering the hero is fine;
+  keep the light arrow; add a whoosh to the shot sound.
+- Next legendary: Crown. After the bow: mine bag / lantern flail.
+- Legendaries obtained: a combo of the heirloom and a boss drop.
+- Every legendary gets a right-click charge. Holding a legendary makes the hero's eyes glow.
+- Not tried yet: Blood Orbit strength, invisible hero after a comet. Staff "and also" still unanswered.
