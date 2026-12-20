@@ -38,9 +38,9 @@
       B.forEach((b) => { const o = ringAt(b, c); b.front = o.front; b.cd -= dt;
         if (b.st === 'orbit') { b.x = o.x; b.y = o.y; b.ang = o.a + Math.PI / 2; b.tr.length = 0; return; }
         b.tr.push([b.x, b.y]); if (b.tr.length > 8) b.tr.shift(); b.t += dt;
-        if (b.st === 'go') { const q = b.tgt && !b.tgt.dead ? ctr(b.tgt) : { x: b.sx, y: b.sy }, u = Math.min(1, b.t / 0.16); const nx = b.sx + (q.x - b.sx) * u, ny = b.sy + (q.y - b.sy) * u - Math.sin(u * Math.PI) * 10; b.ang = Math.atan2(ny - b.y, nx - b.x); b.x = nx; b.y = ny; b.front = true;
+        if (b.st === 'go') { const q = b.tgt && !b.tgt.dead ? ctr(b.tgt) : { x: b.sx, y: b.sy }, u = Math.min(1, b.t / 0.16); const side = Math.sign(q.x - c.x) || 1, bow = Math.sin(u * Math.PI), nx = b.sx + (q.x - b.sx) * u + side * bow * 22, ny = b.sy + (q.y - b.sy) * u - bow * 18;   /* (Caleb 2026-12-20) the blade swings out round you, not through you */ b.ang = Math.atan2(ny - b.y, nx - b.x); b.x = nx; b.y = ny; b.front = true;
           if (u >= 1) { if (b.tgt && !b.tgt.dead) { const n = Math.round(DMG * (P.dmgMul ? P.dmgMul() : 1) * (0.9 + Math.random() * 0.2)); E.damage(b.tgt, n, Math.sign(q.x - c.x) || 1, 2, Math.random() < 0.08, '#c8a8ff'); snd(); } b.st = 'back'; b.t = 0; b.bx = b.x; b.by = b.y; } }
-        else { const u = Math.min(1, b.t / 0.22); b.x = b.bx + (o.x - b.bx) * u; b.y = b.by + (o.y - b.by) * u; b.ang = Math.atan2(o.y - b.y, o.x - b.x) + Math.PI; if (u >= 1) { b.st = 'orbit'; b.cd = 0.35; } } });
+        else { const u = Math.min(1, b.t / 0.22); { const side = Math.sign(b.bx - c.x) || 1, bow = Math.sin(u * Math.PI); b.x = b.bx + (o.x - b.bx) * u + side * bow * 22; b.y = b.by + (o.y - b.by) * u - bow * 18; } b.ang = Math.atan2(o.y - b.y, o.x - b.x) + Math.PI; if (u >= 1) { b.st = 'orbit'; b.cd = 0.35; } } });
       if (FX.light) FX.light(c.x, c.y - 10, 0.25, 0.15, 0.4);
     } catch (e) { /* next frame */ }
     return r;

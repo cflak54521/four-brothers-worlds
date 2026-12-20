@@ -140,7 +140,7 @@
       // the weapon is lit even in pitch dark (the crown lights your head instead)
       if (FX.light && S > 1) { const rgbA = th.rgb.split(',').map(Number), hx = K === 'crown' ? c.x : c.x + (P.face || 1) * 9, hy = K === 'crown' ? P.y - 4 : c.y; FX.light(hx, hy, 0.35 + rgbA[0] / 255 * 0.55, 0.35 + rgbA[1] / 255 * 0.55, 0.35 + rgbA[2] / 255 * 0.55); }
       if (S > 1 && (K === 'flame' || K === 'crown')) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; 0 && TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
-        arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
+        arcT -= dt; if (false && arcT <= 0) {   /* (Caleb 2026-12-20: the hero was invisible with the crown) no more lightning arcs across the body */ arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
         if (K === 'flame') boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
       ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0) { ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
     } catch (e) { /* only a look */ }
@@ -173,7 +173,7 @@
       const beat = Math.max(0, 1 - ph / 0.15) + 0.7 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.12); g.fillStyle = col(0.18 * beat); g.beginPath(); g.ellipse(cx, cy + 2, 20, 26, 0, 0, 6.283); g.fill(); }
     else if (S > 1 && K === 'crown') {   // the crown: a ring of light round the head and a soft column of light down the body
       g.strokeStyle = col(0.4 + 0.15 * Math.sin(t * 3)); g.lineWidth = 2; g.beginPath(); g.ellipse(cx, top - 6, 13, 4, 0, 0, 6.283); g.stroke();
-      const g3 = g.createLinearGradient(0, top - 6, 0, feet + 6); g3.addColorStop(0, col(0.16)); g3.addColorStop(1, col(0)); g.fillStyle = g3; g.beginPath(); g.ellipse(cx, (top + feet) / 2, W * 0.9, H * 0.65, 0, 0, 6.283); g.fill(); }
+      const g3 = g.createLinearGradient(0, top - 6, 0, feet + 6); g3.addColorStop(0, col(0.07));   /* (Caleb) fainter */ g3.addColorStop(1, col(0)); g.fillStyle = g3; g.beginPath(); g.ellipse(cx, (top + feet) / 2, W * 0.9, H * 0.65, 0, 0, 6.283); g.fill(); }
     if (S > 1) { try { extras(g, K, t, cx, cy, top, feet, W, H, col, FI, true); } catch (e) { /* only a look */ } }
     g.restore(); }
   // ---------------- (Caleb 2026-12-19) something special round each legendary, not just orbs ----------------
@@ -292,7 +292,7 @@
         // the motes and their streaks
         if (S > 1 && false) { TRAILS.forEach((q) => { const a = 1 - q.t / 0.35; g.globalAlpha = a * (q.front ? 0.5 : 0.2); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
           for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 8 - 2, front = Math.sin(a) > 0, g3 = g.createRadialGradient(x, y, 0, x, y, 6); g3.addColorStop(0, 'rgba(' + th.rgb + ',' + (front ? 0.5 : 0.2) + ')'); g3.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g3; g.fillRect(x - 9, y - 9, 18, 18); g.fillStyle = front ? '#ffffff' : th.c[2]; g.fillRect(Math.round(x) - (front ? 1 : 0), Math.round(y) - (front ? 1 : 0), front ? 3 : 1, front ? 3 : 1); }
-          } if (S > 1) { ARCS.forEach((q) => { const a = fight() * (1 - q.t / q.d) * (Math.random() < 0.25 ? 0.25 : 1), sd = q.seed + Math.floor(q.t / 0.05) * 0.137; if (q.ground) bolt(g, cx, cy - 4, q.gx + ox, P.y + P.h + oy, sd % 1, q.rgb, a, true); else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, sd % 1, q.rgb, a, Math.random() < 0.3); }); } }
+          } if (S > 1) { ARCS.forEach((q) => { const a = fight() * (1 - q.t / q.d) * (Math.random() < 0.25 ? 0.25 : 1), sd = q.seed + Math.floor(q.t / 0.05) * 0.137; if (q.ground) { const sx = cx + (P.face || 1) * (P.w * 0.5 + 10); bolt(g, sx, cy - 4, q.gx + ox + (P.face || 1) * 20, P.y + P.h + oy, sd % 1, q.rgb, a, true); }   /* starts beside the hero, not through the body */ else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, sd % 1, q.rgb, a, Math.random() < 0.3); }); } }
       // soft glowing waves
       WAVES.forEach((q) => { const a = q.t / q.d, e = 1 - (1 - a) * (1 - a), rr = q.r * (0.12 + 0.88 * e), x = q.x + ox, y = q.y + oy; if (rr < 2) return; const k = 1 - a;
         // a soft fill inside, coloured bands trailing the edge
