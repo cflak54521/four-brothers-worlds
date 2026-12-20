@@ -21,7 +21,8 @@
     v4_heirloom: { c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff', s: 1.6 },
     v4_runestaff: { c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff', s: 1.6 },
     v4_lastconst: { c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff', s: 1.6 },
-    v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 } };
+    v4_aegis: { c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 },
+    v4_heartrender: { c: ['#ffffff', '#ffe0e4', '#ff3a50', '#c01020', '#5a0810'], rgb: '255,50,70', glyph: '#ffe0e4', s: 1.6 } };
   const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
     lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
   // (Caleb) Settings > Performance > Weapon effects: Full, Less, Off. The heat shimmer is off in Performance mode.
