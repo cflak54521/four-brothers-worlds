@@ -1,0 +1,46 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// Stalagmere (this site, Caleb 2026-12-19): a training dummy that never dies, for trying weapons.
+//  * F9 test menu > "Training dummy": stands on the floor in front of you. It takes every hit (damage numbers show) but its
+//    health never goes down, it never moves and never hurts you. Above it: damage in the last hit and damage per second
+//    (over the last 3 s), and the total since it was placed. "Remove training dummies" takes them all away.
+(function (RW) {
+  'use strict';
+  const P = RW.player, E = RW.ent, TS = RW.TILE || 16; if (!P || !E || !RW.SPECIES) return;
+  const ID = 'v4_dummy', BIG = 1e9;
+  RW.SPECIES[ID] = { id: ID, type: 'monsters', name: 'Training Dummy', world: 'rock', role: 'enemy', status: 'hidden', w: 18, h: 34, hp: BIG, dmg: 0, speed: 0, behavior: 'v4dummy',
+    art: Object.assign({}, (RW.SPECIES.creepy_fish || {}).art || {}), blurb: 'A straw dummy for practice. It never falls.' };
+  E.behaviors = E.behaviors || {};
+  E.behaviors.v4dummy = function (e) { e.vx = 0; e.vy = 0; if (e.homeX != null) { e.x = e.homeX; e.y = e.homeY; } e.harmless = true; e.customDraw = true; e.hp = e.maxhp = BIG; };
+  const LOG = new Map();   // dummy -> [[time, damage], ...]
+  const bD = E.damage;
+  E.damage = function (e, n) { const isD = e && e.sp === ID; const r = bD.apply(this, arguments);
+    if (isD) { e.hp = e.maxhp = BIG; e.dead = false; const now = performance.now() / 1000, L = LOG.get(e) || []; L.push([now, Math.max(0, +n || 0)]); while (L.length && now - L[0][0] > 3) L.shift(); LOG.set(e, L); e.__last = +n || 0; e.__tot = (e.__tot || 0) + (+n || 0); e.__wob = 1; }
+    return r; };
+  if (E.kill) { const bK = E.kill; E.kill = function (e) { if (e && e.sp === ID) { e.hp = e.maxhp = BIG; e.dead = false; return; } return bK.apply(this, arguments); }; }
+  function spawn() { const f = P.face || 1; let tx = Math.floor((P.x + P.w / 2) / TS) + f * 3, ty = Math.floor((P.y + P.h) / TS);
+    for (let k = 0; k < 12 && !(RW.world.solid && RW.world.solid(tx, ty)); k++) ty++;   // stand it on the floor
+    const x = tx * TS + 8 - 9, y = ty * TS - 34, e = E.spawnEnemy(ID, x, y); if (!e) return; e.homeX = x; e.homeY = y; e.hp = e.maxhp = BIG; e.harmless = true; e.customDraw = true; e.showBar = 0;
+    RW.ui && RW.ui.toast && RW.ui.toast('Training dummy placed. It never dies.'); }
+  function clear() { (E.enemies || []).forEach((e) => { if (e.sp === ID) { e.dead = true; e.hp = 0; } }); E.enemies = (E.enemies || []).filter((e) => e.sp !== ID); LOG.clear(); }
+  // the drawing: a post, cross arms, a straw body and a sack head with a red target; it wobbles when hit
+  const bX = E.drawExtra;
+  E.drawExtra = function (g, cam) {
+    const r = bX ? bX.apply(this, arguments) : undefined;
+    try { const now = performance.now() / 1000; (E.enemies || []).forEach((e) => { if (e.sp !== ID || e.dead) return; e.__wob = Math.max(0, (e.__wob || 0) - 0.04);
+      const bx = Math.round(e.x + e.w / 2 - cam.x), by = Math.round(e.y + e.h - cam.y), tilt = Math.sin(now * 30) * 3 * e.__wob;
+      g.save(); g.translate(bx, by); g.rotate(tilt * 0.03);
+      g.fillStyle = '#5a3e26'; g.fillRect(-1, -34, 3, 34);            // post
+      g.fillStyle = '#6a4a2e'; g.fillRect(-11, -24, 23, 3);           // arms
+      g.fillStyle = '#c8a860'; g.fillRect(-7, -25, 15, 16); g.fillStyle = '#a88848'; for (let i = 0; i < 4; i++) g.fillRect(-6 + i * 4, -25, 1, 16);   // straw body
+      g.fillStyle = '#d8c8a0'; g.fillRect(-6, -36, 13, 11); g.fillStyle = '#b8a878'; g.fillRect(-6, -27, 13, 2);   // sack head
+      g.fillStyle = '#c02030'; g.fillRect(-3, -34, 7, 7); g.fillStyle = '#f0e8d8'; g.fillRect(-2, -33, 5, 5); g.fillStyle = '#c02030'; g.fillRect(0, -31, 1, 1);   // target
+      g.fillStyle = '#3a2a18'; g.fillRect(-8, -2, 17, 2); g.restore();
+      // damage per second over the last 3 s, and the last hit
+      const L = LOG.get(e) || [], t0 = now - 3; while (L.length && L[0][0] < t0) L.shift(); const sum = L.reduce((a, q) => a + q[1], 0), span = L.length ? Math.max(1, now - L[0][0]) : 1, dps = L.length ? Math.round(sum / span) : 0;
+      g.font = '10px VT323, monospace'; g.textAlign = 'center';
+      const t1 = 'DPS ' + dps.toLocaleString() + (e.__last ? '  ·  last ' + Math.round(e.__last).toLocaleString() : '');
+      g.fillStyle = '#0c0a10'; g.fillText(t1, bx + 1, by - 41); g.fillStyle = '#ffe9b0'; g.fillText(t1, bx, by - 42);
+      if (e.__tot) { const t2 = 'Total ' + Math.round(e.__tot).toLocaleString(); g.fillStyle = '#0c0a10'; g.fillText(t2, bx + 1, by - 51); g.fillStyle = '#c8b898'; g.fillText(t2, bx, by - 52);  /* (Caleb) total damage too */ } }); } catch (err) { /* only a look */ }
+    return r; };
+  RW.v4dummy = { spawn, clear, ID };
+})(window.RW);
