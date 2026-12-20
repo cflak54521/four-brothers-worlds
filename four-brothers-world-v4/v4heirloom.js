@@ -37,6 +37,12 @@
         for (let ny = 0; ny <= 23; ny++) cp(ny, Math.min(17, Math.round(ny * 17 / 23))); for (let ny = 24; ny <= 100; ny++) cp(ny, Math.round(18 + (ny - 24) * (100 - 18) / (100 - 24))); }
       for (let y = 0; y <= 23; y++) { const L = Lof(y); if (L < 0 || L >= 68) continue; const want = Math.max(61, Math.min(67, Math.round(80 - 19 * Math.cos(Math.min(1, Math.abs(y - 11.5) / 12.5) * Math.PI / 2)))); restretch(y, L, want); }
       // (Caleb: the whole handle the same width all the way down) every row below the guard is 5 pixels wide, pommel too
+      // (Caleb 2026-12-20: the handle straight up and down, not angled) under the gem the handle narrowed in a V (rows 120-134);
+      // the middle piece there is now the same straight 5 px column, the wings either side untouched
+      for (let y = 120; y < 135; y++) { if (!d.data[at(79, y) + 3]) continue; let st = 79; while (st > 0 && d.data[at(st - 1, y) + 3]) st--; if (st < 66) continue;
+        const seg = []; for (let x = st; x < 80; x++) seg.push([d.data[at(x, y)], d.data[at(x, y) + 1], d.data[at(x, y) + 2], d.data[at(x, y) + 3]]); for (let x = st; x < 80; x++) d.data[at(x, y) + 3] = 0;
+        for (let i = 0; i < 2; i++) { const src = seg[Math.min(seg.length - 1, Math.floor(i * seg.length / 2))], q = at(78 + i, y); d.data[q] = src[0]; d.data[q + 1] = src[1]; d.data[q + 2] = src[2]; d.data[q + 3] = src[3]; } }
+      for (let y = 120; y < 135; y++) for (let x = 66; x < 78; x++) if (d.data[at(x, y) + 3] && !d.data[at(x - 1, y) + 3] && !d.data[at(x + 1, y) + 3]) d.data[at(x, y) + 3] = 0;   // stray single pixels left beside it
       for (let y = 135; y < 148; y++) { const L = Lof(y); if (L < 0 || L < 60) continue; restretch(y, L, 78);   /* straight down to the old decorated end (rows 148+ kept) */ for (let x = 78; x < 80; x++) if (!d.data[at(x, y) + 3]) for (let q = 0; q < 4; q++) d.data[at(x, y) + q] = d.data[at(x, y - 1) + q]; } }   // no gaps
     // (Caleb 2026-12-20: make the sword symmetrical) the right half is the left half mirrored about the middle (x = 80)
     for (let y = 0; y < N; y++) for (let x = 0; x < 80; x++) { const xm = 160 - x; if (xm >= N) continue; const a = (y * N + x) * 4, b = (y * N + xm) * 4; for (let k = 0; k < 4; k++) d.data[b + k] = d.data[a + k]; }
