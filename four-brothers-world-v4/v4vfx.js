@@ -31,7 +31,7 @@
   const theme = () => { const L = level(); if (L === 'off') return null; const t0 = theme0(); if (!t0 || L === 'full') return t0; return Object.assign({}, t0, { s: t0.s * 0.4, less: true }); };
   const CROWN = { k: 'crown', c: ['#ffffff', '#efe4ff', '#c8a8ff', '#8a5ae0', '#3a2260'], rgb: '180,120,255', glyph: '#efe4ff', s: 1.6 };   // the worn crown-helm gets the full show
   const theme0 = () => { const h = P.held && P.held(); if (h && LEG[h.id]) return LEG[h.id]; if (RW.v4crown && RW.v4crown.wearing()) return CROWN; if (!h) return null; const it = RW.ITEMS[h.id] || h; if (it.kind !== 'weapon' && !it.dmg) return null;
-    const b = SMALL[it.fx] || SMALL.plain; return { k: 'small', c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45 }; };
+    const b = SMALL[it.fx] || SMALL.plain; return { k: 'small', c: b.c, rgb: b.rgb, glyph: b.c[1], s: 0.45, el: !!SMALL[it.fx] && it.fx !== 'plain' }; };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   // (Caleb 2026-12-19) faint normally, full in fights: full for 4 s after you attack, hit or get hit, then fading over 1.5 s
   let fightAt = -99; const fightNow = () => { fightAt = performance.now() / 1000; };
@@ -171,7 +171,7 @@
   const xA = oA.getContext('2d', { willReadFrequently: true }), xB = oB.getContext('2d', { willReadFrequently: true }), xM = oM.getContext('2d'), xG = oG.getContext('2d');
   let inOutline = false;
   function weaponOutline(g, cam, th) {
-    if (inOutline || !E.drawPlayer || th.k === 'crown' || th.s <= 1) return; inOutline = true;
+    if (inOutline || !E.drawPlayer || th.k === 'crown' || (th.s <= 1 && !th.el)) return; inOutline = true; const soft = th.s <= 1 ? 0.5 : 1;   // (Caleb) element weapons get a fainter edge
     try { const fc = { x: Math.round(P.x + P.w / 2 - OS / 2), y: Math.round(P.y + P.h / 2 - OS / 2) }, look = P.look;
       [xA, xB].forEach((x) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, OS, OS); x.imageSmoothingEnabled = false; });
       E.drawPlayer(xA, fc, P, look, {}); const bHeld = P.held; P.held = () => null; try { E.drawPlayer(xB, fc, P, look, { item: null }); } finally { P.held = bHeld; }   // the second time with empty hands
@@ -181,10 +181,10 @@
       // the glow: the weapon's shape in its colour, blurred thick and soft
       xG.setTransform(1, 0, 0, 1, 0, 0); xG.clearRect(0, 0, OS, OS); xG.globalCompositeOperation = 'source-over'; xG.drawImage(oM, 0, 0); xG.globalCompositeOperation = 'source-in'; xG.fillStyle = 'rgb(' + th.rgb + ')'; xG.fillRect(0, 0, OS, OS); xG.globalCompositeOperation = 'source-over';
       const dx = fc.x - cam.x, dy = fc.y - cam.y, pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(4px)'; g.globalAlpha = 0.9 * pulse; g.drawImage(oG, dx, dy); g.filter = 'blur(1.5px)'; g.globalAlpha = 0.7; g.drawImage(oG, dx, dy); g.filter = 'none'; g.restore();
+      g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(4px)'; g.globalAlpha = 0.9 * pulse * soft; g.drawImage(oG, dx, dy); g.filter = 'blur(1.5px)'; g.globalAlpha = 0.7 * soft; g.drawImage(oG, dx, dy); g.filter = 'none'; g.restore();
       g.save(); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(oM, dx, dy); g.restore();   // the weapon itself, fully lit
     } catch (e) { /* only a look */ } finally { inOutline = false; } }
-  function extrasOver(g, cam) { cam0 = cam; try { const th0 = theme(); if (th0 && !P.dead) weaponOutline(g, cam, th0); } catch (e) { /* */ } XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
+  function extrasOver(g, cam) { cam0 = cam; try { const th0 = theme(); if (th0 && !P.dead && !(th0.s <= 1 && level() !== 'full')) weaponOutline(g, cam, th0); } catch (e) { /* */ } XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
     { const hx = (th.k === 'crown' ? c.x : c.x + (P.face || 1) * 9) - cam.x, hy = (th.k === 'crown' ? P.y - 4 : c.y) - cam.y, R = 14, gw = g.createRadialGradient(hx, hy, 0, hx, hy, R);   // a soft halo round the weapon itself
       gw.addColorStop(0, 'rgba(' + rgb + ',0.22)'); gw.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gw; g.fillRect(hx - R, hy - R, R * 2, R * 2); }
     extras(g, th.k, performance.now() / 1000, c.x - cam.x, c.y - cam.y, P.y - cam.y, P.y + P.h - cam.y, P.w, P.h, (a) => 'rgba(' + rgb + ',' + a.toFixed(3) + ')', FI, false); g.restore(); }
