@@ -50,16 +50,21 @@
   function burst(x, y) { snd('beat'); setTimeout(() => snd('tear'), 160); WAVES.push({ x, y, t: 0, d: 0.9, floor: P.y + P.h }); FX.shake && FX.shake(4, 0.25); FX.burst && FX.burst(x, y, ['#ff3a50', '#ffffff', '#c01020'], 40, 300, { add: true, kind: 'spark', life: 0.5 });
     for (let i = 0; i < 8; i++) FANGS.push({ cx: x, cy: y, a0: i / 8 * Math.PI * 2, t: 0, hit: new Set(), x, y, tr: [] }); }
   const spark = (x, y) => { FX.burst && FX.burst(x, y, ['#ff3a50', '#ffe0e4', '#c01020'], 14, 200, { add: true, kind: 'spark', life: 0.4 }); if (FX.light) FX.light(x, y, 0.9, 0.2, 0.3); };
-  // (Caleb 2026-12-19) right click: Blood Orbit. Six blades spin round you for 3 s, cutting whatever they touch (70 each,
-  // each enemy at most every 0.4 s), then all six fly off at the nearest enemies. 8 s before it can be used again.
-  const ORB = { on: false, t: 0, cd: 0, hit: new Map(), a: 0 }, ODMG = 70, OR = 42;
-  function orbStart() { ORB.on = true; ORB.t = 0; ORB.a = 0; ORB.hit.clear(); snd('beat'); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.6, floor: P.y + P.h }); FX.shake && FX.shake(2, 0.15); }
-  function orbPos(k) { const c = pc(), a = ORB.a + k * 1.047, grow = Math.min(1, ORB.t / 0.25); return { x: c.x + Math.cos(a) * OR * grow, y: c.y + Math.sin(a) * OR * 0.8 * grow, a }; }
+  // (Caleb 2026-12-19) right click: Blood Orbit, charged by holding. It starts with 4 blades spinning round you; while you
+  // hold, one more joins every 0.5 s (up to 12) and the ring grows wider. They cut whatever they touch (70 each, each enemy
+  // at most every 0.4 s). Let go (or after 8 s) and every blade flies off at the nearest enemies. 8 s before the next one.
+  // Sound: the whirring blades and a heartbeat together.
+  const ORB = { on: false, t: 0, cd: 0, hit: new Map(), a: 0, n: 4, beatT: 0, held: false }, ODMG = 70, MAXB = 12;
+  function orbStart() { ORB.on = true; ORB.t = 0; ORB.a = 0; ORB.n = 4; ORB.beatT = 0; ORB.hit.clear(); snd('beat'); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.6, floor: P.y + P.h }); FX.shake && FX.shake(2, 0.15); }
+  const orbR = () => 34 + (ORB.n - 4) * 3;
+  function orbPos(k) { const c = pc(), a = ORB.a + k * 6.283 / ORB.n, grow = Math.min(1, ORB.t / 0.25), R = orbR(); return { x: c.x + Math.cos(a) * R * grow, y: c.y + Math.sin(a) * R * 0.8 * grow, a }; }
   function orbStep(dt) { ORB.cd -= dt; if (!ORB.on) return; ORB.t += dt; ORB.a += dt * (9 + Math.min(1, ORB.t) * 5);
-    for (let k = 0; k < 6; k++) { const q = orbPos(k); TR.push({ x: q.x, y: q.y, t: 0, w: 2 });
+    const n0 = ORB.n; ORB.n = Math.min(MAXB, 4 + Math.floor(ORB.t / 0.5)); if (ORB.n > n0) { snd('ting'); spark(pc().x, pc().y); }
+    ORB.beatT -= dt; if (ORB.beatT <= 0) { ORB.beatT = 0.65; snd('beat'); }
+    for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); TR.push({ x: q.x, y: q.y, t: 0, w: 2 });
       foes().forEach((e) => { const last = ORB.hit.get(e) || -9; if (ORB.t - last > 0.4 && inBox(e, q.x, q.y, 6)) { ORB.hit.set(e, ORB.t); RW.__v4smallHit = true; try { hurt(e, ODMG); } finally { RW.__v4smallHit = false; } snd('ting'); spark(q.x, q.y); } }); }
-    if (ORB.t >= 3 || !holding() || P.dead) { ORB.on = false; ORB.cd = 8; const near = foes().filter((e) => { const q = ctr(e), c = pc(); return Math.hypot(q.x - c.x, q.y - c.y) < 380; });
-      for (let k = 0; k < 6; k++) { const q = orbPos(k), tgt = near.length ? near[k % near.length] : null; STARS.push({ x: q.x, y: q.y, vx: -Math.sin(q.a) * 640, vy: Math.cos(q.a) * 640, tgt, hit: new Set(), bounces: 0, t: 0, rot: 0 }); }
+    if ((!ORB.held && ORB.t > 0.3) || ORB.t >= 8 || !holding() || P.dead) { ORB.on = false; ORB.cd = 8; const near = foes().filter((e) => { const q = ctr(e), c = pc(); return Math.hypot(q.x - c.x, q.y - c.y) < 380; });
+      for (let k = 0; k < ORB.n; k++) { const q = orbPos(k), tgt = near.length ? near[k % near.length] : null; STARS.push({ x: q.x, y: q.y, vx: -Math.sin(q.a) * 640, vy: Math.cos(q.a) * 640, tgt, hit: new Set(), bounces: 0, t: 0, rot: 0 }); }
       snd('throw'); } }
   function step(dt) {
     orbStep(dt);
@@ -86,6 +91,7 @@
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); throwCd -= dt;
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) { I.__v4eat = true; if (!ORB.on && ORB.cd <= 0) orbStart(); }
+    ORB.held = !!(holding() && I && I.act && I.act('use'));
     if (holding() && I && I.act && !blocked && !P.dead && !ORB.on && I.act('attack') && throwCd <= 0) { throwCd = 0.5; count++; if (count % 5 === 0) special(); else fan(); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
@@ -111,7 +117,7 @@
       FANGS.forEach((f) => { g.lineCap = 'round'; for (let k = 1; k < f.tr.length; k++) { const u = k / f.tr.length; g.globalAlpha = 0.7 * u; g.strokeStyle = '#c01020'; g.lineWidth = 1 + u * 2.5; g.beginPath(); g.moveTo(f.tr[k - 1][0] + ox, f.tr[k - 1][1] + oy); g.lineTo(f.tr[k][0] + ox, f.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; });
       g.globalCompositeOperation = 'source-over';
       FANGS.forEach((f) => { g.save(); g.translate(Math.round(f.x + ox), Math.round(f.y + oy)); g.rotate(f.ang || 0); for (let k = 0; k < 13; k++) { const kk = k / 13, wd = Math.max(1, Math.round(3.4 * (1 - kk))); g.fillStyle = k < 3 ? '#c01828' : k > 11 ? '#ffffff' : '#d8d0bc'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, wd); g.fillStyle = '#efe8d8'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, 1); } g.restore(); });
-      if (ORB.on) for (let k = 0; k < 6; k++) { const q = orbPos(k); g.save(); g.translate(Math.round(q.x + ox), Math.round(q.y + oy)); g.rotate(t * 30 + k); g.drawImage(ART, -ART.width / 2, -ART.height / 2); g.restore();
+      if (ORB.on) for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); g.save(); g.translate(Math.round(q.x + ox), Math.round(q.y + oy)); g.rotate(t * 30 + k); g.drawImage(ART, -ART.width / 2, -ART.height / 2); g.restore();
         g.globalCompositeOperation = 'lighter'; const go = g.createRadialGradient(q.x + ox, q.y + oy, 0, q.x + ox, q.y + oy, 13); go.addColorStop(0, 'rgba(' + RED + ',0.55)'); go.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = go; g.fillRect(q.x + ox - 13, q.y + oy - 13, 26, 26); g.globalCompositeOperation = 'source-over'; if (FX.light) FX.light(q.x, q.y, 0.4, 0.08, 0.12); }
       STARS.forEach((s) => { const img = s.big ? BIG : ART; g.save(); g.translate(Math.round(s.x + ox), Math.round(s.y + oy)); g.rotate(s.rot); g.drawImage(img, -img.width / 2, -img.height / 2); g.restore();
         g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(s.x + ox, s.y + oy, 0, s.x + ox, s.y + oy, s.big ? 22 : 12); gr.addColorStop(0, 'rgba(' + RED + ',' + (0.5 + beat * 0.3) + ')'); gr.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = gr; g.fillRect(s.x + ox - 22, s.y + oy - 22, 44, 44); g.globalCompositeOperation = 'source-over'; if (FX.light) FX.light(s.x, s.y, 0.6, 0.12, 0.2); });

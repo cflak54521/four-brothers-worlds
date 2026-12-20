@@ -72,7 +72,7 @@
     l.forEach((c) => {
       const r = el('div', 'v3row' + (c.id === curC ? ' on' : '')); r.append(portrait(c));
       const t = el('div', 'v3grow'); t.append(el('div', 'nm', c.name || 'Hero'), el('div', 'meta', SPN[c.species] || c.species)); r.append(t);
-      r.append(btn('Delete', 'small del', () => { if (!confirm('Delete ' + (c.name || 'this character') + ' for good?')) return; setChars(chars().filter((q) => q.id !== c.id)); allKeys().filter((k) => k.endsWith('@c' + c.id)).forEach(rm); if (curC === c.id) { curC = null; raw.set('v3_curchar', null); } charScreen(); }));
+      r.append(btn('Delete', 'small del', () => { /* (this site, Caleb 2026-12-19: no second-chance box for now, lots of test characters) */ setChars(chars().filter((q) => q.id !== c.id)); allKeys().filter((k) => k.endsWith('@c' + c.id)).forEach(rm); if (curC === c.id) { curC = null; raw.set('v3_curchar', null); } charScreen(); }));
       r.onclick = () => pickChar(c.id);
       b.append(r);
     });
@@ -134,7 +134,7 @@
       const r = el('div', 'v3row' + (w.id === curW ? ' on' : '')); const t = el('div', 'v3grow');
       const beaten = Object.keys(RW.WORLDS).filter((id) => raw.get('bossdead_' + id + '@w' + w.id, false)).map((id) => RW.WORLDS[id].name || id);
       t.append(el('div', 'nm', w.name), el('div', 'meta', beaten.length ? 'Beaten: ' + beaten.join(', ') : 'No bosses beaten yet')); r.append(t);
-      r.append(btn('Delete', 'small del', () => { if (!confirm('Delete the world "' + w.name + '" and everything built in it?')) return; setWorlds(worlds().filter((q) => q.id !== w.id)); allKeys().filter((k) => k.endsWith('@w' + w.id)).forEach(rm); if (curW === w.id) { curW = null; raw.set('v3_curworld', null); } worldScreen(); }));
+      r.append(btn('Delete', 'small del', () => { /* (this site, Caleb 2026-12-19: no second-chance box for now, lots of test worlds) */ setWorlds(worlds().filter((q) => q.id !== w.id)); allKeys().filter((k) => k.endsWith('@w' + w.id)).forEach(rm); if (curW === w.id) { curW = null; raw.set('v3_curworld', null); } worldScreen(); }));
       r.onclick = () => play(w.id);
       b.append(r);
     });
