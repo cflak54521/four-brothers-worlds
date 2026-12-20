@@ -640,3 +640,11 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   stream of small 3-shade runes down two side channels (slower), fuller, feathered guard, chevron grip, 35% bigger. Side
   zigzag straightened (test branch). Chests next: under the bag like Terraria, 60 slots, drag/spread/gather, shift-click,
   Take all / Put all / Quick stack / Sort, rename by clicking the title, crafting moves to the right while a chest is open.
+- 2026-12-20 later (all live): chests under the bag (60 slots, drag/spread/gather, shift-click, Take all / Put all / Quick
+  stack / Sort, rename, name on hover, lid creak); hotbar returns after the bag's X; admin dummy hitbox matches its drawing;
+  god mode = endless mana; staff circle: hold right to charge (up to 3 s: grows, spins, glows, shakes, rising hum), let go:
+  pillar 800-4000 with a bigger impact; sword normal swing x5 (Zenith unchanged); shield: right click = ground slam (leap ~8
+  blocks, slam, huge shockwave, heals 10%, stronger from higher), perfect block = front hit within 0.3 s of a bash (no
+  damage + counter), bash 1.5x far / 2x damage, ghost-shield trail, beating heart veins, orbiting runes, block sparks.
+- Unsolved: hero invisible once after a comet while flying in noclip + god mode (could not reproduce).
+- To do: other legendaries symmetrical/detailed like the sword; staff rune stream around the orb.
