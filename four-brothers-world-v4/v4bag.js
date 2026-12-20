@@ -149,7 +149,8 @@
       }
       // gear sets beside the equipment
       const eq = document.querySelector('#statsbox .v3equip') || document.querySelector('#statsbox .wearing');
-      if (eq && !document.querySelector('#statsbox .v4sets')) { const box = el('div', 'v4sets'); box.append(el('span', 'lbl v4setlbl', 'Gear sets'));   /* (Caleb 2026-12-19: what is F1 F2 F3) now labelled: 3 saved sets of armour and trinkets */
+      document.querySelectorAll('.v4sets').forEach((x, i) => { if (i) x.remove(); });   // (Caleb 2026-12-19: F1 F2 F3 over and over) only ever one row of gear-set buttons
+      if (eq && !document.querySelector('.v4sets')) { const box = el('div', 'v4sets'); box.append(el('span', 'lbl v4setlbl', 'Gear sets'));   /* (Caleb 2026-12-19: what is F1 F2 F3) now labelled: 3 saved sets of armour and trinkets */
         [1, 2, 3].forEach((k) => { const b = el('button', 'btn small' + ((flags().v4set || 1) === k ? ' primary' : ''), String(k)); b.type = 'button'; b.title = (flags().v4set || 1) === k ? 'Gear set ' + k + ' (wearing now). Click again, or press F' + k + ', to save the armour and trinkets you wear into it.' : 'Switch to gear set ' + k + ' (or press F' + k + '): swaps in the armour and trinkets saved there'; b.onclick = () => gearSet(k); box.append(b); });
         eq.after(box); }
       // the hint line knows about the new clicks
