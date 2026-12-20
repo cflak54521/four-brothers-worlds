@@ -28,18 +28,20 @@
   // (Caleb 2026-12-20: more detail on the wings, stars inside that twinkle) the bow drawn at twice the detail (28x60, shown at
   // the same size): glass wings with a bright edge and a dark outline, a night sky inside full of stars that twinkle (8 frames),
   // crystal shards at the tips, and a silver grip with a blue gem
-  function bowArt3(fr) {   /* (Caleb) an ornate crystal bow, 2 heroes tall: nebula inside, constellation lines, comet on the grip, silver filigree */
-  const W = 46, H = 78, c = mk(W, H), g = c.ctx, CY = 39, GX = 30;
+  function bowArt3(fr, O) { O = O || {};   /* (Caleb 2026-12-20) the grand bow, shape A: a wing of crystal blades, night blue */
+  const W = O.W || 46, H = O.H || 78, c = mk(W, H), g = c.ctx, CY = O.CY || 39, GX = O.GX || 30;
   const hs = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
   const M = new Map(), key = (x, y) => x + ',' + y, hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), tohx = (r) => '#' + r.map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''),
     put = (x, y, col, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; a = a == null ? 1 : a; const old = M.get(key(x, y)); if (a < 1 && old && old[1] === 1) { const A = hx(old[0]), B = hx(col); M.set(key(x, y), [tohx(A.map((v, i) => v + (B[i] - v) * a)), 1]); return; } M.set(key(x, y), [col, a]); };
   // the limb centre line, from the grip (t=0) to the tip (t=1); sd -1 is the top limb
-  const cl = (t, sd) => ({ x: GX + 4.5 * Math.sin(t * Math.PI * 0.85) - 22 * t * t, y: CY + sd * (6 + t * 28) });
-  const wid = (t) => 9 - 5.5 * t;
-  const NEB = ['#1b0c3a', '#2c1260', '#4a1a86', '#7a2aa8', '#b04aa8', '#e070b8'];
+  const cl = O.cl ? (t, sd) => O.cl(t, sd, GX, CY) : (t, sd) => ({ x: GX + 4.5 * Math.sin(t * Math.PI * 0.85) - 22 * t * t, y: CY + sd * (6 + t * 28) });
+  const wid = O.wid || ((t) => 9 - 5.5 * t);
+  const NEB = O.neb || ['#1b0c3a', '#2c1260', '#4a1a86', '#7a2aa8', '#b04aa8', '#e070b8'], FC = O.fc || ['#ffffff', '#ffd8f6', '#f0b8f6', '#c070e8', '#8a40c8', '#4a2088'];
   const shape = new Set(), edge = new Set();
+  if (O.halo) { const R = O.halo, hx0 = GX + 1, hy0 = CY - 1; for (let k = 0; k < 360; k++) { const an = k / 360 * Math.PI * 2; if (Math.cos(an) < -0.35) continue; for (let w = 0; w < 2; w++) { const x = Math.round(hx0 + Math.cos(an) * (R + w)), y = Math.round(hy0 + Math.sin(an) * (R + w)); put(x, y, w ? '#8a94ac' : (k % 30 < 4 ? '#ffffff' : '#d8deec')); shape.add(key(x, y)); } }
+    for (let k = 0; k < 7; k++) { const an = -Math.PI * 0.38 + k * Math.PI * 0.76 / 6, x = Math.round(hx0 + Math.cos(an) * (R + 4)), y = Math.round(hy0 + Math.sin(an) * (R + 4)); const tw = 0.4 + 0.6 * Math.max(0, Math.sin(fr * 0.785 + k * 1.3)); put(x, y, '#ffffff', 1); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => put(x + dx, y + dy, '#cfe0ff', tw)); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => shape.add(key(x + dx, y + dy))); shape.add(key(x, y)); } }
   [-1, 1].forEach((sd) => {
-    const S = []; for (let i = 0; i <= 200; i++) { const t = i / 200, p = cl(t, sd), q = cl(Math.min(1, t + 0.005), sd), r = cl(Math.max(0, t - 0.005), sd); const tx = q.x - r.x, ty = q.y - r.y, L = Math.hypot(tx, ty) || 1; let nx = -ty / L, ny = tx / L; if (nx < 0) { nx = -nx; ny = -ny; } S.push({ t, x: p.x, y: p.y, nx, ny }); }
+    const S = []; for (let i = 0; i <= 120; i++) { const t = i / 120, p = cl(t, sd), q = cl(Math.min(1, t + 0.005), sd), r = cl(Math.max(0, t - 0.005), sd); const tx = q.x - r.x, ty = q.y - r.y, L = Math.hypot(tx, ty) || 1; let nx = -ty / L, ny = tx / L; if (nx < 0) { nx = -nx; ny = -ny; } S.push({ t, x: p.x, y: p.y, nx, ny }); }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let best = null, bd = 1e9; for (const s of S) { const d = (x + 0.5 - s.x) ** 2 + (y + 0.5 - s.y) ** 2; if (d < bd) { bd = d; best = s; } }
       const d = Math.sqrt(bd), w = wid(best.t) / 2; if (d > w) continue;
       const side = ((x + 0.5 - best.x) * best.nx + (y + 0.5 - best.y) * best.ny); // + = outer (away from the string)
@@ -50,39 +52,48 @@
       else { const n = hs(Math.floor(x / 2) * 7 + Math.floor(y / 2) * 31) * 0.6 + hs(x * 3 + y * 17) * 0.4, base = 1 + (side + w) / (2 * w) * 2.6 + n * 1.8; put(x, y, NEB[Math.max(0, Math.min(5, Math.floor(base)))]); }
     }
     // filigree curls just outside the silver edge
-    [0.12, 0.27, 0.42, 0.57, 0.72].forEach((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 200)], w = wid(t) / 2 + 0.6; const ex = Math.round(p.x + s.nx * w), ey = Math.round(p.y + s.ny * w); put(ex, ey, '#d8deec'); put(ex, ey + sd, '#8a94ac'); shape.add(key(ex, ey)); shape.add(key(ex, ey + sd)); });
+    [0.12, 0.27, 0.42, 0.57, 0.72].forEach((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 120)], w = wid(t) / 2 + 0.6; const ex = Math.round(p.x + s.nx * w), ey = Math.round(p.y + s.ny * w); put(ex, ey, '#d8deec'); put(ex, ey + sd, '#8a94ac'); shape.add(key(ex, ey)); shape.add(key(ex, ey + sd)); });
     // crystal fins on the outer side, swept back toward the tip
-    [[0.14, 10], [0.4, 9.5], [0.66, 8], [0.88, 5.5]].forEach(([t, len], fi) => { const s = S[Math.round(t * 200)], w = wid(t) / 2; const bx = s.x + s.nx * w, by = s.y + s.ny * w;
-      const tx = cl(Math.min(1, t + 0.01), sd).x - cl(t, sd).x, ty = cl(Math.min(1, t + 0.01), sd).y - cl(t, sd).y, L = Math.hypot(tx, ty); const ax = bx + s.nx * len + tx / L * len * 1.05, ay = by + s.ny * len * 0.85 + ty / L * len * 1.05;
-      const b2x = bx + tx / L * 6, b2y = by + ty / L * 6, b1x = bx - tx / L * 1.5, b1y = by - ty / L * 1.5;
+    (O.fins || [[0.14, 10], [0.4, 9.5], [0.66, 8], [0.88, 5.5]]).forEach(([t, len, sw], fi) => { sw = sw == null ? 1.05 : sw; { const s = S[Math.round(t * 120)], w = wid(t) / 2; const bx = s.x + s.nx * w, by = s.y + s.ny * w;
+      const tx = cl(Math.min(1, t + 0.01), sd).x - cl(t, sd).x, ty = cl(Math.min(1, t + 0.01), sd).y - cl(t, sd).y, L = Math.hypot(tx, ty); const ax = bx + s.nx * len + tx / L * len * sw, ay = by + s.ny * len * 0.85 + ty / L * len * sw;
+      const bw2 = O.W ? len * (O.finNoOut ? 0.8 : 0.55) : 6, bw1 = O.W ? len * (O.finNoOut ? 0.2 : 0.12) : 1.5, b2x = bx + tx / L * bw2, b2y = by + ty / L * bw2, b1x = bx - tx / L * bw1, b1y = by - ty / L * bw1;
       const tri = (x, y) => { const s1 = (b2x - b1x) * (y - b1y) - (b2y - b1y) * (x - b1x), s2 = (ax - b2x) * (y - b2y) - (ay - b2y) * (x - b2x), s3 = (b1x - ax) * (y - ay) - (b1y - ay) * (x - ax); return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0); };
       for (let y = Math.floor(Math.min(ay, b1y, b2y)) - 1; y <= Math.ceil(Math.max(ay, b1y, b2y)) + 1; y++) for (let x = Math.floor(Math.min(ax, b1x, b2x)) - 1; x <= Math.ceil(Math.max(ax, b1x, b2x)) + 1; x++) { if (!tri(x + 0.5, y + 0.5) || shape.has(key(x, y)) && !M.has(key(x, y))) continue; if (edge.has(key(x, y))) continue;
-        const along = ((x - bx) * (ax - bx) + (y - by) * (ay - by)) / (len * len * 1.9), lx = ax - b1x, ly = ay - b1y, ld = Math.abs((x + 0.5 - b1x) * ly - (y + 0.5 - b1y) * lx) / Math.hypot(lx, ly); put(x, y, ld < 1 ? (along > 0.5 ? '#ffffff' : '#ffd8f6') : along > 0.7 ? '#f0b8f6' : along > 0.4 ? '#c070e8' : along > 0.15 ? '#8a40c8' : '#4a2088'); shape.add(key(x, y)); }
-      put(Math.round(ax), Math.round(ay), '#ffffff', 0.6 + 0.4 * Math.max(0, Math.sin(fr * 0.8 + fi * 2 + (sd > 0 ? 1 : 0)))); });
+        const along = ((x - bx) * (ax - bx) + (y - by) * (ay - by)) / (len * len * 1.9), lx = ax - b1x, ly = ay - b1y, ld = Math.abs((x + 0.5 - b1x) * ly - (y + 0.5 - b1y) * lx) / Math.hypot(lx, ly); put(x, y, ld < 1 ? (along > 0.5 ? FC[0] : FC[1]) : along > 0.7 ? FC[2] : along > 0.4 ? FC[3] : along > 0.15 ? FC[4] : FC[5]); if (!O.finNoOut) shape.add(key(x, y)); }
+      put(Math.round(ax), Math.round(ay), '#ffffff', 0.6 + 0.4 * Math.max(0, Math.sin(fr * 0.8 + fi * 2 + (sd > 0 ? 1 : 0)))); (c.fins || (c.fins = [])).push({ x: ax, y: ay, sd, fi }); } });
     // constellation inside the limb: three stars joined by faint lines, twinkling
-    const st = [0.18, 0.4, 0.62, 0.84].map((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 200)], o = (i % 2 ? 1 : -1) * wid(t) * 0.18; return { x: Math.round(p.x + s.nx * o), y: Math.round(p.y + s.ny * o) }; });
+    const st = [0.18, 0.4, 0.62, 0.84].map((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 120)], o = (i % 2 ? 1 : -1) * wid(t) * 0.18; return { x: Math.round(p.x + s.nx * o), y: Math.round(p.y + s.ny * o) }; });
     for (let i = 0; i < st.length - 1; i++) { const a = st[i], b = st[i + 1], n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)); for (let k = 1; k < n; k++) { const x = Math.round(a.x + (b.x - a.x) * k / n), y = Math.round(a.y + (b.y - a.y) * k / n); if (M.has(key(x, y)) && !edge.has(key(x, y))) put(x, y, '#9ab8ff', 0.55); } }
     st.forEach((s, i) => { const tw = 0.5 + 0.5 * Math.max(0, Math.sin(fr * 0.785 * 2 + i * 1.7 + (sd > 0 ? 2.3 : 0))); put(s.x, s.y, '#ffffff', 1); if (tw > 0.7) { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (M.has(key(s.x + dx, s.y + dy)) && !edge.has(key(s.x + dx, s.y + dy))) put(s.x + dx, s.y + dy, '#cfe0ff', tw * 0.8); }); } });
     // silver hook at the tip, where the string ties on
-    const tp = cl(1, sd); [[0, 0], [-1, 0], [-1, sd], [-2, sd], [-2, sd * 2], [-1, sd * 3], [0, sd * 3], [1, sd * 2]].forEach(([dx, dy], i) => { const x = Math.round(tp.x) + dx, y = Math.round(tp.y) + dy; put(x, y, i === 3 ? '#ffffff' : i % 2 ? '#e8ecf6' : '#a8b0c4'); shape.add(key(x, y)); });
+    const tp = cl(1, sd); if (O.horn) { for (let k = 0; k <= 60; k++) { const q = k / 60, an = Math.PI * 0.5 + q * Math.PI * 1.7, r = O.horn * (1 - q * 0.75), cx = tp.x - O.horn * 0.2, cy = tp.y + sd * O.horn * 0.1; const x = Math.round(cx + Math.cos(an) * r * -1), y = Math.round(cy + sd * Math.sin(an) * -r); const th = q < 0.5 ? 1 : 0; for (let o = 0; o <= th; o++) { put(x, y + sd * o, q < 0.15 ? '#ffffff' : (k % 6 < 2 ? '#e8ecf6' : '#a8b0c4')); shape.add(key(x, y + sd * o)); } } }
+    if (!O.horn) ([[0, 0], [-1, 0], [-1, sd], [-2, sd], [-2, sd * 2], [-1, sd * 3], [0, sd * 3], [1, sd * 2]]).forEach(([dx, dy], i) => { const x = Math.round(tp.x) + dx, y = Math.round(tp.y) + dy; put(x, y, i === 3 ? '#ffffff' : i % 2 ? '#e8ecf6' : '#a8b0c4'); shape.add(key(x, y)); });
   });
   // the grip: silver, with wraps; a comet carved on it below the gem
-  for (let y = CY - 6; y <= CY + 6; y++) for (let x = GX - 2; x <= GX + 3; x++) { const e = x === GX - 2 ? '#7a8498' : x === GX + 3 ? '#e8ecf6' : (y % 3 === 0 ? '#9aa4b8' : x === GX + 2 ? '#d8deec' : '#b8c0d4'); put(x, y, e); shape.add(key(x, y)); }
+  const GH = O.gripH || 6; for (let y = CY - GH; y <= CY + GH; y++) for (let x = GX - 2; x <= GX + 3; x++) { const e = x === GX - 2 ? '#7a8498' : x === GX + 3 ? '#e8ecf6' : (y % 3 === 0 ? '#9aa4b8' : x === GX + 2 ? '#d8deec' : '#b8c0d4'); put(x, y, e); shape.add(key(x, y)); }
   // the guard wings above and below the gem
-  [-1, 1].forEach((sd) => [[4, 0], [5, 0], [5, 1], [6, 1], [6, 2], [7, 2], [4, 1]].forEach(([dx, dy]) => { const x = GX + dx, y = CY + sd * (6 - dy); put(x, y, dy === 2 ? '#ffffff' : '#c8d0e0'); shape.add(key(x, y)); }));
+  [-1, 1].forEach((sd) => [[4, 0], [5, 0], [5, 1], [6, 1], [6, 2], [7, 2], [4, 1]].forEach(([dx, dy]) => { const x = GX + dx, y = CY + sd * (GH - dy); put(x, y, dy === 2 ? '#ffffff' : '#c8d0e0'); shape.add(key(x, y)); }));
   // the comet carving: a bright head and a tail running up the grip
-  [[1, 5, '#ffffff'], [0, 4, '#cfe0ff'], [1, 4, '#9ab8ff'], [0, 3, '#7a9ae0'], [-1, 2, '#5a7ac8'], [-1, 1, '#4a5a98']].forEach(([dx, dy, col]) => put(GX + dx, CY + dy, col));
-  // the gem: a pink-white star heart, pulsing
-  const pul = 0.5 + 0.5 * Math.sin(fr * 0.785); const G = [[0, -3, '#e070b8'], [-1, -2, '#b04aa8'], [0, -2, '#ffb8e8'], [1, -2, '#e070b8'], [-2, -1, '#7a2aa8'], [-1, -1, '#e070b8'], [0, -1, '#ffffff'], [1, -1, '#ffb8e8'], [2, -1, '#b04aa8'], [-1, 0, '#b04aa8'], [0, 0, '#ffd8f4'], [1, 0, '#e070b8'], [0, 1, '#7a2aa8']];
-  G.forEach(([dx, dy, col]) => { put(GX + 1 + dx, CY + dy, col); shape.add(key(GX + 1 + dx, CY + dy)); }); put(GX + 1, CY - 1, '#ffffff', 1); if (pul > 0.6) { put(GX + 1, CY - 4, '#ffd8f4', pul * 0.7); put(GX + 4, CY - 1, '#ffd8f4', pul * 0.7); put(GX - 2, CY - 1, '#ffd8f4', pul * 0.5); }
+  [[1, 5, '#ffffff'], [0, 4, '#cfe0ff'], [1, 4, '#9ab8ff'], [0, 3, '#7a9ae0'], [-1, 2, '#5a7ac8'], [-1, 1, '#4a5a98']].forEach(([dx, dy, col]) => put(GX + dx, CY + dy + (O.gem ? O.gem + 2 : 0), col));
+  // the gem: a star heart, pulsing (O.gem = radius)
+  const pul = 0.5 + 0.5 * Math.sin(fr * 0.785), R = O.gem || 3, GC = O.gc || ['#ffffff', '#ffd8f4', '#ffb8e8', '#e070b8', '#b04aa8', '#7a2aa8'], gx0 = GX + 1, gy0 = CY - 1;
+  for (let dy = -R - 1; dy <= R + 1; dy++) for (let dx = -R - 1; dx <= R + 1; dx++) { const d = Math.abs(dx) + Math.abs(dy) * 0.85; if (d > R + 0.3) continue; const k = d / (R + 0.3), lit = (dx + dy < 0) ? 0 : 1; put(gx0 + dx, gy0 + dy, GC[Math.min(5, Math.floor(k * 4.5) + lit)]); shape.add(key(gx0 + dx, gy0 + dy)); }
+  put(gx0 - 1, gy0 - 1, '#ffffff'); put(gx0, gy0, '#ffffff');
+  if (pul > 0.5) [[0, -R - 2], [0, R + 2], [-R - 2, 0], [R + 2, 0]].forEach(([dx, dy]) => put(gx0 + dx, gy0 + dy, GC[1], pul * 0.8));
   // a dark outline round everything
   const out = []; shape.forEach((k) => { const [x, y] = k.split(',').map(Number); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (!shape.has(key(x + dx, y + dy))) out.push([x + dx, y + dy]); }); });
   out.forEach(([x, y]) => { if (!M.has(key(x, y))) put(x, y, '#07030e'); });
   M.forEach(([col, a], k) => { const [x, y] = k.split(',').map(Number); px(g, x, y, col, a); });
   c.tipTop = cl(1, -1); c.tipBot = cl(1, 1); c.grip = { x: GX, y: CY };
   return c; }
-  const FR = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => bowArt3(f));
-  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -7, -12, 13, 22); c.__noHD = true; return c; })();
+  const NB = { neb: ['#04081c', '#0a1238', '#132060', '#1e3488', '#3456b0', '#5e86dc'], fc: ['#ffffff', '#dcecff', '#a8c8ff', '#6a90e8', '#3a58b8', '#1a2a78'], gc: ['#ffffff', '#c8f0ff', '#5ad0e0', '#8a3ad8', '#3a1a6a', '#160830'] };   /* gem darker, teal and violet (Caleb) */
+  const HOT = ['#ffffff', '#ffffff', '#fff6e8', '#ffe4c0', '#ffc0e0', '#b890ff'];
+  const optA = (Z, spread) => Object.assign({ W: Math.ceil(84 * Z), H: Math.ceil(110 * Z), CY: Math.round(55 * Z), GX: Math.round(46 * Z), gem: Math.max(2, Math.round(5 * Z)), gripH: Math.max(4, Math.round(8 * Z)), horn: Math.max(3, Math.round(6 * Z)),
+    wid: (t) => (12 - 8 * t) * Z, cl: (t, sd, GX, CY) => ({ x: GX + 6 * Z * Math.sin(t * Math.PI * 0.85) - 32 * Z * t * t, y: CY + sd * (9 + t * 40) * Z }),
+    finNoOut: Z < 1.2, fins: (Z < 1.2 ? [[0.1, 16, 1.15], [0.32, 15, 1.2], [0.54, 13, 1.25], [0.75, 10, 1.2], [0.93, 6, 1]] : [[0.08, 15, 1.2], [0.24, 14, 1.25], [0.4, 13, 1.3], [0.55, 11, 1.3], [0.7, 9, 1.3], [0.84, 7, 1.2], [0.95, 5, 1]]).map(([t, l, w]) => [t, l * Z * (spread ? 1.3 : 1), spread ? w * 0.45 : w]) }, NB, spread ? { fc: HOT } : {});
+  const BOWC = {}; function bowFrame(Z, spread, f) { const k = Z.toFixed(2) + (spread ? 's' : 'n') + f; return BOWC[k] || (BOWC[k] = bowArt3(f, optA(Z, spread))); }
+  const FR = [bowFrame(0.62, false, 0)];
+  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -7, -9, 14, 18); c.__noHD = true; return c; })();
   const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 - 2 });
@@ -95,6 +106,7 @@
   const AU = RW.audio; let shimmer = null;
   function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
       const env = (node, vol, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
+      if (n === 'whoosh') { const k = v || 0, d = 0.25 + k * 0.5, s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; s2.loop = true; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(300 + k * 200, t); f.frequency.exponentialRampToValueAtTime(1800 + k * 1500, t + d * 0.4); f.frequency.exponentialRampToValueAtTime(260, t + d); s2.connect(f); env(f, 0.05 + k * 0.12, d, 0.02); s2.start(t); s2.stop(t + d + 0.05); }   /* (Caleb) a whoosh, bigger with charge */
       if (n === 'twang') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.12); env(o, 0.05, 0.16); o.start(t); o.stop(t + 0.18); const o2 = C.createOscillator(); o2.frequency.value = 2400; env(o2, 0.012, 0.2); o2.start(t); o2.stop(t + 0.22); }
       if (n === 'burst') [880, 1320, 1760].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (v || 0) * 0.25); env(o, [0.035, 0.02, 0.012][i], 0.45); o.start(t); o.stop(t + 0.5); });
       if (n === 'crack') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1200; s.connect(f); env(f, 0.22, 0.25, 0.002); s.start(t); s.stop(t + 0.28); const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.3); env(o, 0.12, 0.35, 0.002); o.start(t); o.stop(t + 0.37); }
@@ -106,13 +118,13 @@
       shimmer.o.frequency.setTargetAtTime(600 + k * 500, C.currentTime, 0.05); shimmer.o2.frequency.setTargetAtTime(606 + k * 505, C.currentTime, 0.05); shimmer.g.gain.setTargetAtTime(AU.muted ? 0 : 0.012 + k * 0.012, C.currentTime, 0.05); } catch (e) { /* only a sound */ } }
   // ---------------- shots, comets, falling stars ----------------
   const SHOTS = [], COMETS = [], STARS = [], PARTS = [];
-  let holdT = 0, wasDown = false, lastBurst = 0;
+  let holdT = 0, wasDown = false, lastBurst = 0, wasFull = false, lastDrawT = 0, lastA = null, tipAcc = 0; const DRIFT = [];
   const spark = (x, y, n, sp, life, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.4 + Math.random() * 0.6); PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: life, m: life, c: col || (i % 2 ? '#ffffff' : ICE) }); } };
-  function shoot() { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
+  function shoot() { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); snd('whoosh', 0); }
   function comet(ch) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
     COMETS.push({ x: c.x + Math.cos(a) * 12, y: c.y + Math.sin(a) * 12, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, t: 0, tail: [], hit: new Set(), dmg, k, done: false });
     if (RW.v4ripple) { const bx = c.x + Math.cos(a) * 14, by = c.y + Math.sin(a) * 14; RW.v4ripple(bx, by, { r: 50 + k * 60, d: 0.4, bend: true, push: k > 0.5, power: 260 }); RW.v4ripple(bx, by, { r: 26 + k * 30, d: 0.25, bend: false, w: 1.3 }); }   // (Caleb 2026-12-20) a sonic boom as it fires
-    snd('crack'); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
+    snd('crack'); snd('whoosh', k); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
   function rain(e, dmg) { const q = ctr(e); for (let i = 0; i < 5; i++) STARS.push({ e, x: q.x + (i - 2) * 6 + (Math.random() - 0.5) * 6, y0: q.y - 260 - Math.random() * 60, wait: 0.35 + i * 0.22 + Math.random() * 0.08, t: 0, dmg: Math.round(dmg * STAR_K), played: false }); }
   function step(dt) {
     for (let i = SHOTS.length - 1; i >= 0; i--) { const s = SHOTS[i]; s.t += dt; s.tr.push([s.x, s.y]); if (s.tr.length > 6) s.tr.shift(); s.vy += 120 * dt; let e = null, wall = false;
@@ -148,17 +160,50 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
-    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30 * 1.5,   /* (Caleb) bigger and brighter */ f = FR[Math.floor(performance.now() / 160) % 8], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
-      g.save(); g.translate(Math.round(c.x + Math.cos(a) * 13 - cam.x), Math.round(c.y + Math.sin(a) * 13 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
-      const u = h * 2 / 68, gx = 3, T1 = f.tipTop, T2 = f.tipBot;   /* (Caleb) 2 heroes tall */
+    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), now = performance.now(), t = now / 1000, ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3), k = down() ? Math.min(1, ch / 3) : 0, full = down() && ch >= 3;
+      // (Caleb 2026-12-20) the grand bow, drawn at the screen's own sharpness
+      const rr = Math.abs(g.getTransform().a) || 1, Z = Math.max(0.62, Math.min(2.5, Math.round(rr * 2) / 2 * 0.62)), fi = Math.floor(now / 160) % 8, f = bowFrame(Z, full, fi), T1 = f.tipTop, T2 = f.tipBot, u = h * 2 / (T2.y - T1.y), gx = 3;
+      const ox0 = Math.round(c.x + Math.cos(a) * 13 - cam.x), oy0 = Math.round(c.y + Math.sin(a) * 13 - cam.y), ca = Math.cos(a), sa = Math.sin(a);
+      const L = (sx2, sy2) => ({ x: gx + (sx2 - f.grip.x) * u, y: (sy2 - f.grip.y) * u }), W2 = (p2) => ({ x: ox0 + cam.x + ca * p2.x - sa * p2.y, y: oy0 + cam.y + sa * p2.x + ca * p2.y });
+      if (full && !wasFull) { const wq = W2(L(f.grip.x, f.grip.y)); spark(wq.x, wq.y, 30, 200, 0.5); RW.fx.flash && RW.fx.flash('#cfe0ff', 0.25); snd('burst', 1); } wasFull = full;
+      g.save(); g.translate(ox0, oy0); g.rotate(a); g.imageSmoothingEnabled = false;
+      const G = L(f.grip.x + 1, f.grip.y - 1);
+      // behind: the spinning ring of stars round the gem, and the tiny stars orbiting the whole bow (back half)
+      g.save(); g.globalCompositeOperation = 'lighter'; const RR = 7.5 + 1.5 * k, spin = t * (1.2 + 4 * k);
+      g.globalAlpha = 0.35 + 0.3 * k; g.strokeStyle = '#8ab0ff'; g.lineWidth = 0.6; g.beginPath(); g.arc(G.x, G.y, RR, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 10; i++) { const an = spin + i / 10 * Math.PI * 2, x = G.x + Math.cos(an) * RR, y = G.y + Math.sin(an) * RR; g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); g.fillStyle = i % 3 ? '#cfe0ff' : '#ffffff'; g.fillRect(x - 0.5, y - 0.5, i % 3 ? 1 : 1.5, i % 3 ? 1 : 1.5); }
+      /* (the orbiting stars are drawn in front, below) */
+      g.restore();
       g.drawImage(f, Math.round(gx - f.grip.x * u), Math.round(-f.grip.y * u), Math.round(f.width * u), Math.round(f.height * u));
-      const tx1 = gx + (T1.x - 1 - f.grip.x) * u, ty1 = (T1.y + 3 - f.grip.y) * u, ty2 = (T2.y - 3 - f.grip.y) * u;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      // the fins: glow while charging, twinkle always, joined by star lines at full charge
+      const fins = (f.fins || []).map((q) => Object.assign(L(q.x, q.y), { sd: q.sd, fi: q.fi }));
+      fins.forEach((q, i) => { const tw = Math.max(0, Math.sin(t * 3 + i * 1.7)); const gA = 0.15 * tw + 0.6 * k; if (gA > 0.02) { const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 3 + 4 * k); gr.addColorStop(0, 'rgba(220,236,255,' + Math.min(1, gA) + ')'); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.fillRect(q.x - 8, q.y - 8, 16, 16); }
+        if (tw > 0.97) { g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(q.x - 1.5, q.y - 0.25, 3, 0.5); g.fillRect(q.x - 0.25, q.y - 1.5, 0.5, 3); } });
+      if (full) { [-1, 1].forEach((sd) => { const row = fins.filter((q) => q.sd === sd).sort((p1, p2) => p1.fi - p2.fi); g.globalAlpha = 0.6 + 0.3 * Math.sin(t * 8); g.strokeStyle = '#e8f0ff'; g.lineWidth = 0.6; g.shadowColor = '#9ab8ff'; g.shadowBlur = 4; g.beginPath(); row.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y))); g.stroke(); g.shadowBlur = 0; row.forEach((q) => { g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(q.x - 1, q.y - 1, 2, 2); }); }); }
+      // the gem: bigger glow, brighter while charging
+      { const gr = g.createRadialGradient(G.x, G.y, 0, G.x, G.y, 4 + 7 * k); gr.addColorStop(0, 'rgba(200,240,255,' + (0.35 + 0.6 * k) + ')'); gr.addColorStop(0.5, 'rgba(140,60,220,' + (0.2 + 0.4 * k) + ')'); gr.addColorStop(1, 'rgba(60,20,120,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(G.x - 12, G.y - 12, 24, 24); }
+      // crystal shards floating round it
+      for (let i = 0; i < 4; i++) { const an = t * 0.7 + i * 1.57, x = gx + 10 + Math.cos(an) * 4 + (i % 2) * 3, y = (i - 1.5) * h * 0.42 + Math.sin(t * 1.6 + i) * 2; g.globalAlpha = 0.85; g.fillStyle = '#6a90e8'; g.beginPath(); g.moveTo(x, y - 2.5); g.lineTo(x + 1.2, y); g.lineTo(x, y + 2.5); g.lineTo(x - 1.2, y); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 0.3, y - 1.8, 0.6, 1.4); }
+      // tiny stars orbiting (front half)
+      for (let i = 0; i < 7; i++) { const an = t * 0.6 + i / 7 * Math.PI * 2; g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4 + i * 2); g.fillStyle = i % 2 ? '#cfe0ff' : '#ffffff'; g.fillRect(gx - 2 + Math.cos(an) * 16, Math.sin(an) * h * 1.0, 1, 1); }
+      g.restore();
       // the string: a chain of tiny stars, pulled back while charging
-      const sx = tx1 - draw * 9; g.save(); g.shadowColor = '#9ab8ff'; g.shadowBlur = 6; g.strokeStyle = 'rgba(207,224,255,' + (0.55 + 0.25 * Math.sin(performance.now() / 300)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx1, ty1); g.lineTo(sx, 0); g.lineTo(tx1, ty2); g.stroke(); g.restore();   // (Caleb) a glowing string
-      for (let k = 0; k <= 16; k++) { const q = k / 16, y = ty1 + (ty2 - ty1) * q, x = q < 0.5 ? tx1 + (sx - tx1) * (q / 0.5) : sx + (tx1 - sx) * ((q - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
-      // the arrow of light, glowing brighter in bursts while charging
+      const A1 = L(T1.x - 2, T1.y + 4), A2 = L(T2.x - 2, T2.y - 4), sx = A1.x - draw * 9;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = '#9ab8ff'; g.shadowBlur = 5;
+      for (let i = 0; i <= 22; i++) { const q = i / 22, y = A1.y + (A2.y - A1.y) * q, x = q < 0.5 ? A1.x + (sx - A1.x) * (q / 0.5) : sx + (A2.x - sx) * ((q - 0.5) / 0.5), big = i % 4 === 0, tw = 0.55 + 0.45 * Math.sin(t * 6 + i * 1.3);
+        g.globalAlpha = tw; g.fillStyle = big ? '#ffffff' : '#bcd0ff'; if (big) { g.fillRect(x - 1, y - 0.3, 2, 0.6); g.fillRect(x - 0.3, y - 1, 0.6, 2); } else g.fillRect(x - 0.4, y - 0.4, 0.8, 0.8); }
+      g.restore();
+      // the arrow of light
       if (down()) { g.fillStyle = ICE; g.fillRect(Math.round(sx), 0, 12, 1); g.fillStyle = '#ffffff'; g.fillRect(Math.round(sx) + 10, -1, 3, 3); }
-      g.restore(); } catch (e) { /* only a look */ }
+      g.restore();
+      // stars drifting off the curled tips, and a faint star trail as you aim (world space)
+      const dtR = Math.min(0.05, (now - (lastDrawT || now)) / 1000); lastDrawT = now; const da = Math.abs(Math.atan2(Math.sin(a - (lastA == null ? a : lastA)), Math.cos(a - (lastA == null ? a : lastA)))); lastA = a;
+      tipAcc += dtR * 5; while (tipAcc > 1) { tipAcc -= 1; [L(T1.x - 3, T1.y), L(T2.x - 3, T2.y)].forEach((q) => { const w = W2(q); DRIFT.push({ x: w.x, y: w.y, vx: (Math.random() - 0.5) * 10, vy: -6 - Math.random() * 10, l: 1.4, m: 1.4 }); }); }
+      if (da > 0.03) { const n = Math.min(6, Math.round(da * 25)); for (let i = 0; i < n; i++) { const q = fins.length ? fins[Math.floor(Math.random() * fins.length)] : L(f.grip.x, f.grip.y), w = W2(q); DRIFT.push({ x: w.x, y: w.y, vx: 0, vy: 0, l: 0.6, m: 0.6, trail: true }); } }
+      for (let i = DRIFT.length - 1; i >= 0; i--) { const q = DRIFT[i]; q.l -= dtR; q.x += q.vx * dtR; q.y += q.vy * dtR; if (q.l <= 0) { DRIFT.splice(i, 1); continue; } g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (q.l / q.m) * (q.trail ? 0.45 : 0.85); g.fillStyle = q.trail ? '#9ab8ff' : '#ffffff'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), 1, 1); g.restore(); }
+      if (DRIFT.length > 160) DRIFT.splice(0, DRIFT.length - 160);
+    } catch (e) { /* only a look */ }
     return r;
   };
   const down = () => holding() && holdT > 0;
