@@ -167,6 +167,9 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
   const baseOpen = U.openModal, baseClose = U.closeModal;
   U.openModal = function (id) { document.body.classList.toggle('v4bagopen', id === 'inv'); const r = baseOpen.apply(this, arguments); if (id === 'inv') requestAnimationFrame(layout); return r; };
   U.closeModal = function () { document.body.classList.remove('v4bagopen'); return baseClose.apply(this, arguments); };
+  // (Caleb 2026-12-20: clicking X on the bag made the hotbar disappear) the X button calls the game's first close, not this one,
+  // so whenever the bag isn't open the bag-open look is taken off (and the hotbar shows again)
+  setInterval(() => { if (U.open !== 'inv' && document.body.classList.contains('v4bagopen')) document.body.classList.remove('v4bagopen'); }, 150);
   window.addEventListener('resize', layout);
 
   // hotbar slots at the bottom act like the bag's hotbar row while the bag is open

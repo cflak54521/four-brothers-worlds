@@ -99,4 +99,6 @@
     const bs = G().start;
     G().start = async function () { const r = await bs.apply(this, arguments); if (isTest()) { P.flags.rune = 14; P.flags.v3runeMig = 1; P.god = true; setTimeout(open, 600); say('Test world: every rune, god mode on. F9 for the test menu.'); } return r; };
   }, 200);
+  // (this site, Caleb 2026-12-20) god mode also gives endless mana
+  if (P && P.actions) { const bA = P.actions; P.actions = function () { if (P.god) { try { const m = P.maxMana ? P.maxMana() : 100; if (!(P.mana >= m)) P.mana = m; } catch (e) { /* */ } } return bA.apply(this, arguments); }; }
 })(window.RW);

@@ -13,7 +13,7 @@
   const P = RW.player, E = RW.ent, WD = RW.world, A = RW.art, R = RW.register;
   if (!P || !E || !WD || !A || !R || !R.item) return;
   const ID = 'v4_runestaff', TS = RW.TILE || 16, VIO = '170,110,255', PALE = '#efe4ff', MID = '#b48aff', DEEP = '#6a30d0';
-  const ORB_DMG = 120, CAST_MANA = 4, PILLAR_DMG = 2600, PILLAR_MANA = 40, PILLAR_CD = 6, R10 = 5 * TS;
+  const ORB_DMG = 120, CAST_MANA = 4, PILLAR_DMG = 2600 /* used only if no charge; charged: 800 to 4000 */, PILLAR_MANA = 40, PILLAR_CD = 6, R10 = 5 * TS;
   R.item({ id: ID, name: 'Staff of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: ORB_DMG, spd: 0.25, knock: 3, reach: 20, tier: 'legend', v4own: true, v3glowc: '#9a6aff', icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
     desc: 'Legendary mage staff. Left click (hold): orbs of rune light that fly where you aim and curve onto enemies. Right click: a rune circle on the floor, then a pillar of void light (6 s). Uses mana.' });
   // ---------------- the pictures ----------------
@@ -65,6 +65,17 @@
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
   // ---------------- right click: the rune circle and the pillar of void light ----------------
+  // (Caleb 2026-12-20) the charge: a hum that rises the longer you hold
+  let hum = null;
+  function humOn() { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted || hum) return; const C = AU.ctx, out = AU.sfxGain || AU.master, o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'sine'; o.frequency.value = 70; o2.frequency.value = 140; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.09, C.currentTime, 0.2);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start(); hum = { o, o2, g, f, C }; } catch (e) { hum = null; } }
+  function humSet(k) { if (!hum) return; const t = hum.C.currentTime; hum.o.frequency.setTargetAtTime(70 + k * 160, t, 0.05); hum.o2.frequency.setTargetAtTime(140 + k * 320, t, 0.05); hum.f.frequency.setTargetAtTime(500 + k * 1500, t, 0.05); hum.g.gain.setTargetAtTime(0.09 + k * 0.1, t, 0.05); }
+  function humOff() { if (!hum) return; const h = hum; hum = null; try { h.g.gain.setTargetAtTime(0.0001, h.C.currentTime, 0.05); setTimeout(() => { try { h.o.stop(); h.o2.stop(); } catch (e) { /* */ } }, 300); } catch (e) { /* */ } }
+  function chargeStep(dt, down) { const c = CIRCLES.find((q) => q.charging); if (!c) return;
+    if (down && holding() && !P.dead) { c.ch = Math.min(3, c.ch + dt); const k = c.ch / 3; c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.7 + 0.6 * k; c.glow = 0.35 * k; humSet(k);
+      if (RW.fx.shake) RW.fx.shake(0.4 + k * 2.2, 0.08); if (RW.fx.light) RW.fx.light(c.x, c.y - 20, 0.3 + k * 0.6, 0.2 + k * 0.3, 0.6 + k * 0.6); }
+    else { c.charging = false; c.t = 0.95; const k = c.ch / 3; c.dmg = Math.round(800 + 3200 * k); humOff(); } }
   function circle() {
     if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
     const m = RW.mouseWorld(), tx = Math.floor(m.x / TS); let ty = Math.floor(m.y / TS), n = 0; while (n++ < 40 && !(WD.solid(tx, ty + 1))) ty++; if (n >= 40) ty = Math.floor(m.y / TS);
@@ -72,13 +83,13 @@
     // and the pillar falls from the roof above, not through it
     const fy = ty + 1, ok = (x) => WD.solid(x, fy) && !WD.solid(x, fy - 1); let xl = tx, xr = tx; const n5 = Math.ceil(R10 / TS);
     while (xl > tx - n5 && ok(xl - 1)) xl--; while (xr < tx + n5 && ok(xr + 1)) xr++; let cy2 = ty; while (cy2 > ty - 60 && !WD.solid(tx, cy2 - 1)) cy2--;
-    P.mana -= PILLAR_MANA; pillarCd = PILLAR_CD; CIRCLES.push({ x: m.x, y: fy * TS, t: 0, hit: false, xl: xl * TS, xr: (xr + 1) * TS, roof: cy2 * TS }); snd('choir');
+    P.mana -= PILLAR_MANA; pillarCd = PILLAR_CD; CIRCLES.push({ x: m.x, y: fy * TS, t: 0, hit: false, xl: xl * TS, xr: (xr + 1) * TS, roof: cy2 * TS, charging: true, ch: 0, rot: 0, sc: 0.7, glow: 0 }); snd('choir'); humOn();
   }
   function updCircles(dt) {
-    for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; c.t += dt;
-      if (!c.hit && c.t >= 1.15) { c.hit = true; snd('boom'); RW.fx.shake && RW.fx.shake(7, 0.5); RW.fx.flashA = 0.5; RW.fx.flashC = '#cbb4ff';
-        if (RW.v4ripple) { RW.v4ripple(c.x, c.y, { shape: 'floor', r: 180, d: 0.7, dust: true, rocks: true, bend: true, pull: true, power: 380 }); RW.v4ripple(c.x, c.y - 40, { r: 110, d: 0.6, bend: true, w: 0.7 }); }   // (Caleb 2026-12-20) a ring along the floor, dust and rocks, the air ripples, enemies pulled in
-        foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, PILLAR_DMG, 6, 520); });
+    for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; if (c.charging) continue; c.t += dt; if (c.rot != null) c.rot += dt * (0.6 + (c.ch || 0) * 1.3);
+      if (!c.hit && c.t >= 1.15) { c.hit = true; const kk = (c.ch || 0) / 3; snd('boom'); setTimeout(() => snd('boom'), 90); RW.fx.shake && RW.fx.shake(8 + kk * 10, 0.6 + kk * 0.5); RW.fx.flashA = 0.55 + kk * 0.35; RW.fx.flashC = '#cbb4ff';   /* (Caleb) much more shake and weight, more the longer it charged */
+        if (RW.v4ripple) { RW.v4ripple(c.x, c.y, { shape: 'floor', r: 160 + kk * 120, d: 0.7, dust: true, rocks: true, bend: true, pull: true, power: 380 }); RW.v4ripple(c.x, c.y - 40, { r: 110, d: 0.6, bend: true, w: 0.7 }); }   // (Caleb 2026-12-20) a ring along the floor, dust and rocks, the air ripples, enemies pulled in
+        foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, c.dmg || PILLAR_DMG, 6, 520); });
         for (let k = 0; k < 40; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, l: 0.9, g: k % 4 === 0 ? k % GLY.length : -1 }); }
       if (c.t > 1.15 && c.t < 2.2 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
       if (c.t > 1.15 && c.t < 2.2 && RW.fx.spawn) { for (let k = 0; k < 6; k++) RW.fx.spawn({ x: c.x + (Math.random() - 0.5) * R10 * 1.4, y: c.y - 2, vx: (Math.random() - 0.5) * 60, vy: -200 - Math.random() * 300, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.4 ? '#ffffff' : '#b48aff', add: true, kind: Math.random() < 0.5 ? 'spark' : 'glow', size: 1 + (Math.random() < 0.3 ? 1 : 0), drag: 0.97 });
@@ -96,9 +107,9 @@
     pillarCd -= dt;
     if (holding() && I && I.act && !blocked && !P.dead) {
       if (I.act('attack')) { castT -= dt; if (castT <= 0) { castT = 0.24; cast(now); } } else castT = 0;
-      if (I.actHit && I.actHit('use')) circle(); if (I.act('use')) I.__v4eat = true;
+      if (I.actHit && I.actHit('use') && !CIRCLES.some((q) => q.charging)) circle(); if (I.act('use')) I.__v4eat = true;
     }
-    try { updOrbs(dt, now); updCircles(dt); } catch (e) { /* next frame */ }
+    try { chargeStep(dt, !!(I && I.act && I.act('use') && !blocked)); updOrbs(dt, now); updCircles(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
   // ---------------- drawing ----------------
@@ -125,13 +136,13 @@
   // star inside; it brightens until the pillar falls through it
   function ring(g, c, ox, oy, half) {
     if (half === 'back') return;
-    const u = c.t, R = Math.max(TS * 1.5, Math.min(R10, (c.y - c.roof) / 2 - 2)), cx = c.x + ox, cy = c.y + oy - 1 - R,   /* shrinks to fit a low room, never through the roof */ draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
+    const u = c.t, rv = c.rot != null ? c.rot : c.t, R = Math.max(TS * 1.5, Math.min(R10 * (c.sc || 1), (c.y - c.roof) / 2 - 2)), cx = c.x + ox, cy = c.y + oy - 1 - R,   /* shrinks to fit a low room, never through the roof */ draw = Math.max(0, Math.min(1, u / 0.6)), bright = Math.max(0, Math.min(1, (u - 0.5) / 0.6)), fade = u > 2.2 ? Math.max(0, 1 - (u - 2.2) / 1) : 1;
     if (fade <= 0) return; g.save(); g.beginPath(); g.rect(cx - R - 8, cy - R - 8, R * 2 + 16, R * 2 + 8); g.clip(); g.globalCompositeOperation = 'lighter';
-    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1); gr.addColorStop(0, 'rgba(' + VIO + ',' + (0.18 * draw + 0.22 * bright) * fade + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.1); gr.addColorStop(0, 'rgba(' + VIO + ',' + ((0.18 * draw + 0.22 * bright) * fade + (c.glow || 0)) + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
     for (let rg = 0; rg < 3; rg++) { const rr = R * [1, 0.82, 0.5][rg], n = Math.round(200 * draw); g.fillStyle = rg === 1 ? MID : PALE; g.globalAlpha = (0.55 + bright * 0.45) * fade;
-      for (let i = 0; i < n; i++) { const a = i / 200 * Math.PI * 2 + (rg % 2 ? -1 : 1) * u * (0.5 + rg * 0.25) - Math.PI / 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), rg ? 1 : 2, rg ? 1 : 2); } }
-    for (let i = 0; i < 14; i++) { if (i / 14 > draw) continue; const a = i / 14 * Math.PI * 2 + u * 0.5 - Math.PI / 2, gx = Math.round(cx + Math.cos(a) * R * 0.91), gy = Math.round(cy + Math.sin(a) * R * 0.91); g.globalAlpha = (0.7 + bright * 0.3) * fade; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(gx - 1 + p2 * 2, gy - 2 + v * 2, 2, 2)); }
-    g.globalAlpha = (0.5 + bright * 0.5) * fade * draw; g.strokeStyle = MID; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5 - u * 0.7, x = cx + Math.cos(a) * R * 0.5, y = cy + Math.sin(a) * R * 0.5; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();   // the star inside
+      for (let i = 0; i < n; i++) { const a = i / 200 * Math.PI * 2 + (rg % 2 ? -1 : 1) * rv * (0.5 + rg * 0.25) - Math.PI / 2; g.fillRect(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr), rg ? 1 : 2, rg ? 1 : 2); } }
+    for (let i = 0; i < 14; i++) { if (i / 14 > draw) continue; const a = i / 14 * Math.PI * 2 + rv * 0.5 - Math.PI / 2, gx = Math.round(cx + Math.cos(a) * R * 0.91), gy = Math.round(cy + Math.sin(a) * R * 0.91); g.globalAlpha = (0.7 + bright * 0.3) * fade; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(gx - 1 + p2 * 2, gy - 2 + v * 2, 2, 2)); }
+    g.globalAlpha = (0.5 + bright * 0.5) * fade * draw; g.strokeStyle = MID; g.lineWidth = 1; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5 - rv * 0.7, x = cx + Math.cos(a) * R * 0.5, y = cy + Math.sin(a) * R * 0.5; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();   // the star inside
     if (u > 1.15 && u < 1.6) { const sw = (u - 1.15) / 0.45; g.globalAlpha = 1 - sw; g.strokeStyle = PALE; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * (1 + sw * 0.6), 0, Math.PI * 2); g.stroke(); }   // a ring of light bursts outward as the pillar lands
     g.restore(); }
   const baseUnder = RW.fx.drawUnder;
