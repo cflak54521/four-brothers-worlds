@@ -111,6 +111,9 @@
       else if (K === 'ward') { if (Math.random() < dt * 22 * S * FI) { const a = Math.random() * 6.283; spawn({ x: c.x + Math.cos(a) * 30, y: c.y + Math.sin(a) * 36, vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, life: 0.4 + Math.random() * 0.3, color: pick(th.c), add: true, kind: 'spark', size: 1, grav: 0, drag: 0.9 }); } }
       else if (Math.random() < dt * 45 * S * FI) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.8, y: P.y + P.h - Math.random() * 6, vx: (Math.random() - 0.5) * 24, vy: -50 - Math.random() * 70, life: 0.7 + Math.random() * 0.6, color: pick(th.c), add: true, kind: Math.random() < 0.4 ? 'glow' : 'spark', size: 1, grav: -40, drag: 0.98 });
       if (FX.light) FX.light(c.x, c.y, 0.25 * S, 0.22 * S, 0.32 * S);
+      // (Caleb 2026-12-19: make every legendary itself more visible) a light in the weapon's own colour at your hand, so
+      // the weapon is lit even in pitch dark (the crown lights your head instead)
+      if (FX.light && S > 1) { const rgbA = th.rgb.split(',').map(Number), hx = K === 'crown' ? c.x : c.x + (P.face || 1) * 9, hy = K === 'crown' ? P.y - 4 : c.y; FX.light(hx, hy, 0.35 + rgbA[0] / 255 * 0.55, 0.35 + rgbA[1] / 255 * 0.55, 0.35 + rgbA[2] / 255 * 0.55); }
       if (S > 1 && (K === 'flame' || K === 'crown')) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; 0 && TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
         arcT -= dt; if (arcT <= 0) { arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
         if (K === 'flame') boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
@@ -153,6 +156,8 @@
   const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   // drawn twice: under (behind the hero, before the light: only the ghost king) and over (after the light, so they glow in the dark)
   function extrasOver(g, cam) { const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
+    { const hx = (th.k === 'crown' ? c.x : c.x + (P.face || 1) * 9) - cam.x, hy = (th.k === 'crown' ? P.y - 4 : c.y) - cam.y, R = 14, gw = g.createRadialGradient(hx, hy, 0, hx, hy, R);   // a soft halo round the weapon itself
+      gw.addColorStop(0, 'rgba(' + rgb + ',0.22)'); gw.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gw; g.fillRect(hx - R, hy - R, R * 2, R * 2); }
     extras(g, th.k, performance.now() / 1000, c.x - cam.x, c.y - cam.y, P.y - cam.y, P.y + P.h - cam.y, P.w, P.h, (a) => 'rgba(' + rgb + ',' + a.toFixed(3) + ')', FI, false); g.restore(); }
   function extras(g, K, t, cx, cy, top, feet, W, H, col, FI, under) {
     const f = P.face || 1; if (under !== (K === 'crown')) { if (K !== 'crown') return; }
