@@ -25,7 +25,21 @@
         if ((k * 7) % 5 === 1 && wd > 1) px(g, wx - 1, wy, '#ffffff', twinkle[(k + (sd > 0 ? 7 : 0)) % twinkle.length]); }
       for (let f = 0; f < 3; f++) { px(g, x + 3 - f * 3, y + sd * (11 + f), ICE, 0.75); px(g, x + 2 - f * 3, y + sd * (12 + f), '#5a7ac8', 0.6); } });
     return c; }
-  const FR = [0, 1, 2, 3].map((f) => bowArt([0, 1, 2, 3, 4, 5, 6, 7].map((k) => 0.5 + 0.5 * Math.sin(f * 1.6 + k * 2.3))));
+  // (Caleb 2026-12-20: more detail on the wings, stars inside that twinkle) the bow drawn at twice the detail (28x60, shown at
+  // the same size): glass wings with a bright edge and a dark outline, a night sky inside full of stars that twinkle (8 frames),
+  // crystal shards at the tips, and a silver grip with a blue gem
+  function bowArt2(fr) { const c = mk(28, 60), g = c.ctx, x = 12, y = 30, hs = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    [-1, 1].forEach((sd) => { for (let k = 0; k <= 28; k++) { const kk = k / 28, wx = x + Math.round(Math.sin(kk * 2.2) * 10 - kk * kk * 4), wy = y + sd * k, wd = Math.max(2, Math.round(8 - kk * 6));
+        px(g, wx + 1, wy, '#05060c', 1); px(g, wx - wd, wy, '#05060c', 1);   // the dark outline
+        for (let q = 0; q < wd; q++) { const col = q === 0 ? '#e8f0ff' : q === 1 ? '#9ab8ff' : q === wd - 1 ? '#0a1028' : ((k + q) % 4 === 0 ? '#22337a' : (k + q) % 3 === 0 ? '#1a2a6a' : '#101a48'); px(g, wx - q, wy, col, 1); }
+        for (let q = 2; q < wd - 1; q++) { const h = hs(k * 13 + q * 7 + (sd > 0 ? 99 : 0)); if (h > 0.84) { const tw = 0.35 + 0.65 * Math.max(0, Math.sin(fr * 0.8 + h * 40)); px(g, wx - q, wy, '#ffffff', tw); if (tw > 0.85 && q > 2) { px(g, wx - q + 1, wy, '#cfe0ff', 0.5); px(g, wx - q, wy - 1, '#cfe0ff', 0.5); } } } }
+      // crystal shards at the tip
+      const tx = x + Math.round(Math.sin(2.2) * 10 - 4), ty = y + sd * 28; [[0, 1, '#ffffff'], [-1, 1, '#cfe0ff'], [0, 2, '#9ab8ff'], [1, 0, '#cfe0ff'], [0, 3, '#5a7ac8'], [-1, 2, '#5a7ac8']].forEach(([dx, dy, col]) => px(g, tx + dx, ty + sd * dy, col, 1)); });
+    // the silver grip and its gem
+    for (let yy = -4; yy <= 4; yy++) { px(g, x - 2, y + yy, '#05060c', 1); px(g, x - 1, y + yy, '#e8ecf4', 1); px(g, x, y + yy, '#c8d0e0', 1); px(g, x + 1, y + yy, '#7a8498', 1); px(g, x + 2, y + yy, '#05060c', 1); }
+    [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]].forEach(([dx, dy]) => px(g, x + dx, y + dy, dx === 0 && dy === 0 ? '#ffffff' : '#5a7aff', 1));
+    return c; }
+  const FR = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => bowArt2(f));
   const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -5, -12, 10, 22); c.__noHD = true; return c; })();
   const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
@@ -92,11 +106,12 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
-    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30 * 1.5,   /* (Caleb) bigger and brighter */ f = FR[Math.floor(performance.now() / 180) % 4], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
+    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30 * 1.5,   /* (Caleb) bigger and brighter */ f = FR[Math.floor(performance.now() / 160) % 8], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
       g.save(); g.translate(Math.round(c.x + Math.cos(a) * 9 - cam.x), Math.round(c.y + Math.sin(a) * 9 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
       g.rotate(0); g.drawImage(f, -6 * s + 0, -15 * s, 14 * s, 30 * s);
       // the string: a chain of tiny stars, pulled back while charging
-      const sx = -1 * s - draw * 6; for (let k = 0; k <= 12; k++) { const u = k / 12, y = (-14 + u * 28) * s, x = u < 0.5 ? (-1 * s) + (sx + 1 * s) * (u / 0.5) : sx + (-1 * s - sx) * ((u - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+      const sx = -1 * s - draw * 6; g.save(); g.shadowColor = '#9ab8ff'; g.shadowBlur = 6; g.strokeStyle = 'rgba(207,224,255,' + (0.55 + 0.25 * Math.sin(performance.now() / 300)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1 * s, -14 * s); g.lineTo(sx, 0); g.lineTo(-1 * s, 14 * s); g.stroke(); g.restore();   // (Caleb) a glowing string
+      for (let k = 0; k <= 12; k++) { const u = k / 12, y = (-14 + u * 28) * s, x = u < 0.5 ? (-1 * s) + (sx + 1 * s) * (u / 0.5) : sx + (-1 * s - sx) * ((u - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       // the arrow of light, glowing brighter in bursts while charging
       if (down()) { g.fillStyle = ICE; g.fillRect(Math.round(sx), 0, 12, 1); g.fillStyle = '#ffffff'; g.fillRect(Math.round(sx) + 10, -1, 3, 3); }
       g.restore(); } catch (e) { /* only a look */ }
