@@ -76,9 +76,9 @@
     // enemies hurt and thrown back, rocks and dust, a crater; the heart beats and heals you 10% on landing. 1.2 s before the next.
     slamCd -= dt; perfectT = Math.max(0, perfectT - dt);
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) I.__v4eat = true;
-    if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('use') && !slam && slamCd <= 0) { slam = { st: P.ground ? 'up' : 'down', t: 0, y0: P.y }; if (P.ground) P.vy = -430; snd('bash'); }
+    if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('use') && !slam && slamCd <= 0) { slam = { st: P.ground ? 'up' : 'down', t: 0, y0: P.y }; if (P.ground) P.vy = -600; snd('bash'); }   // about 8 blocks up
     if (slam) { slam.t += dt; ghostT = Math.max(ghostT, 0.05);
-      if (slam.st === 'up' && (P.vy >= -40 || slam.t > 0.45)) slam.st = 'down';
+      if (slam.st === 'up' && (P.vy >= -40 || slam.t > 0.6)) slam.st = 'down';
       if (slam.st === 'down') { P.vy = Math.max(P.vy || 0, 950); P.vx *= 0.8; }
       if (slam.st === 'down' && (P.ground || slam.t > 2.5)) { const c = pc(), fy = P.y + P.h, fall = Math.max(0, fy - slam.y0 - P.h); slam = null; slamCd = 1.2; landSlam(c.x, fy, fall); } }
     ghostT -= dt; if (ghostT > 0 && GHOSTS.length < 40) GHOSTS.push({ x: P.x + P.w / 2, y: P.y + P.h / 2, a: aimA(), t: 0 });   // the ghost-shield trail
