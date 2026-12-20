@@ -290,6 +290,11 @@
   if (bOpts) U.renderOpts = function () { const r = bOpts.apply(this, arguments);
     try { const box = document.getElementById('optbody'); if (!box || box.querySelector('#v4wfxrow')) return r; const row = document.createElement('label'); row.className = 'opt-row'; row.id = 'v4wfxrow'; const t = document.createElement('span'); t.textContent = 'Weapon effects (sparks, lightning, glows around weapons)'; const sel = document.createElement('select');
       [['full', 'Full'], ['less', 'Less (faster)'], ['off', 'Off']].forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; if (level() === v) o.selected = true; sel.append(o); }); sel.onchange = () => { try { ST.set('v4_wfx', sel.value); } catch (e) { } };
-      row.append(t, sel); const fpsRow = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow) fpsRow.before(row); else box.append(row); } catch (e) { /* settings still work */ }
+      row.append(t, sel);
+      // (Caleb 2026-12-19) smooth light, on by default; turn off for the old blocky look (or a little more speed)
+      const r2 = document.createElement('label'); r2.className = 'opt-row'; r2.id = 'v4smoothrow'; const t2 = document.createElement('span'); t2.textContent = 'Smooth light (soft light between blocks; off = blocky, a little faster)'; const cb = document.createElement('input'); cb.type = 'checkbox';
+      try { cb.checked = !!ST.get('v4_smoothlight', 1); } catch (e) { cb.checked = true; } cb.onchange = () => { try { ST.set('v4_smoothlight', cb.checked ? 1 : 0); } catch (e) { } }; r2.append(t2, cb);
+      const fpsRow0 = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow0) fpsRow0.before(r2); else box.append(r2);
+      const fpsRow = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow) fpsRow.before(row); else box.append(row); } catch (e) { /* settings still work */ }
     return r; };
 })(window.RW);

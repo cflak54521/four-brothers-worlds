@@ -102,17 +102,20 @@
       eg.clearRect(0, 0, ew, eh);
       const mp = eg.createPattern(murk, 'repeat'); eg.save(); const mxo = (-(cam.x * 0.9 + t * 4) / half) % MN, myo = (-(cam.y + Math.sin(t * 0.2) * 20) / half) % MN; eg.translate(mxo - (sx / half) % MN, myo); eg.fillStyle = mp; eg.fillRect(-MN, -MN, ew + MN * 2, eh + MN * 2); eg.restore();
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(depthC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
+      let smw = true; try { smw = !!RW.store.get('v4_smoothlight', 1); } catch (e) { /* on */ } g.imageSmoothingEnabled = smw;   // (Caleb 2026-12-19) smooth light: the depth colour blends too
       g.globalAlpha = 0.55; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1;   // the murk, lighter
-      g.drawImage(depthC, sx, sy, SW, SH);
+      g.drawImage(depthC, sx, sy, SW, SH); g.imageSmoothingEnabled = false;
       // thin edges (partly filled small blocks): the same layer tint, only over the water part
       for (let k = 0; k < part.length; k += 3) { const mx = part[k], my = part[k + 1], v = part[k + 2], tc = TINT[layerAt(my + cy0, C)], h = Math.max(1, Math.round(C * v / 8));
         g.fillStyle = 'rgba(' + tc[0] + ',' + tc[1] + ',' + tc[2] + ',' + (tc[3] / 255).toFixed(2) + ')'; g.fillRect(Math.round(mx * C + ox), Math.round((my + 1) * C + oy - h), Math.ceil(C), h); }
       // 3) rippling light and light rays near the top, faded by how deep each small block is
       eg.clearRect(0, 0, ew, eh);
       // two layers of rippling light at different sizes and drifts, so no grid shows
+      eg.imageSmoothingEnabled = smw;   // (Caleb 2026-12-19) smooth light: the ripples are scaled up a lot, so they blend instead of showing squares
       [[3.2, 0, 1, 0.85], [4.6, 7, -0.6, 0.55]].forEach(([sc, fo, drift, al]) => {
         const cf = caus[(Math.floor(t * 3) + fo) % FR], cp = eg.createPattern(cf, 'repeat'), P = N * sc;
         eg.save(); eg.globalAlpha = al; eg.translate((((-cam.x * 0.95 + t * 5 * drift) / half) % P) - P, (((-cam.y) / half) % P) - P); eg.scale(sc, sc); eg.fillStyle = cp; eg.fillRect(0, 0, (ew + P * 2) / sc, (eh + P * 2) / sc); eg.restore(); });
+      eg.imageSmoothingEnabled = false;
       // (Caleb 2026-12-19: more realistic) shafts of sunlight through the water: soft-edged beams that sway slowly, leaning
       // together, breathing brighter and dimmer; bright near the surface and fading away deeper (the light mask does the fade)
       if (!RW.__v4beam) { const bc = document.createElement('canvas'); bc.width = 32; bc.height = 128; const bx = bc.getContext('2d'), id = bx.createImageData(32, 128);
@@ -124,7 +127,7 @@
         eg.globalAlpha = Math.max(0, a); eg.setTransform(1, 0, lean, 1, x0, 0); eg.drawImage(beam, -w / 2, 0, w, eh * 1.1); }
       eg.restore();
       eg.globalCompositeOperation = 'destination-in'; eg.imageSmoothingEnabled = true; eg.drawImage(lightC, 0, 0, ew, eh); eg.imageSmoothingEnabled = false; eg.globalCompositeOperation = 'source-over';   // smoothed, so the light fades softly with depth (no squares)
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.imageSmoothingEnabled = smw; g.drawImage(fx, sx, sy, SW, SH); g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 4) the surface: sparkles riding it; foam where a falling stream lands
       glow.length = 0; fallGlow.length = 0;
       const W2 = (mx, my) => mx >= 0 && my >= 0 && mx < MW && my < MH && wet[my * MW + mx];
