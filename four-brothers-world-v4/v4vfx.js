@@ -104,7 +104,7 @@
       if (!th || P.dead || !(RW.game && RW.game.playing)) return r;
       const c = pc(), S = th.s;
       const K = th.k, FI = fight();   // (Caleb 2026-12-19) every legendary has its own aura
-      try { const I = RW.input; if (I && I.act && (I.act('attack') || I.act('use'))) fightNow(); } catch (e) { /* */ }
+      try { const I = RW.input; if (I && I.act && (I.act('attack') || I.act('use'))) { fightNow(); if (I.act('attack') && performance.now() / 1000 - XS.swingAt > 0.35) XS.swingAt = performance.now() / 1000; } } catch (e) { /* */ }
       if (K === 'stars') { if (Math.random() < dt * 30 * S * FI) spawn({ x: c.x + (Math.random() - 0.5) * 60, y: c.y + (Math.random() - 0.5) * 56, vx: 0, vy: -4, life: 0.5 + Math.random() * 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.9 }); }
       else if (K === 'blood') { if (Math.random() < dt * 18 * S * FI) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.6, y: c.y + (Math.random() - 0.5) * P.h, vx: (Math.random() - 0.5) * 10, vy: 10, life: 0.8 + Math.random() * 0.5, color: pick(th.c.slice(2)), add: true, kind: 'spark', size: 1, grav: 160, drag: 0.99 }); }
       else if (K === 'rune') { if (Math.random() < dt * 30 * S * FI) { const a = Math.random() * 6.283, r0 = 34 + Math.random() * 10; spawn({ x: c.x + Math.cos(a) * r0, y: c.y + Math.sin(a) * r0, vx: -Math.cos(a) * 40 - Math.sin(a) * 30, vy: -Math.sin(a) * 40 + Math.cos(a) * 30, life: 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.96 }); } }
@@ -152,24 +152,34 @@
     if (S > 1) { try { extras(g, K, t, cx, cy, top, feet, W, H, col, FI, true); } catch (e) { /* only a look */ } }
     g.restore(); }
   // ---------------- (Caleb 2026-12-19) something special round each legendary, not just orbs ----------------
-  const XS = { stars: [], petals: [], cracks: [], veins: [], beat: 0 };
+  const XS = { stars: [], petals: [], cracks: [], veins: [], beat: 0, swingAt: -9 };
   const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  // (Caleb 2026-12-19) the drowned hands grab enemies: anything touching a raised hand moves at 40% speed for 0.6 s
+  if (typeof E.updateEnemies === 'function') { const bU = E.updateEnemies; E.updateEnemies = function () {
+    const hs = XS.hands, th = theme(); if (!hs || !hs.length || !th || th.k !== 'rune') return bU.apply(this, arguments);
+    const now = performance.now() / 1000, keep = [];
+    (E.enemies || []).forEach((e) => { if (e.dead || e.friendly) return; const b = e.hitbox ? e.hitbox() : e; if (hs.some((h) => h.x > b.x - 6 && h.x < b.x + b.w + 6 && h.y > b.y - 6 && h.y < b.y + b.h + 10)) e.__v4grab = now + 0.6; if ((e.__v4grab || 0) > now) keep.push([e, e.x, e.y]); });
+    const r = bU.apply(this, arguments);
+    keep.forEach(([e, x, y]) => { e.x = x + (e.x - x) * 0.4; e.y = y + (e.y - y) * 0.4; if (e.vx) e.vx *= 0.9; });
+    return r; }; }
   // drawn twice: under (behind the hero, before the light: only the ghost king) and over (after the light, so they glow in the dark)
-  function extrasOver(g, cam) { const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
+  function extrasOver(g, cam) { cam0 = cam; XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
     { const hx = (th.k === 'crown' ? c.x : c.x + (P.face || 1) * 9) - cam.x, hy = (th.k === 'crown' ? P.y - 4 : c.y) - cam.y, R = 14, gw = g.createRadialGradient(hx, hy, 0, hx, hy, R);   // a soft halo round the weapon itself
       gw.addColorStop(0, 'rgba(' + rgb + ',0.22)'); gw.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gw; g.fillRect(hx - R, hy - R, R * 2, R * 2); }
     extras(g, th.k, performance.now() / 1000, c.x - cam.x, c.y - cam.y, P.y - cam.y, P.y + P.h - cam.y, P.w, P.h, (a) => 'rgba(' + rgb + ',' + a.toFixed(3) + ')', FI, false); g.restore(); }
+  let cam0 = { x: 0, y: 0 };
   function extras(g, K, t, cx, cy, top, feet, W, H, col, FI, under) {
     const f = P.face || 1; if (under !== (K === 'crown')) { if (K !== 'crown') return; }
     if (K === 'flame') {   // ghost blades: three faint copies of the sword hover beside you and swing slowly
       const ic = RW.art && RW.art.icon && RW.art.icon('v4_heirloom'); if (!ic) return;
-      for (let k = 0; k < 3; k++) { const side = k === 1 ? -f : f, bx = cx + side * (22 + k * 7), by = cy - 6 + Math.sin(t * 1.7 + k * 2) * 5, sw = Math.sin(t * 1.3 + k * 2.4) * 0.5 + (k === 1 ? 0.3 : -0.3);
+      for (let k = 0; k < 3; k++) { const side = k === 1 ? -f : f, bx = cx + side * (22 + k * 7), by = cy - 6 + Math.sin(t * 1.7 + k * 2) * 5, sw0 = Math.sin(t * 1.3 + k * 2.4) * 0.5 + (k === 1 ? 0.3 : -0.3), sp = Math.min(1, Math.max(0, (t - XS.swingAt - k * 0.05) / 0.3)), sw = sw0 + (sp > 0 && sp < 1 ? Math.sin(sp * Math.PI) * 2.2 * side : 0);   // they swing a beat after you, one after another
         g.save(); g.translate(bx, by); g.rotate(sw - 0.8 * side); g.globalAlpha = FI * (0.42 + 0.12 * Math.sin(t * 3 + k)); g.imageSmoothingEnabled = false; const s2 = 1.2; g.drawImage(ic, -ic.width * s2 / 2, -ic.height * s2 / 2, ic.width * s2, ic.height * s2); g.restore(); }
       g.globalAlpha = FI; }
     else if (K === 'rune') {   // drowned hands: shadowy hands reach up out of the floor round you, then sink back
       const SPOT = [-34, -21, 21, 34];   // beside you, never over your body
+      XS.hands = [];
       for (let k = 0; k < 4; k++) { const cyc = (t * 0.45 + hash(k)) % 1, up = Math.sin(cyc * Math.PI), hx = cx + SPOT[k] + Math.sin(t + k) * 2, len = 4 + up * 14, y0 = feet + 1, lean = Math.sin(t * 0.9 + k) * 2 * up;
-        if (up < 0.05) continue; const A1 = (0.6 * up * FI).toFixed(3);
+        if (up < 0.05) continue; const A1 = (0.6 * up * FI).toFixed(3); if (up > 0.4) XS.hands.push({ x: hx + cam0.x, y: feet - len + cam0.y });
         g.fillStyle = 'rgba(150,90,255,' + A1 + ')'; g.beginPath(); g.moveTo(hx - 2.5, y0); g.lineTo(hx + 2.5, y0); g.lineTo(hx + 2 + lean, y0 - len); g.lineTo(hx - 2 + lean, y0 - len); g.fill();   // the forearm, thicker at the floor
         const px = hx + lean, py = y0 - len; g.beginPath(); g.ellipse(px, py - 1.5, 3, 2.5, 0, 0, 6.283); g.fill();   // the palm
         const curl = (1 - up) * 0.9 + Math.sin(t * 3 + k) * 0.15;
