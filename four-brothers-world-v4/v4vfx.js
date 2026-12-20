@@ -104,7 +104,7 @@
       if (!th || P.dead || !(RW.game && RW.game.playing)) return r;
       const c = pc(), S = th.s;
       const K = th.k, FI = fight();   // (Caleb 2026-12-19) every legendary has its own aura
-      try { const I = RW.input; if (I && I.act && (I.act('attack') || I.act('use'))) { fightNow(); if (I.act('attack') && performance.now() / 1000 - XS.swingAt > 0.35) XS.swingAt = performance.now() / 1000; } } catch (e) { /* */ }
+      try { const I = RW.input; if (I && I.act && (I.act('attack') || I.act('use')) && K !== 'stars') { fightNow();   /* the bow wakes its aura only when the arrow is shot (v4bow) */ if (I.act('attack') && performance.now() / 1000 - XS.swingAt > 0.35) XS.swingAt = performance.now() / 1000; } } catch (e) { /* */ }
       if (K === 'stars') { if (Math.random() < dt * 30 * S * FI) spawn({ x: c.x + (Math.random() - 0.5) * 60, y: c.y + (Math.random() - 0.5) * 56, vx: 0, vy: -4, life: 0.5 + Math.random() * 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.9 }); }
       else if (K === 'blood') { if (Math.random() < dt * 18 * S * FI) spawn({ x: c.x + (Math.random() - 0.5) * P.w * 1.6, y: c.y + (Math.random() - 0.5) * P.h, vx: (Math.random() - 0.5) * 10, vy: 10, life: 0.8 + Math.random() * 0.5, color: pick(th.c.slice(2)), add: true, kind: 'spark', size: 1, grav: 160, drag: 0.99 }); }
       else if (K === 'rune') { if (Math.random() < dt * 30 * S * FI) { const a = Math.random() * 6.283, r0 = 34 + Math.random() * 10; spawn({ x: c.x + Math.cos(a) * r0, y: c.y + Math.sin(a) * r0, vx: -Math.cos(a) * 40 - Math.sin(a) * 30, vy: -Math.sin(a) * 40 + Math.cos(a) * 30, life: 0.7, color: pick(th.c), add: true, kind: 'glow', size: 1, grav: 0, drag: 0.96 }); } }
