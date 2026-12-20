@@ -35,7 +35,17 @@ body.v4bagopen #inv .phead h3{display:none}
 body.v4bagopen #inv #stash{width:auto}
 body.v4bagopen #inv #stash > .label,body.v4bagopen #inv #stash > .hint,body.v4bagopen #inv .v3hint,body.v4bagopen #inv #invtools{display:none !important}
 body.v4bagopen #inv #invgrid .v2hb,body.v4bagopen #inv #invgrid .v2sep{display:none}
-body.v4bagopen #inv #invgrid > .slot.v4hot{display:none}
+/* (this site, Caleb 2026-12-19) the hotbar sits in the bag as its top row while the bag is open, and every slot (bag and hotbar) is the same size */
+body.v4bagopen #inv #invgrid > .slot.v4hot{border-color:rgba(176,136,58,.75) !important;margin-bottom:7px}
+body.v4bagopen #inv #invgrid > .slot.v4hot.sel{border-color:#d8b060 !important;box-shadow:0 0 0 2px #d8b060,inset 0 2px 0 rgba(0,0,0,.35) !important}
+body.v4bagopen #inv #invgrid > .slot.v4hot .k{display:block;position:absolute;left:2px;top:0;font-size:10px;color:#ffd98a;pointer-events:none}
+body.v4bagopen #hotbar{visibility:hidden !important}
+body.v4bagopen #invgrid{grid-template-columns:repeat(10,36px) !important}
+body.v4bagopen #inv .slot,body.v4bagopen #statsbox .slot{width:36px !important;height:36px !important;box-sizing:border-box}
+body.v4bagopen #inv .slot canvas{width:28px !important;height:28px !important}
+#hotbar .slot{width:36px !important;height:36px !important;box-sizing:border-box}
+#hotbar .slot canvas{width:28px !important;height:28px !important}
+body.v4bagopen #statsbox .v4setlbl{font-size:11px;color:#c8b898;margin-right:2px}
 body.v4bagopen #inv #craft{width:286px;overflow:auto;--fill:rgba(16,14,20,.32) !important;--ol:rgba(8,7,11,.35) !important}
 /* crafting a bit smaller and more see-through (Caleb 2026-12-12) */
 body.v4bagopen #v4rgrid{grid-template-columns:repeat(auto-fill,36px) !important;gap:4px 3px !important}
@@ -67,7 +77,8 @@ body.v4bagopen #inv #statsbox{background:none !important;clip-path:none !importa
 body.v4bagopen #inv #statsbox::before{display:none}
 body.v4bagopen #statsbox .v3equip .slot.v4hide{display:none}
 body.v4bagopen #inv .phead .v4sets{flex-direction:row;gap:2px;background:none;padding:0;margin-right:auto;font-size:10px}
-body.v4bagopen #inv .phead .v4sets > :not(button){display:none}
+body.v4bagopen #inv .phead .v4sets > :not(button):not(.v4setlbl){display:none}
+body.v4bagopen #inv .phead .v4sets{align-items:center}
 body.v4bagopen #inv .phead .v4sets button{padding:0 5px;font-size:11px;height:22px}
 body.v4bagopen #statsbox .v3equip .label,body.v4bagopen #statsbox .v3equip .chip,body.v4bagopen #statsbox details{display:none}
 body.v4bagopen #statsbox .v4sets{background:none;padding:0 0 0 6px;flex-direction:column;gap:1px;font-size:9px;text-align:center;align-self:center}
