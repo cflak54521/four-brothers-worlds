@@ -636,3 +636,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   dust + push; clear pulse; shuriken burst ripple + red fangs; crown tiny; normal weapons faint, bigger on crits); bigger
   glowing projectiles shaped like themselves; smaller hit sparks; normal arrows stay plain.
 - Next: legendary sprites (looks) with previews first; then chests like the bag; then balance sheet, Spider Queen.
+- 2026-12-20 sword (live): symmetrical, original head, straight 5 px handle from the gem with its decorated end, a constant
+  stream of small 3-shade runes down two side channels (slower), fuller, feathered guard, chevron grip, 35% bigger. Side
+  zigzag straightened (test branch). Chests next: under the bag like Terraria, 60 slots, drag/spread/gather, shift-click,
+  Take all / Put all / Quick stack / Sort, rename by clicking the title, crafting moves to the right while a chest is open.
