@@ -34,6 +34,7 @@
     if (RW.v4bow) box.append(row(el('button', 'Legendary bow: The Last Constellation', () => { RW.v4bow.give(); })));   // (this site)
     if (RW.v4aegis) box.append(row(el('button', 'Legendary shield: The Abyssal Aegis', () => { RW.v4aegis.give(); })));   // (this site)
     if (RW.v4crown) box.append(row(el('button', 'Legendary crown-helm: Crown of the Drowned King', () => { RW.v4crown.give(); })));   // (this site)
+    if (RW.v4heartrender) box.append(row(el('button', 'Legendary shuriken: The Heartrender', () => { RW.v4heartrender.give(); })));   // (this site)
     // (this site, Caleb 2026-12-18) the new 20-rune ladder (v4runes.js)
     { const RR = RW.v4runes; box.append(lab('Rune (mining strength): now ' + (RR ? RR.lvl() + ' ' + RR.RUNES[RR.lvl()].n : (P.flags && P.flags.rune) | 0)));
       const rs = el('select'); const max = RR ? RR.MAX : 14; for (let i = 0; i <= max; i++) { const o = el('option', i + (RR ? ' ' + RR.RUNES[i].n : '')); o.value = i; if ((RR ? RR.lvl() : (P.flags && P.flags.rune) | 0) === i) o.selected = true; rs.append(o); }
