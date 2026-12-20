@@ -669,3 +669,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Mine bag: Caleb asked "?" (explain what it was).
 - Lantern flail: lights up as you swing, burns what it hits, lights the cave when held, spins round you on right click, radiant damage.
 - Staff (14:20): the falling magic beam much much more insane, with bigger sounds and screen shake.
+- LIVE 2026-12-20: staff v4 (beam from the sky through every layer; charge float 1 block; rocks fall back down).
+- Hero maker: Caleb first said make me pick everything, then "dont make it so you have to choose": live version only
+  starts new heroes with no head (bare); nothing is forced; Randomize counts. Old mushroom heroes turned bare once.
+- Mine bag = a landmine bag for bombs.
