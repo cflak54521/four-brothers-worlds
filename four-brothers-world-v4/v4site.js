@@ -147,7 +147,28 @@
   if (U && U.showCreator) { const bSC = U.showCreator; U.showCreator = function (fresh) {
     const r = bSC.apply(this, arguments);
     if (fresh || !RWx.player.look) { const box = document.getElementById('c-sp'); const b = box && [...box.querySelectorAll('button')].find((x) => x.textContent === 'Rock'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+    try { pickStart(!!(fresh || !RWx.player.look)); } catch (e) { /* the maker still works */ }
     return r; }; }
+  // (Caleb 2026-12-20) a new hero has every look picked by hand: nothing is chosen at first (the head starts bare), each row
+  // says "pick one" until clicked, and Start is locked until every row is picked. "Randomize everything" counts as picking all.
+  let pickOn = false, picked = new Set(), pickTimer = null;
+  const rowsOf = () => { const cr = document.getElementById('creator'); if (!cr) return []; return [...cr.querySelectorAll('.opt')].filter((r) => r.id !== 'c-sp' && !r.closest('#c-sp') && r.style.display !== 'none' && r.querySelector('.chips button') && r.querySelector('.label')); };
+  const labelOf = (r) => (r.querySelector('.label').dataset.v4l || r.querySelector('.label').textContent);
+  function pickTick() {
+    const cr = document.getElementById('creator'); if (!cr || cr.classList.contains('hidden-ui')) { clearInterval(pickTimer); pickTimer = null; return; }
+    const go = document.getElementById('c-go'); if (!pickOn) { cr.querySelectorAll('.v4need').forEach((r) => r.classList.remove('v4need')); if (go) go.disabled = false; return; }
+    const rows = rowsOf(); let left = 0;
+    rows.forEach((r) => { const l = r.querySelector('.label'); if (!l.dataset.v4l) l.dataset.v4l = l.textContent; const k = l.dataset.v4l; if (picked.has(k)) { r.classList.remove('v4need'); return; } left++; r.classList.add('v4need'); r.querySelectorAll('.chips button').forEach((b) => b.setAttribute('aria-pressed', 'false')); });
+    if (go) { go.disabled = left > 0; go.textContent = left > 0 ? 'Pick every look first (' + left + ' left)' : 'Start your adventure'; } }
+  function pickStart(fresh) {
+    pickOn = fresh; picked = new Set();
+    if (!document.getElementById('v4pickcss')) { const st = document.createElement('style'); st.id = 'v4pickcss'; st.textContent = '#creator .v4need > .label::after{content:" \\2014 pick one";color:#ffb070} #c-go:disabled{opacity:.55;cursor:not-allowed}'; document.head.append(st); }
+    const cr = document.getElementById('creator');
+    if (cr && !cr.__v4pick) { cr.__v4pick = true; cr.addEventListener('click', (ev) => { if (!pickOn) return; const b = ev.target.closest && ev.target.closest('button'); if (!b) return;
+        if (b.id === 'c-rand') { setTimeout(() => rowsOf().forEach((r) => picked.add(labelOf(r))), 0); return; }
+        const r = b.closest('.opt'); if (r && !r.closest('#c-sp') && r.id !== 'c-sp' && b.closest('.chips')) { picked.add(labelOf(r)); r.classList.remove('v4need'); } }, true); }
+    const A = RWx.art; if (A && A.dressed && !A.__v4pickD) { A.__v4pickD = true; const bD = A.dressed; A.dressed = function (sp, look) { try { const c2 = document.getElementById('creator'); if (pickOn && !picked.has('Head') && look && sp === 'rock' && c2 && !c2.classList.contains('hidden-ui') && look.topper !== 'bare') look.topper = 'bare'; } catch (e) { /* */ } return bD.apply(this, arguments); }; }   /* no head until you pick one */
+    if (!pickTimer) pickTimer = setInterval(pickTick, 120); pickTick(); }
   if (U && U.renderGuide) { const bRG = U.renderGuide; U.renderGuide = function () {
     const SP = RWx.SPECIES, TY = RWx.TYPES, rockSp = {}; Object.entries(SP).forEach(([k, v]) => { if (v.world === 'rock') rockSp[k] = v; });
     const ty = {}; Object.entries(TY).forEach(([k, v]) => { if (Object.values(rockSp).some((q) => q.type === k)) ty[k] = v; });
