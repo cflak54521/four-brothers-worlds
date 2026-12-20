@@ -83,7 +83,7 @@
       const dg = size(depthC, MW, MH), lg = size(lightC, MW, MH), di = dg.createImageData(MW, MH), li = lg.createImageData(MW, MH), DD = di.data, LL = li.data;
       let any = false;
       for (let k = 0; k < MW * MH; k++) { if (!wet[k]) continue; any = true; const d = dep[k], q = k * 4;
-        const f = Math.min(1, d / 45), tc = TINT[layerAt(((k / MW) | 0) + cy0, C)]; DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = Math.round(tc[3] + f * 150);
+        const f = Math.min(1, d / 45), tc = TINT[layerAt(((k / MW) | 0) + cy0, C)]; DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = Math.round(tc[3] * 0.55 + f * 85);   /* (Caleb 2026-12-19: all water more see-through) */
         const l = Math.pow(Math.max(0, 1 - d / 40), 1.5); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
       if (!any) return r;
       dg.putImageData(di, 0, 0); lg.putImageData(li, 0, 0);
@@ -102,7 +102,7 @@
       eg.clearRect(0, 0, ew, eh);
       const mp = eg.createPattern(murk, 'repeat'); eg.save(); const mxo = (-(cam.x * 0.9 + t * 4) / half) % MN, myo = (-(cam.y + Math.sin(t * 0.2) * 20) / half) % MN; eg.translate(mxo - (sx / half) % MN, myo); eg.fillStyle = mp; eg.fillRect(-MN, -MN, ew + MN * 2, eh + MN * 2); eg.restore();
       eg.globalCompositeOperation = 'destination-in'; eg.drawImage(depthC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
-      g.drawImage(fx, sx, sy, SW, SH);
+      g.globalAlpha = 0.55; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1;   // the murk, lighter
       g.drawImage(depthC, sx, sy, SW, SH);
       // thin edges (partly filled small blocks): the same layer tint, only over the water part
       for (let k = 0; k < part.length; k += 3) { const mx = part[k], my = part[k + 1], v = part[k + 2], tc = TINT[layerAt(my + cy0, C)], h = Math.max(1, Math.round(C * v / 8));
