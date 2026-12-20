@@ -41,7 +41,7 @@
   function whirSet(on) { try { if (!AU || !AU.ctx) return; const C = AU.ctx; if (on && !whir) { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; s.loop = true; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 6; const lfo = C.createOscillator(), lg = C.createGain(); lfo.frequency.value = 28; lg.gain.value = 400; lfo.connect(lg); lg.connect(f.frequency); const g = C.createGain(); g.gain.value = 0.0001; s.connect(f); f.connect(g); g.connect(AU.sfxGain || AU.master); s.start(); lfo.start(); whir = { s, lfo, g }; }
       if (whir) whir.g.gain.setTargetAtTime(on && !AU.muted ? 0.03 : 0.0001, C.currentTime, 0.08); } catch (e) { /* only a sound */ } }
   // ---------------- throwing ----------------
-  const STARS = [], FANGS = [], WAVES = [], TR = [];
+  const STARS = [], FANGS = [], WAVES = [], TR = [], AFT = [];
   let throwCd = 0, count = 0;
   const aimAt = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 200, y: c.y }; return { c, m, a: Math.atan2(m.y - c.y, m.x - c.x) }; };
   function fan() { const { c, a } = aimAt(), taken = new Set(); const near = foes().map((e) => ({ e, q: ctr(e) })).filter(({ q }) => Math.hypot(q.x - c.x, q.y - c.y) < 320).sort((x, y) => Math.abs(Math.atan2(x.q.y - c.y, x.q.x - c.x) - a) - Math.abs(Math.atan2(y.q.y - c.y, y.q.x - c.x) - a));
@@ -57,18 +57,20 @@
   // hold, one more joins every 0.5 s (up to 12) and the ring grows wider. They cut whatever they touch (70 each, each enemy
   // at most every 0.4 s). Let go (or after 8 s) and every blade flies off at the nearest enemies. 8 s before the next one.
   // Sound: the whirring blades and a heartbeat together.
-  const ORB = { on: false, t: 0, cd: 0, hit: new Map(), a: 0, n: 4, beatT: 0, held: false }, ODMG = 70, MAXB = 12;
+  const ORB = { on: false, t: 0, cd: 0, hit: new Map(), a: 0, n: 4, beatT: 0, held: false }, ODMG = 140 /* (Caleb 2026-12-20) 2x */, MAXB = 12;
   function orbStart() { ORB.on = true; ORB.t = 0; ORB.a = 0; ORB.n = 4; ORB.beatT = 0; ORB.hit.clear(); snd('beat'); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.6, floor: P.y + P.h }); FX.shake && FX.shake(2, 0.15); }
-  const orbR = () => 34 + (ORB.n - 4) * 3;
+  const orbR = () => (34 + (ORB.n - 4) * 3) * (1 + 0.12 * Math.max(0, 1 - ((ORB.t % 0.65) / 0.18)));   // (Caleb) the ring pulses out with each heartbeat
   function orbPos(k) { const c = pc(), a = ORB.a + k * 6.283 / ORB.n, grow = Math.min(1, ORB.t / 0.25), R = orbR(); return { x: c.x + Math.cos(a) * R * grow, y: c.y + Math.sin(a) * R * 0.8 * grow, a }; }
-  function orbStep(dt) { ORB.cd -= dt; if (!ORB.on) return; ORB.t += dt; ORB.a += dt * (9 + Math.min(1, ORB.t) * 5);
+  function orbStep(dt) { ORB.cd -= dt; if (!ORB.on) return; ORB.t += dt; ORB.a += dt * (9 + Math.min(1, ORB.t) * 5 + ORB.n * 0.9);   // spins faster as more blades join
     const n0 = ORB.n; ORB.n = Math.min(MAXB, 4 + Math.floor(ORB.t / 0.5)); if (ORB.n > n0) { snd('ting'); spark(pc().x, pc().y); if (ORB.n === MAXB) { snd('thrum'); ORB.flash = 0.35; FX.flashA = Math.max(FX.flashA || 0, 0.25); FX.flashC = '#ffb0bc'; FX.shake && FX.shake(3, 0.2); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.7, floor: P.y + P.h }); } }
     ORB.flash = Math.max(0, (ORB.flash || 0) - dt);
     ORB.beatT -= dt; if (ORB.beatT <= 0) { ORB.beatT = 0.65; snd('beat'); }
-    for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); TR.push({ x: q.x, y: q.y, t: 0, w: 2 });
+    { const c = pc(), R = orbR() + 70; foes().forEach((e) => { if (e.boss || E.boss === e) return; const q = ctr(e), dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > R || d < orbR() * 0.7) return; const pull = 260 * (ORB.n / MAXB + 0.4); e.vx = (e.vx || 0) * 0.85 + dx / d * pull * dt * 6; e.vy = (e.vy || 0) * 0.85 + dy / d * pull * dt * 6; }); }   // (Caleb) the ring pulls enemies in
+    for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); TR.push({ x: q.x, y: q.y, t: 0, w: 2 }); if (AFT.length < 160) AFT.push({ x: q.x, y: q.y, rot: ORB.a * 3 + k, t: 0 });   // red afterimages
       foes().forEach((e) => { const last = ORB.hit.get(e) || -9; if (ORB.t - last > 0.4 && inBox(e, q.x, q.y, 6)) { ORB.hit.set(e, ORB.t); RW.__v4smallHit = true; try { hurt(e, ODMG); } finally { RW.__v4smallHit = false; } snd('ting'); spark(q.x, q.y); } }); }
-    if ((!ORB.held && ORB.t > 0.3) || ORB.t >= 8 || !holding() || P.dead) { ORB.on = false; ORB.cd = 8; const near = foes().filter((e) => { const q = ctr(e), c = pc(); return Math.hypot(q.x - c.x, q.y - c.y) < 380; });
-      for (let k = 0; k < ORB.n; k++) { const q = orbPos(k), tgt = near.length ? near[k % near.length] : null; STARS.push({ x: q.x, y: q.y, vx: -Math.sin(q.a) * 640, vy: Math.cos(q.a) * 640, tgt, hit: new Set(), bounces: 0, t: 0, rot: 0, fang: ORB.n === MAXB }); }
+    if ((!ORB.held && ORB.t > 0.3) || ORB.t >= 8 || !holding() || P.dead) { ORB.on = false; ORB.cd = 8; const m = RW.mouseWorld ? RW.mouseWorld() : pc(); const one = foes().map((e) => ({ e, d: Math.hypot(ctr(e).x - m.x, ctr(e).y - m.y) })).filter((o) => o.d < 420).sort((a, b) => a.d - b.d)[0];   // (Caleb) every blade dives at the one enemy nearest the mouse
+      { const c = pc(), kk = ORB.n / MAXB; FX.flashA = Math.max(FX.flashA || 0, 0.25 + kk * 0.3); FX.flashC = '#ff8090'; FX.shake && FX.shake(3 + kk * 6, 0.3); if (RW.v4ripple) RW.v4ripple(c.x, c.y, { r: 90 + kk * 90, d: 0.5, bend: true }); FX.burst && FX.burst(c.x, c.y, ['#ff3a50', '#ffffff', '#c01020'], 30 + Math.round(kk * 40), 320, { add: true, kind: 'spark', life: 0.5 }); snd('thrum'); }   // a bigger, flashier release
+      for (let k = 0; k < ORB.n; k++) { const q = orbPos(k), tgt = one ? one.e : null; STARS.push({ x: q.x, y: q.y, vx: -Math.sin(q.a) * 760, vy: Math.cos(q.a) * 760, tgt, hit: new Set(), bounces: 0, t: 0, rot: 0, fang: ORB.n === MAXB, dive: true }); }
       snd('throw'); } }
   function step(dt) {
     orbStep(dt);
@@ -88,6 +90,7 @@
       if (back >= 1) FANGS.splice(i, 1); }
     for (let i = WAVES.length - 1; i >= 0; i--) { WAVES[i].t += dt; if (WAVES[i].t > WAVES[i].d) WAVES.splice(i, 1); }
     for (let i = TR.length - 1; i >= 0; i--) { TR[i].t += dt; if (TR[i].t > 0.3) TR.splice(i, 1); }
+    for (let i = AFT.length - 1; i >= 0; i--) { AFT[i].t += dt; if (AFT[i].t > 0.22) AFT.splice(i, 1); }
     whirSet(STARS.length > 0 || FANGS.length > 0 || ORB.on);
   }
   const baseSwing = P.startSwing; P.startSwing = function () { if (holding()) return; return baseSwing.apply(this, arguments); };
@@ -121,6 +124,7 @@
       FANGS.forEach((f) => { g.lineCap = 'round'; for (let k = 1; k < f.tr.length; k++) { const u = k / f.tr.length; g.globalAlpha = 0.7 * u; g.strokeStyle = '#c01020'; g.lineWidth = 1 + u * 2.5; g.beginPath(); g.moveTo(f.tr[k - 1][0] + ox, f.tr[k - 1][1] + oy); g.lineTo(f.tr[k][0] + ox, f.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; });
       g.globalCompositeOperation = 'source-over';
       FANGS.forEach((f) => { g.save(); g.translate(Math.round(f.x + ox), Math.round(f.y + oy)); g.rotate(f.ang || 0); g.shadowColor = '#ff2a40'; g.shadowBlur = 7; g.scale(1.3, 1.3); for (let k = 0; k < 13; k++) { const kk = k / 13, wd = Math.max(1, Math.round(3.4 * (1 - kk))); g.fillStyle = k < 3 ? '#c01828' : k > 11 ? '#ffffff' : '#d8d0bc'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, wd); g.fillStyle = '#efe8d8'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, 1); } g.restore(); });
+      AFT.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * (1 - q.t / 0.22); g.translate(Math.round(q.x + ox), Math.round(q.y + oy)); g.rotate(q.rot); g.drawImage(ART, -ART.width / 2, -ART.height / 2); g.restore(); });   // red afterimages
       if (ORB.on) for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); g.save(); g.translate(Math.round(q.x + ox), Math.round(q.y + oy)); g.rotate(t * 30 + k); g.drawImage(ART, -ART.width / 2, -ART.height / 2); g.restore();
         g.globalCompositeOperation = 'lighter'; const go = g.createRadialGradient(q.x + ox, q.y + oy, 0, q.x + ox, q.y + oy, 13); go.addColorStop(0, ORB.flash > 0 || ORB.n === MAXB ? 'rgba(255,220,225,' + (0.5 + ORB.flash * 1.4).toFixed(2) + ')' : 'rgba(' + RED + ',0.55)'); go.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = go; g.fillRect(q.x + ox - 13, q.y + oy - 13, 26, 26); g.globalCompositeOperation = 'source-over'; if (FX.light) FX.light(q.x, q.y, 0.4, 0.08, 0.12); }
       STARS.forEach((s) => { const img = s.big ? BIG : ART, SC = 1.7; g.save(); g.translate(Math.round(s.x + ox), Math.round(s.y + oy)); g.rotate(s.rot); g.shadowColor = '#ff2a40'; g.shadowBlur = 12; g.drawImage(img, -img.width * SC / 2, -img.height * SC / 2, img.width * SC, img.height * SC);   /* (Caleb 2026-12-20) bigger, with a red glow in the blade's own shape */ g.restore();
