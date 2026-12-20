@@ -623,3 +623,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   arenas (v4minis); layer bosses = the Fangstone/Leafscale/Magmashell/Gravesteel bosses (planned, not built) + Leviathan.
 - Crystal Spider Queen (first new big boss): a huge web cave (crystal webs, eggs, hidden layer-3 cavern); 3 phases: webs,
   then eggs that hatch, then shatters her crystal shell and gets fast; 5+ minutes with good gear; own theme.
+- Spider Queen details: glassy crystal shell, a cluster of glowing eyes, crystal-spike legs (preview first). Phase 2: a few
+  babies, 3 hits each. Phase 3 shatter: shards fly everywhere, the cave lights up from inside her, music changes, webs burn
+  away. Drops: weapon material, a wing-like web glider, silk for armor. Death rupees: a glowing pile that stays forever.
+  Aura extras: all fine as they are.
