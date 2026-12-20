@@ -594,3 +594,11 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - VFX put live with a setting (Settings > Performance > Weapon effects: Full / Less (faster) / Off); the heat shimmer is off in Performance mode and in Less. Crown of blades: 12 blades; the bone crown with a heart gem is small and sits on the cap.
 - Crown-helm preview (previews/crown.html + crown-anim.gif): small bone crown with a beating heart gem on the cap; 12 blades orbit on a tilted ring (back ones behind you), the near ones dart at an enemy within ~3 blocks, strike, and return, with pink-white trails.
 - Crown-helm built + live (F9 > Legendary crown-helm): Crown of the Drowned King, head slot, def 6, small bone crown with a beating heart gem drawn on the cap (the game's helmet hidden under it), 12 abyss-purple blades on a tilted ring (back ones behind you), the nearest dart at enemies within 3 blocks (90 each), full weapon effects while worn. VFX: back-to-back hits (<130 ms apart) get small effects, no flash/shake, so rapid hitters don't white out the screen.
+- Caleb 2026-12-19: crown blades above the head and larger (done: ring 16 px above the head, 30 wide, blades 1.7x);
+  'what do you mean the sword and the knight's sword' -> there's one sword (the heirloom = knight); 5 legendaries done,
+  3 left; send previews of them all; next: the SHURIKEN. Radiant healer: radiant hits heal nearby friends, holy light
+  beams, a halo that heals over time, revive fallen friends. Real recipe (heirloom + Leviathan drop) after the last ones.
+- 'fix all the shockwaves, make them look less bland on all weapons' -> every wave: soft fill, colour bands, a jagged
+  bright 3-stroke edge, an echo ring, sparks riding out with it, a ripple; the shield's bash = glowing wedges with jagged
+  edges, its pulses layered with a jagged edge. F9 bow gives 250 wooden + 100 fire + 100 poison arrows. Pillar: sparks
+  spiralling up, lightning down its sides, a ring of energy at its foot, embers and dust from its foot. (wip)
