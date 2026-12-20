@@ -50,7 +50,7 @@
         const k = Math.round(best.t * 60); put(x, y, k % 5 === 0 ? '#ffffff' : k % 5 === 1 ? '#e8ecf6' : '#b8c0d4'); edge.add(key(x, y)); }
       else if (side < -w + 1.1) put(x, y, '#120828');
       else if (O.space) { const rel = (side + w) / (2 * w), seg = best.t * 7, su = seg - Math.floor(seg);   /* (Caleb) black crystal you see stars through, silver plates with engraved stars, veins of starlight */
-        if (rel > 0.6 && best.t < 0.96) { plate.add(key(x, y)); put(x, y, su < 0.07 || su > 0.95 ? '#262a36' : rel > 0.86 ? '#eef2fa' : rel > 0.74 ? '#bcc4d6' : '#868fa6'); }
+        if (rel > 0.66 && best.t < 0.96 && Math.floor(seg) % 2 === 0) { plate.add(key(x, y));   /* fewer plates, more black crystal (Caleb) */ put(x, y, su < 0.07 || su > 0.95 ? '#262a36' : rel > 0.86 ? '#eef2fa' : rel > 0.74 ? '#bcc4d6' : '#868fa6'); }
         else { const hv = hs(x * 13 + y * 7 + sd * 3); let col = NEB[Math.max(0, Math.min(5, Math.floor(rel * 3.2 + hs(Math.floor(x / 2) * 7 + Math.floor(y / 2) * 31) * 1.2)))]; if (Math.abs(rel - 0.18) < 0.07) col = '#18244a';
           put(x, y, col); if (hv > 0.93) put(x, y, hv > 0.985 ? '#ffffff' : '#9ab8ff', 0.5 + 0.5 * Math.max(0, Math.sin(fr * 0.785 + hv * 50)));
           if (Math.abs(rel - 0.42) < 0.075) { const pw = 0.5 + 0.5 * Math.sin(best.t * 22 - fr * 0.785 * 2); put(x, y, pw > 0.75 ? '#e8f4ff' : '#6a90e8', 0.45 + 0.5 * pw); } } }
@@ -75,7 +75,7 @@
     st.forEach((s, i) => { const tw = 0.5 + 0.5 * Math.max(0, Math.sin(fr * 0.785 * 2 + i * 1.7 + (sd > 0 ? 2.3 : 0))); put(s.x, s.y, '#ffffff', 1); if (tw > 0.7 || (O.cons && i % 2 === 0)) { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (M.has(key(s.x + dx, s.y + dy)) && !edge.has(key(s.x + dx, s.y + dy))) put(s.x + dx, s.y + dy, '#cfe0ff', tw * 0.8); }); } });
     // silver hook at the tip, where the string ties on
     const tp = cl(1, sd); if (O.moon) { const R = O.moon, cx = tp.x - R * 0.35, cy = tp.y + sd * R * 0.15, ix = cx - R * 0.55, iy = cy + sd * R * 0.45;   /* (Caleb) a crescent moon at each tip */
-      for (let y = Math.floor(cy - R - 1); y <= Math.ceil(cy + R + 1); y++) for (let x = Math.floor(cx - R - 1); x <= Math.ceil(cx + R + 1); x++) { const d1 = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), d2 = Math.hypot(x + 0.5 - ix, y + 0.5 - iy); if (d1 > R || d2 < R * 0.82) continue; const lit = (x + 0.5 - cx) * -0.6 + (y + 0.5 - cy) * -sd * 0.8; put(x, y, d1 > R - 0.9 ? '#ffffff' : lit > 0 ? '#f4f0dc' : '#c8c4b0'); shape.add(key(x, y)); } }
+      for (let y = Math.floor(cy - R - 1); y <= Math.ceil(cy + R + 1); y++) for (let x = Math.floor(cx - R - 1); x <= Math.ceil(cx + R + 1); x++) { const d1 = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), d2 = Math.hypot(x + 0.5 - ix, y + 0.5 - iy); if (d1 > R || d2 < R * 0.82) continue; const lit = (x + 0.5 - cx) * -0.6 + (y + 0.5 - cy) * -sd * 0.8; put(x, y, d1 > R - 0.9 ? '#ffffff' : lit > 0 ? '#dce8ff' : '#9aaccc');   /* silver-blue moons */ shape.add(key(x, y)); } }
     else if (O.horn) { for (let k = 0; k <= 60; k++) { const q = k / 60, an = Math.PI * 0.5 + q * Math.PI * 1.7, r = O.horn * (1 - q * 0.75), cx = tp.x - O.horn * 0.2, cy = tp.y + sd * O.horn * 0.1; const x = Math.round(cx + Math.cos(an) * r * -1), y = Math.round(cy + sd * Math.sin(an) * -r); const th = q < 0.5 ? 1 : 0; for (let o = 0; o <= th; o++) { put(x, y + sd * o, q < 0.15 ? '#ffffff' : (k % 6 < 2 ? '#e8ecf6' : '#a8b0c4')); shape.add(key(x, y + sd * o)); } } }
     if (!O.horn) ([[0, 0], [-1, 0], [-1, sd], [-2, sd], [-2, sd * 2], [-1, sd * 3], [0, sd * 3], [1, sd * 2]]).forEach(([dx, dy], i) => { const x = Math.round(tp.x) + dx, y = Math.round(tp.y) + dy; put(x, y, i === 3 ? '#ffffff' : i % 2 ? '#e8ecf6' : '#a8b0c4'); shape.add(key(x, y)); });
   });
@@ -97,7 +97,7 @@
   c.tipTop = cl(1, -1); c.tipBot = cl(1, 1); c.grip = { x: GX, y: CY };
   return c; }
   const NB = { cons: true, space: true, neb: ['#000000', '#020208', '#04050e', '#080a18', '#0c1024', '#121830'],   /* darker, so the stars stand out (Caleb) */ fc: ['#ffffff', '#dcecff', '#a8c8ff', '#6a90e8', '#3a58b8', '#1a2a78'], gc: ['#ffffff', '#c8f0ff', '#5ad0e0', '#8a3ad8', '#3a1a6a', '#160830'] };   /* gem darker, teal and violet (Caleb) */
-  const HOT = ['#ffffff', '#ffffff', '#fff6e8', '#ffe4c0', '#ffc0e0', '#b890ff'];
+  const HOT = ['#ffffff', '#ffffff', '#e8f4ff', '#c8dcff', '#9ab8ff', '#6a90e8'];   /* full charge: pure white-blue */
   const optA = (Z, spread) => Object.assign({ W: Math.ceil(84 * Z), H: Math.ceil(110 * Z), CY: Math.round(55 * Z), GX: Math.round(46 * Z), gem: Math.max(2, Math.round(5 * Z)), gripH: Math.max(4, Math.round(8 * Z)), horn: Math.max(3, Math.round(6 * Z)), moon: Math.max(4, Math.round(7 * Z)),
     wid: (t) => (12 - 8 * t) * Z, cl: (t, sd, GX, CY) => ({ x: GX + 8 * Z * Math.sin(t * Math.PI * 0.85) - 38 * Z * t * t, y: CY + sd * (9 + t * 40) * Z }),
     finNoOut: false, finBold: Z < 1.6, fins: (Z < 1.6 ? [[0.07, 12, 0.65], [0.24, 13, 0.7], [0.41, 12, 0.72], [0.58, 11, 0.72], [0.75, 9.5, 0.7], [0.91, 7, 0.65]] : [[0.08, 15, 1.2], [0.24, 14, 1.25], [0.4, 13, 1.3], [0.55, 11, 1.3], [0.7, 9, 1.3], [0.84, 7, 1.2], [0.95, 5, 1]]).map(([t, l, w]) => [t, l * Z * (spread ? 1.3 : 1), spread ? w * 0.45 : w]) }, NB, spread ? { fc: HOT } : {});
