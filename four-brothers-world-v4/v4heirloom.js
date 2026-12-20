@@ -41,10 +41,13 @@
         if (w > 12) { put(mid - 5, y, 20, 8, 44, 0.55); put(mid + 5, y, 20, 8, 44, 0.55); put(mid - 4, y, 230, 210, 255, 0.35); } }
       // (Caleb 2026-12-20) the centre stays clear; tiny glowing runes (3x3) run down two small channels either side of it,
       // a few at a time, then a pause before the next pass (phase < 0: no runes, the pause)
-      if (phase >= 0) { const tiny = [[[1,0],[0,1],[1,1],[2,1],[1,2]],[[0,0],[2,0],[1,1],[0,2],[2,2]],[[0,0],[1,0],[0,1],[0,2],[1,2]],[[1,0],[1,1],[0,2],[2,2]],[[0,0],[1,0],[2,0],[1,1],[1,2]]];
-        for (let side = -1; side <= 1; side += 2) for (let k = 0; k < 3; k++) { const y0 = top + 8 + phase * 2 - k * 9 - (side > 0 ? 4 : 0); if (y0 < top + 6 || y0 > guard - 6) continue; const fade = Math.min(1, (y0 - top - 6) / 8, (guard - 6 - y0) / 8);
+      if (phase >= 0) {   // (Caleb 2026-12-20: smaller, more detailed, not plain white; 5 a channel) 3x4 runes in three shades
+        const tiny = [[[1,0,2],[0,1,1],[2,1,1],[1,2,2],[1,3,0]],[[0,0,1],[2,0,1],[1,1,2],[0,2,0],[2,3,1]],[[0,0,2],[1,0,1],[0,1,1],[0,2,0],[1,3,1]],[[1,0,1],[1,1,2],[0,2,1],[2,2,1],[1,3,0]],[[0,0,1],[1,0,2],[2,0,1],[1,2,1],[1,3,2]]];
+        const SH = [[154, 106, 216], [232, 200, 255], [255, 154, 216]];   // violet shade, lilac core, a pink spark
+        const Y0 = top + 6, LEN = Math.floor((guard - 7 - Y0) / 7) * 7, CNT = LEN / 7;   // (Caleb 2026-12-20) a constant stream: the channels are always full, flowing down in a loop
+        for (let side = -1; side <= 1; side += 2) for (let k = 0; k < CNT; k++) { const y0 = Y0 + ((k * 7 + phase * 2 + (side > 0 ? 3 : 0)) % LEN); const fade = Math.min(1, (y0 - Y0 + 1) / 5, (Y0 + LEN - y0) / 5);
           let L = -1, R = -1; for (let x = 0; x < N; x++) if (A(x, y0 + 1)) { if (L < 0) L = x; R = x; } if (L < 0) continue; const mid = Math.round((L + R) / 2), cx = mid + side * 5 - 1;
-          tiny[(k + (side > 0 ? 2 : 0)) % tiny.length].forEach(([u, v]) => put(cx + u, y0 + v, 250, 235, 255, 0.95 * fade)); } }
+          tiny[(k * 3 + (side > 0 ? 2 : 0)) % tiny.length].forEach(([u, v, sh]) => put(cx + u, y0 + v, SH[sh][0], SH[sh][1], SH[sh][2], 0.95 * fade)); } }
       // the wing guard: a light line on the top of each feather and dark gaps between them
       for (let y = guard - 8; y < guard + 18; y++) for (let x = 0; x < N; x++) { if (!A(x, y) || Math.abs(x - PX) < 9) continue; if (!A(x, y - 1)) put(x, y, 240, 225, 255, 0.8); else if ((x + Math.floor(y / 2)) % 4 === 0) put(x, y, 14, 6, 30, 0.6); else if ((x + Math.floor(y / 2)) % 4 === 1) put(x, y, 200, 170, 255, 0.25); }
       // the grip: a diagonal wrap
@@ -69,7 +72,7 @@
 
   const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand (old size)
   const SZ = 124, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body; (2026-12-20) bigger and longer still
-  const RUNF = 50; const HELD_LF = Array.from({ length: RUNF + 1 }, (_, k) => (k < RUNF ? k : -1)).map((k) => { const c = shrink(diag(128, 0.84, true, DETAIL(k)), SZ, SZ); c.__noHD = true; return c; });   // the runes sliding down (50 frames), then one plain frame for the pause
+  const RUNF = 42; const HELD_LF = Array.from({ length: RUNF }, (_, k) => k).map((k) => { const c = shrink(diag(128, 0.84, true, DETAIL(k)), SZ, SZ); c.__noHD = true; return c; });   // the stream of runes, one loop (frames of 2 px each)
   const HELD_L = HELD_LF[0];
   const UP_S = shrink(UP, 48, 48); UP_S.__noHD = true;          // thrown
   const GHOST_S = shrink(GHOST, 48, 48); GHOST_S.__noHD = true; // ghost swords
@@ -170,8 +173,8 @@
         if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   // the trail under the blade, unstretched
         // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top
         SMOOTH(this, true); const near = RW.v4levNear ? RW.v4levNear() : 0;
-        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_LF[((n) => (n < RUNF ? n : RUNF))(Math.floor(performance.now() / 60) % (RUNF + 30))], HX, HY, SZ, SZ); this.shadowBlur = 0;
-        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_LF[((n) => (n < RUNF ? n : RUNF))(Math.floor(performance.now() / 60) % (RUNF + 30))], HX, HY, SZ, SZ);
+        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_LF[Math.floor(performance.now() / 60) % RUNF], HX, HY, SZ, SZ); this.shadowBlur = 0;
+        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_LF[Math.floor(performance.now() / 60) % RUNF], HX, HY, SZ, SZ);
         this.restore();
         // it lights the cave around it, and throws sparks and stars off the blade as it swings
         if (p === P && RW.fx) { const ta = want, tl = SZ * 0.95 * st * sc, tx = bx + f * Math.cos(ta) * tl, ty = by + Math.sin(ta) * tl, mx = bx + f * Math.cos(ta) * tl * 0.5, my = by + Math.sin(ta) * tl * 0.5;
