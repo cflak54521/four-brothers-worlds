@@ -673,3 +673,10 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Hero maker: Caleb first said make me pick everything, then "dont make it so you have to choose": live version only
   starts new heroes with no head (bare); nothing is forced; Randomize counts. Old mushroom heroes turned bare once.
 - Mine bag = a landmine bag for bombs.
+- LIVE 2026-12-20 15:xx: screen-goes-wrong fix (canvas state reset each frame; Caleb: whole screen went wrong after any
+  star rain, zooming fixed it); staff 9 s charge, less shake, more sounds, beam continues down through open air.
+- Bow A v2: Caleb wants the fins smaller but more detailed and constellation themed (not live yet).
+- Crown passives: enemies near you get weaker; its ghost blades hit by themselves.
+- Lantern flail: more healing themed look; holy white-gold fire.
+- Landmine bag: implosion 8 blocks; breaks only dirt and stone; glowing rune mines; big boom; a little self damage;
+  heirloom + boss drop; (Dec 17/19: up to 8 out, 20 s or touched, thrown where you aim, void implosion pulls in).
