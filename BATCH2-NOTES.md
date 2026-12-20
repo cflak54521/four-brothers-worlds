@@ -627,3 +627,12 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   babies, 3 hits each. Phase 3 shatter: shards fly everywhere, the cave lights up from inside her, music changes, webs burn
   away. Drops: weapon material, a wing-like web glider, silk for armor. Death rupees: a glowing pile that stays forever.
   Aura extras: all fine as they are.
+- 2026-12-20 (all live): bag (hotbar as top row, 40 bag slots, same-size slots, gear sets labelled, armour + ammo framed box right
+  of the bag, real drag and drop, let go over the world to throw, right-drag spread, double-click gather (bag only), shift-click
+  bag<->hotbar); legendary controls card (bottom right, 6 s then one line; normal weapons only once found); admin dummy (F9:
+  normal / big / boss-sized 8x, stays where placed per world, DPS + total); grander shield (1.8x, rune ring, louder heart,
+  giant ghost shield, crater on bash) that aims at the mouse; bow charge bursts kept; quick clicks always shoot; clear ripple
+  shockwaves (sword none; pillar floor ring + dust + pull; comet sonic boom + ripple trail + star rings + push; bash cone +
+  dust + push; clear pulse; shuriken burst ripple + red fangs; crown tiny; normal weapons faint, bigger on crits); bigger
+  glowing projectiles shaped like themselves; smaller hit sparks; normal arrows stay plain.
+- Next: legendary sprites (looks) with previews first; then chests like the bag; then balance sheet, Spider Queen.
