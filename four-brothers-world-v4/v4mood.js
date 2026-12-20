@@ -163,9 +163,9 @@
       const x0 = Math.floor(cam.x / TS) - 1, y0 = Math.floor(cam.y / TS) - 1, x1 = Math.ceil((cam.x + v.w) / TS) + 1, y1 = Math.ceil((cam.y + v.h) / TS) + 1, t = performance.now() / 1000, TL = RW.TILES;
       g.save(); g.globalCompositeOperation = 'lighter'; let n = 0;
       for (let y = y0; y <= y1 && n < 60; y++) for (let x = x0; x <= x1 && n < 60; x++) { const tl = TL[WD.get(x, y)]; if (!tl || !Array.isArray(tl.light)) continue; const L = tl.light; if (L[0] + L[1] + L[2] < 0.25) continue; n++;
-        const h = (x * 73856093 ^ y * 19349663) & 1023, f = 0.5 + 0.3 * Math.sin(t * (2.1 + (h % 7) * 0.3) + h) + 0.2 * Math.sin(t * (7.3 + (h % 5)) + h * 0.7), R = 22 + 6 * f;
+        const h = (x * 73856093 ^ y * 19349663) & 1023, f = Math.max(0.15, 0.55 + 0.25 * Math.sin(t * (2.1 + (h % 7) * 0.3) + h) + 0.15 * Math.sin(t * (9.3 + (h % 5)) + h * 0.7) + 0.12 * Math.sin(t * 23 + h * 1.3)), R = 20 + 12 * f;   // (Caleb: clear, like a candle)
         const cx = x * TS + 8 - cam.x, cy = y * TS + 8 - cam.y, gr = g.createRadialGradient(cx, cy, 0, cx, cy, R), c = 'rgba(' + Math.round(L[0] * 255) + ',' + Math.round(L[1] * 255) + ',' + Math.round(L[2] * 255) + ',';
-        gr.addColorStop(0, c + (0.16 * f).toFixed(3) + ')'); gr.addColorStop(1, c + '0)'); g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2); }
+        gr.addColorStop(0, c + (0.34 * f).toFixed(3) + ')'); gr.addColorStop(0.4, c + (0.12 * f).toFixed(3) + ')'); gr.addColorStop(1, c + '0)'); g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2); }
       g.restore(); } catch (e) { /* only a look */ }
     return r; }; }
 })(window.RW);
