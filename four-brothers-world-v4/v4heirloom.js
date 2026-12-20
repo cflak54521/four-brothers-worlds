@@ -173,8 +173,8 @@
         if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   // the trail under the blade, unstretched
         // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top
         SMOOTH(this, true); const near = RW.v4levNear ? RW.v4levNear() : 0;
-        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_LF[Math.floor(performance.now() / 60) % RUNF], HX, HY, SZ, SZ); this.shadowBlur = 0;
-        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_LF[Math.floor(performance.now() / 60) % RUNF], HX, HY, SZ, SZ);
+        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_LF[Math.floor(performance.now() / 110) % RUNF], HX, HY, SZ, SZ); this.shadowBlur = 0;
+        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_LF[Math.floor(performance.now() / 110) % RUNF], HX, HY, SZ, SZ);
         this.restore();
         // it lights the cave around it, and throws sparks and stars off the blade as it swings
         if (p === P && RW.fx) { const ta = want, tl = SZ * 0.95 * st * sc, tx = bx + f * Math.cos(ta) * tl, ty = by + Math.sin(ta) * tl, mx = bx + f * Math.cos(ta) * tl * 0.5, my = by + Math.sin(ta) * tl * 0.5;
