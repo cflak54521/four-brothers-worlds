@@ -51,6 +51,9 @@
         caught = true;
         // full-block light, like old Terraria: one light level per block (creatures, water and open space keep this);
         // 3.43 McKay: on blocks only, the light is slightly smoother (blended at 8 px a block, then masked to solid cells)
+        // (this site, Caleb 2026-12-19) Settings > Video > 'Smooth light': the light blends softly from block to block
+        let sm = true; try { sm = !!RW.store.get('v4_smoothlight', 1); } catch (e) { /* default on */ }
+        if (sm && !(RW.v3dbg && RW.v3dbg.blockyLight)) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium'; raw.call(this, img, x, y, w, h); g.imageSmoothingEnabled = false; return; }
         try { const vx = Math.round((x + cam.x) / TS), vy = Math.round((y + cam.y) / TS); if (!cam || (RW.v3dbg && RW.v3dbg.blockyLight) || !smoothBlocks(raw, g, img, x, y, w, h, vx, vy)) throw 0; }
         catch (e) { g.imageSmoothingEnabled = false; raw.call(this, img, x, y, w, h); }
         return;
