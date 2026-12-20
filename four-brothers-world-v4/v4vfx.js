@@ -163,7 +163,28 @@
     keep.forEach(([e, x, y]) => { e.x = x + (e.x - x) * 0.4; e.y = y + (e.y - y) * 0.4; if (e.vx) e.vx *= 0.9; });
     return r; }; }
   // drawn twice: under (behind the hero, before the light: only the ghost king) and over (after the light, so they glow in the dark)
-  function extrasOver(g, cam) { cam0 = cam; XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
+  // (Caleb 2026-12-19: every legendary itself more visible, a thick soft glow edge) the hero is drawn twice off-screen, with and
+  // without the weapon; the pixels that differ are the weapon. Those are drawn again after the light (so the weapon is never
+  // lost in the dark) with a thick soft glow in its colour behind them.
+  const OS = 160, oA = document.createElement('canvas'), oB = document.createElement('canvas'), oM = document.createElement('canvas'), oG = document.createElement('canvas');
+  [oA, oB, oM, oG].forEach((c) => { c.width = c.height = OS; });
+  const xA = oA.getContext('2d', { willReadFrequently: true }), xB = oB.getContext('2d', { willReadFrequently: true }), xM = oM.getContext('2d'), xG = oG.getContext('2d');
+  let inOutline = false;
+  function weaponOutline(g, cam, th) {
+    if (inOutline || !E.drawPlayer || th.k === 'crown' || th.s <= 1) return; inOutline = true;
+    try { const fc = { x: Math.round(P.x + P.w / 2 - OS / 2), y: Math.round(P.y + P.h / 2 - OS / 2) }, look = P.look;
+      [xA, xB].forEach((x) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, OS, OS); x.imageSmoothingEnabled = false; });
+      E.drawPlayer(xA, fc, P, look, {}); const bHeld = P.held; P.held = () => null; try { E.drawPlayer(xB, fc, P, look, { item: null }); } finally { P.held = bHeld; }   // the second time with empty hands
+      const a = xA.getImageData(0, 0, OS, OS), b = xB.getImageData(0, 0, OS, OS), A = a.data, B = b.data; let any = false;
+      for (let i = 0; i < A.length; i += 4) { if (A[i + 3] && (A[i] !== B[i] || A[i + 1] !== B[i + 1] || A[i + 2] !== B[i + 2] || A[i + 3] !== B[i + 3])) any = true; else A[i + 3] = 0; }
+      if (!any) return; xM.putImageData(a, 0, 0);
+      // the glow: the weapon's shape in its colour, blurred thick and soft
+      xG.setTransform(1, 0, 0, 1, 0, 0); xG.clearRect(0, 0, OS, OS); xG.globalCompositeOperation = 'source-over'; xG.drawImage(oM, 0, 0); xG.globalCompositeOperation = 'source-in'; xG.fillStyle = 'rgb(' + th.rgb + ')'; xG.fillRect(0, 0, OS, OS); xG.globalCompositeOperation = 'source-over';
+      const dx = fc.x - cam.x, dy = fc.y - cam.y, pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(4px)'; g.globalAlpha = 0.9 * pulse; g.drawImage(oG, dx, dy); g.filter = 'blur(1.5px)'; g.globalAlpha = 0.7; g.drawImage(oG, dx, dy); g.filter = 'none'; g.restore();
+      g.save(); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(oM, dx, dy); g.restore();   // the weapon itself, fully lit
+    } catch (e) { /* only a look */ } finally { inOutline = false; } }
+  function extrasOver(g, cam) { cam0 = cam; try { const th0 = theme(); if (th0 && !P.dead) weaponOutline(g, cam, th0); } catch (e) { /* */ } XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
     { const hx = (th.k === 'crown' ? c.x : c.x + (P.face || 1) * 9) - cam.x, hy = (th.k === 'crown' ? P.y - 4 : c.y) - cam.y, R = 14, gw = g.createRadialGradient(hx, hy, 0, hx, hy, R);   // a soft halo round the weapon itself
       gw.addColorStop(0, 'rgba(' + rgb + ',0.22)'); gw.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = gw; g.fillRect(hx - R, hy - R, R * 2, R * 2); }
     extras(g, th.k, performance.now() / 1000, c.x - cam.x, c.y - cam.y, P.y - cam.y, P.y + P.h - cam.y, P.w, P.h, (a) => 'rgba(' + rgb + ',' + a.toFixed(3) + ')', FI, false); g.restore(); }
