@@ -52,24 +52,26 @@
   const SHOTS = [], COMETS = [], STARS = [], PARTS = [];
   let holdT = 0, wasDown = false, lastBurst = 0;
   const spark = (x, y, n, sp, life, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (0.4 + Math.random() * 0.6); PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: life, m: life, c: col || (i % 2 ? '#ffffff' : ICE) }); } };
-  function shoot() { const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
-  function comet(ch) { const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
+  function shoot() { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
+  function comet(ch) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
     COMETS.push({ x: c.x + Math.cos(a) * 12, y: c.y + Math.sin(a) * 12, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, t: 0, tail: [], hit: new Set(), dmg, k, done: false });
+    if (RW.v4ripple) { const bx = c.x + Math.cos(a) * 14, by = c.y + Math.sin(a) * 14; RW.v4ripple(bx, by, { r: 50 + k * 60, d: 0.4, bend: true, push: k > 0.5, power: 260 }); RW.v4ripple(bx, by, { r: 26 + k * 30, d: 0.25, bend: false, w: 1.3 }); }   // (Caleb 2026-12-20) a sonic boom as it fires
     snd('crack'); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
   function rain(e, dmg) { const q = ctr(e); for (let i = 0; i < 5; i++) STARS.push({ e, x: q.x + (i - 2) * 6 + (Math.random() - 0.5) * 6, y0: q.y - 260 - Math.random() * 60, wait: 0.35 + i * 0.22 + Math.random() * 0.08, t: 0, dmg: Math.round(dmg * STAR_K), played: false }); }
   function step(dt) {
-    for (let i = SHOTS.length - 1; i >= 0; i--) { const s = SHOTS[i]; s.t += dt; s.tr.push([s.x, s.y]); if (s.tr.length > 6) s.tr.shift(); s.vy += 120 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      const e = foes().find((f) => inBox(f, s.x, s.y, 3)); if (e || WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)) || s.t > 1.4) { if (e) hurt(e, SHOT_DMG, 2); spark(s.x, s.y, 6, 90, 0.3); SHOTS.splice(i, 1); } }
+    for (let i = SHOTS.length - 1; i >= 0; i--) { const s = SHOTS[i]; s.t += dt; s.tr.push([s.x, s.y]); if (s.tr.length > 6) s.tr.shift(); s.vy += 120 * dt; let e = null, wall = false;
+      for (let k = 0; k < 4 && !e && !wall; k++) { s.x += s.vx * dt / 4; s.y += s.vy * dt / 4; e = foes().find((f) => inBox(f, s.x, s.y, 3)); wall = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)); }   // (Caleb 2026-12-20) small steps, so a fast arrow can't skip past a target
+      if (e || wall || s.t > 1.4) { if (e) hurt(e, SHOT_DMG, 2); spark(s.x, s.y, 6, 90, 0.3); SHOTS.splice(i, 1); } }
     for (let i = COMETS.length - 1; i >= 0; i--) { const c = COMETS[i]; c.t += dt;
-      if (!c.done) { const n = 4; for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; c.tail.push([c.x, c.y]);
-          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
+      if (!c.done) { const n = 4; for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; c.tail.push([c.x, c.y]); c.rd = (c.rd || 0) + Math.hypot(c.vx, c.vy) * dt / n; if (c.rd > 46 && RW.v4ripple) { c.rd = 0; RW.v4ripple(c.x, c.y, { r: 12 + c.k * 10, d: 0.45, bend: false, w: 0.7 }); }   /* a trail of ripples */
+          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); if (!(e.boss || E.boss === e) && !e.dead) { const sp = Math.hypot(c.vx, c.vy) || 1; e.vx = (e.vx || 0) + c.vx / sp * 380 * (0.5 + c.k); e.vy = (e.vy || 0) + c.vy / sp * 380 * (0.5 + c.k) - 120; }   /* (Caleb) the comet pushes what it pierces */ spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
           if (WD.solid(Math.floor(c.x / TS), Math.floor(c.y / TS)) || c.t > 1.2) { c.done = true; c.doneT = c.t; spark(c.x, c.y, 30, 260, 0.6); RW.fx.shake && RW.fx.shake(3, 0.2); c.hit.forEach((e) => rain(e, c.dmg)); break; } }
         if (RW.fx.light) RW.fx.light(c.x, c.y, 0.5, 0.65, 1.1); }
       while (c.tail.length > 80) c.tail.shift(); if (c.done && c.t - c.doneT > 0.7) COMETS.splice(i, 1); }
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; if (s.wait > 0) { s.wait -= dt; continue; } if (!s.played) { s.played = true; snd('whistle'); } s.t += dt;
       const tgt = s.e && !s.e.dead ? ctr(s.e) : { x: s.x, y: s.y0 + 260 }; s.x += (tgt.x - s.x) * Math.min(1, dt * 6); const y = s.y0 + (tgt.y - s.y0) * Math.min(1, s.t / 0.3);
       s.y = y; if (RW.fx.light) RW.fx.light(s.x, y, 0.3, 0.4, 0.8);
-      if (s.t >= 0.3) { if (s.e && !s.e.dead) hurt(s.e, s.dmg, 1); snd('boom'); spark(s.x, y, 12, 140, 0.45); STARS.splice(i, 1); } }
+      if (s.t >= 0.3) { if (s.e && !s.e.dead) hurt(s.e, s.dmg, 1); snd('boom'); spark(s.x, y, 12, 140, 0.45); if (RW.v4ripple) RW.v4ripple(s.x, y, { r: 26, d: 0.4, bend: false, dust: true });   /* each star lands with a small ring */ STARS.splice(i, 1); } }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.vx *= 0.96; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
   // ---------------- input: click to shoot, hold to charge, release the comet ----------------
@@ -77,10 +79,10 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(), down = holding() && I && I.act && !blocked && !P.dead && I.act('attack');
-    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); shimmerSet(ch > 0 ? Math.min(1, ch / 3) : 0);
+    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); shimmerSet(ch > 0 ? Math.min(1, ch / 3) : 0);   // (Caleb 2026-12-20: brought back) a burst each second while charging
       const b = Math.floor(ch); if (ch > 0 && b > lastBurst && b <= 3) { lastBurst = b; snd('burst', b); const c = pc(), a = aim(); spark(c.x + Math.cos(a) * 10, c.y + Math.sin(a) * 10, 18 + b * 10, 120 + b * 50, 0.5); RW.fx.shake && RW.fx.shake(1 + b, 0.1); } }
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
-    else { shimmerSet(0); holdT = 0; lastBurst = 0; }
+    else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
@@ -111,7 +113,11 @@
       if (down() && !P.dead) { const ch = Math.max(0, holdT - 0.2), c = pc(), a = aim(), x = c.x + Math.cos(a) * 12 + ox, y = c.y + Math.sin(a) * 12 + oy, b = Math.floor(Math.min(3, ch)), fl = Math.max(0, 1 - (ch % 1) / 0.3) * (ch >= 1 ? 1 : 0);
         glow(x, y, 8 + b * 8 + fl * 26, 0.2 + b * 0.18 + fl * 0.45, '200,220,255'); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.2 + b * 0.12, 0.25 + b * 0.15, 0.5 + b * 0.2);
         if (ch >= 3) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 12); g.fillStyle = '#ffffff'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('FULL', c.x + ox, P.y + oy - 12); g.textAlign = 'left'; g.globalAlpha = 1; } }
-      SHOTS.forEach((s) => { g.lineCap = 'round'; for (let k = 1; k < s.tr.length; k++) { const u = k / s.tr.length; g.globalAlpha = 0.6 * u; g.strokeStyle = ICE; g.lineWidth = 0.5 + 1.5 * u; g.beginPath(); g.moveTo(s.tr[k - 1][0] + ox, s.tr[k - 1][1] + oy); g.lineTo(s.tr[k][0] + ox, s.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(s.x + ox, s.y + oy, 8, 0.5); g.fillStyle = '#fff'; g.fillRect(Math.round(s.x + ox), Math.round(s.y + oy), 2, 2); });
+      SHOTS.forEach((s) => { g.lineCap = 'round'; for (let k = 1; k < s.tr.length; k++) { const u = k / s.tr.length; g.globalAlpha = 0.6 * u; g.strokeStyle = ICE; g.lineWidth = 0.5 + 1.5 * u; g.beginPath(); g.moveTo(s.tr[k - 1][0] + ox, s.tr[k - 1][1] + oy); g.lineTo(s.tr[k][0] + ox, s.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(s.x + ox, s.y + oy, 18, 0.7);
+        { const sp = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / sp, uy = s.vy / sp, hx = s.x + ox, hy = s.y + oy; g.save(); g.shadowColor = 'rgb(' + BLUE + ')'; g.shadowBlur = 12; g.lineCap = 'round';   // (Caleb 2026-12-20) an arrow of light: shaft, head and fletching, glowing in its own shape
+          g.strokeStyle = ICE; g.lineWidth = 3; g.beginPath(); g.moveTo(hx - ux * 20, hy - uy * 20); g.lineTo(hx, hy); g.stroke();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(hx + ux * 7, hy + uy * 7); g.lineTo(hx - uy * 4, hy + ux * 4); g.lineTo(hx + uy * 4, hy - ux * 4); g.closePath(); g.fill();
+          g.strokeStyle = 'rgb(' + BLUE + ')'; g.lineWidth = 1.5; [-1, 1].forEach((sd) => { g.beginPath(); g.moveTo(hx - ux * 14, hy - uy * 14); g.lineTo(hx - ux * 18 - uy * 3 * sd, hy - uy * 18 + ux * 3 * sd); g.stroke(); }); g.restore(); } });
       // comets: one long tail, widest at the head, fading after it stops
       COMETS.forEach((c) => { const fade = c.done ? Math.max(0, 1 - (c.t - c.doneT) / 0.7) : 1, n = c.tail.length; g.lineCap = 'round';
         // (Caleb: fix the trail) one smooth streak that tapers to nothing: a wide soft blue glow, then a thinner bright core

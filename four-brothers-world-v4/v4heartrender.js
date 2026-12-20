@@ -48,7 +48,7 @@
     [-0.22, 0, 0.22].forEach((da, k) => { const pick = near.find((n) => !taken.has(n.e)); if (pick) taken.add(pick.e); STARS.push({ x: c.x, y: c.y, vx: Math.cos(a + da) * 620, vy: Math.sin(a + da) * 620, tgt: pick ? pick.e : null, hit: new Set(), bounces: 0, t: 0, rot: Math.random() * 6 }); });
     snd('throw'); }
   function special() { const { c, a } = aimAt(); STARS.push({ x: c.x, y: c.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, big: true, t: 0, rot: 0, hit: new Set() }); snd('throw'); }
-  function burst(x, y) { snd('beat'); setTimeout(() => snd('tear'), 160); WAVES.push({ x, y, t: 0, d: 0.9, floor: P.y + P.h }); FX.shake && FX.shake(4, 0.25); FX.burst && FX.burst(x, y, ['#ff3a50', '#ffffff', '#c01020'], 40, 300, { add: true, kind: 'spark', life: 0.5 });
+  function burst(x, y) { snd('beat'); setTimeout(() => snd('tear'), 160); if (RW.v4ripple) RW.v4ripple(x, y, { r: 120, d: 0.6, bend: true }); else WAVES.push({ x, y, t: 0, d: 0.9, floor: P.y + P.h });   /* (Caleb 2026-12-20) a clear ripple, the red fangs stay */ FX.shake && FX.shake(4, 0.25); FX.burst && FX.burst(x, y, ['#ff3a50', '#ffffff', '#c01020'], 40, 300, { add: true, kind: 'spark', life: 0.5 });
     for (let i = 0; i < 8; i++) FANGS.push({ cx: x, cy: y, a0: i / 8 * Math.PI * 2, t: 0, hit: new Set(), x, y, tr: [] }); }
   // (Caleb 2026-12-19) a fully charged Blood Orbit: each blade ends in a small fang burst (4 fangs, a small ring)
   function fangPop(x, y) { snd('tear'); WAVES.push({ x, y, t: 0, d: 0.5, floor: P.y + P.h }); for (let i = 0; i < 4; i++) FANGS.push({ cx: x, cy: y, a0: i / 4 * Math.PI * 2 + Math.random(), t: 0, hit: new Set(), x, y, tr: [] }); }
@@ -96,7 +96,7 @@
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); throwCd -= dt;
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) { I.__v4eat = true; if (!ORB.on && ORB.cd <= 0) orbStart(); }
     ORB.held = !!(holding() && I && I.act && I.act('use'));
-    if (holding() && I && I.act && !blocked && !P.dead && !ORB.on && I.act('attack') && throwCd <= 0) { throwCd = 0.5; count++; if (count % 5 === 0) special(); else fan(); }
+    if (holding() && I && I.act && !blocked && !P.dead && !ORB.on && (I.act('attack') || (I.actHit && I.actHit('attack'))) && throwCd <= 0)   /* quick clicks count too */ { throwCd = 0.5; count++; if (count % 5 === 0) special(); else fan(); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
@@ -120,10 +120,10 @@
       // fangs: blood-red streaks, then the tooth
       FANGS.forEach((f) => { g.lineCap = 'round'; for (let k = 1; k < f.tr.length; k++) { const u = k / f.tr.length; g.globalAlpha = 0.7 * u; g.strokeStyle = '#c01020'; g.lineWidth = 1 + u * 2.5; g.beginPath(); g.moveTo(f.tr[k - 1][0] + ox, f.tr[k - 1][1] + oy); g.lineTo(f.tr[k][0] + ox, f.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; });
       g.globalCompositeOperation = 'source-over';
-      FANGS.forEach((f) => { g.save(); g.translate(Math.round(f.x + ox), Math.round(f.y + oy)); g.rotate(f.ang || 0); for (let k = 0; k < 13; k++) { const kk = k / 13, wd = Math.max(1, Math.round(3.4 * (1 - kk))); g.fillStyle = k < 3 ? '#c01828' : k > 11 ? '#ffffff' : '#d8d0bc'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, wd); g.fillStyle = '#efe8d8'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, 1); } g.restore(); });
+      FANGS.forEach((f) => { g.save(); g.translate(Math.round(f.x + ox), Math.round(f.y + oy)); g.rotate(f.ang || 0); g.shadowColor = '#ff2a40'; g.shadowBlur = 7; g.scale(1.3, 1.3); for (let k = 0; k < 13; k++) { const kk = k / 13, wd = Math.max(1, Math.round(3.4 * (1 - kk))); g.fillStyle = k < 3 ? '#c01828' : k > 11 ? '#ffffff' : '#d8d0bc'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, wd); g.fillStyle = '#efe8d8'; g.fillRect(k - 6, -wd / 2 - kk * kk * 3, 1, 1); } g.restore(); });
       if (ORB.on) for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); g.save(); g.translate(Math.round(q.x + ox), Math.round(q.y + oy)); g.rotate(t * 30 + k); g.drawImage(ART, -ART.width / 2, -ART.height / 2); g.restore();
         g.globalCompositeOperation = 'lighter'; const go = g.createRadialGradient(q.x + ox, q.y + oy, 0, q.x + ox, q.y + oy, 13); go.addColorStop(0, ORB.flash > 0 || ORB.n === MAXB ? 'rgba(255,220,225,' + (0.5 + ORB.flash * 1.4).toFixed(2) + ')' : 'rgba(' + RED + ',0.55)'); go.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = go; g.fillRect(q.x + ox - 13, q.y + oy - 13, 26, 26); g.globalCompositeOperation = 'source-over'; if (FX.light) FX.light(q.x, q.y, 0.4, 0.08, 0.12); }
-      STARS.forEach((s) => { const img = s.big ? BIG : ART; g.save(); g.translate(Math.round(s.x + ox), Math.round(s.y + oy)); g.rotate(s.rot); g.drawImage(img, -img.width / 2, -img.height / 2); g.restore();
+      STARS.forEach((s) => { const img = s.big ? BIG : ART, SC = 1.7; g.save(); g.translate(Math.round(s.x + ox), Math.round(s.y + oy)); g.rotate(s.rot); g.shadowColor = '#ff2a40'; g.shadowBlur = 12; g.drawImage(img, -img.width * SC / 2, -img.height * SC / 2, img.width * SC, img.height * SC);   /* (Caleb 2026-12-20) bigger, with a red glow in the blade's own shape */ g.restore();
         g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(s.x + ox, s.y + oy, 0, s.x + ox, s.y + oy, s.big ? 22 : 12); gr.addColorStop(0, 'rgba(' + RED + ',' + (0.5 + beat * 0.3) + ')'); gr.addColorStop(1, 'rgba(' + RED + ',0)'); g.fillStyle = gr; g.fillRect(s.x + ox - 22, s.y + oy - 22, 44, 44); g.globalCompositeOperation = 'source-over'; if (FX.light) FX.light(s.x, s.y, 0.6, 0.12, 0.2); });
       g.restore(); } catch (e) { /* only a look */ }
     return r;
