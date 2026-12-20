@@ -19,10 +19,10 @@ const stars = []; for (let i = 0; i < 60; i++) stars.push([rnd() * W, rnd() * FL
 function scene(t) { rect(0, 0, W, H, '#0c080c'); stars.forEach(([x, y, k]) => px(x, y, '#2a1a24', 0.4 + 0.4 * Math.sin(t * 2 + k * 9))); for (let i = 0; i < 6; i++) rect(i * 44 + 6, 30 + (i % 3) * 12, 22, FLOOR - 30 - (i % 3) * 12, '#160c12'); rect(0, FLOOR, W, H - FLOOR, '#1c1418'); rect(0, FLOOR, W, 1, '#3a2830'); }
 function hero(x, y, arm) { rect(x, y - 15, 10, 15, '#8a8278'); rect(x - 1, y - 18, 12, 5, '#c0704a'); px(x + 3, y - 11, '#f0a030'); px(x + 6, y - 11, '#f0a030'); rect(x + 9, y - 10 - arm * 3, 3, 2, '#6a6458'); }
 // the shuriken: 6 curved points in deep blood red with darker veins, a bone-white ring round a beating heart-red core
-function shuriken(x, y, s, rot, beat) { // (Caleb) sharper, more curved points: each a hooked blade that thins to a needle tip
+function shuriken(x, y, s, rot, beat) { // (Caleb) bone blades with red edges, hooked to needle tips, round a beating heart core
   for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3, L = 9 * s; for (let k = 0; k < L; k++) { const u = k / L, bend = u * u * 1.25, xx = x + Math.cos(a + bend) * (2 + k), yy = y + Math.sin(a + bend) * (2 + k), w = 2.2 * s * Math.pow(1 - u, 1.6);
-      px(xx, yy, u > 0.82 ? '#ffe8e8' : u > 0.45 ? '#d81c30' : '#8a1020'); for (let q = 1; q <= Math.floor(w); q++) px(xx - Math.sin(a + bend) * q, yy + Math.cos(a + bend) * q, q === Math.floor(w) ? '#4a0810' : '#a01426'); } }
-  for (let a = 0; a < 6.28; a += 0.35) px(x + Math.cos(a) * 2.4 * s, y + Math.sin(a) * 2.4 * s, '#d8d0bc'); rect(x - 1, y - 1, 2, 2, beat > 0.5 ? '#ff7090' : '#e02040'); glow(x, y, 4 + 5 * s + beat * 3, RED, 0.45 + beat * 0.3); }
+      px(xx, yy, u > 0.82 ? '#ff5a6a' : '#e02040'); for (let q = 1; q <= Math.floor(w); q++) px(xx - Math.sin(a + bend) * q, yy + Math.cos(a + bend) * q, q === Math.floor(w) ? '#8a8270' : q === 1 ? '#efe8d8' : '#d8d0bc'); } }
+  for (let a = 0; a < 6.28; a += 0.35) px(x + Math.cos(a) * 2.4 * s, y + Math.sin(a) * 2.4 * s, '#a89e88'); rect(x - 1, y - 1, 2, 2, beat > 0.5 ? '#ff7090' : '#e02040'); glow(x, y, 6 + 6 * s + beat * 4, RED, 0.55 + beat * 0.3); }
 function foe(x, y, hit) { rect(x, y - 12, 12, 12, hit ? '#ffffff' : '#3a5a3a'); rect(x + 1, y - 14, 10, 3, hit ? '#ffffff' : '#2a4a2a'); px(x + 3, y - 9, '#ff5040'); px(x + 8, y - 9, '#ff5040'); }
 window.TOTAL = 300;
 const foes = [{ x: 120, y: FLOOR }, { x: 160, y: FLOOR }, { x: 196, y: FLOOR - 26 }];
@@ -35,23 +35,26 @@ window.renderFrame = function (f) { const t = f / 30; scene(t); rect(186, FLOOR 
       [-0.25, 0, 0.25].forEach((da, k) => { const order = [[0, 1, 2], [1, 2, 0], [2, 0, 1]][k]   /* each hunts a different enemy first */, pts = [[ox, oy], [ox + Math.cos(-0.1 + da) * 50, oy + Math.sin(-0.1 + da) * 50]].concat(order.map(fc)), seg = [];
         let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
         let dist = u * 260; if (dist >= tot) { if (dist - tot < 260 / 30 + 0.5) { const e2 = pts[pts.length - 1]; glow(e2[0], e2[1], 14, RED, 0.9); for (let q = 0; q < 14; q++) parts.push({ x: e2[0], y: e2[1], vx: (Math.random() - 0.5) * 3.5, vy: (Math.random() - 0.7) * 3, l: 18, c: q % 2 ? '#ff3a50' : '#ffe0e4' }); } return; }   /* after 3 bounces it vanishes in a red spark */ let i = 0; while (dist > seg[i]) { dist -= seg[i]; i++; } const v = dist / seg[i], x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * v, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * v - Math.sin(v * Math.PI) * 6;
-        tr.push({ x, y, l: 10 }); shuriken(x, y, 1, t * 22 + k, beat);
+        tr.push({ x, y, l: 18 }); shuriken(x, y, 1, t * 22 + k, beat); if (Math.random() < 0.5) parts.push({ x, y, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, l: 12, c: Math.random() < 0.6 ? '#ff3a50' : '#fff0f0' });
         if (i >= 1 && v < 0.08) { const j = order[i - 1 - (i > 1 ? 0 : 0)] ; if (i >= 2) { hits[order[i - 2]] = 1; for (let q = 0; q < 4; q++) parts.push({ x: pts[i][0], y: pts[i][1], vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, l: 16, c: Math.random() < 0.5 ? '#ff3a50' : '#ffd0d0' }); } } }); });
     g.font = 'bold 7px monospace'; g.fillStyle = '#ff9aa8'; g.fillText('throw ' + Math.min(4, 1 + Math.floor(Math.max(0, t - 0.2) / 0.9)) + ' of 5', 6, 30); }
   else { // ---- special: one big shuriken that bursts into 8 fangs, which fan out and curl back to you ----
     const u = t - 4.4; arm = u > 0 && u < 0.2 ? 1 : 0; g.font = 'bold 7px monospace'; g.fillStyle = '#ff9aa8'; g.fillText('throw 5 of 5: the special', 6, 30);
     if (u > 0 && u < 0.6) { const d = u / 0.6, x = ox + d * 90, y = oy - 4; tr.push({ x, y, l: 12 }); shuriken(x, y, 1.8, t * 26, beat); }
+    if (u >= 0.6 && u < 1.5) { const v2 = (u - 0.6) / 0.9, hx2 = ox + 90, hy2 = oy - 4, sc = 4 + v2 * 46; g.save(); g.beginPath(); g.rect(0, 0, W, FLOOR); g.clip(); g.globalCompositeOperation = 'lighter';
+      [[3, '255,50,70'], [1, '255,230,235']].forEach(([lw, col]) => { g.strokeStyle = 'rgba(' + col + ',' + (1 - v2) + ')'; g.lineWidth = lw; g.beginPath(); for (let i2 = 0; i2 <= 60; i2++) { const th2 = i2 / 60 * Math.PI * 2, X = 16 * Math.pow(Math.sin(th2), 3), Y = -(13 * Math.cos(th2) - 5 * Math.cos(2 * th2) - 2 * Math.cos(3 * th2) - Math.cos(4 * th2)); const px2 = hx2 + X * sc / 16, py2 = hy2 + Y * sc / 16 - sc * 0.1; if (i2) g.lineTo(px2, py2); else g.moveTo(px2, py2); } g.stroke(); }); g.restore(); }   /* (Caleb) a huge heart-shaped shockwave */
     if (u >= 0.6 && u < 0.7) { glow(ox + 90, oy - 4, 40, RED, 0.9); for (let q = 0; q < 30; q++) parts.push({ x: ox + 90, y: oy - 4, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, l: 22, c: q % 2 ? '#ffffff' : '#ff3a50' }); }
     if (u >= 0.6 && u < 3.4) { const v = u - 0.6, cx = ox + 90, cy = oy - 4;
       for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, out = Math.min(1, v / 0.7), back = Math.max(0, (v - 1.0) / 1.6), curl = back * 2.6,
           r = 46 * out * (1 - back) + 0, sx = cx + Math.cos(a0 + curl) * r, sy = cy + Math.sin(a0 + curl) * r * 0.85, x = sx + (ox - sx) * back * back, y = Math.min(FLOOR - 4, sy + (oy - sy) * back * back);   /* never into the ground */
         if (back >= 1) continue; tr.push({ x, y, l: 9 });
-        // a fang: a curved red tooth pointing along its path
-        const ang = a0 + curl + Math.PI / 2 * (back > 0 ? 1.4 : 0.3); for (let k = 0; k < 7; k++) { const kk = k / 7; px(x + Math.cos(ang) * (k - 3) + Math.sin(ang) * kk * kk * 2, y + Math.sin(ang) * (k - 3) - Math.cos(ang) * kk * kk * 2, k > 5 ? '#ffe0e0' : k > 2 ? '#e02040' : '#801020'); }
+        // a fang: a big curved tooth (bone white, red at the root), pointing along its path, leaving a blood-red streak
+        tr.push({ x, y, l: 20, w: 2, c: '#c01020' });
+        const ang = a0 + curl + Math.PI / 2 * (back > 0 ? 1.4 : 0.3); for (let k = 0; k < 11; k++) { const kk = k / 11, wd = Math.max(1, Math.round(3 * (1 - kk))); for (let q2 = 0; q2 < wd; q2++) px(x + Math.cos(ang) * (k - 5) + Math.sin(ang) * (kk * kk * 3 + q2 - wd / 2), y + Math.sin(ang) * (k - 5) - Math.cos(ang) * (kk * kk * 3 + q2 - wd / 2), k < 3 ? '#c01828' : k > 9 ? '#ffffff' : q2 === 0 ? '#efe8d8' : '#d8d0bc'); }
         glow(x, y, 5, RED, 0.5);
         foes.forEach((e, j) => { if (Math.abs(e.x + 6 - x) < 9 && Math.abs(e.y - 7 - y) < 10) hits[j] = 1; }); } } }
   // trails, then everything else
-  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = tr.length - 1; i >= 0; i--) { const q = tr[i]; q.l--; if (q.l <= 0) { tr.splice(i, 1); continue; } px(q.x, q.y, '#ff3a50', q.l / 12); } g.restore();
+  g.save(); g.globalCompositeOperation = 'lighter'; for (let i = tr.length - 1; i >= 0; i--) { const q = tr[i]; q.l--; if (q.l <= 0) { tr.splice(i, 1); continue; } rect(q.x - (q.w || 1) / 2, q.y - (q.w || 1) / 2, q.w || 1, q.w || 1, q.c || '#ff3a50', q.l / 20); } g.restore();
   foes.forEach((e, i) => foe(e.x, e.y, hits[i]));
   hero(HX, FLOOR, arm); if (t < 4.2 || t > 7.9) shuriken(HX + 11, FLOOR - 9, 0.6, t * 3, beat);
   g.save(); g.globalCompositeOperation = 'lighter'; for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.l--; if (q.l <= 0) { parts.splice(i, 1); continue; } px(q.x, q.y, q.c, q.l / 16); } g.restore();
