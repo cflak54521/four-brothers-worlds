@@ -125,7 +125,8 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
     const gemTop = ['#v4corner', '#v4crys', '#v4mana'].map((q) => $(q)).filter((n) => n && n.style.display !== 'none').map((n) => R(n).top);
     const floor = Math.min(hb ? R(hb).top - 8 : window.innerHeight / Z - 12, ...gemTop.map((v) => v - 8));
     let below = sBot;
-    if (stats && stash) { stats.style.right = 'auto'; stats.style.left = '12px'; stats.style.top = (sBot + 4) + 'px'; stats.style.maxHeight = 'none'; stats.style.overflow = 'visible';
+    const sRight = stash ? Math.round(stash.getBoundingClientRect().right / Z) : 380;   // (Caleb 2026-12-19: move all of it) armour and ammo in a column right of the bag
+    if (stats && stash) { stats.style.right = 'auto'; stats.style.left = (sRight + 8) + 'px'; stats.style.top = top0 + 'px'; stats.style.maxHeight = 'none'; stats.style.overflow = 'visible';
       // gear sets at the end of the armour row; every slot nudged a little so the rows aren't perfect lines
       const sets = stats.querySelector('.v4sets'); if (sets && head) head.insertBefore(sets, head.firstChild); // gear sets in the bag's top row
       // empty trinket slots only show once you own a trinket (Caleb 2026-12-12: less clutter)
@@ -133,14 +134,14 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
       const grps = stats.querySelectorAll('.v3equip .grp'); if (grps[1]) grps[1].querySelectorAll('.slot').forEach((sl) => sl.classList.toggle('v4hide', !hasTrinket && !sl.querySelector('canvas[data-id]') && !sl.title.match(/click to take off/i) && !(sl.querySelector('canvas') && !isBlank(sl.querySelector('canvas')))));
       stats.querySelectorAll('.v3equip .slot').forEach((sl, i) => { const h = Math.sin(i * 12.9898 + 3.1) * 43758.5, f = h - Math.floor(h), f2 = (h * 7.3) - Math.floor(h * 7.3);
         sl.style.setProperty('--jx', Math.round((f - 0.5) * 4) + 'px'); sl.style.setProperty('--jy', Math.round((f2 - 0.5) * 6) + 'px'); });
-      below = R(stats).bottom;
+      below = sBot;   // the crafting goes straight under the bag now
       const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = R(stats); sl.style.left = Math.round(stats.getBoundingClientRect().right / Z + 4) + 'px'; sl.style.top = Math.round(tr2.top) + 'px'; } }
     try { const LAB = [[/head/i, 'Head'], [/body/i, 'Body'], [/legs/i, 'Legs'], [/boots/i, 'Boots'], [/trinket/i, 'Trinket']];
       document.querySelectorAll('#statsbox .v4lab').forEach((x) => x.remove());
       document.querySelectorAll('#statsbox .v3equip .slot.armorslot').forEach((sl) => { const m = LAB.find(([re]) => re.test(sl.title || '')); if (!m || sl.classList.contains('v4hide') || !sl.offsetParent) return;
         const lb = document.createElement('span'); lb.className = 'v4lab'; lb.textContent = m[1]; lb.style.left = (sl.offsetLeft + sl.offsetWidth / 2) + 'px'; lb.style.top = (sl.offsetTop + sl.offsetHeight + 1) + 'px'; sl.parentNode.append(lb); });
       const ab = $('#v4ammobox'), hot = document.querySelectorAll('#invgrid > .slot.v4hot'); if (ab && hot.length) { const pn = $('#inv > .panel'); if (pn && ab.parentNode !== pn) pn.append(ab);   // out of the bag's frame, which would cut it off
-        const last = hot[hot.length - 1].getBoundingClientRect(); ab.style.left = Math.round(last.right / Z + 14) + 'px'; ab.style.top = Math.round(last.top / Z - 4) + 'px'; } } catch (e) { /* only placing */ }
+        const st = $('#statsbox'), sr = st ? st.getBoundingClientRect() : null; ab.style.left = (sRight + 8) + 'px'; ab.style.top = Math.round((sr ? sr.bottom / Z : top0) + 8) + 'px'; ab.style.flexWrap = 'wrap'; ab.style.maxWidth = '280px'; if (ab.firstElementChild) ab.firstElementChild.style.flexBasis = '100%'; /* under the armour, right of the bag */ } } catch (e) { /* only placing */ }
     if (craft) { craft.style.left = '12px'; craft.style.top = (below + 6) + 'px'; const cm = Math.max(90, floor - below - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
   }
