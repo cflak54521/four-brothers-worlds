@@ -26,9 +26,15 @@
     for (let i = 0; i < N * N; i++) { const k = raw.charCodeAt(i); if (!k) continue; const h = PAL[k - 1]; d.data[i * 4] = parseInt(h.slice(1, 3), 16); d.data[i * 4 + 1] = parseInt(h.slice(3, 5), 16); d.data[i * 4 + 2] = parseInt(h.slice(5, 7), 16); d.data[i * 4 + 3] = 255; }
     // (Caleb 2026-12-20) the head's flat sides are rounded off, and the handle is 5 pixels wide instead of 9 (left half; mirrored below)
     { const at = (x, y) => (y * N + x) * 4, Lof = (y) => { for (let x = 0; x < 80; x++) if (d.data[at(x, y) + 3]) return x; return -1; };
-      for (let y = 1; y <= 16; y++) { const L = Lof(y); if (L < 0) continue; const want = Math.min(67, Math.round(80 - 20.5 * Math.cos(Math.min(1, Math.abs(y - 9) / 10) * Math.PI / 2))); if (want <= L) continue;   /* round, not flat-sided */
-        const k = Math.min(want, 79); for (let q = 0; q < 4; q++) d.data[at(k, y) + q] = d.data[at(L, y) + q]; for (let x = L; x < k; x++) d.data[at(x, y) + 3] = 0; }
-      for (let y = 128; y < 152; y++) { const L = Lof(y); if (L !== 76) continue; for (let q = 0; q < 4; q++) d.data[at(78, y) + q] = d.data[at(76, y) + q]; d.data[at(76, y) + 3] = 0; d.data[at(77, y) + 3] = 0; } }   // 5 px wide
+      // each row is stretched (or squeezed) to its new width, so the pattern in it is kept: a row's left half from L..79 is
+      // redrawn over want..79
+      const restretch = (y, L, want) => { const row = []; for (let x = L; x < 80; x++) row.push([d.data[at(x, y)], d.data[at(x, y) + 1], d.data[at(x, y) + 2], d.data[at(x, y) + 3]]);
+        for (let x = 0; x < 80; x++) d.data[at(x, y) + 3] = 0; const n0 = row.length, n1 = 80 - want;
+        for (let i = 0; i < n1; i++) { const src = row[Math.min(n0 - 1, Math.floor(i * n0 / n1))]; const q = at(want + i, y); d.data[q] = src[0]; d.data[q + 1] = src[1]; d.data[q + 2] = src[2]; d.data[q + 3] = src[3]; } };
+      // (Caleb: make the head larger, round) a round head about 25% wider, centred on row 9
+      for (let y = 0; y <= 17; y++) { const L = Lof(y); if (L < 0 || L >= 68) continue; const want = Math.max(54, Math.min(67, Math.round(80 - 25 * Math.cos(Math.min(1, Math.abs(y - 9) / 10) * Math.PI / 2)))); restretch(y, L, want); }
+      // (Caleb: the whole handle the same width all the way down) every row below the guard is 5 pixels wide, pommel too
+      for (let y = 135; y < N; y++) { const L = Lof(y); if (L < 0 || L < 60) continue; restretch(y, L, 78); for (let x = 78; x < 80; x++) if (!d.data[at(x, y) + 3]) for (let q = 0; q < 4; q++) d.data[at(x, y) + q] = d.data[at(x, y - 1) + q]; } }   // no gaps
     // (Caleb 2026-12-20: make the sword symmetrical) the right half is the left half mirrored about the middle (x = 80)
     for (let y = 0; y < N; y++) for (let x = 0; x < 80; x++) { const xm = 160 - x; if (xm >= N) continue; const a = (y * N + x) * 4, b = (y * N + xm) * 4; for (let k = 0; k < 4; k++) d.data[b + k] = d.data[a + k]; }
     c.ctx.putImageData(d, 0, 0);
