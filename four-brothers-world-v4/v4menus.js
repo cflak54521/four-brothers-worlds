@@ -46,6 +46,14 @@ body.v4bagopen #inv .slot canvas{width:28px !important;height:28px !important}
 #hotbar .slot{width:36px !important;height:36px !important;box-sizing:border-box}
 #hotbar .slot canvas{width:28px !important;height:28px !important}
 body.v4bagopen #statsbox .v4setlbl{font-size:11px;color:#c8b898;margin-right:2px}
+/* (Caleb 2026-12-19) armour slots bigger, each labelled underneath */
+body.v4bagopen #statsbox .v3equip .slot.armorslot{width:42px !important;height:42px !important;margin-bottom:13px}
+body.v4bagopen #statsbox .v3equip .slot.armorslot canvas{width:34px !important;height:34px !important}
+body.v4bagopen #statsbox .v3equip .grp{position:relative}
+body.v4bagopen #statsbox .v4lab{position:absolute;font-size:10px;color:#a89c88;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
+#statsbox .v4lab{display:none} body.v4bagopen #statsbox .v4lab{display:block}
+/* (Caleb 2026-12-19) ammo sits right beside the hotbar row */
+body.v4bagopen #v4ammobox{position:fixed;margin:0 !important;z-index:32;padding:4px 6px;background:rgba(16,14,20,.6);box-shadow:0 0 0 2px rgba(8,7,11,.55)}
 body.v4bagopen #inv #craft{width:286px;overflow:auto;--fill:rgba(16,14,20,.32) !important;--ol:rgba(8,7,11,.35) !important}
 /* crafting a bit smaller and more see-through (Caleb 2026-12-12) */
 body.v4bagopen #v4rgrid{grid-template-columns:repeat(auto-fill,36px) !important;gap:4px 3px !important}
@@ -127,6 +135,12 @@ body.v4bagopen #inv .phead .v4bar .slot::after{background-size:13px !important}
         sl.style.setProperty('--jx', Math.round((f - 0.5) * 4) + 'px'); sl.style.setProperty('--jy', Math.round((f2 - 0.5) * 6) + 'px'); });
       below = R(stats).bottom;
       const sl = document.querySelector('#statsbox .v4setline') || document.querySelector('#inv > .panel > .v4setline'); if (sl) { if (sl.parentNode !== $('#inv > .panel')) $('#inv > .panel').append(sl); const tr2 = R(stats); sl.style.left = Math.round(stats.getBoundingClientRect().right / Z + 4) + 'px'; sl.style.top = Math.round(tr2.top) + 'px'; } }
+    try { const LAB = [[/head/i, 'Head'], [/body/i, 'Body'], [/legs/i, 'Legs'], [/boots/i, 'Boots'], [/trinket/i, 'Trinket']];
+      document.querySelectorAll('#statsbox .v4lab').forEach((x) => x.remove());
+      document.querySelectorAll('#statsbox .v3equip .slot.armorslot').forEach((sl) => { const m = LAB.find(([re]) => re.test(sl.title || '')); if (!m || sl.classList.contains('v4hide') || !sl.offsetParent) return;
+        const lb = document.createElement('span'); lb.className = 'v4lab'; lb.textContent = m[1]; lb.style.left = (sl.offsetLeft + sl.offsetWidth / 2) + 'px'; lb.style.top = (sl.offsetTop + sl.offsetHeight + 1) + 'px'; sl.parentNode.append(lb); });
+      const ab = $('#v4ammobox'), hot = document.querySelectorAll('#invgrid > .slot.v4hot'); if (ab && hot.length) { const pn = $('#inv > .panel'); if (pn && ab.parentNode !== pn) pn.append(ab);   // out of the bag's frame, which would cut it off
+        const last = hot[hot.length - 1].getBoundingClientRect(); ab.style.left = Math.round(last.right / Z + 14) + 'px'; ab.style.top = Math.round(last.top / Z - 4) + 'px'; } } catch (e) { /* only placing */ }
     if (craft) { craft.style.left = '12px'; craft.style.top = (below + 6) + 'px'; const cm = Math.max(90, floor - below - 12); craft.style.maxHeight = cm + 'px'; const rl = $('#rlist'), det = $('#v4rdet'), cats = $('#v4rcats'), cf = $('#cfilter');
       if (rl) rl.style.maxHeight = Math.max(88, cm - 40 - (det ? det.offsetHeight + 8 : 0) - (cats ? cats.offsetHeight + 8 : 0) - (cf ? cf.offsetHeight : 0)) + 'px'; }
   }

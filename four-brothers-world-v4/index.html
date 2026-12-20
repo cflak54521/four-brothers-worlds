@@ -6421,7 +6421,7 @@ window.RW = window.RW || {};
     swingT: 0, swingDur: 0, swingHit: null, mine: null, invulnT: 0, lastHurt: 0, dead: false, deadT: 0,
     flags: {}, seen: {}, name: 'Cobble', look: null, spellCd: 0, regenT: 0, species: 'rock', breath: 10, visited: {},
   });
-  P.SLOTS = 40;
+  P.SLOTS = 50;   // (this site, Caleb 2026-12-19) 10 hotbar + 40 bag (4 rows); older saves load fine (padded with empty slots)
   // hero abilities come from RW.HEROES (js/data/lore.js)
   P.sst = () => { const h = RW.HEROES[P.species] || RW.HEROES.rock; return Object.assign({ swim: h.water === 'sink' ? 0.62 : 0.8 }, h); };
   P.hero = P.sst;
@@ -11264,7 +11264,7 @@ window.RW = window.RW || {};
 <script src="v4sky.js?v=c094295f9d"></script>
 <script src="v4bag.js?v=15f0f763e7"></script>
 <script src="v4craft.js?v=9d1af712fd"></script>
-<script src="v4menus.js?v=ca74483f68"></script>
+<script src="v4menus.js?v=12ebc8c2bc"></script>
 <script src="v4hud.js?v=02155e8743"></script>
 <script src="v4opts.js?v=7edfe3aa99"></script>
 <script src="v4worlds.js?v=0ef4689e8a"></script>
