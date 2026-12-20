@@ -65,6 +65,28 @@
     } catch (e) { /* only a look */ }
     return r;
   };
+  // ---------------- (Caleb 2026-12-20) clear ripples: shockwaves are clear, like air bending, not coloured ----------------
+  //  RW.v4ripple(x, y, { r, d, shape: 'ring' | 'floor' | 'cone', a (cone direction), dust, rocks, bend, push, pull, power })
+  //  * ring: a full circle; floor: a flat oval along the ground; cone: a wedge pointing at a.
+  //  * The ring is a faint bright line with a darker line just inside it (how bent light looks), and the picture inside
+  //    ripples (bend; off in Performance mode). dust/rocks kick up from the floor. push/pull move enemies (not bosses) once.
+  const CLR = [];
+  function ripple(x, y, o) { o = o || {}; const q = { x, y, r: o.r || 40, d: o.d || 0.6, t: 0, shape: o.shape || 'ring', a: o.a || 0, bend: o.bend !== false, w: o.w || 1 }; CLR.push(q); if (CLR.length > 40) CLR.shift();
+    if (o.dust || o.rocks) { const fy = floorBelow(x, y - 2); if (fy != null && fy - y < 60) { if (o.dust) dust(x, fy, Math.round(q.r / 5)); if (o.rocks) debris(x, fy - 2, Math.round(q.r / 8)); } }
+    if (o.push || o.pull) { const pw = o.power || 420; (E.enemies || []).forEach((e) => { if (e.dead || e.friendly || e.sp === 'v4_dummy') return; const b = e.hitbox ? e.hitbox() : e, ex = b.x + b.w / 2, ey = b.y + b.h / 2, dx = ex - x, dy = ey - y, dd = Math.hypot(dx, dy) || 1; if (dd > q.r) return;
+      if (q.shape === 'cone') { let da = Math.atan2(dy, dx) - q.a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; if (Math.abs(da) > 0.7) return; }
+      const k = (o.pull ? -1 : 1) * pw * (1 - dd / q.r * 0.5); e.vx = (e.vx || 0) + dx / dd * k; e.vy = (e.vy || 0) + dy / dd * k - (o.pull ? 0 : 120); }); }
+    return q; }
+  RW.v4ripple = ripple;
+  function drawRipples(g, cam, t) { const ox = -cam.x, oy = -cam.y;
+    CLR.forEach((q) => { const a = Math.min(1, q.t / q.d), e = 1 - (1 - a) * (1 - a), rr = q.r * (0.1 + 0.9 * e), k = 1 - a, x = q.x + ox, y = q.y + oy; if (rr < 2) return;
+      const path = () => { g.beginPath(); if (q.shape === 'floor') g.ellipse(x, y, rr, rr * 0.22, 0, Math.PI, 0); else if (q.shape === 'cone') g.arc(x, y, rr, q.a - 0.7, q.a + 0.7); else g.arc(x, y, rr, 0, Math.PI * 2); };
+      g.save(); g.lineCap = 'round';
+      g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(0,0,0,' + (0.18 * k * q.w).toFixed(3) + ')'; g.lineWidth = 3; g.save(); g.translate(0, 0); const r0 = rr; rr > 4 && (g.beginPath(), q.shape === 'floor' ? g.ellipse(x, y, r0 - 3, (r0 - 3) * 0.22, 0, Math.PI, 0) : q.shape === 'cone' ? g.arc(x, y, r0 - 3, q.a - 0.7, q.a + 0.7) : g.arc(x, y, r0 - 3, 0, Math.PI * 2), g.stroke()); g.restore();
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(235,245,255,' + (0.45 * k * q.w).toFixed(3) + ')'; g.lineWidth = 1.5; path(); g.stroke();
+      g.strokeStyle = 'rgba(235,245,255,' + (0.12 * k * q.w).toFixed(3) + ')'; g.lineWidth = 5; path(); g.stroke();
+      g.restore();
+      if (q.bend && shimmerOn() && k > 0.1) { const hh = q.shape === 'floor' ? rr * 0.3 : rr; shimmer(g, x - rr, y - hh, rr * 2, q.shape === 'floor' ? hh : hh * 2, 1.8 * k, t); } }); }
   // ---------------- every hit, every kill ----------------
   let lastHit = 0; const bDmg = E.damage;
   E.damage = function (e, n, dir, kn, crit) {
@@ -72,14 +94,16 @@
     try { const th0 = theme(), now = performance.now(), quick = now - lastHit < 130 || !!RW.__v4smallHit; lastHit = now; fightNow(); const th = th0 && quick ? Object.assign({}, th0, { s: th0.s * 0.3 }) : th0;   // back-to-back hits get small effects, so rapid hitters don't blind you
       if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = (n > 600 || crit) && !quick;
         sparks(x, y, th, Math.round((big ? 60 : 30) * S), (big ? 380 : 260) * Math.sqrt(S), 80); embers(x, y, th, Math.round(12 * S), 80); smoke(x, y, Math.round(3 * S));
-        if (big) RIP.push({ x, y, r: 70 * Math.min(1.4, S), t: 0, d: 0.45 });
-        wave(x, y, th, (26 + Math.min(70, n / 25)) * S, 0.4, 7); wave(x, y, th, (44 + Math.min(100, n / 15)) * S, 0.6, 4);
+
+        // (Caleb 2026-12-20) hits: no coloured waves. Normal weapons: a faint clear ring (bigger on a crit); the crown: a tiny one;
+        // the sword: none; the other legendaries make their own shockwaves on their big attacks
+        if (th.k === 'small') ripple(x, y, { r: crit ? 40 : 22, d: 0.5, bend: false, w: 0.8 }); else if (th.k === 'crown') ripple(x, y, { r: 16, d: 0.4, bend: false, w: 0.8 });
         { const fy = floorBelow(x, y); if (fy != null && fy - y < 40) dust(x, fy, Math.round((big ? 10 : 4) * Math.max(0.5, S))); }
         if (!quick) { flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09); }
         if (crit && S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.2); FX.flashC = th.c[2]; }
         if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e);
           sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S)); { const fy = floorBelow(x, y); if (fy != null) dust(x, fy, Math.round(22 * Math.max(0.5, S))); } RIP.push({ x, y, r: 120 * Math.min(1.4, S), t: 0, d: 0.6 });
-          wave(x, y, th, 110 * S, 0.6, 10); wave(x, y, th, 170 * S, 0.9, 5); wave(x, y, th, 60 * S, 0.3, 14);
+          if (th.k !== 'flame') ripple(x, y, { r: th.k === 'small' ? 50 : 80, d: 0.6, bend: true });
           flash(x, y, th, 1.5 * Math.min(1, S)); if (S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.3); FX.flashC = th.c[1]; } if (FX.shake) FX.shake(5 * Math.min(1, S), 0.3);
           for (let i = 0; i < Math.round(30 * S); i++) spawn({ x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 30, vy: -180 - Math.random() * 320, life: 0.9 + Math.random() * 0.6, color: pick(th.c), add: true, kind: 'glow', size: 2, grav: 200, drag: 0.97 }); } } } catch (x) { /* only a look */ }
     return r;
@@ -89,7 +113,8 @@
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
     try { const th = theme(); dt = dt || 0.016;
-      [WAVES, POPS, ARCS, GHOSTS, TRAILS, RIP, FLASH].forEach((L) => L.forEach((q) => (q.t += dt)));
+      [WAVES, POPS, ARCS, GHOSTS, TRAILS, RIP, FLASH, CLR].forEach((L) => L.forEach((q) => (q.t += dt)));
+      for (let i = CLR.length - 1; i >= 0; i--) if (CLR[i].t > CLR[i].d) CLR.splice(i, 1);
       for (let i = RIP.length - 1; i >= 0; i--) if (RIP[i].t > RIP[i].d) RIP.splice(i, 1);
       for (let i = FLASH.length - 1; i >= 0; i--) { const f = FLASH[i]; if (f.t > f.d) { FLASH.splice(i, 1); continue; } const a = 1 - f.t / f.d; if (FX.light) for (let k = -2; k <= 2; k++) FX.light(f.x + k * 34 * f.k, f.y + (k % 2) * 16, f.rgb[0] * 2.2 * f.k * a, f.rgb[1] * 2.2 * f.k * a, f.rgb[2] * 2.2 * f.k * a); }
       for (let i = SP.length - 1; i >= 0; i--) { const q = SP[i]; q.l -= dt; if (q.l <= 0) { SP.splice(i, 1); continue; } q.px = q.x; q.py = q.y; q.vy += 700 * dt; q.vx *= Math.pow(0.985, dt * 60); q.x += q.vx * dt; q.y += q.vy * dt;
@@ -258,6 +283,7 @@
     const r = bOver.apply(this, arguments);
     try { extrasOver(g, cam); } catch (e) { /* only a look */ }
     try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y;
+      try { drawRipples(g, cam, t); } catch (e) { /* only a look */ }
       if (shimmerOn()) RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
       if (th && th.s > 1 && !P.dead && shimmerOn()) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you
       g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;

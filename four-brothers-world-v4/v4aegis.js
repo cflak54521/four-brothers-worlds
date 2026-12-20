@@ -54,11 +54,12 @@
     if (bashCd > 0) return; bashCd = 0.55; const A0 = aimA(), ux = Math.cos(A0), uy = Math.sin(A0), f = ux >= 0 ? 1 : -1, c = pc(); P.face = f;
     P.vx = ux * 460; if (uy < -0.3) P.vy = Math.min(P.vy || 0, uy * 380); else if (uy > 0.3) P.vy = Math.max(P.vy || 0, uy * 300); P.swingT = 0.3; P.swingDur = 0.3; P.swingHit = new Set([...foes()]);   /* the bash does its own hits */ snd('bash'); RW.fx.shake && RW.fx.shake(3, 0.2);
     FX.push({ k: 'bash', t: 0, x: c.x + ux * 14, y: c.y + uy * 14, f, a: A0, floor: P.y + P.h });
+    if (RW.v4ripple) { RW.v4ripple(c.x + ux * 14, c.y + uy * 14, { shape: 'cone', a: A0, r: 120, d: 0.5, bend: true, push: true, power: 360 }); RW.v4ripple(c.x + ux * 40, P.y + P.h, { shape: 'floor', r: 50, d: 0.5, dust: true, bend: false, w: 0.6 }); }   // (Caleb 2026-12-20) a cone of ripple forward, dust, enemies pushed
     if (uy > -0.5) CRATERS.push({ x: c.x + ux * 40, y: P.y + P.h, t: 0, f, seed: Math.random() * 99 }); if (CRATERS.length > 6) CRATERS.shift();   // (Caleb 2026-12-19) the bash leaves a crater
     setTimeout(() => { const c2 = pc(); foes().forEach((e) => { const q = ctr(e), rx = q.x - c2.x, ry = q.y - c2.y, along = rx * ux + ry * uy, across = Math.abs(rx * uy - ry * ux); if (along > -8 && along < 64 + q.r && across < 40 + q.r) { hurt(e, BASH_DMG, 10); if (!big(e)) { e.vx = ux * 520; e.vy = uy * 520 - 200; } RW.fx.burst && RW.fx.burst(q.x, q.y, ['#e0ccff', '#a070ff', '#ffffff'], 14, 200, { add: true, kind: 'spark', life: 0.4 }); } }); }, 90);
   };
   // ---------------- hold right click: the heart pulses ----------------
-  function pulse() { const c = pc(), mx = P.maxHp ? P.maxHp() : 100; P.hp = Math.min(mx, P.hp + mx * 0.05); RW.fx.text && RW.fx.text(c.x, P.y - 8, '+' + Math.round(mx * 0.05), '#7ae07a'); snd('beat'); beatShow = 1; const PA = aimA(); FX.push({ k: 'pulse', t: 0, x: c.x + Math.cos(PA) * 10, y: c.y + Math.sin(PA) * 10, hit: new Set(), floor: P.y + P.h }); }
+  function pulse() { const c = pc(), mx = P.maxHp ? P.maxHp() : 100; P.hp = Math.min(mx, P.hp + mx * 0.05); RW.fx.text && RW.fx.text(c.x, P.y - 8, '+' + Math.round(mx * 0.05), '#7ae07a'); snd('beat'); beatShow = 1; const PA = aimA(); if (RW.v4ripple) RW.v4ripple(c.x + Math.cos(PA) * 10, c.y + Math.sin(PA) * 10, { r: 158, d: 0.6, bend: true }); FX.push({ k: 'pulse', t: 0, x: c.x + Math.cos(PA) * 10, y: c.y + Math.sin(PA) * 10, hit: new Set(), floor: P.y + P.h }); }
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); bashCd -= dt; pulseCd -= dt; beatShow = Math.max(0, beatShow - dt * 3);
@@ -114,9 +115,7 @@
           for (let L = 0; L < 3; L++) { const rr = 14 + a * (90 + L * 26), gr = g.createRadialGradient(q.x + ox, q.y + oy, rr * 0.6, q.x + ox, q.y + oy, rr + 6); gr.addColorStop(0, 'rgba(' + VIO + ',0)'); gr.addColorStop(0.8, 'rgba(' + VIO + ',' + 0.25 * k + ')'); gr.addColorStop(0.95, 'rgba(255,255,255,' + 0.5 * k + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)');
             g.fillStyle = gr; g.beginPath(); g.moveTo(q.x + ox, q.y + oy); g.arc(q.x + ox, q.y + oy, rr + 6, a0, a1); g.closePath(); g.fill();   /* (Caleb: less bland) a glowing wedge of force */
             g.strokeStyle = L ? 'rgba(' + VIO + ',' + k + ')' : '#ffffff'; g.globalAlpha = L ? 1 : k; g.lineWidth = 4 - L; g.beginPath(); for (let i = 0; i <= 30; i++) { const an = a0 + (a1 - a0) * i / 30, r2 = rr + Math.sin(an * 9 + q.t * 30 + L) * 2; const X = q.x + ox + Math.cos(an) * r2, Y = q.y + oy + Math.sin(an) * r2; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); g.globalAlpha = 1; } }
-        else { const a = q.t / 0.6, k = 1 - a, rr = 8 + a * 150, x = q.x + ox, y = q.y + oy, gr = g.createRadialGradient(x, y, rr * 0.5, x, y, rr + 8); gr.addColorStop(0, 'rgba(' + RED + ',0)'); gr.addColorStop(0.75, 'rgba(' + RED + ',' + 0.22 * k + ')'); gr.addColorStop(0.92, 'rgba(255,220,230,' + 0.5 * k + ')'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.fillStyle = gr; g.fillRect(x - rr - 8, y - rr - 8, (rr + 8) * 2, (rr + 8) * 2);
-          [[4, 'rgba(' + RED + ',' + k + ')'], [1.5, 'rgba(255,255,255,' + k + ')']].forEach(([lw, col]) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 48; i++) { const an = i / 48 * Math.PI * 2, r2 = rr + Math.sin(an * 11 + q.t * 25) * 2.2; const X = x + Math.cos(an) * r2, Y = y + Math.sin(an) * r2; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); });
-          g.strokeStyle = 'rgba(' + VIO + ',' + 0.6 * k + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, rr * 0.78, 0, Math.PI * 2); g.stroke(); }
+        else { /* (Caleb 2026-12-20) the pulse is a clear ripple now (RW.v4ripple, made in pulse()) */ }
         g.restore(); });
       g.restore(); } catch (e) { /* only a look */ }
     return r;

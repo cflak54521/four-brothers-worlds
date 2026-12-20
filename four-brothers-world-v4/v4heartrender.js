@@ -48,7 +48,7 @@
     [-0.22, 0, 0.22].forEach((da, k) => { const pick = near.find((n) => !taken.has(n.e)); if (pick) taken.add(pick.e); STARS.push({ x: c.x, y: c.y, vx: Math.cos(a + da) * 620, vy: Math.sin(a + da) * 620, tgt: pick ? pick.e : null, hit: new Set(), bounces: 0, t: 0, rot: Math.random() * 6 }); });
     snd('throw'); }
   function special() { const { c, a } = aimAt(); STARS.push({ x: c.x, y: c.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, big: true, t: 0, rot: 0, hit: new Set() }); snd('throw'); }
-  function burst(x, y) { snd('beat'); setTimeout(() => snd('tear'), 160); WAVES.push({ x, y, t: 0, d: 0.9, floor: P.y + P.h }); FX.shake && FX.shake(4, 0.25); FX.burst && FX.burst(x, y, ['#ff3a50', '#ffffff', '#c01020'], 40, 300, { add: true, kind: 'spark', life: 0.5 });
+  function burst(x, y) { snd('beat'); setTimeout(() => snd('tear'), 160); if (RW.v4ripple) RW.v4ripple(x, y, { r: 120, d: 0.6, bend: true }); else WAVES.push({ x, y, t: 0, d: 0.9, floor: P.y + P.h });   /* (Caleb 2026-12-20) a clear ripple, the red fangs stay */ FX.shake && FX.shake(4, 0.25); FX.burst && FX.burst(x, y, ['#ff3a50', '#ffffff', '#c01020'], 40, 300, { add: true, kind: 'spark', life: 0.5 });
     for (let i = 0; i < 8; i++) FANGS.push({ cx: x, cy: y, a0: i / 8 * Math.PI * 2, t: 0, hit: new Set(), x, y, tr: [] }); }
   // (Caleb 2026-12-19) a fully charged Blood Orbit: each blade ends in a small fang burst (4 fangs, a small ring)
   function fangPop(x, y) { snd('tear'); WAVES.push({ x, y, t: 0, d: 0.5, floor: P.y + P.h }); for (let i = 0; i < 4; i++) FANGS.push({ cx: x, cy: y, a0: i / 4 * Math.PI * 2 + Math.random(), t: 0, hit: new Set(), x, y, tr: [] }); }

@@ -55,6 +55,7 @@
   function shoot() { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(); SHOTS.push({ x: c.x + Math.cos(a) * 10, y: c.y + Math.sin(a) * 10, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, t: 0, tr: [] }); snd('twang'); }
   function comet(ch) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc(), k = Math.min(1, ch / 3), dmg = Math.round(SHOT_DMG * 2 + (FULL_DMG - SHOT_DMG * 2) * k * k);
     COMETS.push({ x: c.x + Math.cos(a) * 12, y: c.y + Math.sin(a) * 12, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, t: 0, tail: [], hit: new Set(), dmg, k, done: false });
+    if (RW.v4ripple) { const bx = c.x + Math.cos(a) * 14, by = c.y + Math.sin(a) * 14; RW.v4ripple(bx, by, { r: 50 + k * 60, d: 0.4, bend: true, push: k > 0.5, power: 260 }); RW.v4ripple(bx, by, { r: 26 + k * 30, d: 0.25, bend: false, w: 1.3 }); }   // (Caleb 2026-12-20) a sonic boom as it fires
     snd('crack'); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
   function rain(e, dmg) { const q = ctr(e); for (let i = 0; i < 5; i++) STARS.push({ e, x: q.x + (i - 2) * 6 + (Math.random() - 0.5) * 6, y0: q.y - 260 - Math.random() * 60, wait: 0.35 + i * 0.22 + Math.random() * 0.08, t: 0, dmg: Math.round(dmg * STAR_K), played: false }); }
   function step(dt) {
@@ -62,15 +63,15 @@
       for (let k = 0; k < 4 && !e && !wall; k++) { s.x += s.vx * dt / 4; s.y += s.vy * dt / 4; e = foes().find((f) => inBox(f, s.x, s.y, 3)); wall = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)); }   // (Caleb 2026-12-20) small steps, so a fast arrow can't skip past a target
       if (e || wall || s.t > 1.4) { if (e) hurt(e, SHOT_DMG, 2); spark(s.x, s.y, 6, 90, 0.3); SHOTS.splice(i, 1); } }
     for (let i = COMETS.length - 1; i >= 0; i--) { const c = COMETS[i]; c.t += dt;
-      if (!c.done) { const n = 4; for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; c.tail.push([c.x, c.y]);
-          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
+      if (!c.done) { const n = 4; for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; c.tail.push([c.x, c.y]); c.rd = (c.rd || 0) + Math.hypot(c.vx, c.vy) * dt / n; if (c.rd > 46 && RW.v4ripple) { c.rd = 0; RW.v4ripple(c.x, c.y, { r: 12 + c.k * 10, d: 0.45, bend: false, w: 0.7 }); }   /* a trail of ripples */
+          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); if (!(e.boss || E.boss === e) && !e.dead) { const sp = Math.hypot(c.vx, c.vy) || 1; e.vx = (e.vx || 0) + c.vx / sp * 380 * (0.5 + c.k); e.vy = (e.vy || 0) + c.vy / sp * 380 * (0.5 + c.k) - 120; }   /* (Caleb) the comet pushes what it pierces */ spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
           if (WD.solid(Math.floor(c.x / TS), Math.floor(c.y / TS)) || c.t > 1.2) { c.done = true; c.doneT = c.t; spark(c.x, c.y, 30, 260, 0.6); RW.fx.shake && RW.fx.shake(3, 0.2); c.hit.forEach((e) => rain(e, c.dmg)); break; } }
         if (RW.fx.light) RW.fx.light(c.x, c.y, 0.5, 0.65, 1.1); }
       while (c.tail.length > 80) c.tail.shift(); if (c.done && c.t - c.doneT > 0.7) COMETS.splice(i, 1); }
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; if (s.wait > 0) { s.wait -= dt; continue; } if (!s.played) { s.played = true; snd('whistle'); } s.t += dt;
       const tgt = s.e && !s.e.dead ? ctr(s.e) : { x: s.x, y: s.y0 + 260 }; s.x += (tgt.x - s.x) * Math.min(1, dt * 6); const y = s.y0 + (tgt.y - s.y0) * Math.min(1, s.t / 0.3);
       s.y = y; if (RW.fx.light) RW.fx.light(s.x, y, 0.3, 0.4, 0.8);
-      if (s.t >= 0.3) { if (s.e && !s.e.dead) hurt(s.e, s.dmg, 1); snd('boom'); spark(s.x, y, 12, 140, 0.45); STARS.splice(i, 1); } }
+      if (s.t >= 0.3) { if (s.e && !s.e.dead) hurt(s.e, s.dmg, 1); snd('boom'); spark(s.x, y, 12, 140, 0.45); if (RW.v4ripple) RW.v4ripple(s.x, y, { r: 26, d: 0.4, bend: false, dust: true });   /* each star lands with a small ring */ STARS.splice(i, 1); } }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.vx *= 0.96; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
   // ---------------- input: click to shoot, hold to charge, release the comet ----------------

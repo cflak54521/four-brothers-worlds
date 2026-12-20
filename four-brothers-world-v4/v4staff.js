@@ -77,6 +77,7 @@
   function updCircles(dt) {
     for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; c.t += dt;
       if (!c.hit && c.t >= 1.15) { c.hit = true; snd('boom'); RW.fx.shake && RW.fx.shake(7, 0.5); RW.fx.flashA = 0.5; RW.fx.flashC = '#cbb4ff';
+        if (RW.v4ripple) { RW.v4ripple(c.x, c.y, { shape: 'floor', r: 180, d: 0.7, dust: true, rocks: true, bend: true, pull: true, power: 380 }); RW.v4ripple(c.x, c.y - 40, { r: 110, d: 0.6, bend: true, w: 0.7 }); }   // (Caleb 2026-12-20) a ring along the floor, dust and rocks, the air ripples, enemies pulled in
         foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < R10 + q.r && q.y < c.y + 8 && q.y > c.y - 34 * TS) hurt(e, PILLAR_DMG, 6, 520); });
         for (let k = 0; k < 40; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 200, vy: -80 - Math.random() * 260, l: 0.9, g: k % 4 === 0 ? k % GLY.length : -1 }); }
       if (c.t > 1.15 && c.t < 2.2 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
