@@ -96,7 +96,7 @@
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); throwCd -= dt;
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) { I.__v4eat = true; if (!ORB.on && ORB.cd <= 0) orbStart(); }
     ORB.held = !!(holding() && I && I.act && I.act('use'));
-    if (holding() && I && I.act && !blocked && !P.dead && !ORB.on && I.act('attack') && throwCd <= 0) { throwCd = 0.5; count++; if (count % 5 === 0) special(); else fan(); }
+    if (holding() && I && I.act && !blocked && !P.dead && !ORB.on && (I.act('attack') || (I.actHit && I.actHit('attack'))) && throwCd <= 0)   /* quick clicks count too */ { throwCd = 0.5; count++; if (count % 5 === 0) special(); else fan(); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
