@@ -31,10 +31,13 @@
       const restretch = (y, L, want) => { const row = []; for (let x = L; x < 80; x++) row.push([d.data[at(x, y)], d.data[at(x, y) + 1], d.data[at(x, y) + 2], d.data[at(x, y) + 3]]);
         for (let x = 0; x < 80; x++) d.data[at(x, y) + 3] = 0; const n0 = row.length, n1 = 80 - want;
         for (let i = 0; i < n1; i++) { const src = row[Math.min(n0 - 1, Math.floor(i * n0 / n1))]; const q = at(want + i, y); d.data[q] = src[0]; d.data[q + 1] = src[1]; d.data[q + 2] = src[2]; d.data[q + 3] = src[3]; } };
-      // (Caleb: make the head larger, round) a round head about 25% wider, centred on row 9
-      for (let y = 0; y <= 17; y++) { const L = Lof(y); if (L < 0 || L >= 68) continue; const want = Math.max(54, Math.min(67, Math.round(80 - 25 * Math.cos(Math.min(1, Math.abs(y - 9) / 10) * Math.PI / 2)))); restretch(y, L, want); }
+      // (Caleb: not larger, longer: a little skinnier and taller) the head (rows 0-17) is stretched down to rows 0-23 and the blade
+      // (rows 18-100) squeezed into rows 24-100 to make room; then the head gets a narrower, taller round outline
+      { const old = new Uint8ClampedArray(d.data); const cp = (ny, sy) => { for (let x = 0; x < N; x++) for (let q = 0; q < 4; q++) d.data[at(x, ny) + q] = old[(sy * N + x) * 4 + q]; };
+        for (let ny = 0; ny <= 23; ny++) cp(ny, Math.min(17, Math.round(ny * 17 / 23))); for (let ny = 24; ny <= 100; ny++) cp(ny, Math.round(18 + (ny - 24) * (100 - 18) / (100 - 24))); }
+      for (let y = 0; y <= 23; y++) { const L = Lof(y); if (L < 0 || L >= 68) continue; const want = Math.max(61, Math.min(67, Math.round(80 - 19 * Math.cos(Math.min(1, Math.abs(y - 11.5) / 12.5) * Math.PI / 2)))); restretch(y, L, want); }
       // (Caleb: the whole handle the same width all the way down) every row below the guard is 5 pixels wide, pommel too
-      for (let y = 135; y < N; y++) { const L = Lof(y); if (L < 0 || L < 60) continue; restretch(y, L, 78); for (let x = 78; x < 80; x++) if (!d.data[at(x, y) + 3]) for (let q = 0; q < 4; q++) d.data[at(x, y) + q] = d.data[at(x, y - 1) + q]; } }   // no gaps
+      for (let y = 135; y < 148; y++) { const L = Lof(y); if (L < 0 || L < 60) continue; restretch(y, L, 78);   /* straight down to the old decorated end (rows 148+ kept) */ for (let x = 78; x < 80; x++) if (!d.data[at(x, y) + 3]) for (let q = 0; q < 4; q++) d.data[at(x, y) + q] = d.data[at(x, y - 1) + q]; } }   // no gaps
     // (Caleb 2026-12-20: make the sword symmetrical) the right half is the left half mirrored about the middle (x = 80)
     for (let y = 0; y < N; y++) for (let x = 0; x < 80; x++) { const xm = 160 - x; if (xm >= N) continue; const a = (y * N + x) * 4, b = (y * N + xm) * 4; for (let k = 0; k < 4; k++) d.data[b + k] = d.data[a + k]; }
     c.ctx.putImageData(d, 0, 0);
