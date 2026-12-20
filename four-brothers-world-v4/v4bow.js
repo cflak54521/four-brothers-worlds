@@ -28,19 +28,61 @@
   // (Caleb 2026-12-20: more detail on the wings, stars inside that twinkle) the bow drawn at twice the detail (28x60, shown at
   // the same size): glass wings with a bright edge and a dark outline, a night sky inside full of stars that twinkle (8 frames),
   // crystal shards at the tips, and a silver grip with a blue gem
-  function bowArt2(fr) { const c = mk(28, 60), g = c.ctx, x = 12, y = 30, hs = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
-    [-1, 1].forEach((sd) => { for (let k = 0; k <= 28; k++) { const kk = k / 28, wx = x + Math.round(Math.sin(kk * 2.2) * 10 - kk * kk * 4), wy = y + sd * k, wd = Math.max(2, Math.round(8 - kk * 6));
-        px(g, wx + 1, wy, '#05060c', 1); px(g, wx - wd, wy, '#05060c', 1);   // the dark outline
-        for (let q = 0; q < wd; q++) { const col = q === 0 ? '#e8f0ff' : q === 1 ? '#9ab8ff' : q === wd - 1 ? '#0a1028' : ((k + q) % 4 === 0 ? '#22337a' : (k + q) % 3 === 0 ? '#1a2a6a' : '#101a48'); px(g, wx - q, wy, col, 1); }
-        for (let q = 2; q < wd - 1; q++) { const h = hs(k * 13 + q * 7 + (sd > 0 ? 99 : 0)); if (h > 0.84) { const tw = 0.35 + 0.65 * Math.max(0, Math.sin(fr * 0.8 + h * 40)); px(g, wx - q, wy, '#ffffff', tw); if (tw > 0.85 && q > 2) { px(g, wx - q + 1, wy, '#cfe0ff', 0.5); px(g, wx - q, wy - 1, '#cfe0ff', 0.5); } } } }
-      // crystal shards at the tip
-      const tx = x + Math.round(Math.sin(2.2) * 10 - 4), ty = y + sd * 28; [[0, 1, '#ffffff'], [-1, 1, '#cfe0ff'], [0, 2, '#9ab8ff'], [1, 0, '#cfe0ff'], [0, 3, '#5a7ac8'], [-1, 2, '#5a7ac8']].forEach(([dx, dy, col]) => px(g, tx + dx, ty + sd * dy, col, 1)); });
-    // the silver grip and its gem
-    for (let yy = -4; yy <= 4; yy++) { px(g, x - 2, y + yy, '#05060c', 1); px(g, x - 1, y + yy, '#e8ecf4', 1); px(g, x, y + yy, '#c8d0e0', 1); px(g, x + 1, y + yy, '#7a8498', 1); px(g, x + 2, y + yy, '#05060c', 1); }
-    [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]].forEach(([dx, dy]) => px(g, x + dx, y + dy, dx === 0 && dy === 0 ? '#ffffff' : '#5a7aff', 1));
-    return c; }
-  const FR = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => bowArt2(f));
-  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -5, -12, 10, 22); c.__noHD = true; return c; })();
+  function bowArt3(fr) {   /* (Caleb) an ornate crystal bow, 2 heroes tall: nebula inside, constellation lines, comet on the grip, silver filigree */
+  const W = 46, H = 78, c = mk(W, H), g = c.ctx, CY = 39, GX = 30;
+  const hs = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const M = new Map(), key = (x, y) => x + ',' + y, hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), tohx = (r) => '#' + r.map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''),
+    put = (x, y, col, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; a = a == null ? 1 : a; const old = M.get(key(x, y)); if (a < 1 && old && old[1] === 1) { const A = hx(old[0]), B = hx(col); M.set(key(x, y), [tohx(A.map((v, i) => v + (B[i] - v) * a)), 1]); return; } M.set(key(x, y), [col, a]); };
+  // the limb centre line, from the grip (t=0) to the tip (t=1); sd -1 is the top limb
+  const cl = (t, sd) => ({ x: GX + 4.5 * Math.sin(t * Math.PI * 0.85) - 22 * t * t, y: CY + sd * (6 + t * 28) });
+  const wid = (t) => 9 - 5.5 * t;
+  const NEB = ['#1b0c3a', '#2c1260', '#4a1a86', '#7a2aa8', '#b04aa8', '#e070b8'];
+  const shape = new Set(), edge = new Set();
+  [-1, 1].forEach((sd) => {
+    const S = []; for (let i = 0; i <= 200; i++) { const t = i / 200, p = cl(t, sd), q = cl(Math.min(1, t + 0.005), sd), r = cl(Math.max(0, t - 0.005), sd); const tx = q.x - r.x, ty = q.y - r.y, L = Math.hypot(tx, ty) || 1; let nx = -ty / L, ny = tx / L; if (nx < 0) { nx = -nx; ny = -ny; } S.push({ t, x: p.x, y: p.y, nx, ny }); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let best = null, bd = 1e9; for (const s of S) { const d = (x + 0.5 - s.x) ** 2 + (y + 0.5 - s.y) ** 2; if (d < bd) { bd = d; best = s; } }
+      const d = Math.sqrt(bd), w = wid(best.t) / 2; if (d > w) continue;
+      const side = ((x + 0.5 - best.x) * best.nx + (y + 0.5 - best.y) * best.ny); // + = outer (away from the string)
+      shape.add(key(x, y));
+      if (side > w - 1.2) { // silver filigree edge with little curls
+        const k = Math.round(best.t * 60); put(x, y, k % 5 === 0 ? '#ffffff' : k % 5 === 1 ? '#e8ecf6' : '#b8c0d4'); edge.add(key(x, y)); }
+      else if (side < -w + 1.1) put(x, y, '#120828');
+      else { const n = hs(Math.floor(x / 2) * 7 + Math.floor(y / 2) * 31) * 0.6 + hs(x * 3 + y * 17) * 0.4, base = 1 + (side + w) / (2 * w) * 2.6 + n * 1.8; put(x, y, NEB[Math.max(0, Math.min(5, Math.floor(base)))]); }
+    }
+    // filigree curls just outside the silver edge
+    [0.12, 0.27, 0.42, 0.57, 0.72].forEach((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 200)], w = wid(t) / 2 + 0.6; const ex = Math.round(p.x + s.nx * w), ey = Math.round(p.y + s.ny * w); put(ex, ey, '#d8deec'); put(ex, ey + sd, '#8a94ac'); shape.add(key(ex, ey)); shape.add(key(ex, ey + sd)); });
+    // crystal fins on the outer side, swept back toward the tip
+    [[0.14, 10], [0.4, 9.5], [0.66, 8], [0.88, 5.5]].forEach(([t, len], fi) => { const s = S[Math.round(t * 200)], w = wid(t) / 2; const bx = s.x + s.nx * w, by = s.y + s.ny * w;
+      const tx = cl(Math.min(1, t + 0.01), sd).x - cl(t, sd).x, ty = cl(Math.min(1, t + 0.01), sd).y - cl(t, sd).y, L = Math.hypot(tx, ty); const ax = bx + s.nx * len + tx / L * len * 1.05, ay = by + s.ny * len * 0.85 + ty / L * len * 1.05;
+      const b2x = bx + tx / L * 6, b2y = by + ty / L * 6, b1x = bx - tx / L * 1.5, b1y = by - ty / L * 1.5;
+      const tri = (x, y) => { const s1 = (b2x - b1x) * (y - b1y) - (b2y - b1y) * (x - b1x), s2 = (ax - b2x) * (y - b2y) - (ay - b2y) * (x - b2x), s3 = (b1x - ax) * (y - ay) - (b1y - ay) * (x - ax); return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0); };
+      for (let y = Math.floor(Math.min(ay, b1y, b2y)) - 1; y <= Math.ceil(Math.max(ay, b1y, b2y)) + 1; y++) for (let x = Math.floor(Math.min(ax, b1x, b2x)) - 1; x <= Math.ceil(Math.max(ax, b1x, b2x)) + 1; x++) { if (!tri(x + 0.5, y + 0.5) || shape.has(key(x, y)) && !M.has(key(x, y))) continue; if (edge.has(key(x, y))) continue;
+        const along = ((x - bx) * (ax - bx) + (y - by) * (ay - by)) / (len * len * 1.9), lx = ax - b1x, ly = ay - b1y, ld = Math.abs((x + 0.5 - b1x) * ly - (y + 0.5 - b1y) * lx) / Math.hypot(lx, ly); put(x, y, ld < 1 ? (along > 0.5 ? '#ffffff' : '#ffd8f6') : along > 0.7 ? '#f0b8f6' : along > 0.4 ? '#c070e8' : along > 0.15 ? '#8a40c8' : '#4a2088'); shape.add(key(x, y)); }
+      put(Math.round(ax), Math.round(ay), '#ffffff', 0.6 + 0.4 * Math.max(0, Math.sin(fr * 0.8 + fi * 2 + (sd > 0 ? 1 : 0)))); });
+    // constellation inside the limb: three stars joined by faint lines, twinkling
+    const st = [0.18, 0.4, 0.62, 0.84].map((t, i) => { const p = cl(t, sd), s = S[Math.round(t * 200)], o = (i % 2 ? 1 : -1) * wid(t) * 0.18; return { x: Math.round(p.x + s.nx * o), y: Math.round(p.y + s.ny * o) }; });
+    for (let i = 0; i < st.length - 1; i++) { const a = st[i], b = st[i + 1], n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)); for (let k = 1; k < n; k++) { const x = Math.round(a.x + (b.x - a.x) * k / n), y = Math.round(a.y + (b.y - a.y) * k / n); if (M.has(key(x, y)) && !edge.has(key(x, y))) put(x, y, '#9ab8ff', 0.55); } }
+    st.forEach((s, i) => { const tw = 0.5 + 0.5 * Math.max(0, Math.sin(fr * 0.785 * 2 + i * 1.7 + (sd > 0 ? 2.3 : 0))); put(s.x, s.y, '#ffffff', 1); if (tw > 0.7) { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (M.has(key(s.x + dx, s.y + dy)) && !edge.has(key(s.x + dx, s.y + dy))) put(s.x + dx, s.y + dy, '#cfe0ff', tw * 0.8); }); } });
+    // silver hook at the tip, where the string ties on
+    const tp = cl(1, sd); [[0, 0], [-1, 0], [-1, sd], [-2, sd], [-2, sd * 2], [-1, sd * 3], [0, sd * 3], [1, sd * 2]].forEach(([dx, dy], i) => { const x = Math.round(tp.x) + dx, y = Math.round(tp.y) + dy; put(x, y, i === 3 ? '#ffffff' : i % 2 ? '#e8ecf6' : '#a8b0c4'); shape.add(key(x, y)); });
+  });
+  // the grip: silver, with wraps; a comet carved on it below the gem
+  for (let y = CY - 6; y <= CY + 6; y++) for (let x = GX - 2; x <= GX + 3; x++) { const e = x === GX - 2 ? '#7a8498' : x === GX + 3 ? '#e8ecf6' : (y % 3 === 0 ? '#9aa4b8' : x === GX + 2 ? '#d8deec' : '#b8c0d4'); put(x, y, e); shape.add(key(x, y)); }
+  // the guard wings above and below the gem
+  [-1, 1].forEach((sd) => [[4, 0], [5, 0], [5, 1], [6, 1], [6, 2], [7, 2], [4, 1]].forEach(([dx, dy]) => { const x = GX + dx, y = CY + sd * (6 - dy); put(x, y, dy === 2 ? '#ffffff' : '#c8d0e0'); shape.add(key(x, y)); }));
+  // the comet carving: a bright head and a tail running up the grip
+  [[1, 5, '#ffffff'], [0, 4, '#cfe0ff'], [1, 4, '#9ab8ff'], [0, 3, '#7a9ae0'], [-1, 2, '#5a7ac8'], [-1, 1, '#4a5a98']].forEach(([dx, dy, col]) => put(GX + dx, CY + dy, col));
+  // the gem: a pink-white star heart, pulsing
+  const pul = 0.5 + 0.5 * Math.sin(fr * 0.785); const G = [[0, -3, '#e070b8'], [-1, -2, '#b04aa8'], [0, -2, '#ffb8e8'], [1, -2, '#e070b8'], [-2, -1, '#7a2aa8'], [-1, -1, '#e070b8'], [0, -1, '#ffffff'], [1, -1, '#ffb8e8'], [2, -1, '#b04aa8'], [-1, 0, '#b04aa8'], [0, 0, '#ffd8f4'], [1, 0, '#e070b8'], [0, 1, '#7a2aa8']];
+  G.forEach(([dx, dy, col]) => { put(GX + 1 + dx, CY + dy, col); shape.add(key(GX + 1 + dx, CY + dy)); }); put(GX + 1, CY - 1, '#ffffff', 1); if (pul > 0.6) { put(GX + 1, CY - 4, '#ffd8f4', pul * 0.7); put(GX + 4, CY - 1, '#ffd8f4', pul * 0.7); put(GX - 2, CY - 1, '#ffd8f4', pul * 0.5); }
+  // a dark outline round everything
+  const out = []; shape.forEach((k) => { const [x, y] = k.split(',').map(Number); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (!shape.has(key(x + dx, y + dy))) out.push([x + dx, y + dy]); }); });
+  out.forEach(([x, y]) => { if (!M.has(key(x, y))) put(x, y, '#07030e'); });
+  M.forEach(([col, a], k) => { const [x, y] = k.split(',').map(Number); px(g, x, y, col, a); });
+  c.tipTop = cl(1, -1); c.tipBot = cl(1, 1); c.grip = { x: GX, y: CY };
+  return c; }
+  const FR = [0, 1, 2, 3, 4, 5, 6, 7].map((f) => bowArt3(f));
+  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = false; c.ctx.translate(8, 8); c.ctx.rotate(-Math.PI / 4); c.ctx.drawImage(FR[0], -7, -12, 13, 22); c.__noHD = true; return c; })();
   const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 - 2 });
@@ -107,11 +149,13 @@
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
     try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), s = h / 30 * 1.5,   /* (Caleb) bigger and brighter */ f = FR[Math.floor(performance.now() / 160) % 8], ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3);
-      g.save(); g.translate(Math.round(c.x + Math.cos(a) * 9 - cam.x), Math.round(c.y + Math.sin(a) * 9 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
-      g.rotate(0); g.drawImage(f, -6 * s + 0, -15 * s, 14 * s, 30 * s);
+      g.save(); g.translate(Math.round(c.x + Math.cos(a) * 13 - cam.x), Math.round(c.y + Math.sin(a) * 13 - cam.y)); g.rotate(a); g.imageSmoothingEnabled = false;
+      const u = h * 2 / 68, gx = 3, T1 = f.tipTop, T2 = f.tipBot;   /* (Caleb) 2 heroes tall */
+      g.drawImage(f, Math.round(gx - f.grip.x * u), Math.round(-f.grip.y * u), Math.round(f.width * u), Math.round(f.height * u));
+      const tx1 = gx + (T1.x - 1 - f.grip.x) * u, ty1 = (T1.y + 3 - f.grip.y) * u, ty2 = (T2.y - 3 - f.grip.y) * u;
       // the string: a chain of tiny stars, pulled back while charging
-      const sx = -1 * s - draw * 6; g.save(); g.shadowColor = '#9ab8ff'; g.shadowBlur = 6; g.strokeStyle = 'rgba(207,224,255,' + (0.55 + 0.25 * Math.sin(performance.now() / 300)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1 * s, -14 * s); g.lineTo(sx, 0); g.lineTo(-1 * s, 14 * s); g.stroke(); g.restore();   // (Caleb) a glowing string
-      for (let k = 0; k <= 12; k++) { const u = k / 12, y = (-14 + u * 28) * s, x = u < 0.5 ? (-1 * s) + (sx + 1 * s) * (u / 0.5) : sx + (-1 * s - sx) * ((u - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+      const sx = tx1 - draw * 9; g.save(); g.shadowColor = '#9ab8ff'; g.shadowBlur = 6; g.strokeStyle = 'rgba(207,224,255,' + (0.55 + 0.25 * Math.sin(performance.now() / 300)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx1, ty1); g.lineTo(sx, 0); g.lineTo(tx1, ty2); g.stroke(); g.restore();   // (Caleb) a glowing string
+      for (let k = 0; k <= 16; k++) { const q = k / 16, y = ty1 + (ty2 - ty1) * q, x = q < 0.5 ? tx1 + (sx - tx1) * (q / 0.5) : sx + (tx1 - sx) * ((q - 0.5) / 0.5); g.fillStyle = k % 2 ? 'rgba(207,224,255,0.6)' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       // the arrow of light, glowing brighter in bursts while charging
       if (down()) { g.fillStyle = ICE; g.fillRect(Math.round(sx), 0, 12, 1); g.fillStyle = '#ffffff'; g.fillRect(Math.round(sx) + 10, -1, 3, 3); }
       g.restore(); } catch (e) { /* only a look */ }
