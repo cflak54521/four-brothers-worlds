@@ -4205,7 +4205,7 @@ window.RW = window.RW || {};
       eyes: RW.pick(Object.keys(RW.EYES)), glow: RW.pick(Object.keys(RW.GLOWS)), mouth: RW.pick(['none', 'line', 'grin', 'beard']),
     };
   };
-  A.DEFAULT_LOOK = { rock: 'granite', hue: 0, tone: 0, topper: 'mushroom', shape: 'tall', cracks: 'bolt', eyes: 'round', glow: 'amber', mouth: 'none' };
+  A.DEFAULT_LOOK = { rock: 'granite', hue: 0, tone: 0, topper: 'bare' /* (this site) no mushroom unless picked */, shape: 'tall', cracks: 'bolt', eyes: 'round', glow: 'amber', mouth: 'none' };
 
   // ======================= CREATURES =======================
   // Each returns an array of frames (canvases facing RIGHT). Engine flips for left.
@@ -11210,7 +11210,7 @@ window.RW = window.RW || {};
 <script src="v3s11.js?v=0dec1300a8"></script>
 <script src="v3s12.js?v=b273b5a719"></script>
 <script src="v3s13.js?v=83e8058dab"></script>
-<script src="v3s14.js?v=729ec34f68"></script>
+<script src="v3s14.js?v=1df9016edf"></script>
 <script src="v3s15.js?v=9e345b7952"></script>
 <script src="v3s16.js?v=54a51ad174"></script>
 <script src="v3s17.js?v=0c7823eaf7"></script>

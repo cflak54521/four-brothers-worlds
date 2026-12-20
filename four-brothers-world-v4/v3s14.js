@@ -35,6 +35,8 @@
   S.__v3slots = true;
   const chars = () => raw.get('v3_chars', []) || [], worlds = () => raw.get('v3_worlds', []) || [];
   const setChars = (l) => raw.set('v3_chars', l), setWorlds = (l) => raw.set('v3_worlds', l);
+  // (this site, Caleb 2026-12-20) heroes no longer start with a mushroom on their head: once, the old ones with the mushroom become bare; a mushroom picked after this stays
+  try { if (!raw.get('v4_topmig', null)) { const l = chars(); l.forEach((ch) => { if (ch.look && (ch.species || 'rock') === 'rock' && (ch.look.topper || 'mushroom') === 'mushroom') { ch.look.topper = 'bare'; const sv = raw.get('save_rock@c' + ch.id, null); if (sv && sv.look) { sv.look.topper = 'bare'; raw.set('save_rock@c' + ch.id, sv); } } }); setChars(l); raw.set('v4_topmig', 1); } } catch (e) { /* only a look */ }
 
   // world-level state read once at load: read it again for the world in use
   function reloadWorldState() {
