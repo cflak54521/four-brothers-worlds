@@ -12,6 +12,7 @@
 //  * Search box at the top right of the bag and of every chest: things that don't match go dim.
 //  * Bigger stacks: blocks and ores 999, bars and materials 250.
 //  * A small yellow sparkle on things you just picked up, until you point at them.
+//  * Drag and drop; right-click (or right-drag) while holding a stack puts 1 in each slot; double-click gathers a stack.
 //  * F1 / F2 / F3: three sets of armour and trinkets. Press the set you're on to save what you wear into it.
 (function (RW) {
   'use strict';
@@ -181,6 +182,29 @@
     const i = slotsOf(g).indexOf(d); if (i < 0 || i === from) return;
     d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY }));   // the same as clicking there
     const h = document.getElementById('held'); if (h && !U.cursor) h.classList.add('hidden-ui'); }, true);
+  // (Caleb 2026-12-20) shift-click a stack: hotbar -> bag, bag -> hotbar (stacks onto the same item first). Drag it over the
+  // world to drop it now.
+  document.addEventListener('mousedown', (e) => { if (e.button !== 0 || !e.shiftKey || U.cursor || U.open !== 'inv') return; const i = slotAt(e.clientX, e.clientY); if (i < 0 || !P.inv[i]) return;
+    e.preventDefault(); e.stopImmediatePropagation(); const s0 = P.inv[i], max = (RW.ITEMS[s0.id] && RW.ITEMS[s0.id].stack) || 999, to = i < HOT ? [HOT, P.SLOTS] : [0, HOT];
+    for (let k = to[0]; k < to[1] && s0.n > 0; k++) { const o = P.inv[k]; if (o && o.id === s0.id && o.n < max) { const t = Math.min(s0.n, max - o.n); o.n += t; s0.n -= t; } }
+    for (let k = to[0]; k < to[1] && s0.n > 0; k++) if (!P.inv[k] && !(k >= HOT && isLocked(k))) { P.inv[k] = { id: s0.id, n: s0.n }; s0.n = 0; }
+    if (s0.n <= 0) P.inv[i] = null; else U.toast && U.toast(i < HOT ? 'Your bag is full.' : 'Your hotbar is full.'); RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); }, true);
+  // (Caleb 2026-12-20) holding a stack: right click a slot to put 1 in it; keep right button down and sweep over slots to
+  // spread one into each (empty slots or the same item)
+  let spreadOn = false, spreadDone = new Set();
+  function putOne(i) { const c = U.cursor; if (!c || spreadDone.has(i)) return; const s0 = P.inv[i], max = (RW.ITEMS[c.id] && RW.ITEMS[c.id].stack) || 999;
+    if (s0 && (s0.id !== c.id || s0.n >= max)) return; spreadDone.add(i); if (s0) s0.n += 1; else P.inv[i] = { id: c.id, n: 1 }; c.n -= 1;
+    if (c.n <= 0) { U.cursor = null; const h = document.getElementById('held'); if (h) h.classList.add('hidden-ui'); } RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); }
+  const slotAt = (x, y) => { const g = document.getElementById('invgrid'), el2 = document.elementFromPoint(x, y), d = el2 && el2.closest && el2.closest('.slot'); return g && d && d.parentElement === g ? slotsOf(g).indexOf(d) : -1; };
+  document.addEventListener('mousedown', (e) => { if (e.button !== 2 || !U.cursor || U.open !== 'inv') return; const i = slotAt(e.clientX, e.clientY); if (i < 0) return;
+    e.preventDefault(); e.stopImmediatePropagation(); spreadOn = true; spreadDone = new Set(); putOne(i); }, true);
+  document.addEventListener('mousemove', (e) => { if (!spreadOn || !(e.buttons & 2)) { spreadOn = false; return; } const i = slotAt(e.clientX, e.clientY); if (i >= 0) putOne(i); }, true);
+  document.addEventListener('mouseup', (e) => { if (e.button === 2) spreadOn = false; }, true);
+  // double-click a stack: gather the rest of that item from the bag onto it (locked slots left alone)
+  document.addEventListener('dblclick', (e) => { if (U.open !== 'inv' || e.button !== 0) return; const i = slotAt(e.clientX, e.clientY); if (i < 0) return;
+    if (U.cursor && !P.inv[i]) { P.inv[i] = U.cursor; U.cursor = null; } const s0 = P.inv[i]; if (!s0 || U.cursor) return; const max = (RW.ITEMS[s0.id] && RW.ITEMS[s0.id].stack) || 999; if (max <= 1) return; let got = 0;
+    for (let k = HOT; k < P.SLOTS && s0.n < max; k++) { if (k === i || isLocked(k)) continue;   /* (Caleb) from the bag only, not the hotbar */ const o = P.inv[k]; if (!o || o.id !== s0.id) continue; const take = Math.min(o.n, max - s0.n); s0.n += take; o.n -= take; got += take; if (o.n <= 0) P.inv[k] = null; }
+    const h = document.getElementById('held'); if (h && !U.cursor) h.classList.add('hidden-ui'); if (got) { RW.audio && RW.audio.sfx('pickup'); save(); } U.renderInv(); }, true);
   document.addEventListener('auxclick', (e) => { if (e.button === 1 && e.target.closest && e.target.closest('#invgrid')) e.preventDefault(); }, true);
 
   // ---------------- chests: put everything in, search ----------------
