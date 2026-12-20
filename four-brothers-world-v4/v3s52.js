@@ -22,7 +22,7 @@
   // particles
   if (RW.fx && RW.fx.burst) { const bB = RW.fx.burst; RW.fx.burst = function (x, y, cols, n) { if (PF.particles === 'off') return; if (PF.particles === 'fewer') { const a = Array.prototype.slice.call(arguments); a[3] = Math.max(1, Math.round((n || 1) * 0.35)); if (Math.random() < 0.3 && (n || 1) <= 3) return; return bB.apply(this, a); } return bB.apply(this, arguments); }; }
   // glows: Simple drops faint extra lights
-  if (RW.fx && RW.fx.light) { const bL = RW.fx.light; RW.fx.light = function (x, y, r, g, b) { if (PF.glows === 'simple' && (r || 0) + (g || 0) + (b || 0) < 0.75) return; return bL.apply(this, arguments); }; }
+  if (RW.fx && RW.fx.light) { const bL = RW.fx.light; RW.fx.light = function (x, y, r, g, b) { if (PF.glows === 'simple' && (r || 0) + (g || 0) + (b || 0) < 0.12) return; /* (this site, Caleb 2026-12-19: Performance mode was too dark) only the faintest lights are skipped now */ return bL.apply(this, arguments); }; }
   // the F3 meter
   const meter = document.createElement('div'); meter.id = 'v3fps'; meter.style.cssText = 'position:fixed;right:10px;top:96px;z-index:70;font:bold 13px ui-monospace,monospace;color:#c8ffc8;background:#0008;padding:2px 6px;border-radius:3px;display:none;pointer-events:none';
   document.body.appendChild(meter);

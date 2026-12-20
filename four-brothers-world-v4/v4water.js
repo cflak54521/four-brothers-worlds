@@ -84,7 +84,7 @@
       let any = false;
       for (let k = 0; k < MW * MH; k++) { if (!wet[k]) continue; any = true; const d = dep[k], q = k * 4;
         const f = Math.min(1, d / 45), tc = TINT[layerAt(((k / MW) | 0) + cy0, C)]; DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = Math.round(tc[3] + f * 150);
-        const l = Math.max(0, 1 - d / 26); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
+        const l = Math.pow(Math.max(0, 1 - d / 40), 1.5); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
       if (!any) return r;
       dg.putImageData(di, 0, 0); lg.putImageData(li, 0, 0);
       g.save(); g.imageSmoothingEnabled = false;
@@ -113,11 +113,17 @@
       [[3.2, 0, 1, 0.85], [4.6, 7, -0.6, 0.55]].forEach(([sc, fo, drift, al]) => {
         const cf = caus[(Math.floor(t * 3) + fo) % FR], cp = eg.createPattern(cf, 'repeat'), P = N * sc;
         eg.save(); eg.globalAlpha = al; eg.translate((((-cam.x * 0.95 + t * 5 * drift) / half) % P) - P, (((-cam.y) / half) % P) - P); eg.scale(sc, sc); eg.fillStyle = cp; eg.fillRect(0, 0, (ew + P * 2) / sc, (eh + P * 2) / sc); eg.restore(); });
-      // broad, slowly swaying shafts of light from the surface (wide ones and thin ones together)
-      for (let k = 0; k < 9; k++) { const wide = k % 3 === 0, span = ew + 240, x0 = (((k * 151 - cam.x * 0.7 + Math.sin(t * 0.22 + k * 1.7) * 40) / half) % span + span) % span - 120, w0 = wide ? 34 : 12, w1 = wide ? 70 : 26, lean = wide ? 60 : 40;
-        const a = (wide ? 0.24 : 0.13) * (0.75 + 0.25 * Math.sin(t * 0.6 + k * 2.1)), gr = eg.createLinearGradient(0, 0, 0, eh); gr.addColorStop(0, 'rgba(185,232,255,' + a.toFixed(3) + ')'); gr.addColorStop(1, 'rgba(185,232,255,0)');
-        eg.fillStyle = gr; eg.beginPath(); eg.moveTo(x0, 0); eg.lineTo(x0 + w0, 0); eg.lineTo(x0 + w0 + lean + w1 - w0, eh); eg.lineTo(x0 + lean, eh); eg.fill(); }
-      eg.globalCompositeOperation = 'destination-in'; eg.drawImage(lightC, 0, 0, ew, eh); eg.globalCompositeOperation = 'source-over';
+      // (Caleb 2026-12-19: more realistic) shafts of sunlight through the water: soft-edged beams that sway slowly, leaning
+      // together, breathing brighter and dimmer; bright near the surface and fading away deeper (the light mask does the fade)
+      if (!RW.__v4beam) { const bc = document.createElement('canvas'); bc.width = 32; bc.height = 128; const bx = bc.getContext('2d'), id = bx.createImageData(32, 128);
+        for (let y = 0; y < 128; y++) for (let x = 0; x < 32; x++) { const u = (x - 15.5) / 16, v = y / 127, a = Math.exp(-u * u * 5) * Math.pow(1 - v, 1.6) * (0.85 + 0.15 * Math.sin(y * 0.3)); const q = (y * 32 + x) * 4; id.data[q] = 190; id.data[q + 1] = 235; id.data[q + 2] = 255; id.data[q + 3] = Math.round(a * 255); }
+        bx.putImageData(id, 0, 0); RW.__v4beam = bc; }
+      const beam = RW.__v4beam, span = ew + 300; eg.save(); eg.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 7; k++) { const wide = k % 2 === 0, x0 = (((k * 173 - cam.x * 0.6 + Math.sin(t * 0.12 + k * 1.7) * 30) / half) % span + span) % span - 150;
+        const w = (wide ? 46 : 20) * (0.8 + 0.2 * Math.sin(t * 0.17 + k)), a = (wide ? 0.42 : 0.3) * (0.6 + 0.4 * Math.sin(t * 0.35 + k * 2.1)) * (0.8 + 0.2 * Math.sin(t * 1.3 + k * 4.7)), lean = 0.28 + 0.06 * Math.sin(t * 0.1 + k);
+        eg.globalAlpha = Math.max(0, a); eg.setTransform(1, 0, lean, 1, x0, 0); eg.drawImage(beam, -w / 2, 0, w, eh * 1.1); }
+      eg.restore();
+      eg.globalCompositeOperation = 'destination-in'; eg.imageSmoothingEnabled = true; eg.drawImage(lightC, 0, 0, ew, eh); eg.imageSmoothingEnabled = false; eg.globalCompositeOperation = 'source-over';   // smoothed, so the light fades softly with depth (no squares)
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9; g.drawImage(fx, sx, sy, SW, SH); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
       // 4) the surface: sparkles riding it; foam where a falling stream lands
       glow.length = 0; fallGlow.length = 0;

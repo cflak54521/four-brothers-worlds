@@ -69,7 +69,7 @@
 
   // ---------------- a little brighter overall ----------------
   const def = RW.WORLDS && RW.WORLDS.rock, bAmb = def && def.ambientAt;
-  if (bAmb) def.ambientAt = function () { const v = bAmb.apply(this, arguments); return v > 0 ? Math.min(1, v * 1.12 + 0.015) : v; };
+  if (bAmb) def.ambientAt = function () { const v = bAmb.apply(this, arguments); return v > 0 ? Math.min(1, v * 1.12 + 0.015) : v; };   // (Caleb 2026-12-19: Performance mode as bright as normal; it keeps its lights now, see v3s52)
 
   // ---------------- the light shafts: drawn over the dark, with dust ----------------
   const baseOver = RW.fx.drawOver;
