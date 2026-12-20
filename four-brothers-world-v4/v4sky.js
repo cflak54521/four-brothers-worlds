@@ -118,7 +118,7 @@
         const L = RW.__v4oceanC, M = RW.__v4oceanM; if (L.width !== cw || L.height !== ch) { L.width = cw; L.height = ch; } const lg = L.getContext('2d'); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, cw, ch);
         const gr = lg.createLinearGradient(0, yF, 0, yF + reach); gr.addColorStop(0, 'rgba(40,120,190,0)'); gr.addColorStop(0.02, 'rgba(40,120,190,0.15)'); gr.addColorStop(0.12, 'rgba(30,100,170,0.09)'); gr.addColorStop(0.55, 'rgba(25,80,150,0.045)'); gr.addColorStop(1, 'rgba(20,60,120,0)');
         lg.fillStyle = gr; lg.fillRect(0, y0, cw, ch - y0);
-        for (let k = 0; k < 6; k++) { const base = yF + 24 + k * 110; if (base < -40) continue; if (base > vh + 40) break; const a = 0.018 * (1 - k / 6); lg.fillStyle = 'rgba(140,210,255,' + a + ')';
+        if (false) for (let k = 0; k < 6; k++) { const base = yF + 24 + k * 110; if (base < -40) continue; if (base > vh + 40) break; const a = 0.018 * (1 - k / 6); lg.fillStyle = 'rgba(140,210,255,' + a + ')';   // (Caleb 2026-12-20: 'fix this') the wavy bands looked like a strange line across the dark: removed
           for (let x = 0; x < vw; x += 4) { const wx = x + cam.x, yy = base + Math.sin(wx / 53 + t * 0.8 + k * 1.7) * 16 + Math.sin(wx / 21 - t * 1.4 + k) * 5; if (yy > y0 && yy < vh) { lg.fillRect(x, Math.round(yy) - 3, 4, 7); lg.fillRect(x, Math.round(yy) - 1, 4, 3); } } }
         // the mask: open blocks only, softened a little at their edges
         const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS), tw = Math.ceil(vw / TS) + 2, th = Math.ceil(vh / TS) + 2; if (M.width !== tw || M.height !== th) { M.width = tw; M.height = th; }
