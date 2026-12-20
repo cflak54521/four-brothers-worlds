@@ -111,12 +111,21 @@
     try { if (isRock() && WD.fg) { sea(); const v = RW.view, vw = v.w, vh = v.h, yF = FLOOR * TS - cam.y, reach = 220 * TS, t = time || performance.now() / 1000;
       const below = cam.y + vh / 2 - FLOOR * TS;
       if (below > -vh && below < reach && yF < vh) {
-        const y0 = Math.max(0, yF); g.save(); g.globalCompositeOperation = 'lighter';
-        const gr = g.createLinearGradient(0, yF, 0, yF + reach); gr.addColorStop(0, 'rgba(40,120,190,0.17)'); gr.addColorStop(0.12, 'rgba(30,100,170,0.09)'); gr.addColorStop(0.55, 'rgba(25,80,150,0.045)'); gr.addColorStop(1, 'rgba(20,60,120,0)');
-        g.fillStyle = gr; g.fillRect(0, y0, vw, vh - y0);
-        // wavy bands of light, like sunlight through water, fading with depth
-        for (let k = 0; k < 6; k++) { const base = yF + 24 + k * 110; if (base < -40) continue; if (base > vh + 40) break; const a = 0.018 * (1 - k / 6); g.fillStyle = 'rgba(140,210,255,' + a + ')';
-          for (let x = 0; x < vw; x += 4) { const wx = x + cam.x, yy = base + Math.sin(wx / 53 + t * 0.8 + k * 1.7) * 16 + Math.sin(wx / 21 - t * 1.4 + k) * 5; if (yy > y0 && yy < vh) { g.fillRect(x, Math.round(yy) - 3, 4, 7); g.fillRect(x, Math.round(yy) - 1, 4, 3); } } }
+        // (this site, Caleb 2026-12-19: 'fix the water') the light is drawn on its own layer, faded in softly at the top
+        // instead of starting on a hard line, and only kept over open space (air and water), never over solid rock
+        const y0 = Math.max(0, yF), m = g.getTransform(), cw = Math.ceil(vw), ch = Math.ceil(vh);
+        if (!RW.__v4oceanC) { RW.__v4oceanC = document.createElement('canvas'); RW.__v4oceanM = document.createElement('canvas'); }
+        const L = RW.__v4oceanC, M = RW.__v4oceanM; if (L.width !== cw || L.height !== ch) { L.width = cw; L.height = ch; } const lg = L.getContext('2d'); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, cw, ch);
+        const gr = lg.createLinearGradient(0, yF, 0, yF + reach); gr.addColorStop(0, 'rgba(40,120,190,0)'); gr.addColorStop(0.02, 'rgba(40,120,190,0.15)'); gr.addColorStop(0.12, 'rgba(30,100,170,0.09)'); gr.addColorStop(0.55, 'rgba(25,80,150,0.045)'); gr.addColorStop(1, 'rgba(20,60,120,0)');
+        lg.fillStyle = gr; lg.fillRect(0, y0, cw, ch - y0);
+        for (let k = 0; k < 6; k++) { const base = yF + 24 + k * 110; if (base < -40) continue; if (base > vh + 40) break; const a = 0.018 * (1 - k / 6); lg.fillStyle = 'rgba(140,210,255,' + a + ')';
+          for (let x = 0; x < vw; x += 4) { const wx = x + cam.x, yy = base + Math.sin(wx / 53 + t * 0.8 + k * 1.7) * 16 + Math.sin(wx / 21 - t * 1.4 + k) * 5; if (yy > y0 && yy < vh) { lg.fillRect(x, Math.round(yy) - 3, 4, 7); lg.fillRect(x, Math.round(yy) - 1, 4, 3); } } }
+        // the mask: open blocks only, softened a little at their edges
+        const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS), tw = Math.ceil(vw / TS) + 2, th = Math.ceil(vh / TS) + 2; if (M.width !== tw || M.height !== th) { M.width = tw; M.height = th; }
+        const mg = M.getContext('2d'), id = mg.createImageData(tw, th), D = id.data, TL = RW.TILES;
+        for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const t2 = TL[WD.get(tx0 + x, ty0 + y)]; if (!t2 || !t2.solid) D[(y * tw + x) * 4 + 3] = 255; }
+        mg.putImageData(id, 0, 0); lg.globalCompositeOperation = 'destination-in'; lg.imageSmoothingEnabled = true; lg.drawImage(M, tx0 * TS - cam.x, ty0 * TS - cam.y, tw * TS, th * TS); lg.globalCompositeOperation = 'source-over';
+        g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(L, 0, 0, cw, ch);
         g.restore(); } } } catch (e) { /* keep drawing */ }
     return r; }; }
 
