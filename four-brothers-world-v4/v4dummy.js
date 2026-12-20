@@ -30,7 +30,7 @@
   function spawn(k) { k = k || 1; const f = P.face || 1; let tx = Math.floor((P.x + P.w / 2) / TS) + f * 3, ty = Math.floor((P.y + P.h) / TS);
     for (let k = 0; k < 12 && !(RW.world.solid && RW.world.solid(tx, ty)); k++) ty++;   // stand it on the floor
     const x = tx * TS + 8 - 9 * k, y = ty * TS - 34 * k, e = E.spawnEnemy(ID, x, y); if (!e) return; e.homeX = x; e.homeY = y; e.v4k = k; e.w = 18 * k; e.h = 34 * k; settle(e); e.hp = e.maxhp = BIG; e.harmless = true; e.customDraw = true; e.showBar = 0;
-    saveAll(); RW.ui && RW.ui.toast && RW.ui.toast('Admin dummy placed' + (k > 1 ? ' (' + (k >= 4 ? 'boss-sized' : 'big') + ')' : '') + '. It never dies and stays here.'); }
+    saveAll(); RW.ui && RW.ui.toast && RW.ui.toast('Admin dummy placed' + (k > 1 ? ' (' + (k >= 6 ? 'boss-sized' : 'big') + ')' : '') + '. It never dies and stays here.'); }
   function clear() { (E.enemies || []).forEach((e) => { if (e.sp === ID) { e.dead = true; e.hp = 0; } }); E.enemies = (E.enemies || []).filter((e) => e.sp !== ID); LOG.clear(); try { RW.store.set(KEY(), '[]'); } catch (e) { /* */ } RW.ui && RW.ui.toast && RW.ui.toast('Admin dummies removed.'); }
   // the drawing: a post, cross arms, a straw body and a sack head with a red target; it wobbles when hit
   const bX = E.drawExtra;

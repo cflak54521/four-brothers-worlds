@@ -169,13 +169,15 @@
   }, true);
   // (Caleb 2026-12-20: dragging looked like it duplicated things) real drag and drop: press on a slot, move, let go over
   // another slot and the item lands there (swapping or stacking, like a second click). Let go on the same slot and it stays
-  // picked up, as before. Let go outside the bag and nothing changes (click the world to throw it).
+  // picked up, as before. Let go over the world and it is thrown on the ground.
   let dragFrom = -1, dragAt = null;
   document.addEventListener('mousedown', (e) => { dragFrom = -1; const g = document.getElementById('invgrid'); if (e.button !== 0 || !g || !g.contains(e.target) || e.shiftKey) return;
     const d = e.target.closest('.slot'); if (!d || d.parentElement !== g) return; const i = slotsOf(g).indexOf(d); if (i >= 0 && P.inv[i] && !U.cursor) { dragFrom = i; dragAt = [e.clientX, e.clientY]; } }, true);
   document.addEventListener('mouseup', (e) => { const from = dragFrom; dragFrom = -1; if (from < 0 || e.button !== 0 || !U.cursor) return;
     if (dragAt && Math.hypot(e.clientX - dragAt[0], e.clientY - dragAt[1]) < 6) return;   // a click, not a drag
-    const g = document.getElementById('invgrid'), el2 = document.elementFromPoint(e.clientX, e.clientY), d = el2 && el2.closest && el2.closest('.slot'); if (!g || !d || d.parentElement !== g) return;
+    const g = document.getElementById('invgrid'), el2 = document.elementFromPoint(e.clientX, e.clientY), d = el2 && el2.closest && el2.closest('.slot');
+    if (el2 && el2.tagName === 'CANVAS' && !el2.closest('#inv,#hud')) { const c = U.cursor; U.cursor = null; if (P.throwItem) P.throwItem(c.id, c.n); else P.add(c.id, c.n); const h0 = document.getElementById('held'); if (h0) h0.classList.add('hidden-ui'); RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); return; }   // (Caleb) let go over the world: throw it on the ground
+    if (!g || !d || d.parentElement !== g) return;
     const i = slotsOf(g).indexOf(d); if (i < 0 || i === from) return;
     d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY }));   // the same as clicking there
     const h = document.getElementById('held'); if (h && !U.cursor) h.classList.add('hidden-ui'); }, true);
