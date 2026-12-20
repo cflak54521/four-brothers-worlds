@@ -6421,7 +6421,7 @@ window.RW = window.RW || {};
     swingT: 0, swingDur: 0, swingHit: null, mine: null, invulnT: 0, lastHurt: 0, dead: false, deadT: 0,
     flags: {}, seen: {}, name: 'Cobble', look: null, spellCd: 0, regenT: 0, species: 'rock', breath: 10, visited: {},
   });
-  P.SLOTS = 40;
+  P.SLOTS = 50;   // (this site, Caleb 2026-12-19) 10 hotbar + 40 bag (4 rows); older saves load fine (padded with empty slots)
   // hero abilities come from RW.HEROES (js/data/lore.js)
   P.sst = () => { const h = RW.HEROES[P.species] || RW.HEROES.rock; return Object.assign({ swim: h.water === 'sink' ? 0.62 : 0.8 }, h); };
   P.hero = P.sst;
@@ -11220,7 +11220,7 @@ window.RW = window.RW || {};
 <script src="v3s21.js?v=0fadacb563"></script>
 <script src="v3s22.js?v=2f81400386"></script>
 <script src="v3s23.js?v=647f6f15ba"></script>
-<script src="v3s24.js?v=f0f372d002"></script>
+<script src="v3s24.js?v=5171df158a"></script>
 <script src="v3s25.js?v=64c432acbd"></script>
 <script src="v3s26.js?v=3277b1b921"></script>
 <script src="v3s27.js?v=6c78a057b5"></script>
@@ -11264,7 +11264,7 @@ window.RW = window.RW || {};
 <script src="v4sky.js?v=c094295f9d"></script>
 <script src="v4bag.js?v=15f0f763e7"></script>
 <script src="v4craft.js?v=9d1af712fd"></script>
-<script src="v4menus.js?v=ca74483f68"></script>
+<script src="v4menus.js?v=4374ef42b1"></script>
 <script src="v4hud.js?v=02155e8743"></script>
 <script src="v4opts.js?v=7edfe3aa99"></script>
 <script src="v4worlds.js?v=0ef4689e8a"></script>
@@ -11285,7 +11285,8 @@ window.RW = window.RW || {};
 <script src="v4crown.js?v=2209e69b55"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
 <script src="v4heartrender.js?v=075478cafe"></script><!-- (this site) the legendary shuriken, to test from F9 -->
 <script src="v4vfx.js?v=e394e5630f"></script><!-- (this site) extra effects on all the weapons -->
-<script src="v4dummy.js?v=8b7c6dae27"></script><!-- (this site) training dummy that never dies (F9) -->
+<script src="v4dummy.js?v=6be64fe03a"></script><!-- (this site) training dummy that never dies (F9) -->
+<script src="v4leghelp.js?v=14007d3975"></script><!-- (this site) what each legendary's attacks do -->
 <script src="v4minis.js?v=e64f9eee4d"></script>
 <script src="v4forges.js?v=71df36991b"></script><!-- (this site) the rune forges and the Stalagmere hall -->
 <script src="v4mood.js?v=d6e3fce50c"></script><!-- (this site) more natural light, scarier fights -->

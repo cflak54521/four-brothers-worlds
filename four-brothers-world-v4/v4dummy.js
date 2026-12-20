@@ -1,13 +1,13 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// Stalagmere (this site, Caleb 2026-12-19): a training dummy that never dies, for trying weapons.
-//  * F9 test menu > "Training dummy": stands on the floor in front of you. It takes every hit (damage numbers show) but its
+// Stalagmere (this site, Caleb 2026-12-19): the Admin Dummy, a training dummy that never dies, for trying weapons.
+//  * F9 admin menu only > "Admin dummy": it stays where you place it (saved per world) and comes back when you're near; stands on the floor in front of you. It takes every hit (damage numbers show) but its
 //    health never goes down, it never moves and never hurts you. Above it: damage in the last hit and damage per second
 //    (over the last 3 s), and the total since it was placed. "Remove training dummies" takes them all away.
 (function (RW) {
   'use strict';
   const P = RW.player, E = RW.ent, TS = RW.TILE || 16; if (!P || !E || !RW.SPECIES) return;
   const ID = 'v4_dummy', BIG = 1e9;
-  RW.SPECIES[ID] = { id: ID, type: 'monsters', name: 'Training Dummy', world: 'rock', role: 'enemy', status: 'hidden', w: 18, h: 34, hp: BIG, dmg: 0, speed: 0, behavior: 'v4dummy',
+  RW.SPECIES[ID] = { id: ID, type: 'monsters', name: 'Admin Dummy', world: 'rock', role: 'enemy', status: 'hidden', w: 18, h: 34, hp: BIG, dmg: 0, speed: 0, behavior: 'v4dummy',
     art: Object.assign({}, (RW.SPECIES.creepy_fish || {}).art || {}), blurb: 'A straw dummy for practice. It never falls.' };
   E.behaviors = E.behaviors || {};
   E.behaviors.v4dummy = function (e) { e.vx = 0; e.vy = 0; if (e.homeX != null) { e.x = e.homeX; e.y = e.homeY; } e.harmless = true; e.customDraw = true; e.hp = e.maxhp = BIG; };
@@ -17,11 +17,18 @@
     if (isD) { e.hp = e.maxhp = BIG; e.dead = false; const now = performance.now() / 1000, L = LOG.get(e) || []; L.push([now, Math.max(0, +n || 0)]); while (L.length && now - L[0][0] > 3) L.shift(); LOG.set(e, L); e.__last = +n || 0; e.__tot = (e.__tot || 0) + (+n || 0); e.__wob = 1; }
     return r; };
   if (E.kill) { const bK = E.kill; E.kill = function (e) { if (e && e.sp === ID) { e.hp = e.maxhp = BIG; e.dead = false; return; } return bK.apply(this, arguments); }; }
+  // (Caleb 2026-12-19: stay where placed) the spots are saved for this world and the dummies come back when you're near
+  const WD = RW.world, KEY = () => 'v4dummies@' + (WD.def && WD.def.store);
+  const spots = () => { try { return JSON.parse(RW.store.get(KEY(), '[]')) || []; } catch (e) { return []; } };
+  function saveAll() { try { const L = (E.enemies || []).filter((e) => e.sp === ID && !e.dead).map((e) => [Math.round(e.homeX), Math.round(e.homeY)]); const old = spots().filter(([x, y]) => !L.some(([a, b]) => a === x && b === y) && Math.hypot(x - P.x, y - P.y) > 70 * TS); RW.store.set(KEY(), JSON.stringify(old.concat(L))); } catch (e) { /* not saved */ } }
+  let chk = 0; const bU = E.updateEnemies;
+  E.updateEnemies = function (dt) { try { if ((chk -= dt) <= 0) { chk = 1; spots().forEach(([x, y]) => { if (Math.hypot(x - P.x, y - P.y) > 60 * TS) return; if ((E.enemies || []).some((e) => e.sp === ID && !e.dead && Math.abs(e.homeX - x) < 2 && Math.abs(e.homeY - y) < 2)) return;
+      const e = E.spawnEnemy(ID, x, y); if (e) { e.homeX = x; e.homeY = y; e.hp = e.maxhp = BIG; e.harmless = true; e.customDraw = true; e.showBar = 0; } }); } } catch (e) { /* next second */ } return bU.apply(this, arguments); };
   function spawn() { const f = P.face || 1; let tx = Math.floor((P.x + P.w / 2) / TS) + f * 3, ty = Math.floor((P.y + P.h) / TS);
     for (let k = 0; k < 12 && !(RW.world.solid && RW.world.solid(tx, ty)); k++) ty++;   // stand it on the floor
     const x = tx * TS + 8 - 9, y = ty * TS - 34, e = E.spawnEnemy(ID, x, y); if (!e) return; e.homeX = x; e.homeY = y; e.hp = e.maxhp = BIG; e.harmless = true; e.customDraw = true; e.showBar = 0;
-    RW.ui && RW.ui.toast && RW.ui.toast('Training dummy placed. It never dies.'); }
-  function clear() { (E.enemies || []).forEach((e) => { if (e.sp === ID) { e.dead = true; e.hp = 0; } }); E.enemies = (E.enemies || []).filter((e) => e.sp !== ID); LOG.clear(); }
+    saveAll(); RW.ui && RW.ui.toast && RW.ui.toast('Admin dummy placed. It never dies and stays here.'); }
+  function clear() { (E.enemies || []).forEach((e) => { if (e.sp === ID) { e.dead = true; e.hp = 0; } }); E.enemies = (E.enemies || []).filter((e) => e.sp !== ID); LOG.clear(); try { RW.store.set(KEY(), '[]'); } catch (e) { /* */ } RW.ui && RW.ui.toast && RW.ui.toast('Admin dummies removed.'); }
   // the drawing: a post, cross arms, a straw body and a sack head with a red target; it wobbles when hit
   const bX = E.drawExtra;
   E.drawExtra = function (g, cam) {
