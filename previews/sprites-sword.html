@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- © 2026 Isaac Flake. All Rights Reserved. -->
+<html><head><meta charset="utf-8">
+<meta name="copyright" content="© 2026 Isaac Flake. All Rights Reserved.">
+<title>Sword sprite options</title>
+<style>
+body{margin:0;background:#0d0b12;color:#e8dcc8;font-family:monospace;text-align:center}
+h1{font-size:18px;margin:14px 0 2px;color:#d8c0ff} p{margin:2px 0 10px;color:#a89c88;font-size:13px}
+.row{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;padding:10px}
+.opt{background:#16121e;box-shadow:0 0 0 2px #2a2236;padding:10px 14px 12px}
+.opt h2{font-size:15px;margin:4px 0;color:#ffd98a} .opt div{font-size:12px;color:#a89c88;max-width:260px;margin:0 auto}
+canvas{image-rendering:pixelated;display:block;margin:6px auto}
+</style></head><body>
+<h1>The sword (Heirloom of the Drowned King): 3 options</h1>
+<p>Detailed pixel art, about 1.5x the hero, animated (glow pulses, runes crawl, sparks drift). Left: big. Right: in the hero's hand.</p>
+<div class="row" id="row"></div>
+<script>
+// Each sword is drawn pixel by pixel on a 28x64 grid (blade pointing up), then shown 5x and in hand at game size.
+const W = 28, H = 64;
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const RUNES = [[[1,0],[1,1],[1,2],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2]],[[0,0],[0,1],[0,2],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2]],[[0,0],[2,0],[1,1],[1,2]]];
+
+// --- option A: Abyssal Greatsword: broad dark blade, violet core, bone guard with a heart gem, runes down the fuller
+function drawA(g, t) {
+  const P = { out: '#07050b', d1: '#1a1028', d2: '#2a1a40', d3: '#3e2a5e', edge: '#8a70c0', hi: '#d8c8ff', core: '#b88cff', bone: '#d8d0bc', bone2: '#a89e88', bone3: '#6e6654', gem: '#d02040', gem2: '#ff7090' };
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const cx = 14, tip = 2, guardY = 46;
+  for (let y = tip; y < guardY; y++) { const u = (y - tip) / (guardY - tip), half = Math.round(1 + Math.min(u * 14, 5) + (u > 0.75 ? (1 - u) * 2 : 0));
+    for (let x = cx - half - 1; x <= cx + half + 1; x++) { const dx = x - cx, edge = Math.abs(dx) === half + 1; if (edge) { px(x, y, P.out); continue; }
+      let c = Math.abs(dx) === half ? P.edge : Math.abs(dx) === half - 1 ? P.d3 : dx < 0 ? P.d2 : P.d1; if (Math.abs(dx) === half && dx < 0) c = P.hi; px(x, y, c); } }
+  // the glowing fuller down the middle, pulsing
+  const pulse = 0.55 + 0.45 * Math.sin(t * 3);
+  for (let y = 8; y < guardY - 2; y++) { g.globalAlpha = 0.5 + 0.5 * pulse; px(cx, y, P.core); g.globalAlpha = 1; }
+  // runes crawl down the fuller
+  for (let k = 0; k < 4; k++) { const yy = 10 + ((k * 9 + Math.floor(t * 6)) % 32), r = RUNES[(k + Math.floor(t)) % RUNES.length]; if (yy > guardY - 6) continue; g.globalAlpha = 0.8; r.forEach(([a, b]) => px(cx - 1 + a, yy + b, P.hi)); g.globalAlpha = 1; }
+  // crossguard of bone, curling up at the ends
+  for (let x = 3; x <= 25; x++) { const dx = x - cx, y = guardY + (Math.abs(dx) > 8 ? -Math.round((Math.abs(dx) - 8) * 0.6) : 0); px(x, y - 1, P.out); px(x, y, P.bone); px(x, y + 1, P.bone2); px(x, y + 2, P.bone3); px(x, y + 3, P.out); }
+  [[3, 40], [25, 40], [4, 39], [24, 39]].forEach(([x, y]) => px(x, y, P.bone));
+  // the heart gem in the middle of the guard
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) px(cx + x, guardY + 1 + y, Math.abs(x) + Math.abs(y) === 2 ? P.out : (x < 0 && y < 0 ? P.gem2 : P.gem));
+  g.globalAlpha = pulse; px(cx - 1, guardY, '#ffffff'); g.globalAlpha = 1;
+  // grip wrapped in dark cloth, a bone pommel
+  for (let y = guardY + 4; y < 60; y++) { px(cx - 2, y, P.out); px(cx + 2, y, P.out); px(cx - 1, y, (y % 3) ? '#3a2a30' : '#5a4048'); px(cx, y, (y % 3) ? '#4a3438' : '#6a5058'); px(cx + 1, y, '#2a1e22'); }
+  for (let y = 59; y <= 62; y++) for (let x = -2; x <= 2; x++) px(cx + x, y, Math.abs(x) === 2 || y === 62 ? P.out : (x < 0 ? P.bone : P.bone2));
+}
+// --- option B: Drowned Kingsblade: a curved sea-green and violet blade crusted with coral and barnacles
+function drawB(g, t) {
+  const P = { out: '#06080a', d1: '#0e2a2e', d2: '#16424a', d3: '#226068', edge: '#5ab0b0', hi: '#c0fff0', vio: '#9a5aff', coral: '#e0607a', coral2: '#a83a52', barn: '#c8c0a8', gold: '#e8c060', gold2: '#a07a30' };
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const guardY = 46;
+  for (let y = 3; y < guardY; y++) { const u = (y - 3) / (guardY - 3), bend = Math.round(Math.sin(u * Math.PI * 0.9) * 4), cx = 13 + bend - 2, half = Math.round(1 + Math.min(u * 10, 4));
+    for (let x = cx - half - 1; x <= cx + half + 1; x++) { const dx = x - cx; if (Math.abs(dx) === half + 1) { px(x, y, P.out); continue; } px(x, y, dx === half ? P.hi : dx === half - 1 ? P.edge : dx < -1 ? P.d1 : dx < 1 ? P.d2 : P.d3); }
+    // coral and barnacles grow on the back edge
+    if (hash(y * 3.1) > 0.62 && y > 12) { const bx = cx - half - 1; px(bx, y, P.coral); if (hash(y) > 0.5) px(bx - 1, y - 1, P.coral2); }
+    if (hash(y * 7.7) > 0.8 && y > 8) { px(cx - half + 1, y, P.barn); }
+    // a violet tide line that ebbs along the blade
+    const tide = (y + Math.floor(t * 10)) % 14; if (tide === 0) { g.globalAlpha = 0.85; px(cx, y, P.vio); px(cx + 1, y, P.vio); g.globalAlpha = 1; } }
+  // a golden crown-shaped guard
+  for (let x = 4; x <= 24; x++) { px(x, guardY - 1, P.out); px(x, guardY, P.gold); px(x, guardY + 1, P.gold2); px(x, guardY + 2, P.out); }
+  [5, 9, 14, 19, 23].forEach((x, i) => { const h = i === 2 ? 4 : 2; for (let k = 1; k <= h; k++) px(x, guardY - k, k === h ? P.hi : P.gold); });
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4); g.globalAlpha = pulse; px(14, guardY - 5, '#ffffff'); g.globalAlpha = 1;
+  for (let y = guardY + 3; y < 60; y++) { px(12, y, P.out); px(16, y, P.out); px(13, y, (y % 2) ? '#226068' : '#16424a'); px(14, y, '#5ab0b0'); px(15, y, '#0e2a2e'); }
+  for (let y = 59; y <= 62; y++) for (let x = 11; x <= 17; x++) px(x, y, x === 11 || x === 17 || y === 62 ? P.out : P.coral);
+}
+// --- option C: Star-forged: a crystal blade with a night sky and a constellation inside, white glass edges
+function drawC(g, t) {
+  const P = { out: '#05060c', sky1: '#0a1030', sky2: '#142060', sky3: '#2a3a90', glass: '#9ab8ff', hi: '#ffffff', star: '#ffffff', silver: '#c8d0e0', silver2: '#7a8498' };
+  const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const cx = 14, guardY = 46; const stars = [];
+  for (let y = 1; y < guardY; y++) { const u = (y - 1) / (guardY - 1), half = Math.round(Math.min(u * 18, 5));
+    for (let x = cx - half - 1; x <= cx + half + 1; x++) { const dx = x - cx; if (Math.abs(dx) === half + 1) { px(x, y, P.out); continue; }
+      const edge = Math.abs(dx) === half; px(x, y, edge ? (dx < 0 ? P.hi : P.glass) : (Math.abs(dx) > half - 2 ? P.sky3 : (y % 9 < 4 ? P.sky2 : P.sky1)));
+      if (!edge && hash(x * 13.3 + y * 7.1) > 0.93) stars.push([x, y, hash(x + y)]); } }
+  // twinkling stars inside, joined into a constellation
+  g.globalAlpha = 0.45; g.strokeStyle = '#9ab8ff'; g.lineWidth = 0.5; g.beginPath(); stars.slice(0, 7).forEach(([x, y], i) => (i ? g.lineTo(x + 0.5, y + 0.5) : g.moveTo(x + 0.5, y + 0.5))); g.stroke(); g.globalAlpha = 1;
+  stars.forEach(([x, y, h]) => { const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + h * 9)); g.globalAlpha = tw; px(x, y, P.star); g.globalAlpha = 1; });
+  // a silver guard shaped like a crescent moon
+  for (let x = 3; x <= 25; x++) { const dx = x - cx, y = guardY + Math.round((dx * dx) / 40); px(x, y - 1, P.out); px(x, y, P.silver); px(x, y + 1, P.silver2); px(x, y + 2, P.out); }
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2); for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) px(cx + x, guardY + 1 + y, Math.abs(x) + Math.abs(y) === 2 ? P.out : '#5a7aff');
+  g.globalAlpha = pulse; px(cx, guardY + 1, '#ffffff'); g.globalAlpha = 1;
+  for (let y = guardY + 4; y < 60; y++) { px(cx - 2, y, P.out); px(cx + 2, y, P.out); px(cx - 1, y, '#2a3a90'); px(cx, y, (y % 2) ? '#9ab8ff' : '#5a7aff'); px(cx + 1, y, '#142060'); }
+  for (let y = 59; y <= 62; y++) for (let x = -2; x <= 2; x++) px(cx + x, y, Math.abs(x) === 2 || y === 62 ? P.out : P.silver);
+}
+const OPTS = [['A: Abyssal Greatsword', 'Broad dark blade, a violet glowing fuller with runes crawling down it, a curled bone guard with the red heart gem.', drawA, '180,120,255'],
+  ['B: Drowned Kingsblade', 'A curved sea-green blade crusted with coral and barnacles, a violet tide line ebbing along it, a golden crown guard.', drawB, '90,200,200'],
+  ['C: Star-forged', 'Crystal glass blade with a night sky and a twinkling constellation inside, a silver crescent-moon guard.', drawC, '120,150,255']];
+const row = document.getElementById('row'), views = [];
+OPTS.forEach(([name, desc, fn, rgb]) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = '<h2>' + name + '</h2><div>' + desc + '</div>';
+  const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;gap:14px;align-items:flex-end;justify-content:center';
+  const big = mk(W * 5 + 40, H * 5 + 40), small = mk(120, 120); wrap.append(big, small); d.append(wrap); row.append(d); views.push({ fn, big, small, rgb, parts: [] }); });
+const spr = mk(W, H), sg = spr.getContext('2d');
+// a simple hero to show the size in the hand (26 px tall, like the game)
+function hero(g, x, y) { g.fillStyle = '#5a4a40'; g.fillRect(x - 6, y - 26, 13, 6); g.fillStyle = '#a05a40'; g.fillRect(x - 8, y - 24, 17, 5); g.fillStyle = '#6a6a72'; g.fillRect(x - 6, y - 19, 13, 16); g.fillStyle = '#ffb040'; g.fillRect(x - 3, y - 15, 2, 2); g.fillRect(x + 2, y - 15, 2, 2); g.fillStyle = '#4a4a52'; g.fillRect(x - 5, y - 3, 4, 3); g.fillRect(x + 2, y - 3, 4, 3); }
+function frame(now) { const t = now / 1000;
+  views.forEach((v) => { sg.clearRect(0, 0, W, H); v.fn(sg, t);
+    // drifting sparks off the blade
+    if (Math.random() < 0.3) v.parts.push({ x: 8 + Math.random() * 12, y: 6 + Math.random() * 38, vy: -4 - Math.random() * 6, l: 1 });
+    const b = v.big.getContext('2d'); b.clearRect(0, 0, v.big.width, v.big.height); b.imageSmoothingEnabled = false;
+    const gr = b.createRadialGradient(v.big.width / 2, v.big.height * 0.4, 10, v.big.width / 2, v.big.height * 0.4, v.big.width * 0.7); gr.addColorStop(0, 'rgba(' + v.rgb + ',' + (0.14 + 0.06 * Math.sin(t * 3)) + ')'); gr.addColorStop(1, 'rgba(' + v.rgb + ',0)'); b.fillStyle = gr; b.fillRect(0, 0, v.big.width, v.big.height);
+    b.drawImage(spr, 20, 20, W * 5, H * 5);
+    v.parts = v.parts.filter((q) => (q.l -= 0.016) > 0); v.parts.forEach((q) => { q.y += q.vy * 0.016; b.globalAlpha = q.l; b.fillStyle = 'rgb(' + v.rgb + ')'; b.fillRect(20 + Math.round(q.x) * 5, 20 + Math.round(q.y) * 5, 5, 5); b.globalAlpha = 1; });
+    const s = v.small.getContext('2d'); s.clearRect(0, 0, 120, 120); s.imageSmoothingEnabled = false; s.save(); s.scale(2, 2); hero(s, 26, 50); s.translate(33, 38); s.rotate(Math.PI / 4 + Math.sin(t * 2) * 0.05); s.drawImage(spr, -W / 2 * 0.62, -H * 0.62 * 0.86, W * 0.62, H * 0.62); s.restore(); });
+  requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script></body></html>
