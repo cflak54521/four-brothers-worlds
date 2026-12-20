@@ -178,6 +178,7 @@
     if (dragAt && Math.hypot(e.clientX - dragAt[0], e.clientY - dragAt[1]) < 6) return;   // a click, not a drag
     const g = document.getElementById('invgrid'), el2 = document.elementFromPoint(e.clientX, e.clientY), d = el2 && el2.closest && el2.closest('.slot');
     if (el2 && el2.tagName === 'CANVAS' && !el2.closest('#inv,#hud')) { const c = U.cursor; U.cursor = null; if (P.throwItem) P.throwItem(c.id, c.n); else P.add(c.id, c.n); const h0 = document.getElementById('held'); if (h0) h0.classList.add('hidden-ui'); RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); return; }   // (Caleb) let go over the world: throw it on the ground
+    if (el2 && el2.closest && el2.closest('.v4cslot')) { el2.closest('.v4cslot').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY })); return; }   // dropped on a chest slot
     if (!g || !d || d.parentElement !== g) return;
     const i = slotsOf(g).indexOf(d); if (i < 0 || i === from) return;
     d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, buttons: 1, clientX: e.clientX, clientY: e.clientY }));   // the same as clicking there
@@ -185,7 +186,8 @@
   // (Caleb 2026-12-20) shift-click a stack: hotbar -> bag, bag -> hotbar (stacks onto the same item first). Drag it over the
   // world to drop it now.
   document.addEventListener('mousedown', (e) => { if (e.button !== 0 || !e.shiftKey || U.cursor || U.open !== 'inv') return; const i = slotAt(e.clientX, e.clientY); if (i < 0 || !P.inv[i]) return;
-    e.preventDefault(); e.stopImmediatePropagation(); const s0 = P.inv[i], max = (RW.ITEMS[s0.id] && RW.ITEMS[s0.id].stack) || 999, to = i < HOT ? [HOT, P.SLOTS] : [0, HOT];
+    e.preventDefault(); e.stopImmediatePropagation(); if (RW.v4chest && RW.v4chest.open()) { RW.v4chest.bagToChest(i); return; }   // a chest is open: into the chest
+    const s0 = P.inv[i], max = (RW.ITEMS[s0.id] && RW.ITEMS[s0.id].stack) || 999, to = i < HOT ? [HOT, P.SLOTS] : [0, HOT];
     for (let k = to[0]; k < to[1] && s0.n > 0; k++) { const o = P.inv[k]; if (o && o.id === s0.id && o.n < max) { const t = Math.min(s0.n, max - o.n); o.n += t; s0.n -= t; } }
     for (let k = to[0]; k < to[1] && s0.n > 0; k++) if (!P.inv[k] && !(k >= HOT && isLocked(k))) { P.inv[k] = { id: s0.id, n: s0.n }; s0.n = 0; }
     if (s0.n <= 0) P.inv[i] = null; else U.toast && U.toast(i < HOT ? 'Your bag is full.' : 'Your hotbar is full.'); RW.audio && RW.audio.sfx('ui'); save(); U.renderInv(); }, true);
