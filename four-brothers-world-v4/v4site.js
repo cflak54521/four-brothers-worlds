@@ -147,7 +147,21 @@
   if (U && U.showCreator) { const bSC = U.showCreator; U.showCreator = function (fresh) {
     const r = bSC.apply(this, arguments);
     if (fresh || !RWx.player.look) { const box = document.getElementById('c-sp'); const b = box && [...box.querySelectorAll('button')].find((x) => x.textContent === 'Rock'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+    try { pickStart(!!(fresh || !RWx.player.look)); } catch (e) { /* the maker still works */ }
     return r; }; }
+  // (Caleb 2026-12-20) a new hero starts with no head (bare) until you pick one; nothing else has to be picked and Start always works
+  let pickOn = false, headPicked = false, pickTimer = null;
+  const headRow = () => { const cr = document.getElementById('creator'); if (!cr) return null; return [...cr.querySelectorAll('.opt')].find((r) => { const l = r.querySelector('.label'); return l && l.textContent.trim() === 'Head' && r.querySelector('.chips button') && r.style.display !== 'none'; }) || null; };
+  function pickTick() {
+    const cr = document.getElementById('creator'); if (!cr || cr.classList.contains('hidden-ui')) { clearInterval(pickTimer); pickTimer = null; return; }
+    if (!pickOn || headPicked) return; const r = headRow(); if (r) r.querySelectorAll('.chips button').forEach((b) => b.setAttribute('aria-pressed', /^bare$/i.test(b.textContent.trim()) ? 'true' : 'false')); }
+  function pickStart(fresh) {
+    pickOn = fresh; headPicked = false;
+    const cr = document.getElementById('creator');
+    if (cr && !cr.__v4pick) { cr.__v4pick = true; cr.addEventListener('click', (ev) => { if (!pickOn) return; const b = ev.target.closest && ev.target.closest('button'); if (!b) return;
+        if (b.id === 'c-rand') { headPicked = true; return; } const r = b.closest('.opt'), l = r && r.querySelector('.label'); if (l && l.textContent.trim() === 'Head' && b.closest('.chips')) headPicked = true; }, true); }
+    const A = RWx.art; if (A && A.dressed && !A.__v4pickD) { A.__v4pickD = true; const bD = A.dressed; A.dressed = function (sp, look) { try { const c2 = document.getElementById('creator'); if (pickOn && !headPicked && look && sp === 'rock' && c2 && !c2.classList.contains('hidden-ui') && look.topper !== 'bare') look.topper = 'bare'; } catch (e) { /* */ } return bD.apply(this, arguments); }; }
+    if (!pickTimer) pickTimer = setInterval(pickTick, 120); pickTick(); }
   if (U && U.renderGuide) { const bRG = U.renderGuide; U.renderGuide = function () {
     const SP = RWx.SPECIES, TY = RWx.TYPES, rockSp = {}; Object.entries(SP).forEach(([k, v]) => { if (v.world === 'rock') rockSp[k] = v; });
     const ty = {}; Object.entries(TY).forEach(([k, v]) => { if (Object.values(rockSp).some((q) => q.type === k)) ty[k] = v; });
