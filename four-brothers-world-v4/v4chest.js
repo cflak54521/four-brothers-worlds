@@ -116,6 +116,21 @@
     const r = st.getBoundingClientRect(); p.style.left = Math.round(r.left / Z) + 'px'; p.style.top = Math.round(r.bottom / Z + 6) + 'px';
     if (cr) { const right = Math.max(sb ? sb.getBoundingClientRect().right : 0, am ? am.getBoundingClientRect().right : 0, r.right); const top = sb ? sb.getBoundingClientRect().top : r.top;
       cr.style.left = Math.round(right / Z + 8) + 'px'; cr.style.top = Math.round((am ? am.getBoundingClientRect().bottom : top) / Z + 8) + 'px'; } }
+  // ---------------- (Caleb 2026-12-20) the lid opens with a creak; the name shows when you point at a chest ----------------
+  function creak() { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master, o = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(170, t); o.frequency.linearRampToValueAtTime(110, t + 0.18); o.frequency.linearRampToValueAtTime(140, t + 0.3); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 3;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.36);
+      const o2 = C.createOscillator(), g2 = C.createGain(); o2.type = 'sine'; o2.frequency.setValueAtTime(90, t + 0.3); o2.frequency.exponentialRampToValueAtTime(50, t + 0.42); g2.gain.setValueAtTime(0.0001, t + 0.3); g2.gain.exponentialRampToValueAtTime(0.2, t + 0.31); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o2.connect(g2); g2.connect(out); o2.start(t + 0.3); o2.stop(t + 0.47); } catch (e) { /* no sound */ } }
+  const bOC = U.openChest; U.openChest = function (x) { const r = bOC.apply(this, arguments); if (typeof x !== 'string') { creak(); lidT = 0; } return r; };
+  let lidT = 0;
+  if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) { const r = bO.apply(this, arguments);
+    try { const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+      if (at) { lidT = Math.min(1, lidT + 0.12); const x = at.x * TS + ox, y = at.y * TS + oy, lift = Math.round(lidT * 6);   // the lid swung up, the dark inside, a glint of what's in it
+        g.save(); g.fillStyle = '#120c08'; g.fillRect(x + 2, y + 3, TS - 4, 4); if (box() && box().some(Boolean)) { g.fillStyle = '#e8c060'; g.fillRect(x + 5, y + 4, 2, 1); g.fillRect(x + 10, y + 5, 1, 1); }
+        g.fillStyle = '#6a4a2a'; g.fillRect(x + 1, y + 2 - lift, TS - 2, 3); g.fillStyle = '#8a6a3a'; g.fillRect(x + 1, y + 2 - lift, TS - 2, 1); g.fillStyle = '#c8a050'; g.fillRect(x + TS / 2 - 1, y + 4 - lift, 2, 1); g.restore(); }
+      const m = RW.mouseWorld && RW.mouseWorld(); if (m && !U.open) { const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), t = RW.world.tile(tx, ty), nm = t && (t.storage || t.loot) && names()[tx + ',' + ty];
+        if (nm) { g.save(); g.font = '10px VT323, monospace'; g.textAlign = 'center'; const cx = tx * TS + TS / 2 + ox, cy = ty * TS + oy - 5; g.fillStyle = '#0c0a10'; g.fillText(nm, cx + 1, cy + 1); g.fillStyle = '#ffe9b0'; g.fillText(nm, cx, cy); g.restore(); } } } catch (e) { /* only a look */ }
+    return r; }; }
   const baseRI = U.renderInv; U.renderInv = function () { const r = baseRI.apply(this, arguments); try { render(); requestAnimationFrame(place); } catch (e) { /* the bag still works */ } return r; };
   window.addEventListener('resize', () => requestAnimationFrame(place));
 })(window.RW);
