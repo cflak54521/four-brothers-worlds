@@ -279,8 +279,7 @@
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cw, x + w), y1 = Math.min(ch, y + h); if (x1 - x0 < 4 || y1 - y0 < 4) return;
     const tr = g.getTransform ? g.getTransform() : null; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85;
     const sx = tr ? tr.a : 1, sy = tr ? tr.d : 1, ex = tr ? tr.e : 0, ey = tr ? tr.f : 0;
-    for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(g.canvas, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); }
-    g.restore(); }
+    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(g.canvas, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
@@ -326,4 +325,10 @@
       const fpsRow0 = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow0) fpsRow0.before(r2); else box.append(r2);
       const fpsRow = [...box.querySelectorAll('.opt-row')].find((q) => /frames per second/.test(q.textContent)); if (fpsRow) fpsRow.before(row); else box.append(row); } catch (e) { /* settings still work */ }
     return r; };
+  // (Caleb 2026-12-20: after star rain "the whole screen goes wrong" until you zoom) a drawing step that failed half way could
+  // leave the game canvas in a wrong state (an unfinished save, a blur, a glow mode) for every frame after. At the start of
+  // each frame the game canvas is put back to its normal state, so one failed effect can only spoil one frame.
+  const guard = () => { const WD = RW.world; if (!WD || WD.__v4guard || !WD.drawBackdrop) return; WD.__v4guard = true; const bB = WD.drawBackdrop;
+    WD.drawBackdrop = function (g) { try { if (g && g.canvas && g.canvas.id === 'game') { for (let i = 0; i < 40; i++) g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if ('filter' in g) g.filter = 'none'; g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)'; g.lineCap = 'butt'; g.imageSmoothingEnabled = false; } } catch (e) { /* */ } return bB.apply(this, arguments); }; };
+  requestAnimationFrame(() => requestAnimationFrame(guard)); setTimeout(guard, 3000);
 })(window.RW);
