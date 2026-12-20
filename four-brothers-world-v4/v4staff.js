@@ -42,7 +42,7 @@
         const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.0); env(o, 0.22, 1.1, 0.005); o.start(t); o.stop(t + 1.15); }
     } catch (e) { /* only a sound */ } }
   // ---------------- left click: orbs of rune light ----------------
-  const ORBS = [], PARTS = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
+  const ORBS = [], PARTS = [], ORBRUNES = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
   let castT = 0, castN = 0, pillarCd = 0; const CIRCLES = [];
   function cast(now) {
     if (P.mana < CAST_MANA) { if (!cast.warned) { cast.warned = 1; RW.ui && RW.ui.toast('Not enough mana.'); } return; } cast.warned = 0; P.mana -= CAST_MANA;
@@ -153,9 +153,19 @@
     try { const now = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || VIO) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || VIO) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
       // the floating orb and its tiny runes
-      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 12 + pw * 10, 0.4 + pw * 0.35);
-        g.fillStyle = DEEP; g.fillRect(x - 2, y - 2, 4, 4); g.fillStyle = MID; g.fillRect(x - 1, y - 2, 2, 4); g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = PALE; g.fillRect(x - 1, y - 1, 1, 1); g.fillStyle = '#fff'; g.fillRect(x, y - 1, 1, 1);
-        for (let i = 0; i < 4; i++) { const a = now * 1.6 + i * Math.PI / 2; g.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(a)); g.fillStyle = PALE; g.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 2.2), 1, 1); } g.globalAlpha = 1;
+      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 14 + pw * 10, 0.16 + pw * 0.22);   /* softer, so the orb's shading shows */
+        // (Caleb 2026-12-20: more detail; runes drifting off it like sparks) a shaded orb, 11 px across: a dark rim, a violet body,
+        // a pale highlight top-left, a rune glowing inside, and a slow pulse
+        const pu = 0.5 + 0.5 * Math.sin(now * 3);
+        for (let yy = -5; yy <= 5; yy++) for (let xx = -5; xx <= 5; xx++) { const d = Math.hypot(xx, yy); if (d > 5.4) continue;
+          const lit = (-xx - yy) / 7.5, col = d > 4.5 ? DEEP : lit > 0.55 ? '#ffffff' : lit > 0.25 ? PALE : lit > -0.3 ? MID : '#7a48d0'; g.fillStyle = col; g.fillRect(x + xx, y + yy, 1, 1); }
+        g.globalAlpha = 0.6 + 0.4 * pu; g.fillStyle = '#ffe8ff'; GLY[Math.floor(now / 1.5) % GLY.length].forEach(([u2, v2]) => g.fillRect(x - 1 + u2, y - 1 + v2, 1, 1)); g.globalAlpha = 1;
+        // runes drifting off like sparks
+        if (Math.random() < 0.35) { const an = Math.random() * Math.PI * 2; ORBRUNES.push({ x: o.x + Math.cos(an) * 5, y: o.y + Math.sin(an) * 5, vx: Math.cos(an) * 10 + (Math.random() - 0.5) * 8, vy: Math.sin(an) * 6 - 14 - Math.random() * 12, l: 1, g: Math.floor(Math.random() * GLY.length), c: Math.random() });
+          if (ORBRUNES.length > 40) ORBRUNES.shift(); }
+        ORBRUNES.forEach((q) => { q.l -= 0.016 / 1.3; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vx *= 0.99; if (q.l <= 0) return; const a2 = Math.min(1, q.l * 1.6);
+          g.globalAlpha = a2; g.fillStyle = q.c < 0.5 ? PALE : q.c < 0.8 ? MID : '#ff9ad8'; GLY[q.g].forEach(([u2, v2]) => g.fillRect(Math.round(q.x + ox) - 1 + u2, Math.round(q.y + oy) - 1 + v2, 1, 1)); }); g.globalAlpha = 1;
+        for (let i = ORBRUNES.length - 1; i >= 0; i--) if (ORBRUNES[i].l <= 0) ORBRUNES.splice(i, 1);
         if (RW.fx.light) RW.fx.light(o.x, o.y, 0.3, 0.2, 0.6); }
       // the orbs of rune light, their trails and their glyphs
       // (Caleb 2026-12-20: projectiles much more visible, the glow shaped like the projectile) a bigger orb with its rune inside,
