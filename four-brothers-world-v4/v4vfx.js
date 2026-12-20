@@ -173,7 +173,7 @@
       const beat = Math.max(0, 1 - ph / 0.15) + 0.7 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.12); g.fillStyle = col(0.18 * beat); g.beginPath(); g.ellipse(cx, cy + 2, 20, 26, 0, 0, 6.283); g.fill(); }
     else if (S > 1 && K === 'crown') {   // the crown: a ring of light round the head and a soft column of light down the body
       g.strokeStyle = col(0.4 + 0.15 * Math.sin(t * 3)); g.lineWidth = 2; g.beginPath(); g.ellipse(cx, top - 6, 13, 4, 0, 0, 6.283); g.stroke();
-      const g3 = g.createLinearGradient(0, top - 6, 0, feet + 6); g3.addColorStop(0, col(0.16)); g3.addColorStop(1, col(0)); g.fillStyle = g3; g.beginPath(); g.ellipse(cx, (top + feet) / 2, W * 0.9, H * 0.65, 0, 0, 6.283); g.fill(); }
+      const g3 = g.createLinearGradient(0, top - 6, 0, feet + 6); g3.addColorStop(0, col(0.07));   /* (Caleb) fainter */ g3.addColorStop(1, col(0)); g.fillStyle = g3; g.beginPath(); g.ellipse(cx, (top + feet) / 2, W * 0.9, H * 0.65, 0, 0, 6.283); g.fill(); }
     if (S > 1) { try { extras(g, K, t, cx, cy, top, feet, W, H, col, FI, true); } catch (e) { /* only a look */ } }
     g.restore(); }
   // ---------------- (Caleb 2026-12-19) something special round each legendary, not just orbs ----------------
