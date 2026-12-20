@@ -107,9 +107,16 @@
     } catch (e) { /* only a look */ }
     return r;
   };
+  // (Caleb 2026-12-19: the hero was lost in the glow) the aura is drawn BEHIND the hero now
+  function drawAura(g, cam) { const th = theme(); if (!th || P.dead) return; const t = performance.now() / 1000, ox = -cam.x, oy = -cam.y, c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s; g.save(); g.globalCompositeOperation = 'lighter';
+        const R0 = 40 * Math.min(1.4, S), gr = g.createRadialGradient(cx, cy, 2, cx, cy, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + 0.25 * Math.min(1, S) + ')'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',' + 0.08 * Math.min(1, S) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - R0 - 6, cy - R0 - 6, (R0 + 6) * 2, (R0 + 6) * 2);
+        if (S > 1) for (let i = 0; i < 7; i++) { const x = cx + (i - 3) * P.w * 0.28, h = 10 + 8 * (0.5 + 0.5 * Math.sin(t * 9 + i * 2.1)) + 6 * Math.sin(t * 4.3 + i), sw = Math.sin(t * 6 + i) * 2, base = P.y + P.h + oy, g2 = g.createLinearGradient(0, base - P.h - h, 0, base); g2.addColorStop(0, 'rgba(' + th.rgb + ',0)'); g2.addColorStop(0.6, 'rgba(' + th.rgb + ',0.12)'); g2.addColorStop(1, 'rgba(' + th.rgb + ',0.2)');
+          g.fillStyle = g2; g.beginPath(); g.moveTo(x - 3, base); g.quadraticCurveTo(x - 2 + sw, base - P.h * 0.6, x + sw * 2, base - P.h - h); g.quadraticCurveTo(x + 2 + sw, base - P.h * 0.6, x + 3, base); g.closePath(); g.fill(); }
+    g.restore(); }
   const GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,1],[1,0],[2,1],[1,2],[0,3],[2,3]]];
   const bUnder = FX.drawUnder;
   FX.drawUnder = function (g, cam) {
+    try { drawAura(g, cam); } catch (e) { /* only a look */ }
     try { const th = theme(); if (th && !P.dead) { const c = pc(), x = c.x - cam.x, y = P.y + P.h - cam.y, t = performance.now() / 1000, R = 44 * Math.min(1.3, th.s + 0.3);
         g.save(); g.globalCompositeOperation = 'lighter'; g.beginPath(); g.rect(x - R * 1.5, y - 40, R * 3, 40); g.clip(); g.translate(x, y); g.scale(1, 0.3); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.3 + 0.12 * Math.sin(t * 5)) * Math.min(1, th.s) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); g.restore(); }
       GHOSTS.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * (1 - q.t / 0.4); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), q.w, q.h); g.restore(); }); } catch (e) { /* only a look */ }
@@ -136,13 +143,9 @@
       g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s;
-        // the aura: a soft glow, and flickering tongues of light rising off you
-        const R0 = 40 * Math.min(1.4, S), gr = g.createRadialGradient(cx, cy, 2, cx, cy, R0 + 5 * Math.sin(t * 4)); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + 0.25 * Math.min(1, S) + ')'); gr.addColorStop(0.6, 'rgba(' + th.rgb + ',' + 0.08 * Math.min(1, S) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(cx - R0 - 6, cy - R0 - 6, (R0 + 6) * 2, (R0 + 6) * 2);
-        if (S > 1) for (let i = 0; i < 7; i++) { const x = cx + (i - 3) * P.w * 0.28, h = 10 + 8 * (0.5 + 0.5 * Math.sin(t * 9 + i * 2.1)) + 6 * Math.sin(t * 4.3 + i), sw = Math.sin(t * 6 + i) * 2, base = P.y + P.h + oy, g2 = g.createLinearGradient(0, base - P.h - h, 0, base); g2.addColorStop(0, 'rgba(' + th.rgb + ',0)'); g2.addColorStop(0.6, 'rgba(' + th.rgb + ',0.12)'); g2.addColorStop(1, 'rgba(' + th.rgb + ',0.2)');
-          g.fillStyle = g2; g.beginPath(); g.moveTo(x - 3, base); g.quadraticCurveTo(x - 2 + sw, base - P.h * 0.6, x + sw * 2, base - P.h - h); g.quadraticCurveTo(x + 2 + sw, base - P.h * 0.6, x + 3, base); g.closePath(); g.fill(); }
         // the motes and their streaks
         if (S > 1) { TRAILS.forEach((q) => { const a = 1 - q.t / 0.35; g.globalAlpha = a * (q.front ? 0.5 : 0.2); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
-          for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 8 - 2, front = Math.sin(a) > 0, g3 = g.createRadialGradient(x, y, 0, x, y, 9); g3.addColorStop(0, 'rgba(' + th.rgb + ',' + (front ? 0.7 : 0.3) + ')'); g3.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g3; g.fillRect(x - 9, y - 9, 18, 18); g.fillStyle = front ? '#ffffff' : th.c[2]; g.fillRect(Math.round(x) - (front ? 1 : 0), Math.round(y) - (front ? 1 : 0), front ? 3 : 1, front ? 3 : 1); }
+          for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047, x = cx + Math.cos(a) * 24, y = cy + Math.sin(a) * 8 - 2, front = Math.sin(a) > 0, g3 = g.createRadialGradient(x, y, 0, x, y, 6); g3.addColorStop(0, 'rgba(' + th.rgb + ',' + (front ? 0.5 : 0.2) + ')'); g3.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = g3; g.fillRect(x - 9, y - 9, 18, 18); g.fillStyle = front ? '#ffffff' : th.c[2]; g.fillRect(Math.round(x) - (front ? 1 : 0), Math.round(y) - (front ? 1 : 0), front ? 3 : 1, front ? 3 : 1); }
           ARCS.forEach((q) => { const a = (1 - q.t / q.d) * (Math.random() < 0.25 ? 0.25 : 1), sd = q.seed + Math.floor(q.t / 0.05) * 0.137; if (q.ground) bolt(g, cx, cy - 4, q.gx + ox, P.y + P.h + oy, sd % 1, q.rgb, a, true); else bolt(g, cx + Math.cos(q.a1) * 24, cy + Math.sin(q.a1) * 8 - 2, cx + Math.cos(q.a2) * 24, cy + Math.sin(q.a2) * 8 - 2, sd % 1, q.rgb, a, Math.random() < 0.3); }); } }
       // soft glowing waves
       WAVES.forEach((q) => { const a = q.t / q.d, e = 1 - (1 - a) * (1 - a), rr = q.r * (0.12 + 0.88 * e), x = q.x + ox, y = q.y + oy; if (rr < 2) return; const k = 1 - a;
