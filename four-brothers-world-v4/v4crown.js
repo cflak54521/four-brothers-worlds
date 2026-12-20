@@ -9,7 +9,7 @@
   'use strict';
   const P = RW.player, E = RW.ent, A = RW.art, R = RW.register, FX = RW.fx;
   if (!P || !E || !A || !R || !R.item) return;
-  const ID = 'v4_crownhelm', TS = RW.TILE || 16, DMG = 90, REACH = 3 * TS, N = 12, VIO = '180,120,255';
+  const ID = 'v4_crownhelm', TS = RW.TILE || 16, DMG = 100 /* (Caleb 2026-12-20) */, REACH = 3 * TS, WEAK_R = 8 * TS, WEAK = 0.4, N = 12, VIO = '180,120,255';
   R.item({ id: ID, name: 'Crown of the Drowned King', kind: 'armor', stack: 1, slot: 'head', def: 6, tier: 'legend', v4own: true, icon: { s: 'helm', a: '#d8d0bc', b: '#c02040' },
     desc: 'Legendary summoner crown. Wear it: a crown of 12 abyss blades turns round you and strikes anything that comes within 3 blocks.' });
   const ICON = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -74,5 +74,13 @@
         g.restore(); } } catch (e) { /* only a look */ }
     return r;
   };
+  // (Caleb 2026-12-20) the crown is armour, so instead of moves it has passives: its blades strike by themselves (above), and
+  // every enemy within 8 blocks of you is weakened: it hits you 40% softer. A small violet mark floats over each one.
+  const weakNear = (e) => { if (!e || e.friendly) return false; const q = ctr(e), c = pc(); return Math.hypot(q.x - c.x, q.y - c.y) < WEAK_R; };
+  const bHurt = P.hurt; if (typeof bHurt === 'function') P.hurt = function (d, dir, src) { try { if (wearing() && typeof d === 'number' && d > 0) { const hit = typeof src === 'string' ? foes().some((f) => f.sp === src && weakNear(f)) : !!(src && typeof src === 'object' && (src.hp != null || src.sp) && weakNear(src)); if (hit) d = Math.max(1, Math.round(d * (1 - WEAK)));   /* only hits from a weakened enemy, never a fall or drowning */ } } catch (e2) { /* */ } return bHurt.call(this, d, dir, src); };
+  const bOver2 = FX.drawOver;
+  FX.drawOver = function (g, cam) { const r = bOver2.apply(this, arguments); if (!wearing() || P.dead) return r; g.save(); try { const t = performance.now() / 1000; g.globalCompositeOperation = 'lighter';
+      foes().forEach((e) => { if (!weakNear(e)) return; const b = boxOf(e), x = Math.round(b.x + b.w / 2 - cam.x), y = Math.round(b.y - 6 - cam.y + Math.sin(t * 3 + b.x) * 1.2); g.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4); g.fillStyle = 'rgb(' + VIO + ')'; [[0, 0], [-1, -1], [1, -1], [-2, -2], [2, -2], [0, 2], [-1, 1], [1, 1], [-2, 0], [2, 0]].forEach(([dx, dy]) => g.fillRect(x + dx, y + dy, 1, 1)); });   /* a little downward chevron: weakened */
+    } catch (e) { /* only a look */ } finally { g.restore(); } return r; };
   RW.v4crown = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
 })(window.RW);
