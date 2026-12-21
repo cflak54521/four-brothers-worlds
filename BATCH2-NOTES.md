@@ -738,3 +738,11 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   appear, a giant constellation figure drawn in the sky, much bigger explosions, time slows as it lands, constellations
   look much more like real stars. Charging (all weapons): the weapon glows brighter and shakes, a rising sound, a flash +
   sound when full. Cooldowns: the weapon greys out until ready, a 'ready' chime and sparkle.
+- 19:15 answers: live only the fixes (shield white lines, rings in the air). Specials as grand as the beam; charge time
+  different per weapon; screen take-over only at full charge; cooldowns 10-30 s; each special its own cost (mana, health,
+  arrows...); legendaries way stronger (end-game); every legendary a passive but not as insane as the crown's.
+  Shield: bash dashes further and stuns; blocking stays always-front; new: protect allies behind you + taunt; look: 2x the
+  hero, a beating heart that pulses, spikes and runes round the rim, a glowing abyss eye in the middle; slam leap grows
+  with charge up to 30 blocks, or stops 5 blocks below a roof; no stone pillars; from the air the slam dives straight
+  down. Sword parry grander: time slows, a huge counter-slash, a ring of ghost swords bursts out, a ring of light + big sound.
+  (Staff/shuriken/bow question box failed: re-ask.)
