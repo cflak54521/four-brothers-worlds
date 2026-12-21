@@ -771,3 +771,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   harder from higher with cracks in a wider circle; bash: 14 blocks (held at speed 0.24 s), stuns 1.2 s (not big ones).
   Found: the rock's 'full stop when you let go' cancelled every weapon dash unless a direction was held: fixed with a
   short dash window (P.v4dashUntil).
+- 19:55 answers: shield: carry more and jump higher; roof: jump till 5 blocks under the top, then crash back down.
+  Water bug: water not filling a gap, by Stalagmere. Bow: when an enemy touches you holding the bow, sparks/flash ->
+  should do nothing at all. Next thing = finishing the shield, then the Leviathan: its attacks, its arena, a bit more
+  visible and on your screen more, hitboxes especially need changing, half the current health.
