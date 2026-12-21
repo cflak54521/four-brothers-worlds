@@ -9,7 +9,7 @@
   'use strict';
   const WD = RW.world, HD = RW.v2hd, U = RW.ui, TS = RW.TILE;
   if (!WD || !HD) return;
-  const Z = [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10, 12, 15];
+  const Z = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 8, 10, 12, 15];   // (this site, Caleb 2026-12-21) half steps up to 5x
   let zi = Z.indexOf(RW.store.get('v3_zoomf', 1)); if (zi < 0) zi = 1;
   // (this site, Caleb 2026-12-18) the zoom glides to the new step instead of jumping
   let zcur = Z[zi], zlast = 0;
