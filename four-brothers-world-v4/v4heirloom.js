@@ -102,7 +102,7 @@
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v4own: true, v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a five-swing combo aimed at the mouse (small slash, wide circle swing, again, then a throw on a starlight chain). Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a four-part combo aimed at the mouse (a rising slash, a wide circle swing, a heavy overhead chop that shakes the ground, then a throw on a starlight chain). Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -143,7 +143,7 @@
       if (hum) { hum.g.gain.setTargetAtTime(on ? 0.022 : 0.0001, C.currentTime, 0.08); if (!on && hum.g.gain.value < 0.001) { hum.o1.stop(); hum.o2.stop(); hum.g.disconnect(); hum = null; } } } catch (e) { /* no sound */ } }
 
   // ---------------- left click: the combo ----------------
-  let combo = 0, comboT = 0, swingNo = 0;
+  let combo = 0, comboT = 0, swingNo = 0, chopDone = true;
   const FXS = [];   // rings, ghosts
   const RUNEFX = [], RUNECH = ['ᚱ', 'ᚦ', 'ᛟ', 'ᚨ', 'ᛉ', 'ᛞ', 'ᚹ', 'ᛗ', 'ᛝ', 'ᛇ'];   // (Caleb 2026-12-18) little glowing runes off the blade
   const baseSwing = P.startSwing;
@@ -153,23 +153,24 @@
     if (holding() && throwing()) { const f = FXS.find((q) => q.k === 'throw'); if (f && !f.snapped && f.t > 0.12 && RW.input && RW.input.actHit && RW.input.actHit('attack')) snap(f); return; }   /* a fresh click, not just holding */
     const before = P.swingT; const r = baseSwing.apply(this, arguments);
     if (holding() && !(before > 0) && P.swingT > 0) {
-      combo = comboT > 0 ? (combo + 1) % 5 : 0; comboT = 0.9; swingNo++;
-      if (combo === 0 || combo === 2) P.swingT = P.swingDur = P.swingDur * 0.75;   // the small upward slash is quick
+      combo = comboT > 0 ? (combo + 1) % 4 : 0;   /* (Caleb 2026-12-20) three different swings, then the throw */ comboT = 0.9; swingNo++;
+      if (combo === 0) P.swingT = P.swingDur = P.swingDur * 0.75;   // 1: the rising slash, quick
+      if (combo === 2) { P.swingT = P.swingDur = P.swingDur * 1.25; P.vx += (P.face || 1) * 60; chopDone = false; }   // 3: the heavy overhead chop
       aimOff = aimFor(combo);   // (Caleb) each swing is centred on the mouse
-      snd(combo === 1 || combo === 3 ? 'whoosh' : 'swish');
-      if (combo === 1 || combo === 3) { P.vx += (P.face || 1) * 90;   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
-      if (combo === 4) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
+      snd(combo === 1 || combo === 2 ? 'whoosh' : 'swish');
+      if (combo === 1) { P.vx += (P.face || 1) * 90;   /* 2: the wide spin */   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
+      if (combo === 3) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
   };
   // the blade's angle for each swing of the combo (0 = pointing forward, minus = up), and where it started
   const ease = (q) => 1 - (1 - q) ** 3;
   let aimOff = 0;
-  const wantAt = (cb, prog) => (cb === 0 || cb === 2 ? 0.6 - ease(prog) * 2.0 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 4 ? aimOff : 0);
+  const wantAt = (cb, prog) => (cb === 0 ? 0.6 - ease(prog) * 2.0 : cb === 2 ? -2.7 + ease(prog) ** 1.6 * 3.7 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 3 ? aimOff : 0);   /* rising slash, wide spin, overhead chop (from high behind to low in front) */
   // turn the swing so its middle points at the mouse (angles are in your hero's own frame, so they flip with facing)
   function aimFor(cb) { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), f = P.face || 1;
     let loc = f > 0 ? am : Math.PI - am; while (loc > Math.PI) loc -= Math.PI * 2; while (loc <= -Math.PI) loc += Math.PI * 2;
-    const mid = cb === 0 || cb === 2 ? -0.4 : -2.4 + Math.PI; let off = loc - mid; while (off > Math.PI) off -= Math.PI * 2; while (off <= -Math.PI) off += Math.PI * 2; return off; }
+    const mid = cb === 0 ? -0.4 : cb === 2 ? -0.85 : -2.4 + Math.PI; let off = loc - mid; while (off > Math.PI) off -= Math.PI * 2; while (off <= -Math.PI) off += Math.PI * 2; return off; }
   const IDLE = -1.2;   // resting: held up in front, not dragging on the ground
   let hand = null;     // where your hand is in the world (from the last drawing), for the hits
   const baseDP = E.drawPlayer;
@@ -190,7 +191,7 @@
         this.save(); const vs = (RW.view && RW.view.scale) || 1, f = p.face || 1, sc = opts.scale || 1, bx = p.x + p.w / 2, by = p.y + p.h * 0.58;
         this.setTransform(vs, 0, 0, vs, 0, 0); this.translate(bx - Math.round(cam.x), by - Math.round(cam.y)); this.scale(f * sc, sc); this.rotate(want + Math.PI / 4);
         const preStretch = this.getTransform();
-        const st = p === P && swinging ? 1 + (combo === 1 || combo === 3 ? 0.4 : 0.22) * Math.sin(prog * Math.PI) : 1;   // the blade stretches mid-swing (like the Ark)
+        const st = p === P && swinging ? 1 + (combo === 1 ? 0.4 : combo === 2 ? 0.3 : 0.22) * Math.sin(prog * Math.PI) : 1;   // the blade stretches mid-swing (like the Ark)
         if (st !== 1) { this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); }
         if (p === P) hand = { x: bx, y: by, sc, f, st };
         if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   // the trail under the blade, unstretched
@@ -216,7 +217,7 @@
     if (p === P) { const now = performance.now(); if (active && now - lastTrail > 40) { lastTrail = now; trailPos.unshift({ x: P.x, y: P.y, t: now }); if (trailPos.length > 4) trailPos.pop(); } while (trailPos.length && now - trailPos[trailPos.length - 1].t > 220) trailPos.pop();
       trailPos.forEach((q, n) => { if (Math.abs(q.x - P.x) + Math.abs(q.y - P.y) < 2) return; const ghost = Object.create(p); ghost.x = q.x; ghost.y = q.y; g.save(); g.globalAlpha = 0.16 * (1 - n / 4); const o2 = Object.assign({}, opts, { item: null, swing: 0 }); try { baseDP.call(this, g, cam, ghost, look, o2); } catch (e) { /* only a look */ } g.restore(); }); }
     // (Caleb) lean into each swing
-    const lean = p === P && swing && combo !== 4 ? (p.face || 1) * (combo === 1 || combo === 3 ? 0.13 : 0.08) * Math.sin(prog * Math.PI) : 0;
+    const lean = p === P && swing && combo !== 3 ? (p.face || 1) * (combo === 1 ? 0.13 : combo === 2 ? 0.18 : 0.08) * Math.sin(prog * Math.PI) : 0;
     g.save(); if (lean) { const vs = (RW.view && RW.view.scale) || 1, fx = (p.x + p.w / 2 - cam.x) * 1, fy = (p.y + p.h - cam.y) * 1; g.translate(fx, fy); g.rotate(lean); g.translate(-fx, -fy); void vs; }
     try { return baseDP.apply(this, arguments); } finally { g.drawImage = raw; g.restore(); }
   };
@@ -241,11 +242,16 @@
   const baseHits = P.swingHits;
   P.swingHits = function () {
     if (!holding()) return baseHits.apply(this, arguments);
-    if (combo === 4 || !hand || !(P.swingT > 0)) return;
+    if (combo === 3 || !hand || !(P.swingT > 0)) return;
     const prog = 1 - P.swingT / P.swingDur, a = wantAt(combo, prog), h = RW.ITEMS[ID], dx = hand.f * Math.cos(a), dy = Math.sin(a);
+    if (combo === 2 && !chopDone && prog > 0.8) { chopDone = true; const tl = SZ * 0.9 * (hand.sc || 1), tx = hand.x + dx * tl, ty = hand.y + dy * tl;   /* (Caleb) the overhead chop shakes the ground where it lands */
+      RW.fx.shake(6, 0.3); snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.18); RW.fx.flashC = '#d8c8ff';
+      if (RW.v4ripple) { RW.v4ripple(tx, ty, { shape: 'floor', r: 110, d: 0.55, dust: true, rocks: true, bend: false, push: true, power: 380 }); RW.v4ripple(tx, ty - 10, { r: 60, d: 0.4, bend: false, w: 1.2 }); }
+      RW.fx.burst && RW.fx.burst(tx, ty, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], 50, 260, { add: true, kind: 'spark', life: 0.6, drag: 0.9 });
+      foes().forEach((e) => { const q = ctr(e); if (Math.hypot(q.x - tx, q.y - ty) < 4 * (RW.TILE || 16) + (q.r || 0) && !P.swingHit.has(e)) { P.swingHit.add(e); hurt(e, h.dmg * 4, h.knock); } }); }
     foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
       for (let d = 6; d <= SZ * 1.05 * (hand.st || 1); d += 5) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
-        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 5, h.knock);   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ const q = ctr(e), big = combo === 1 || combo === 3;   /* (Caleb 2026-12-20) a grander impact: a cross of light, a shock ring, a flash, heavier shake and sound, more sparks */
+        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 5, h.knock);   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ const q = ctr(e), big = combo === 1 || combo === 2;   /* (Caleb 2026-12-20) a grander impact: a cross of light, a shock ring, a flash, heavier shake and sound, more sparks */
           RW.fx.shake(big ? 5 : 3.5, big ? 0.22 : 0.16); snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, big ? 0.22 : 0.14); RW.fx.flashC = '#d8c8ff';
           RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], big ? 60 : 40, big ? 320 : 260, { add: true, kind: 'spark', life: 0.6, drag: 0.9 });
           const c = pc(), sa = Math.atan2(q.y - (c.y - 4), q.x - c.x); FXS.push({ k: 'slash', x: q.x, y: q.y, a: sa + Math.PI / 2, L: big ? 46 : 34, t: 0, d: 0.28 }); FXS.push({ k: 'slash', x: q.x, y: q.y, a: sa + Math.PI / 2 + 1.1, L: big ? 30 : 22, t: 0, d: 0.22 });

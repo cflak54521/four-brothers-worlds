@@ -68,10 +68,22 @@
   function cast(now) {
     if (P.mana < CAST_MANA) { if (!cast.warned) { cast.warned = 1; RW.ui && RW.ui.toast('Not enough mana.'); } return; } cast.warned = 0; P.mana -= CAST_MANA;
     const o = orbAt(now), m = RW.mouseWorld ? RW.mouseWorld() : { x: o.x + P.face * 200, y: o.y }, a0 = Math.atan2(m.y - o.y, m.x - o.x); castN++;
-    for (let i = 0; i < 3; i++) ORBS.push({ t: 0, ph: (castN * 0.7 + i / 3) * Math.PI * 2, tx: m.x, ty: m.y, a: a0 + (i - 1) * 0.35, x: o.x, y: o.y, vx: 0, vy: 0, tr: [], g: (castN * 3 + i) % GLY.length, tgt: null, life: 1.8 });
+    for (let i = 0; i < 5; i++) ORBS.push({ t: 0, ph: (castN * 0.7 + i / 5) * Math.PI * 2, tx: m.x, ty: m.y, a: a0 + (i - 2) * 0.26,   /* (Caleb 2026-12-20) 5 a cast */ x: o.x, y: o.y, vx: 0, vy: 0, tr: [], g: (castN * 3 + i) % GLY.length, tgt: null, life: 1.8 });
     snd('chime'); setTimeout(() => snd('whoosh'), 140);
   }
-  function updOrbs(dt, now) {
+  // (Caleb 2026-12-20) an orb that hits bursts (2 blocks round), then a beam of void light jumps on to 2 more enemies
+  const BEAMS = [], CHAINS = [];
+  function orbBoom(x, y, first) { snd('pop'); RW.fx.ring && RW.fx.ring(x, y, PALE, 32, 0.3, 2); RW.fx.light && RW.fx.light(x, y, 0.9, 0.6, 1.4);
+    for (let k = 0; k < 18; k++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: 0.55, g: k % 3 === 0 ? k % GLY.length : -1 }); }
+    foes().forEach((e) => { if (e === first) return; const c = ctr(e); if (Math.hypot(c.x - x, c.y - y) < 2 * TS + (c.r || 0)) hurt(e, Math.round(ORB_DMG * 0.6), 2); });
+    CHAINS.push({ from: first, x, y, left: 2, t: 0.08, hit: new Set([first]) }); }
+  function chainStep(dt) {
+    for (let i = CHAINS.length - 1; i >= 0; i--) { const ch = CHAINS[i]; ch.t -= dt; if (ch.t > 0) continue;
+      const src = ch.from && !ch.from.dead ? ctr(ch.from) : { x: ch.x, y: ch.y }; let best = null, bd = 10 * TS; foes().forEach((e) => { if (ch.hit.has(e)) return; const c = ctr(e), d = Math.hypot(c.x - src.x, c.y - src.y); if (d < bd) { bd = d; best = e; } });
+      if (!best) { CHAINS.splice(i, 1); continue; } const c = ctr(best); BEAMS.push({ x0: src.x, y0: src.y, x1: c.x, y1: c.y, t: 0, d: 0.3 }); hurt(best, Math.round(ORB_DMG * 0.7), 2); snd('chime'); ch.hit.add(best); ch.from = best; ch.left--; ch.t = 0.1;
+      RW.fx.light && RW.fx.light(c.x, c.y, 0.6, 0.35, 1.1); if (ch.left <= 0) CHAINS.splice(i, 1); }
+    for (let i = BEAMS.length - 1; i >= 0; i--) { BEAMS[i].t += dt; if (BEAMS[i].t >= BEAMS[i].d) BEAMS.splice(i, 1); } }
+  function updOrbs(dt, now) { chainStep(dt);
     for (let i = ORBS.length - 1; i >= 0; i--) { const q = ORBS[i]; q.t += dt; q.life -= dt;
       if (q.t < 0.14) { const o = orbAt(now), k = q.t / 0.14, a = q.ph + q.t * 9; q.x = o.x + Math.cos(a) * 12 * k; q.y = o.y + Math.sin(a) * 12 * k; if (q.t + dt >= 0.14) { q.vx = Math.cos(q.a) * 520; q.vy = Math.sin(q.a) * 520; } continue; }
       // fly toward the aim, then curve onto an enemy near the path
@@ -81,7 +93,7 @@
       q.vx = Math.cos(na) * ns; q.vy = Math.sin(na) * ns; q.tr.push([q.x, q.y]); if (q.tr.length > 10) q.tr.shift(); q.x += q.vx * dt; q.y += q.vy * dt;
       let hit = null; for (const e of foes()) { const b = boxOf(e); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
       const wall = WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS));
-      if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
+      if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); orbBoom(q.x, q.y, hit); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
       if (RW.fx.light && Math.random() < 0.4) RW.fx.light(q.x, q.y, 0.25, 0.16, 0.5); }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
@@ -217,8 +229,10 @@
       // a tapering tail along its path, and a glow that follows their shapes
       ORBS.forEach((q) => { const x = Math.round(q.x + ox), y = Math.round(q.y + oy); g.save(); g.shadowColor = MID; g.shadowBlur = 10; g.lineCap = 'round';
         for (let k = 1; k < q.tr.length; k++) { const u = k / q.tr.length; g.globalAlpha = 0.75 * u; g.strokeStyle = k > q.tr.length - 3 ? PALE : MID; g.lineWidth = 0.6 + 4 * u; g.beginPath(); g.moveTo(q.tr[k - 1][0] + ox, q.tr[k - 1][1] + oy); g.lineTo(q.tr[k][0] + ox, q.tr[k][1] + oy); g.stroke(); }
-        g.globalAlpha = 1; g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 5.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 3.6, 0, Math.PI * 2); g.fill();
-        g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 18, 0.55); });
+        g.globalAlpha = 1; g.shadowBlur = 16; g.fillStyle = DEEP; g.beginPath(); g.arc(x + 0.5, y + 0.5, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 6.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 4.2, 0, Math.PI * 2); g.fill();   /* (Caleb) bigger and brighter */
+        g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 28, 0.8); });
+      BEAMS.forEach((bm) => { const k = 1 - bm.t / bm.d, x0 = bm.x0 + ox, y0 = bm.y0 + oy, x1 = bm.x1 + ox, y1 = bm.y1 + oy, n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6)); g.save(); g.globalCompositeOperation = 'lighter';   /* a beam of void light between enemies */
+        g.strokeStyle = 'rgba(' + VIO + ',' + 0.5 * k + ')'; g.lineWidth = 6 * k + 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(8,4,16,' + 0.85 * k + ')'; g.lineWidth = 2.5 * k + 0.5; g.stroke(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,255,255,' + k + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j < n; j++) { const u = j / n; g.lineTo(x0 + (x1 - x0) * u + (Math.random() - 0.5) * 3, y0 + (y1 - y0) * u + (Math.random() - 0.5) * 3); } g.lineTo(x1, y1); g.stroke(); g.restore(); glow(x1, y1, 22, 0.7 * k); });
       PARTS.forEach((q) => { g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = PALE; if (q.g >= 0) GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox) + u, Math.round(q.y + oy) + v, 1, 1)); else g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       CIRCLES.forEach((c) => { if (c.rocks) c.rocks.forEach((q) => { const bob = c.hit ? 0 : Math.sin(q.ph) * 1.5, x = Math.round(q.x + ox), y = Math.round(q.y + oy + bob); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#2a2630'; g.fillRect(x - 1, y - 1, q.w + 2, q.h + 2); g.fillStyle = '#6a6470'; g.fillRect(x, y, q.w, q.h); g.fillStyle = '#9a94a0'; g.fillRect(x, y, q.w, 1); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.fillStyle = MID; g.fillRect(x, y + q.h + 1, q.w, 1); });
         if (c.charging) { const k = (c.ch || 0) / MAXC, h0 = pc(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + now * (1.5 + k * 5), rx = Math.round(h0.x + ox + Math.cos(a) * 20), ry = Math.round(h0.y + oy + Math.sin(a) * 9); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.3 + 0.7 * k) * (Math.sin(a) > 0 ? 1 : 0.5); g.fillStyle = i % 2 ? PALE : MID; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(rx + p2, ry + v - 2, 1, 1)); } } });   /* (Caleb) rocks lift, runes spin round the hero */
