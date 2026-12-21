@@ -261,7 +261,7 @@
   const GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,1],[1,0],[2,1],[1,2],[0,3],[2,3]]];
   const bUnder = FX.drawUnder;
   FX.drawUnder = function (g, cam) {
-    try { drawAura(g, cam); } catch (e) { /* only a look */ }
+    try { if (!(RW.v4wetvis && RW.v4wetvis.later((h) => drawAura(h, cam)))) drawAura(g, cam); } catch (e) { /* only a look */ }   // (this site) underwater it goes above the water
     try { const th = theme(); if (th && !P.dead) { const c = pc(), x = c.x - cam.x, y = P.y + P.h - cam.y, t = performance.now() / 1000, R = 44 * Math.min(1.3, th.s + 0.3);
         g.save(); g.globalCompositeOperation = 'lighter'; g.translate(x, y - 1); g.scale(1, 0.3); g.beginPath(); g.arc(0, 0, R, 0, 6.283); g.clip(); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + th.rgb + ',' + (0.3 + 0.12 * Math.sin(t * 5)) * Math.min(1, th.s) + ')'); gr.addColorStop(1, 'rgba(' + th.rgb + ',0)'); g.fillStyle = gr; g.fillRect(-R, -R, R * 2, R * 2); g.restore(); }
       GHOSTS.forEach((q) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * (1 - q.t / 0.4); g.fillStyle = 'rgb(' + q.rgb + ')'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), q.w, q.h); g.restore(); }); } catch (e) { /* only a look */ }
