@@ -1,7 +1,7 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // Stalagmere (this site, Caleb 2026-12-20: "make all the text in the game pixelated", like Terraria's text):
-//  * Menus, buttons and banners: font smoothing off (hard pixel edges on a Mac), and a thin dark outline round the text
-//    on the screen (banners, the HUD, slot numbers, toasts). Panels stay see-through: only the letters change.
+//  * Menus, buttons and banners: font smoothing off (hard pixel edges on a Mac), and a thin dark outline round all the
+//    text, menus too. Panels stay see-through: only the letters change.
 //  * Text drawn in the world (R: Talk, damage numbers, labels): each piece is drawn once off screen, every pixel made
 //    fully on or off (no soft edge), kept, and stamped where it belongs.
 (function (RW) {
@@ -11,7 +11,7 @@
   // ---------------- the page's text ----------------
   const st = document.createElement('style'); st.id = 'v4pixtextcss';
   st.textContent = 'html.v4pix, html.v4pix * { -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-smooth: never; text-rendering: optimizeSpeed; }\n'
-    + 'html.v4pix #banner, html.v4pix #banner *, html.v4pix #hud, html.v4pix #hud *, html.v4pix .slot .n, html.v4pix .slot .k, html.v4pix #toast, html.v4pix .toast, html.v4pix #v4cq, html.v4pix #v4pins, html.v4pix #helpbtns .btn, html.v4pix #v3minibtn'
+    + 'html.v4pix body, html.v4pix body *'   /* (Caleb) the outline everywhere, menus too */
     + ' { text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000 !important; }';
   document.head.append(st);
   const apply = () => document.documentElement.classList.toggle('v4pix', on());
