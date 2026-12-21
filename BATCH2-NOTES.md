@@ -718,3 +718,12 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   good, just make a simple door" (keep everything pixel art: no smooth shapes/gradients); quest text only near the anvil;
   pillars give rune shards; rhythm minigame = arrow keys, 4 lanes; a miss = try again right away; old caverns removed: yes;
   finish traps and looks before live.
+- 18:53-18:57 Caleb: attacks should go where the cursor is, not the way you walk -> it's the legendary sword: its swing
+  hits on the walking side (clicking once or holding while walking). (Right-click facing fix also on wip.)
+- Staff: head = stone rings orbiting the orb, bigger more detailed head, more glow and runes, much more legendary and
+  ancient; orbs bigger and brighter, explode (2 blocks), chain 2 jumps; circle more runes and detail; beam more detail
+  inside; bigger impact; sound; a little less shake.
+- ALL charge-up attacks (all weapons): make it much more obvious when charging; make cooldowns more obvious.
+- Auras: the flat-bottom ones (rely less on the ground), brighter, more particles, different per weapon: show options first.
+- Bow left-click charge: the rain from the sky much much more arrows, not completely accurate, like rain, for crowd control.
+- Rune hall: weapon upgrades at the anvil: yes, go ahead.
