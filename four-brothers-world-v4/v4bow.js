@@ -15,7 +15,7 @@
   const ID = 'v4_lastconst', TS = RW.TILE || 16, BLUE = '90,140,255', ICE = '#cfe0ff';
   const SHOT_DMG = 140, FULL_DMG = 2600, STAR_K = 0.18;
   R.item({ id: ID, name: 'The Last Constellation', kind: 'weapon', stack: 1, power: 1, dmg: SHOT_DMG, spd: 0.3, knock: 2, reach: 20, tier: 'legend', v4own: true, v3glowc: '#6a8aff', icon: { s: 'bow', a: '#1a2a6a', b: '#cfe0ff' },
-    desc: 'Legendary bow. Click for a shot of starlight. Hold to charge up to 3 s, then release a comet that pierces every enemy (stops at walls); every enemy it pierces calls down its own set of rods.' });
+    desc: 'Legendary bow. Click for a shot of starlight. Hold to charge up to 3 s, then release a comet that pierces every enemy (stops at walls); every enemy it pierces calls down its own set of rods. Hold right click: shooting stars build a giant star bow in your hands, which shoots a random constellation.' });
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
   const px = (g, x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
   // the bow, drawn upright (string on the left, wings bowing right); 14 x 30
@@ -118,7 +118,7 @@
   function hurt(e, d, kn) { if (!e || e.dead) return; const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 2, c, '#8ab0ff'); }
   // ---------------- sounds ----------------
   const AU = RW.audio; let shimmer = null;
-  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('bow', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
       const env = (node, vol, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
       if (n === 'tick') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(1600 + pickI * 120, t); env(o, 0.07 * (v || 1), 0.09, 0.002); o.start(t); o.stop(t + 0.1); return; }   /* a small star chime as you scroll */
       if (n === 'whoosh') { const k = v || 0, d = 0.25 + k * 0.5, s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; s2.loop = true; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(300 + k * 200, t); f.frequency.exponentialRampToValueAtTime(1800 + k * 1500, t + d * 0.4); f.frequency.exponentialRampToValueAtTime(260, t + d); s2.connect(f); env(f, 0.05 + k * 0.12, d, 0.02); s2.start(t); s2.stop(t + d + 0.05); }   /* (Caleb) a whoosh, bigger with charge */
@@ -126,7 +126,10 @@
       if (n === 'twang') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.12); env(o, 0.05, 0.16); o.start(t); o.stop(t + 0.18); const o2 = C.createOscillator(); o2.frequency.value = 2400; env(o2, 0.012, 0.2); o2.start(t); o2.stop(t + 0.22); }
       if (n === 'burst') [880, 1320, 1760].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (v || 0) * 0.25); env(o, [0.035, 0.02, 0.012][i], 0.45); o.start(t); o.stop(t + 0.5); });
       if (n === 'crack') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1200; s.connect(f); env(f, 0.22, 0.25, 0.002); s.start(t); s.stop(t + 0.28); const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.3); env(o, 0.12, 0.35, 0.002); o.start(t); o.stop(t + 0.37); }
-      if (n === 'whistle') { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.35); env(o, 0.014, 0.38, 0.04); o.start(t); o.stop(t + 0.4); }
+      if (n === 'thrum') { const d = v || 1.6, mixg = C.createGain(); mixg.gain.setValueAtTime(0.0001, t); mixg.gain.linearRampToValueAtTime(0.5, t + 0.05); mixg.gain.setValueAtTime(0.5, t + d * 0.6); mixg.gain.exponentialRampToValueAtTime(0.0001, t + d);   /* (Caleb 01:2x) a deep thrum when the star bow is whole */
+        const am = C.createGain(); am.gain.value = 0.55; const lfo = C.createOscillator(), lg = C.createGain(); lfo.frequency.setValueAtTime(8, t); lfo.frequency.linearRampToValueAtTime(4, t + d); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(am.gain); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180; lp.Q.value = 6; am.connect(lp); lp.connect(mixg); mixg.connect(out);
+        [[31, 'sine', 1], [41, 'sawtooth', 0.5], [46.5, 'triangle', 0.5], [62, 'sawtooth', 0.22]].forEach(([fq, ty, vv]) => { const o = C.createOscillator(), og = C.createGain(); o.type = ty; o.frequency.setValueAtTime(fq * 1.3, t); o.frequency.exponentialRampToValueAtTime(fq, t + 0.3); og.gain.value = vv; o.connect(og); og.connect(am); o.start(t); o.stop(t + d + 0.05); }); lfo.start(t); lfo.stop(t + d + 0.05); return; }
+ { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(2600, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.35); env(o, 0.014, 0.38, 0.04); o.start(t); o.stop(t + 0.4); }
       if (n === 'shatter') { for (let i = 0; i < 16; i++) { const d = Math.random() * 0.4, s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3000 + Math.random() * 5000; f.Q.value = 8; s2.connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.06, t + d + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.12); f.connect(g); g.connect(out); s2.start(t + d, Math.random()); s2.stop(t + d + 0.15); } return; }
       if (n === 'rumbleUp') { const d = v || 1.1, s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; s2.loop = true; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(120, t); f.frequency.linearRampToValueAtTime(420, t + d); s2.connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.05); f.connect(g); g.connect(out); s2.start(t); s2.stop(t + d + 0.1);
         const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(32, t); o.frequency.linearRampToValueAtTime(48, t + d); const g2 = C.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.3, t + d); g2.gain.linearRampToValueAtTime(0.0001, t + d + 0.05); o.connect(g2); g2.connect(out); o.start(t); o.stop(t + d + 0.1); return; }   /* a rumble that grows as it falls */
@@ -134,7 +137,7 @@
       if (n === 'boom') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; s.connect(f); env(f, 0.12, 0.35, 0.003); s.start(t); s.stop(t + 0.37); const o = C.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25); env(o, 0.08, 0.3); o.start(t); o.stop(t + 0.32); }
     } catch (e) { /* only a sound */ } }
   function shimmerSet(k) { try { if (!AU || !AU.ctx) return; const C = AU.ctx; if (k <= 0) { if (shimmer) { shimmer.g.gain.setTargetAtTime(0.0001, C.currentTime, 0.05); const s = shimmer; setTimeout(() => { try { s.o.stop(); s.o2.stop(); } catch (e) { } }, 300); shimmer = null; } return; }
-      if (!shimmer) { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o2.type = 'sine'; g.gain.value = 0.0001; o.connect(g); o2.connect(g); g.connect(AU.sfxGain || AU.master); o.start(); o2.start(); shimmer = { o, o2, g }; }
+      if (!shimmer) { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o2.type = 'sine'; g.gain.value = 0.0001; o.connect(g); o2.connect(g); g.connect((RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master); o.start(); o2.start(); shimmer = { o, o2, g }; }
       shimmer.o.frequency.setTargetAtTime(600 + k * 500, C.currentTime, 0.05); shimmer.o2.frequency.setTargetAtTime(606 + k * 505, C.currentTime, 0.05); shimmer.g.gain.setTargetAtTime(AU.muted ? 0 : 0.012 + k * 0.012, C.currentTime, 0.05); } catch (e) { /* only a sound */ } }
   // ---------------- shots, comets, falling stars ----------------
   const SHOTS = [], COMETS = [], STARS = [], PARTS = [];
@@ -148,14 +151,14 @@
   // (Caleb 2026-12-20) after the comet, a real rain of star arrows over the whole area, not aimed: for crowds
   // (Caleb 23:24) the comet no longer rains a hundred arrows: it calls down about five heavenly rods, long spears of
   // light falling from the sky, onto enemies near it if there are any
-  const RODS = [], PILLARS = [];
+  const RODS = [], PILLARS = [], ROD_SCARS = [];
   function rainArea(cx, cy, k, dmg) { const half = (6 + 6 * k) * TS, near = foes().filter((f) => Math.abs(ctr(f).x - cx) < half && Math.abs(ctr(f).y - cy) < 12 * TS).sort((f1, f2) => Math.hypot(ctr(f1).x - cx, ctr(f1).y - cy) - Math.hypot(ctr(f2).x - cx, ctr(f2).y - cy));
     for (let i = 0; i < 5; i++) { const t = near[i % Math.max(1, near.length)], x = t && i < near.length ? ctr(t).x : cx + (i - 2) * half * 0.35 + (Math.random() - 0.5) * TS;
-      RODS.push({ x, y: cy - 560 - i * 30, ty: cy, vy: 2600, wait: 0.15 + i * 0.2, dmg: Math.round(dmg * (0.9 + 0.6 * k)), tr: [] }); } RW.fx.shake && RW.fx.shake(1.5, 0.6); }
+      RODS.push({ x, y: cy - 560 - i * 30, ty: cy, vy: 4600, wait: 0.15 + i * 0.2, dmg: Math.round(dmg * (0.9 + 0.6 * k)), tr: [] }); } RW.fx.shake && RW.fx.shake(1.5, 0.6); }
   function rain(e, dmg) { const q = ctr(e); rainArea(q.x, q.y, 0.5, dmg); }
   // (Caleb 00:51) every enemy the comet passes through calls down its own set of rods, which follow it as they fall
   const RODS_EACH = 3, RODS_MAX = 45;
-  function rodsOn(e, k, dmg, order) { const q = ctr(e); for (let i = 0; i < RODS_EACH && RODS.length < RODS_MAX; i++) RODS.push({ x: q.x + (i - 1) * 0.6 * TS, y: q.y - 560 - i * 40, ty: q.y, vy: 2600, wait: 0.1 + order * 0.06 + i * 0.16, dmg: Math.round(dmg * (0.6 + 0.4 * k)), tr: [], e, off: (i - 1) * 0.6 * TS }); }
+  function rodsOn(e, k, dmg, order) { const q = ctr(e); for (let i = 0; i < RODS_EACH && RODS.length < RODS_MAX; i++) RODS.push({ x: q.x + (i - 1) * 0.6 * TS, y: q.y - 560 - i * 40, ty: q.y, vy: 4600, wait: 0.06 + order * 0.04 + i * 0.09,   /* (Caleb 01:4x) faster */ dmg: Math.round(dmg * (0.6 + 0.4 * k)), tr: [], e, off: (i - 1) * 0.6 * TS }); }
   // ---------------- right click (Caleb 2026-12-20): a constellation of joined stars flies out; where it lands every star
   // explodes and its light flies on, homing in on enemies. Hold to add stars (5 to 12), let go to throw it.
   const CONS = [], HOMERS = []; let rHold = 0, rWas = false, rCd = 0, rCdMax = 6;
@@ -183,12 +186,31 @@
     scorpius: ['#.#.#..', '#.#.#..', '#.#.#..', '#.#.#..', '#.#.#.#', '....##.', '.....#.'],
     cassiopeia: ['#.....#', '#.....#', '.#...#.', '.#.#.#.', '.#.#.#.', '..#.#..', '..#.#..'],
     leo: ['.###...', '#...#..', '#...#..', '.###...', '...#...', '...#..#', '....##.'] };
+  // (Caleb 00:48) what each constellation is meant to be, drawn faint behind its stars: shapes in its own unit square
+  const FIG = {
+    orion: [['poly', [[0.2, 0.06], [0.32, 0.06], [0.55, 0.2], [0.44, 0.48], [0.62, 0.92], [0.52, 0.96], [0.33, 0.62], [0.17, 0.96], [0.06, 0.93], [0.2, 0.55], [0.05, 0.2]]], ['circle', 0.26, -0.02, 0.06],
+      ['line', [[0.06, 0.2], [-0.03, 0.02], [0.0, -0.14]], 0.035], ['line', [[0.0, -0.14], [0.04, -0.24]], 0.07], ['line', [[0.55, 0.2], [0.82, 0.22]], 0.03], ['line', [[0.78, 0.02], [0.86, 0.12], [0.88, 0.25], [0.86, 0.36], [0.82, 0.46]], 0.025], ['line', [[0.78, 0.02], [0.82, 0.46]], 0.008]],
+    scorpius: [['line', [[0.1, 0.12], [0.3, 0.3], [0.37, 0.38], [0.44, 0.54], [0.47, 0.68], [0.5, 0.8], [0.6, 0.9], [0.74, 0.94], [0.84, 0.88], [0.88, 0.78], [0.8, 0.7], [0.76, 0.68]], 0.06],
+      ['line', [[0.1, 0.12], [0.02, 0.0], [0.09, -0.06]], 0.03], ['line', [[0.1, 0.12], [0.2, 0.02], [0.25, 0.09]], 0.03], ['line', [[0.3, 0.3], [0.22, 0.42]], 0.015], ['line', [[0.3, 0.3], [0.4, 0.22]], 0.015], ['line', [[0.37, 0.38], [0.28, 0.5]], 0.015], ['line', [[0.37, 0.38], [0.48, 0.32]], 0.015], ['line', [[0.76, 0.68], [0.7, 0.6], [0.74, 0.55]], 0.02]],
+    cassiopeia: [['poly', [[0.62, -0.12], [0.84, -0.12], [0.84, 0.72], [0.62, 0.72]]], ['poly', [[0.3, 0.5], [0.84, 0.5], [0.84, 0.6], [0.3, 0.6]]], ['line', [[0.34, 0.6], [0.34, 0.9]], 0.02], ['line', [[0.8, 0.6], [0.8, 0.9]], 0.02],
+      ['circle', 0.48, 0.1, 0.06], ['poly', [[0.42, 0.03], [0.45, -0.04], [0.48, 0.02], [0.51, -0.04], [0.54, 0.03]]], ['poly', [[0.41, 0.18], [0.56, 0.18], [0.63, 0.5], [0.35, 0.5]]], ['line', [[0.43, 0.22], [0.22, 0.1], [0.14, -0.04]], 0.025], ['line', [[0.4, 0.55], [0.28, 0.86]], 0.03]],
+    leo: [['ellipse', 0.56, 0.5, 0.32, 0.12], ['circle', 0.2, 0.28, 0.15], ['circle', 0.16, 0.28, 0.08], ['line', [[0.32, 0.55], [0.24, 0.86]], 0.035], ['line', [[0.4, 0.58], [0.38, 0.88]], 0.035], ['line', [[0.74, 0.58], [0.72, 0.9]], 0.035], ['line', [[0.84, 0.55], [0.9, 0.86]], 0.035], ['line', [[0.86, 0.46], [1.0, 0.56], [1.05, 0.42]], 0.02]] };
+  const figCv = document.createElement('canvas');
+  function drawFigure(g, cn, ox, oy, a) { const F = FIG[cn.key]; if (!F || a <= 0.01) return; const PX = 3, W = Math.ceil(cn.S / PX), H = Math.ceil(cn.S * 0.55 / PX) + Math.ceil(cn.S * 0.4 / PX), padY = Math.ceil(cn.S * 0.2 / PX);
+    if (figCv.width !== W || figCv.height !== H) { figCv.width = W; figCv.height = H; } const x = figCv.getContext('2d'), T5 = TN(cn.key), sx = (u) => u * W, sy = (v) => padY + v * (H - padY * 2) ; x.clearRect(0, 0, W, H);
+    x.fillStyle = 'rgba(' + T5.mid + ',0.35)'; x.strokeStyle = 'rgba(' + T5.hi + ',0.6)'; x.lineJoin = 'round'; x.lineCap = 'round';
+    F.forEach((sh) => { x.beginPath(); if (sh[0] === 'poly') { sh[1].forEach(([u, v], i) => (i ? x.lineTo(sx(u), sy(v)) : x.moveTo(sx(u), sy(v)))); x.closePath(); x.fill(); x.lineWidth = 1; x.stroke(); }
+      else if (sh[0] === 'circle') { x.arc(sx(sh[1]), sy(sh[2]), sh[3] * W, 0, 6.283); x.fill(); x.lineWidth = 1; x.stroke(); }
+      else if (sh[0] === 'ellipse') { x.ellipse(sx(sh[1]), sy(sh[2]), sh[3] * W, sh[4] * W, 0, 0, 6.283); x.fill(); x.lineWidth = 1; x.stroke(); }
+      else if (sh[0] === 'line') { sh[1].forEach(([u, v], i) => (i ? x.lineTo(sx(u), sy(v)) : x.moveTo(sx(u), sy(v)))); x.lineWidth = Math.max(1, sh[2] * W); x.strokeStyle = 'rgba(' + T5.mid + ',0.45)'; x.stroke(); x.strokeStyle = 'rgba(' + T5.hi + ',0.6)'; } });
+    g.save(); g.globalAlpha = 0.55 * a; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; const X0 = cn.cx - cn.S / 2 + ox, Y0 = cn.cy - cn.S * 0.55 / 2 + oy - padY * PX; g.drawImage(figCv, Math.round(X0), Math.round(Y0), W * PX, H * PX); g.restore(); }   /* drawn small, then scaled up: pixel art */
   const TN = (key) => TINT[key] || { hi: '235,242,255', mid: '160,190,255', lo: '120,150,255', hex: '#cfe0ff' };
   const COMBO = { orion: ['hunt'], scorpius: ['sting', 'venom'], cassiopeia: ['throne', 'shatter'], leo: ['charge', 'roar'] };
   let pickI = 0; try { pickI = Math.max(0, Math.min(ORDER.length - 1, +localStorage.getItem('v4_consPick') || 0)); } catch (e) { /* */ }
   const pickCons = () => ORDER[pickI];   /* (Caleb) the scroll wheel picks while you hold right click; it remembers your last one */
   let ON_PICK = null; const setPick = (i) => { if (i === pickI) return; pickI = i; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); if (ON_PICK) ON_PICK(); };
-  window.addEventListener('wheel', (e) => { if (!holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
+  const WHEEL_ON = false;   /* (Caleb 2026-12-21) the constellation wheel is scratched: not shown, and scrolling works as normal again */
+  window.addEventListener('wheel', (e) => { if (!WHEEL_ON || !holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
   const consCd = () => 15;   /* (Caleb 23:25) 15 s after a throw */
   const CHARGE = 3;   /* (Caleb) 3 s to full; let go early for a weaker one */
   const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
@@ -201,7 +223,7 @@
   let chargeK = 0;
   // a choir that rises while you charge: a few detuned voices through 'aah' formants, pitch and loudness rising with the charge
   let CH = null;
-  function choir(k) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function choir(k) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
       if (k < 0) { if (CH) { CH.g.gain.cancelScheduledValues(t); CH.g.gain.setValueAtTime(CH.g.gain.value, t); CH.g.gain.linearRampToValueAtTime(0, t + 0.25); const o = CH.os; setTimeout(() => o.forEach((x) => { try { x.stop(); } catch (e) { /* */ } }), 400); CH = null; } return; }
       if (!CH) { const g = C.createGain(); g.gain.value = 0; const f1 = C.createBiquadFilter(), f2 = C.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 750; f2.frequency.value = 1150; f1.Q.value = f2.Q.value = 4;
         const mix = C.createGain(); mix.gain.value = 0.5; mix.connect(f1); mix.connect(f2); f1.connect(g); f2.connect(g); g.connect(out);
@@ -209,83 +231,151 @@
         CH = { g, os, base: os.map((o) => o.frequency.value) }; }
       CH.g.gain.setTargetAtTime(0.02 + k * 0.11, t, 0.08); CH.os.forEach((o, i) => o.frequency.setTargetAtTime(CH.base[i] * (1 + k * 0.5), t, 0.1)); } catch (e) { /* */ } }
   let cine = 0, cineHold = 0, shock = null;   /* letterbox bars, the screen-wide shockwave */
+  // (Caleb 00:47) v5: the constellation stays in the sky at the top middle of the screen, half the screen wide, with a faint
+  // picture of what it is behind it. Every star at once sends a falling star streaking down (one huge strike), then its
+  // own grand attack, then all the beams merge into one giant beam onto the target. About 3 s.
+  const FALLS = [], CLOUDS = [], SPIKES = [];
   function throwCons(key, k) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const C = SKY[key], c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 300, y: c.y };
-    const v = RW.view || { w: 800, h: 450 }, pow = 0.25 + 0.75 * k, S = v.w * (0.6 + 0.3 * k), FALL = v.h * 1.4, x0 = m.x, y0 = m.y - FALL;   /* (Caleb 00:02) it fills the screen */
-    let gy = m.y; for (let n = 0; n < 40 && !WD.solid(Math.floor(m.x / TS), Math.floor(gy / TS)); n++) gy += TS; gy = Math.floor(gy / TS) * TS;   /* the ground under the target, for the ring, the column and the ice */
+    let gy = m.y; for (let n = 0; n < 40 && !WD.solid(Math.floor(m.x / TS), Math.floor(gy / TS)); n++) gy += TS; gy = Math.floor(gy / TS) * TS;
     const crackPts = Array.from({ length: 11 }, (_, i) => [0.12 + i * 0.076 + (Math.random() - 0.5) * 0.02, 0.07 + (Math.random() - 0.5) * 0.06]);
-    CONS.push({ key, C, fxs: COMBO[key] || [C.fx], pow, k, x: x0, y: y0, tx: m.x, ty: m.y, gy, a: 0, vy: 140, t: 0, st: 'fall', S, lines: C.ln.length, crack: 0, crackPts, shards: [], fade: 1, shx: 0,
-      pts: C.st.map(([sx, sy, mg]) => ({ ox: (sx - 0.5) * S, oy: (sy - 0.5) * S * 0.75, m: mg, r: starR(mg) * (1.5 + k), x: x0 + (sx - 0.5) * S, y: y0 + (sy - 0.5) * S * 0.75, tw: Math.random() * 6, boom: false, bt: -1, tr: [] })) });
-    dimHold = 6.8; cineHold = 6.2; snd('twang'); snd('whoosh', 1); snd('rumbleUp', 1.0); RW.fx.shake && RW.fx.shake(2 + k * 2, 0.2); }
-  function landCons(cn) { cn.st = 'land'; cn.lt = 0; const k = cn.k; cn.pts.forEach((q) => { q.bx = q.x; q.by = q.y; });   /* extra cinematic, without stopping time */
-    RW.v4slow(0.55, 0.45); snd('crack'); snd('deep', 1); [[350, 0.5], [800, 0.3], [1400, 0.17], [2100, 0.08]].forEach(([ms, vv]) => setTimeout(() => snd('deep', vv), ms));   /* a deep boom and a long echo */
-    RW.fx.shake && RW.fx.shake(8 + k * 8, 0.6); RW.fx.flash && RW.fx.flash('#eef3ff', 0.35 + k * 0.25); cn.column = { t: 0 };
-    if (RW.v4ripple) { RW.v4ripple(cn.tx, cn.gy, { r: 160 + k * 120, d: 0.7, bend: true, push: true, power: 500 }); RW.v4ripple(cn.tx, cn.gy, { shape: 'floor', r: 120 + k * 80, d: 0.6, dust: true, rocks: true, bend: false }); }
-    shock = { x: cn.tx, y: cn.gy, t: 0, k }; effect(cn); }
+    const cn = { key, C, pow: 0.25 + 0.75 * k, k, tx: m.x, ty: m.y, gy, t: 0, st: 'sky', crack: 0, crackPts, shards: [], fade: 0, later: [], pts: C.st.map(([sx, sy, mg]) => ({ sx, sy, m: mg, r: starR(mg) * (1.5 + k), x: 0, y: 0, tw: Math.random() * 6, bt: -1 })) };
+    skyPlace(cn); CONS.push(cn); effect(cn);
+    dimHold = 4.5; cineHold = 4; snd('twang'); snd('rumbleUp', 0.6); RW.fx.shake && RW.fx.shake(2 + k * 2, 0.2); }
+  function skyPlace(cn) { const v = RW.view || { w: 800, h: 450 }, cam = RW.cam || { x: 0, y: 0 }, S = v.w * 0.5, cx = cam.x + v.w / 2, cy = cam.y + v.h * 0.24; cn.S = S; cn.cx = cx; cn.cy = cy;
+    cn.pts.forEach((q) => { q.x = cx + (q.sx - 0.5) * S; q.y = cy + (q.sy - 0.5) * S * 0.55; }); }   /* always at the top middle of the screen */
+  function fall(cn, q, x, y, d, fn) { FALLS.push({ key: cn.key, x0: q.x, y0: q.y, x1: x, y1: y, t: 0, d: d || 0.35, fn, q }); }
+  const onScreen = () => { const v = RW.view || { w: 800, h: 450 }, cam = RW.cam || { x: 0, y: 0 }; return foes().filter((f) => { const q = ctr(f); return q.x > cam.x - 40 && q.x < cam.x + v.w + 40 && q.y > cam.y - 40 && q.y < cam.y + v.h + 40; }); };
+  // ---------------- (Caleb 01:06) the star bow: hold right click and the hero draws and slowly lets shooting stars go
+  // into the sky, one for every star of a huge copy of his bow, which builds up behind him at his bow's angle. When it is
+  // whole it thrums. Let go: it draws back with a random constellation as its arrow, arrow-sized, which pierces
+  // everything in line and explodes huge. Then the star bow breaks into falling stars that hurt what they land on.
+  const SBP = (() => { const o = [], n = [];
+    for (let i = 0; i <= 10; i++) { const v = i / 5 - 1; o.push([0.56 * Math.pow(1 - v * v, 0.8), v]); }
+    for (let i = 0; i <= 8; i++) { const v = i / 4 - 1; n.push([0.33 * Math.pow(1 - v * v, 0.8) + 0.06, v * 0.84]); }
+    const all = o.concat(n, [[0.47, 0]]); return { all, nO: o.length, nI: n.length, order: all.map((q, i) => i).sort((a2, b2) => Math.abs(all[b2][1]) - Math.abs(all[a2][1])) }; })();
+  const SBN = SBP.all.length; let SB = null, sbSpark = 0; const SBSHOT = [], SBDRIFT = [];
+  const sbGlass = Array.from({ length: 60 }, (_, i) => { const h = (k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; return { v: h(1) * 1.7 - 0.85, f: h(2), tw: h(3) * 6 }; });
+  function sbGeo() { const v = RW.view || { w: 800, h: 450 }, c = pc(), a = SB && SB.ang != null ? SB.ang : aim(), H2 = v.h * 0.42, ca = Math.cos(a), sa = Math.sin(a), hx = c.x + ca * 17, hy = c.y + sa * 17, cx = hx - ca * H2 * 0.47, cy = hy - sa * H2 * 0.47;   /* (Caleb 01:3x) you hold it: its grip and gem are in your hand */   /* (Caleb) behind the hero, centred on him, far bigger than the bow he holds */
+    return { a, H2, cx, cy, at: (f, vv) => ({ x: cx + ca * f * H2 - sa * vv * H2, y: cy + sa * f * H2 + ca * vv * H2 }) }; }
+  function sbCharge(k) { if (!SB) SB = { t: 0, lit: new Set(), fly: [], n: 0, whole: false, key: ORDER[Math.floor(Math.random() * ORDER.length)] };
+    try { RW.v4heavy && RW.v4heavy.L.choirOn(k); } catch (e) { /* */ }   /* (Caleb) a dark choir rising as you charge */
+    while (SB.n < SBN && k >= (SB.n / SBN) * 0.9) { const i = SBP.order[SB.n++], G = sbGeo(), c = pc(); SB.fly.push({ i, t: 0, d: 0.4, x0: c.x + Math.cos(G.a) * 14, y0: c.y + Math.sin(G.a) * 14 }); snd('twang'); } }
+  function sbRelease(k) { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; SB.fly.forEach((f) => SB.lit.add(f.i)); SB.fly = []; SBP.order.forEach((i) => SB.lit.add(i)); SB.ang = SB.ang != null ? SB.ang : aim(); SB.pow = 0.25 + 0.75 * k; SB.pull = 0; SB.st = 'pull'; SB.pt = 0;
+    if (!SB.whole) { SB.whole = true; snd('thrum', 1.4); } }
+  function sbStep(dt) { if (!SB) return; SB.t += dt;
+    for (let j = SB.fly.length - 1; j >= 0; j--) { const f = SB.fly[j]; f.t += dt; if (f.t >= f.d) { SB.lit.add(f.i); SB.fly.splice(j, 1); const G = sbGeo(), q = G.at(...SBP.all[f.i]); spark(q.x, q.y, 6, 70, 0.35); } }
+    if (!SB.whole && SB.lit.size >= SBN) { SB.whole = true; snd('thrum', 2.2); RW.fx.shake && RW.fx.shake(2, 0.3); const G = sbGeo(); RW.fx.ring && RW.fx.ring(G.cx, G.cy, '#cfe0ff', G.H2 * 0.9, 0.5, 2); }
+    if (SB.st === 'pull') { SB.pt += dt; SB.pull = Math.min(1, SB.pt / 0.35); if (SB.pt >= 0.12 && !SB.shot) { SB.shot = true; sbShoot(); } if (SB.pt >= 0.6) { SB.st = 'gone'; sbBreak(); } }
+    else if (!SB.st && !(holding() && rHold > 0)) { sbBreak(); } }
+  function sbShoot() { const G = sbGeo(), a = G.a, c0 = pc(), o = { x: c0.x + Math.cos(a) * 20, y: c0.y + Math.sin(a) * 20 },   /* leaves from your bow, not from inside the rock behind you */ D = SHOT_DMG * 2 * POWER * SB.pow; snd('deep', 0.5); snd('whoosh', 0); RW.fx.shake && RW.fx.shake(4, 0.25); RW.fx.flash && RW.fx.flash('#ffffff', 0.25);
+    SBSHOT.push({ key: SB.key, x: o.x, y: o.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420,   /* (Caleb) slower so you can see it */ t: 0, hit: new Set(), D, k: SB.pow, tr: [], st: 'fly' }); }
+  function sbBreak() { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; const G = sbGeo(), D = SHOT_DMG * 2 * POWER * (SB.pow || 0.3) * 0.35;   /* (Caleb: A) it breaks into falling stars that hurt what they land on */
+    [...SB.lit].forEach((i, n) => { const q = G.at(...SBP.all[i]); STARS.push({ x: q.x, y0: q.y, ty: pc().y + 4 * TS, vx: (Math.random() - 0.5) * 80, wait: n * 0.025, dmg: Math.round(D), t: 0 }); });
+    if (SB.lit.size) snd('shatter'); SB = null; }
+  function sbStepShots(dt) { for (let i = SBSHOT.length - 1; i >= 0; i--) { const s2 = SBSHOT[i]; s2.t += dt;
+      if (s2.st === 'fly') { const n = 6; for (let k = 0; k < n && s2.st === 'fly'; k++) { s2.x += s2.vx * dt / n; s2.y += s2.vy * dt / n; s2.tr.push([s2.x, s2.y]); if (s2.tr.length > 26) s2.tr.shift();
+          foes().forEach((e) => { if (!s2.hit.has(e) && inBox(e, s2.x, s2.y, 8)) { s2.hit.add(e); hurt(e, s2.D, 4); spark(s2.x, s2.y, 14, 220, 0.45); snd('thump', 0.3); } });   /* it pierces everything in line */
+          if (WD.solid(Math.floor(s2.x / TS), Math.floor(s2.y / TS)) || s2.t > 2.2) { s2.st = 'boom'; s2.bt = 0; sbBoom(s2); } } }
+      else { s2.bt += dt; if (s2.bt > 1.3) SBSHOT.splice(i, 1); } } }
+  function sbBoom(s2) { const x = s2.x, y = s2.y, D = s2.D; snd('deep', 1); try { const H = RW.v4heavy; if (H && AU && AU.ctx && !AU.muted && AU.noiseBuf) H.L.worldEnd(AU.ctx, AU.ctx.currentTime, H.out(), 1.2); } catch (e) { /* */ }   /* (Caleb 12:47) the world-ending one */ [[260, 0.4], [600, 0.2], [1100, 0.1]].forEach(([ms, vv]) => setTimeout(() => snd('deep', vv), ms)); snd('shatter'); RW.v4slow && RW.v4slow(0.5, 0.25);
+    RW.fx.flash && RW.fx.flash('#ffffff', 0.45); RW.fx.shake && RW.fx.shake(10 + s2.k * 6, 0.6); spark(x, y, 70, 420, 0.8); RW.fx.ring && (RW.fx.ring(x, y, '#ffffff', 9 * TS, 0.5, 4), RW.fx.ring(x, y, TN(s2.key).hex, 14 * TS, 0.8, 3));
+    foes().forEach((f) => { const q = ctr(f), dd = Math.hypot(q.x - x, q.y - y); if (dd < 6 * TS + (q.r || 0)) hurt(f, D * 3, 12); else if (dd < 13 * TS) hurt(f, D, 6); });   /* explodes huge */
+    if (RW.v4ripple) RW.v4ripple(x, y, { r: 14 * TS, d: 0.8, dust: true, rocks: true, bend: true, push: true, power: 700 }); if (RW.fx.light) RW.fx.light(x, y, 1, 1, 1.6); }
+  // the drawing, in world space (called from the overlay with its star() and tint)
+  function mkStar(g) { let ST = TN(''); const star = (x, y, r, a, tw) => { const R = r * (2.4 + tw * 0.8), gr = g.createRadialGradient(x, y, 0, x, y, R * 2.2); gr.addColorStop(0, 'rgba(' + ST.hi + ',' + 0.6 * a + ')'); gr.addColorStop(0.35, 'rgba(' + ST.mid + ',' + 0.3 * a + ')'); gr.addColorStop(1, 'rgba(' + ST.lo + ',0)'); g.fillStyle = gr; g.fillRect(x - R * 2.2, y - R * 2.2, R * 4.4, R * 4.4); g.fillStyle = 'rgba(255,255,255,' + a + ')'; const k = Math.max(1, Math.round(r)); g.fillRect(Math.round(x) - k, Math.round(y), k * 2 + 1, 1); g.fillRect(Math.round(x), Math.round(y) - k, 1, k * 2 + 1); };
+    return { star, setST: (v) => { ST = v; } }; }
+  function sbDraw(g, ox, oy, tnow, star, setST, part) {
+    if (SB && part !== 'front') { const G = sbGeo(), lit = SB.lit, full = lit.size / SBN, P2 = SBP.all.map(([f, vv]) => G.at(f, vv)), gem = P2[SBN - 1]; setST(TN('')); g.save(); g.globalCompositeOperation = 'lighter';
+      // light rays behind it, slowly turning
+      if (full > 0.2) for (let i = 0; i < 10; i++) { const an = tnow * 0.25 + i * 0.628, L = G.H2 * (1.3 + 0.25 * Math.sin(tnow * 2 + i)), w = 0.07, gr = g.createRadialGradient(gem.x + ox, gem.y + oy, 0, gem.x + ox, gem.y + oy, L); gr.addColorStop(0, 'rgba(200,220,255,' + 0.18 * full + ')'); gr.addColorStop(1, 'rgba(160,190,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(gem.x + ox, gem.y + oy); g.arc(gem.x + ox, gem.y + oy, L, an - w, an + w); g.closePath(); g.fill(); }
+      { const gr = g.createRadialGradient(G.cx + ox, G.cy + oy, 0, G.cx + ox, G.cy + oy, G.H2 * 1.2); gr.addColorStop(0, 'rgba(60,80,170,' + 0.35 * full + ')'); gr.addColorStop(1, 'rgba(30,40,110,0)'); g.fillStyle = gr; g.fillRect(G.cx + ox - G.H2 * 1.2, G.cy + oy - G.H2 * 1.2, G.H2 * 2.4, G.H2 * 2.4); }
+      g.globalCompositeOperation = 'source-over';
+      // glass wings filled with night sky
+      if (full > 0.3) { const wa = Math.min(1, (full - 0.3) / 0.7); [1, -1].forEach((side) => { const o = [], n = []; for (let i = 0; i < SBP.nO; i++) if ((i / 5 - 1) * side >= -0.001) o.push(P2[i]); for (let i = 0; i < SBP.nI; i++) if ((i / 4 - 1) * side >= -0.001) n.push(P2[SBP.nO + i]);
+          g.beginPath(); o.concat(n.reverse()).forEach((q, k) => (k ? g.lineTo(q.x + ox, q.y + oy) : g.moveTo(q.x + ox, q.y + oy))); g.closePath(); const gr = g.createLinearGradient(G.cx + ox, G.cy + oy - G.H2, G.cx + ox, G.cy + oy + G.H2); gr.addColorStop(0, 'rgba(40,56,140,' + 0.8 * wa + ')'); gr.addColorStop(0.5, 'rgba(80,56,170,' + 0.8 * wa + ')'); gr.addColorStop(1, 'rgba(36,52,130,' + 0.8 * wa + ')'); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(200,220,255,' + 0.7 * wa + ')'; g.lineWidth = 1.5; g.stroke(); });
+        g.globalCompositeOperation = 'lighter'; for (let b2 = 0; b2 < 3; b2++) { const ph = ((tnow * 0.35 + b2 / 3) % 1) * 2.4 - 1.2; for (let k = -6; k <= 6; k++) { const vv = ph + k * 0.012, q = G.at(0.1 + 0.36 * Math.pow(Math.max(0, 1 - vv * vv), 0.8), vv), q2 = G.at(0.08, vv); if (Math.abs(vv) > 0.95) continue; g.strokeStyle = 'rgba(190,170,255,' + 0.05 * wa * (1 - Math.abs(k) / 7) + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(q2.x + ox, q2.y + oy); g.lineTo(q.x + ox, q.y + oy); g.stroke(); } }   /* (Caleb: more detail) slow bands of light moving through the glass */
+        sbGlass.forEach((q) => { const p = G.at(0.08 + q.f * 0.42 * Math.pow(1 - q.v * q.v, 0.8), q.v); g.globalAlpha = wa * (0.5 + 0.5 * Math.sin(tnow * 3 + q.tw)); g.fillStyle = '#ffffff'; g.fillRect(Math.round(p.x + ox), Math.round(p.y + oy), 1, 1); }); g.globalAlpha = 1; }
+      g.globalCompositeOperation = 'lighter';
+      // star lines along each edge, then the stars
+      g.lineWidth = 2.5; [[0, SBP.nO], [SBP.nO, SBP.nI]].forEach(([n0, nn]) => { for (let i = 0; i < nn - 1; i++) if (lit.has(n0 + i) && lit.has(n0 + i + 1)) { g.strokeStyle = 'rgba(170,200,255,' + (0.5 + 0.3 * Math.sin(tnow * 6 + i)) + ')'; g.beginPath(); g.moveTo(P2[n0 + i].x + ox, P2[n0 + i].y + oy); g.lineTo(P2[n0 + i + 1].x + ox, P2[n0 + i + 1].y + oy); g.stroke(); } });
+      P2.forEach((q, i) => { if (!lit.has(i) || i === SBN - 1) return; star(q.x + ox, q.y + oy, i === 0 || i === SBP.nO - 1 ? 3.4 : 2.2, 1, 0.5 + 0.5 * Math.sin(tnow * 5 + i)); });
+      // (Caleb: more detail) crystal spikes of light along the outer edge, like your bow's fins, and silver hooks at the tips
+      for (let i = 1; i < SBP.nO - 1; i++) { if (!lit.has(i)) continue; const [f, vv] = SBP.all[i], b = G.at(f, vv), t2 = G.at(f + 0.16 + 0.04 * Math.sin(tnow * 3 + i), vv * 1.08), w1 = G.at(f, vv - 0.06), w2 = G.at(f, vv + 0.06); g.fillStyle = 'rgba(190,215,255,' + (0.55 + 0.25 * Math.sin(tnow * 4 + i)) + ')'; g.beginPath(); g.moveTo(w1.x + ox, w1.y + oy); g.lineTo(t2.x + ox, t2.y + oy); g.lineTo(w2.x + ox, w2.y + oy); g.closePath(); g.fill(); star(t2.x + ox, t2.y + oy, 1, 0.8, 1); }
+      [[0, -1], [SBP.nO - 1, 1]].forEach(([i, sd]) => { if (!lit.has(i)) return; const q = P2[i], h1 = G.at(SBP.all[i][0] - 0.06, SBP.all[i][1] + sd * 0.06), h2 = G.at(SBP.all[i][0] - 0.12, SBP.all[i][1]); g.strokeStyle = 'rgba(230,235,255,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x + ox, q.y + oy); g.lineTo(h1.x + ox, h1.y + oy); g.lineTo(h2.x + ox, h2.y + oy); g.stroke(); });
+      for (let i = 0; i < SBP.nI - 1; i++) { if (!lit.has(SBP.nO + i) || !lit.has(SBP.nO + i + 1)) continue; const A1 = P2[SBP.nO + i], A2 = P2[SBP.nO + i + 1]; for (let k = 1; k < 5; k++) { const x = A1.x + (A2.x - A1.x) * k / 5 + ox, y = A1.y + (A2.y - A1.y) * k / 5 + oy; g.globalAlpha = 0.5 + 0.5 * Math.sin(tnow * 9 + i * 5 + k); g.fillStyle = '#ffffff'; g.fillRect(Math.round(x), Math.round(y), 1, 1); } } g.globalAlpha = 1;   /* a fine chain of tiny stars on the inner rim */
+      if (full > 0.6) { sbSpark = (sbSpark || 0) + 0.25; while (sbSpark > 1) { sbSpark -= 1; const i = 1 + Math.floor(Math.random() * (SBP.nO - 2)), [f, vv] = SBP.all[i], q = G.at(f + 0.18, vv * 1.08); SBDRIFT.push({ x: q.x, y: q.y, vx: Math.cos(G.a) * 20 + (Math.random() - 0.5) * 20, vy: -10 - Math.random() * 20, l: 1 }); } }   /* sparkles drifting off the spike tips */
+      for (let i = SBDRIFT.length - 1; i >= 0; i--) { const q = SBDRIFT[i]; q.l -= 1 / 60; q.x += q.vx / 60; q.y += q.vy / 60; if (q.l <= 0) { SBDRIFT.splice(i, 1); continue; } g.globalAlpha = q.l; g.fillStyle = q.l > 0.6 ? '#ffffff' : '#9ab8ff'; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); } g.globalAlpha = 1; if (SBDRIFT.length > 120) SBDRIFT.splice(0, SBDRIFT.length - 120);
+      // the gem: big and glowing
+      if (lit.has(SBN - 1)) { const R = G.H2 * 0.09, x = gem.x + ox, y = gem.y + oy, gr = g.createRadialGradient(x, y, 0, x, y, R * 5); gr.addColorStop(0, 'rgba(255,220,140,0.8)'); gr.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = gr; g.fillRect(x - R * 5, y - R * 5, R * 10, R * 10);
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = '#c07a20'; g.beginPath(); g.moveTo(x, y - R * 1.6); g.lineTo(x + R, y); g.lineTo(x, y + R * 1.6); g.lineTo(x - R, y); g.closePath(); g.fill(); g.fillStyle = '#ffe6a0'; g.beginPath(); g.moveTo(x, y - R * 1.6); g.lineTo(x + R * 0.5, y - R * 0.2); g.lineTo(x - R * 0.5, y - R * 0.2); g.closePath(); g.fill(); g.globalCompositeOperation = 'lighter'; }
+      // stars orbiting it
+      if (full > 0.5) for (let i = 0; i < 9; i++) { const an = tnow * 0.8 + i / 9 * 6.283, q = G.at(0.3 + Math.cos(an) * 0.55, Math.sin(an) * 1.05); g.globalAlpha = (full - 0.5) * 2 * (0.6 + 0.4 * Math.sin(tnow * 5 + i)); g.fillStyle = i % 2 ? '#cfe0ff' : '#ffffff'; g.fillRect(Math.round(q.x + ox) - 1, Math.round(q.y + oy), 3, 1); g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy) - 1, 1, 3); } g.globalAlpha = 1;
+      // the string: a chain of small stars, drawn back when it shoots, with the constellation nocked on it
+      if (SB.whole) { const A1 = P2[0], A2 = P2[SBP.nO - 1], cc = pc(), drawn = { x: cc.x - Math.cos(G.a) * 4, y: cc.y - Math.sin(G.a) * 4 }, rest = G.at(0.08, 0), sn = SB.st === 'pull' ? Math.min(1, SB.pull * 3) : 0, M = { x: drawn.x + (rest.x - drawn.x) * sn, y: drawn.y + (rest.y - drawn.y) * sn };   /* drawn back to you; it snaps forward when you let go */ for (let i = 0; i <= 24; i++) { const q = i / 24, u = q < 0.5 ? q / 0.5 : (q - 0.5) / 0.5, a1 = q < 0.5 ? A1 : M, b1 = q < 0.5 ? M : A2, x = a1.x + (b1.x - a1.x) * u + ox, y = a1.y + (b1.y - a1.y) * u + oy; g.globalAlpha = 0.6 + 0.4 * Math.sin(tnow * 8 + i); g.fillStyle = i % 6 === 0 ? '#ffffff' : '#bcd0ff'; g.fillRect(Math.round(x), Math.round(y), i % 6 === 0 ? 2 : 1, i % 6 === 0 ? 2 : 1); } g.globalAlpha = 1;
+        if (sn < 1) { const tip = { x: M.x + Math.cos(G.a) * 3 * TS, y: M.y + Math.sin(G.a) * 3 * TS }; g.strokeStyle = 'rgba(' + TN(SB.key).mid + ',0.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(M.x + ox, M.y + oy); g.lineTo(tip.x + ox, tip.y + oy); g.stroke(); miniCons(g, SB.key, tip.x + ox, tip.y + oy, G.a, 1, tnow, star, setST); } }
+      g.restore(); }
+    if (SB && part !== 'back') { const G = sbGeo(), P2 = SBP.all.map(([f, vv]) => G.at(f, vv)); g.save(); g.globalCompositeOperation = 'lighter';
+      // shooting stars on their way up
+      SB.fly.forEach((f) => { const q = P2[f.i], u = f.t / f.d, e = 1 - (1 - u) * (1 - u), arc = Math.sin(u * Math.PI) * G.H2 * 0.35, x = f.x0 + (q.x - f.x0) * e, y = f.y0 + (q.y - f.y0) * e - arc;
+        for (let k = 1; k <= 10; k++) { const u2 = Math.max(0, u - k * 0.025), e2 = 1 - (1 - u2) * (1 - u2), x2 = f.x0 + (q.x - f.x0) * e2, y2 = f.y0 + (q.y - f.y0) * e2 - Math.sin(u2 * Math.PI) * G.H2 * 0.35; g.globalAlpha = (1 - k / 10) * 0.8; g.fillStyle = k < 3 ? '#ffffff' : '#9ab8ff'; g.fillRect(Math.round(x2 + ox), Math.round(y2 + oy), 2, 2); }
+        g.globalAlpha = 1; star(x + ox, y + oy, 1.6, 1, 1); });
+      g.restore(); }
+    // the shot constellation: arrow-sized in flight, huge when it explodes
+    if (part !== 'back') SBSHOT.forEach((s2) => { g.save(); g.globalCompositeOperation = 'lighter'; const T3 = TN(s2.key), a = Math.atan2(s2.vy, s2.vx);
+      if (s2.st === 'fly') { s2.tr.forEach(([x, y], k) => { g.globalAlpha = k / s2.tr.length * 0.7; g.fillStyle = 'rgb(' + T3.mid + ')'; g.fillRect(Math.round(x + ox), Math.round(y + oy), 2, 2); }); g.globalAlpha = 1; miniCons(g, s2.key, s2.x + ox, s2.y + oy, a, 1, tnow, star, setST); }
+      else { const e = Math.min(1, s2.bt / 1.1), sc = 1 + e * 9, A = 1 - e; miniCons(g, s2.key, s2.x + ox, s2.y + oy, 0, sc, tnow, star, setST, A); const R = 14 * TS * e, gr = g.createRadialGradient(s2.x + ox, s2.y + oy, 0, s2.x + ox, s2.y + oy, Math.max(1, R)); gr.addColorStop(0, 'rgba(255,255,255,' + 0.5 * A + ')'); gr.addColorStop(0.5, 'rgba(' + T3.mid + ',' + 0.3 * A + ')'); gr.addColorStop(1, 'rgba(' + T3.lo + ',0)'); g.fillStyle = gr; g.fillRect(s2.x + ox - R, s2.y + oy - R, R * 2, R * 2); }
+      g.restore(); }); }
+  // a constellation drawn arrow-sized (about 3 blocks), turned to point where it flies
+  function miniCons(g, key, x, y, ang, sc, tnow, star, setST, A) { const C = SKY[key], T3 = TN(key), L = 3 * TS * sc, ca = Math.cos(ang), sa = Math.sin(ang), al = A == null ? 1 : A;
+    const pts = C.st.map(([sx, sy]) => { const lx = (sx - 0.5) * L, ly = (sy - 0.5) * L * 0.7; return [x + ca * lx - sa * ly, y + sa * lx + ca * ly]; }); setST(T3);
+    g.strokeStyle = 'rgba(' + T3.hi + ',' + 0.8 * al + ')'; g.lineWidth = 1.2 + sc * 0.3; C.ln.forEach(([i, j]) => { g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[j][0], pts[j][1]); g.stroke(); });
+    pts.forEach(([px, py], i) => star(px, py, (0.9 + 0.25 * sc) * (1 + 0.3 * Math.sin(tnow * 9 + i)), al, 1)); }
   const FXK = { orion: 1, scorpius: 1, cassiopeia: 1, leo: 1.3 };   /* (Caleb) the four about equally strong: tuned by test */
   const POWER = 5;   /* (Caleb 23:25) five times stronger than before */
   let D = SHOT_DMG * 2;
   // stunned or frozen enemies skip their turn (the shield file uses the same one; only wrapped once)
   { const bUE = E.updateEnemies; if (bUE && !E.__v4stunWrap) { E.__v4stunWrap = 1; E.updateEnemies = function (dt) { const L = E.enemies || [], out = []; for (let i = L.length - 1; i >= 0; i--) { const e = L[i]; if (e && e.__stun > 0 && !e.dead) { e.__stun -= dt || 0.016; e.vx = 0; out.push(e); L.splice(i, 1); } }
       try { return bUE.apply(this, arguments); } finally { out.forEach((e) => { if (!L.includes(e)) L.push(e); }); } }; } }
-  // (Caleb 00:02) on landing: the stars explode one after another, the figure acts out its attack, then the lines flash
-  // and shatter like glass and the stars rise back into the sky and fade (about 5 s in all)
-  function effect(cn) { const has = (n) => cn.fxs.includes(n); D = cn.D = SHOT_DMG * 2 * POWER * cn.pow * (FXK[cn.key] || 1); const DS = D * 6 / cn.pts.length, L = (cn.later = []), at = (t, fn) => L.push({ t, fn });
-    cn.pts.forEach((q, i) => at(0.05 + i * 0.07, () => { q.bt = 0; spark(q.x, q.y, 26, 220, 0.5); RW.fx.ring && RW.fx.ring(q.x, q.y, TN(cn.key).hex, 3 * TS, 0.4, 2); snd('thump', 0.5); foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - q.x, cq.y - q.y) < 3 * TS + (cq.r || 0)) hurt(f, DS, 3); }); }));   /* every star explodes, one after another */
-    const cx = () => cn.tx + cn.shx, cy = () => cn.ty;
-    const cross = () => { const x = cx(), y = cn.gy - TS; cn.beams = { t: 0, x, y }; [[1, 0], [0, 1]].forEach(([ux, uy]) => foes().forEach((f) => { const cq = ctr(f), along = (cq.x - x) * ux + (cq.y - y) * uy, across = Math.abs((cq.x - x) * uy - (cq.y - y) * ux); if (Math.abs(along) < 16 * TS && across < 2 * TS + (cq.r || 0)) { hurt(f, D * (f.__stun > 0 ? 4 : 2), 6); if (f.__stun > 0) { f.__stun = 0; RW.fx.text && RW.fx.text(cq.x, cq.y - 16, 'SHATTERED', '#ffffff', true); spark(cq.x, cq.y, 30, 260, 0.5); } } })); RW.fx.shake && RW.fx.shake(7, 0.3); snd('crack'); };   /* frozen enemies shatter for double */
-    const roar = (x, y) => { RW.fx.shake && RW.fx.shake(9, 0.5); if (RW.v4ripple) { RW.v4ripple(x, y, { r: 12 * TS, d: 0.8, bend: true, push: true, power: 700 }); RW.v4ripple(x, y, { r: 7 * TS, d: 0.6, bend: false, w: 1.4 }); } foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - x, cq.y - y) < 12 * TS) hurt(f, D * 2, 14); }); snd('crack'); snd('boom'); };
-    if (cn.key === 'orion') at(1.5, () => { const b = cn.pts[9] || cn.pts[2]; for (let k = 0; k < 24; k++) { const an = -Math.PI / 2 + (Math.random() - 0.5) * 2.4; HOMERS.push({ k: POWER * cn.pow * (FXK.orion || 1) * 0.45, boom: true, col: '#ffd890', rgb: '255,200,110', x: b.x, y: b.y, vx: Math.cos(an) * 260, vy: Math.sin(an) * 260, e: null, t: -Math.floor(k / 6) * 0.06, tr: [] }); } snd('twang'); snd('burst', 2); RW.fx.shake && RW.fx.shake(4, 0.2); });   /* draws his bow, then fires */
-    if (cn.key === 'leo') { at(0.9, () => { const h = cn.pts[3] || cn.pts[0]; roar(h.x, h.y); }); at(1.5, () => { const c0 = pc(); cn.lion = { t: 0, dir: cx() >= c0.x ? 1 : -1, hit: new Set() }; snd('whoosh', 1); snd('boom'); }); }   /* roars first, then charges */
-    if (cn.key === 'scorpius') { at(1.0, () => { const a = cn.pts[0], b = cn.pts[2]; const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - mx, cq.y - my) < 5 * TS + (cq.r || 0)) hurt(f, D * 2, 4); }); spark(mx, my, 30, 240, 0.5); snd('crack'); });   /* the claws pinch */
-      at(1.55, () => { const tail = cn.pts[cn.pts.length - 1], tgt = foes().sort((f1, f2) => (f2.maxhp || f2.hp || 0) - (f1.maxhp || f1.hp || 0)).find((f) => Math.hypot(ctr(f).x - tail.x, ctr(f).y - tail.y) < 30 * TS); cn.sting = { t: 0, x0: tail.x, y0: tail.y, e: tgt || null, hit: false, poison: 0 }; cn.stingTo = tgt ? ctr(tgt) : null; if (has('venom')) cn.venom = { t: 0, n: 0, e: tgt || null }; }); }   /* then the sting */
-    if (cn.key === 'cassiopeia') { at(0.85, () => { const x = cx(); foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - x, cq.y - cn.gy) < 12 * TS) { hurt(f, D * 1, 0); f.__stun = Math.max(f.__stun || 0, 2.8); RW.fx.text && RW.fx.text(cq.x, cq.y - 16, 'FROZEN', '#cfe0ff'); } }); cn.field = { t: 0 }; cn.ice = { t: 0, x }; RW.fx.shake && RW.fx.shake(8, 0.4); snd('crack'); snd('deep', 0.6); });   /* the throne slams down, ice spreads */
-      at(1.9, cross); }   /* then the beams */
-    at(3.0, () => { cn.flash = 0; }); at(3.3, () => { cn.shattered = true; snd('shatter'); cn.C.ln.forEach(([i, j]) => { const a = cn.pts[i], b = cn.pts[j]; for (let k = 0; k < 7; k++) { const u = (k + Math.random()) / 7; cn.shards.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 120, a: Math.random() * 6, va: (Math.random() - 0.5) * 12, l: 1.2 + Math.random() * 0.6, s: 3 + Math.random() * 4 }); } }); });   /* the lines shatter like glass */
-    snd('burst', 3); }
-  // (Caleb 00:02) each constellation acts out its attack; then everything rises back into the sky and fades
-  function consAnim(cn) { const T = cn.lt, S = cn.S, e = (a, b) => Math.max(0, Math.min(1, (T - a) / (b - a))), v = RW.view || { h: 450 }, n = cn.pts.length;
-    const rise = e(3.5, 5.0) ** 2 * v.h * 1.4; cn.fade = 1 - e(3.7, 5.0);
-    let lift = 0; if (cn.key === 'cassiopeia') lift = T < 0.6 ? -S * 0.1 * Math.sin(e(0, 0.6) * Math.PI / 2) : -S * 0.1 * (1 - e(0.6, 0.85) ** 2);   /* the throne rises, then slams down */
-    const head = cn.key === 'leo' ? (() => { let x = 0, y = 0; for (let i = 1; i <= 5; i++) { x += cn.pts[i].bx; y += cn.pts[i].by; } return [x / 5, y / 5]; })() : null, roarK = cn.key === 'leo' ? Math.sin(e(0.7, 1.2) * Math.PI) : 0;
-    const pinch = cn.key === 'scorpius' ? Math.sin(e(0.7, 1.1) * Math.PI) : 0, stab = cn.key === 'scorpius' ? Math.sin(e(1.45, 1.8) * Math.PI) : 0, recoil = cn.key === 'orion' ? Math.max(0, 1 - Math.abs(T - 1.55) * 6) : 0;
-    cn.pull = cn.key === 'orion' ? (T < 1.5 ? e(0.6, 1.45) : 0) : 0;   /* Orion draws his bow string back, then lets go */
-    cn.pts.forEach((q, i) => { let dx = 0, dy = lift - rise;
-      if (head && i >= 1 && i <= 5) { dx += (q.bx - head[0]) * 0.18 * roarK + (Math.random() - 0.5) * 3 * roarK; dy += (q.by - head[1]) * 0.18 * roarK; }   /* Leo's head swells with the roar */
-      if (pinch && (i === 0 || i === 2)) { const m = cn.pts[1]; dx += (m.bx - q.bx) * 0.6 * pinch; dy += (m.by - q.by) * 0.6 * pinch; }   /* Scorpius's claws pinch */
-      if (stab && i === n - 1 && cn.stingTo) { dx += (cn.stingTo.x - q.bx) * 0.8 * stab; dy += (cn.stingTo.y - q.by) * 0.8 * stab; }   /* the tail strikes */
-      if (recoil) dx -= S * 0.02 * recoil;
-      q.x = q.bx + cn.shx + dx; q.y = q.by + dy; }); }
+  function effect(cn) { D = cn.D = SHOT_DMG * 2 * POWER * cn.pow * (FXK[cn.key] || 1); const at = (t, fn) => cn.later.push({ t, fn }), N = cn.pts.length, T2 = TN(cn.key), hit = (x, y, r, dmg, kb, also) => foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - x, q.y - y) < r + (q.r || 0)) { hurt(f, dmg, kb || 2); if (also) also(f, q); } });
+    const boom = (x, y, big) => { spark(x, y, big ? 40 : 18, big ? 320 : 200, 0.5); RW.fx.ring && RW.fx.ring(x, y, T2.hex, (big ? 4 : 2) * TS, 0.4, 2); if (RW.fx.light) RW.fx.light(x, y, 1, 1, 1); };
+    const spot = (i) => { const near = onScreen().sort((a, b) => Math.hypot(ctr(a).x - cn.tx, ctr(a).y - cn.ty) - Math.hypot(ctr(b).x - cn.tx, ctr(b).y - cn.ty)); return near.length ? ctr(near[i % near.length]) : { x: cn.tx + (i - N / 2) * 1.5 * TS, y: cn.gy - 4 }; };
+    // the one huge strike: every star at once (Caleb), falling stars streaking down
+    at(0.55, () => { snd('whistle'); snd('deep', 0.6); RW.fx.shake && RW.fx.shake(5, 0.3); cn.pts.forEach((q) => (q.bt = 0));
+      if (cn.key === 'orion') cn.pts.forEach((q, i) => { const p = spot(i); fall(cn, q, p.x, p.y, 0.35, () => { boom(p.x, p.y); hit(p.x, p.y, 2 * TS, D * 1.2, 3, (f) => { f.__omark = performance.now(); }); }); });   /* every star hunts a different enemy and marks it */
+      if (cn.key === 'scorpius') { const tgt = foes().filter((f) => Math.hypot(ctr(f).x - cn.tx, ctr(f).y - cn.ty) < 30 * TS).sort((a, b) => (b.maxhp || b.hp || 0) - (a.maxhp || a.hp || 0))[0]; cn.tgt = tgt || null; const p = tgt ? ctr(tgt) : { x: cn.tx, y: cn.gy - 4 };
+        cn.pts.forEach((q, i) => fall(cn, q, p.x + (Math.random() - 0.5) * 10, p.y + (Math.random() - 0.5) * 10, 0.32 + i * 0.012, () => { boom(p.x, p.y); if (tgt && !tgt.dead) hurt(tgt, D * 0.9, 2); else hit(p.x, p.y, 2 * TS, D * 0.9, 2); })); at(0.95, () => RW.fx.text && RW.fx.text(p.x, p.y - 22, 'STUNG', '#b8ff90', true)); }   /* all of them onto the strongest */
+      if (cn.key === 'cassiopeia') cn.pts.forEach((q, i) => { const a = i / N * Math.PI * 2, x = cn.tx + Math.cos(a) * 6 * TS, y = cn.gy - 4; fall(cn, q, x, y, 0.35, () => { boom(x, y); }); });   /* a ring of stars around the target */
+      if (cn.key === 'leo') cn.pts.forEach((q, i) => { const x = cn.tx + (i / (N - 1) - 0.5) * 24 * TS, y = cn.gy - 4; fall(cn, q, x, y, 0.3 + i * 0.04, () => { boom(x, y); hit(x, y, 2.5 * TS, D * 1.1, 10); }); }); });   /* a sweeping line, like a pounce */
+    // its own grand attack
+    if (cn.key === 'orion') at(1.25, () => { const marked = foes().filter((f) => f.__omark && performance.now() - f.__omark < 2000); snd('twang'); marked.forEach((f, i) => { const q = cn.pts[i % N], p = ctr(f); fall(cn, q, p.x, p.y, 0.3, () => { if (!f.dead) { hurt(f, D * 1.6, 4); RW.fx.text && RW.fx.text(p.x, p.y - 20, 'HUNTED', '#ffd890', true); } boom(p.x, p.y, true); }); }); });   /* the marked are hunted again */
+    if (cn.key === 'scorpius') at(1.15, () => { const p = cn.tgt && !cn.tgt.dead ? ctr(cn.tgt) : { x: cn.tx, y: cn.gy - 8 }; CLOUDS.push({ x: p.x, y: p.y, t: 0, d: 2.2, D: cn.D * 0.18, tick: 0 }); snd('deep', 0.4); });   /* a poison nebula spreads round it */
+    if (cn.key === 'cassiopeia') { at(0.95, () => { hit(cn.tx, cn.gy - TS, 11 * TS, D * 0.8, 0, (f, q) => { f.__stun = Math.max(f.__stun || 0, 2.8); RW.fx.text && RW.fx.text(q.x, q.y - 16, 'FROZEN', '#cfe0ff'); }); cn.ice = { t: 0, x: cn.tx }; snd('crack'); RW.fx.shake && RW.fx.shake(6, 0.3); });   /* everything in the ring freezes */
+      at(1.6, () => { snd('shatter'); foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - cn.tx, q.y - cn.gy) < 12 * TS) { const fr = f.__stun > 0; hurt(f, D * (fr ? 3 : 1.5), 6); if (fr) { f.__stun = 0; RW.fx.text && RW.fx.text(q.x, q.y - 16, 'SHATTERED', '#ffffff', true); } SPIKES.push({ x: q.x, y: cn.gy, t: 0 }); spark(q.x, q.y, 24, 240, 0.5); } }); }); }   /* ice spikes erupt under each */
+    if (cn.key === 'leo') at(1.3, () => { snd('boom'); snd('deep', 0.7); RW.fx.shake && RW.fx.shake(10, 0.5); if (RW.v4ripple) RW.v4ripple(cn.tx, cn.gy, { r: 14 * TS, d: 0.8, bend: true, push: true, power: 800 }); hit(cn.tx, cn.gy - TS, 14 * TS, D * 1.6, 16, (f, q) => { f.__stun = Math.max(f.__stun || 0, 1.5); }); cn.roar = { t: 0 }; });   /* a roar from the sky: everyone thrown back and stunned */
+    // the finisher: all the beams merge into one giant beam
+    at(2.2, () => { cn.merge = 0; snd('rumbleUp', 0.45); });
+    at(2.6, () => { cn.beam = { t: 0 }; cn.column = { t: 0 }; snd('deep', 1); [[300, 0.4], [700, 0.2], [1200, 0.1]].forEach(([ms, vv]) => setTimeout(() => snd('deep', vv), ms)); RW.v4slow && RW.v4slow(0.6, 0.3); RW.fx.flash && RW.fx.flash('#ffffff', 0.4 + cn.k * 0.2); RW.fx.shake && RW.fx.shake(10 + cn.k * 6, 0.6);
+      shock = { x: cn.tx, y: cn.gy, t: 0, k: cn.k }; hit(cn.tx, cn.gy - 2 * TS, 4 * TS, D * 4, 14); hit(cn.tx, cn.gy - 2 * TS, 10 * TS, D * 1, 8); if (RW.v4ripple) RW.v4ripple(cn.tx, cn.gy, { shape: 'floor', r: 160, d: 0.7, dust: true, rocks: true, bend: true, push: true, power: 600 }); });
+    at(3.05, () => { cn.leaving = true; }); }
   function stepCons(dt) {
     rCd -= dt; if (RW.v4noCd && rCd > 1) rCd = 0;   /* arena: long waits cleared, click cooldowns kept */ dimHold = Math.max(0, dimHold - dt); cineHold = Math.max(0, cineHold - dt); if (shock) { shock.t += dt; if (shock.t > 0.9) shock = null; }
     const chK = rHold > 0.15 && rCd <= 0 && holding() ? Math.min(1, (rHold - 0.15) / CHARGE) : 0;   /* the screen slowly darkens as you charge */
     const dimTo = chK > 0 ? 0.25 + 0.6 * chK : (dimHold > 0 || CONS.some((cn) => cn.st !== 'done')) ? 0.78 : 0; dim += (dimTo - dim) * Math.min(1, dt * (chK > 0 ? 6 : 3));
     cine += ((cineHold > 0 ? 1 : 0) - cine) * Math.min(1, dt * 5); chargeK = chK;
-    for (let i = CONS.length - 1; i >= 0; i--) { const cn = CONS[i]; cn.t += dt;
-      if (cn.st === 'fall') { cn.vy += 900 * dt; cn.y = Math.min(cn.ty, cn.y + cn.vy * dt); cn.crack = Math.min(1, cn.crack + dt * 2.2);   /* falls faster and faster; the sky cracks open above */
-        cn.pts.forEach((q) => { q.x = cn.x + q.ox; q.y = cn.y + q.oy; q.tr.push([q.x, q.y]); if (q.tr.length > 16) q.tr.shift(); });
-        if (cn.y >= cn.ty) landCons(cn); }
-      else if (cn.st === 'land') { cn.lt += dt; cn.crack = Math.max(0, cn.crack - dt * 0.7); if (cn.column) cn.column.t += dt; if (cn.ice) cn.ice.t += dt; if (cn.flash != null) cn.flash += dt;
-        if (cn.later) cn.later = cn.later.filter((l) => { if (cn.lt >= l.t) { l.fn(); return false; } return true; });
-        consAnim(cn); cn.pts.forEach((q) => { if (q.tr.length) q.tr.shift(); if (q.bt >= 0) q.bt += dt; });
-        if (cn.lt > 5.2 && !(cn.later && cn.later.length) && !(cn.lion && cn.lion.t < 0.8)) cn.st = 'done'; }
-      else if (cn.st === 'done') { CONS.splice(i, 1); continue; }
-      for (let j = cn.shards.length - 1; j >= 0; j--) { const h = cn.shards[j]; h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 420 * dt; h.a += h.va * dt; h.l -= dt; if (h.l <= 0) cn.shards.splice(j, 1); }
-      // the lasting effects
-      if (cn.beams) cn.beams.t += dt;
-      if (cn.field) cn.field.t += dt;
-      if (cn.lion) { const L = cn.lion; L.t += dt; if (L.t < 0.8) { const dx = L.dir * 25 * TS / 0.8 * dt; cn.x += dx; cn.shx += dx; foes().forEach((f) => { if (L.hit.has(f)) return; const cq = ctr(f); if (Math.abs(cq.x - (cn.tx + cn.shx)) < cn.S * 0.3 + (cq.r || 0) && Math.abs(cq.y - cn.ty) < cn.S * 0.4 + (cq.r || 0)) { L.hit.add(f); hurt(f, cn.D * 2, 16); spark(cq.x, cq.y, 20, 220, 0.4); } });   /* the lion charges */
-          if (Math.random() < 0.5) spark(cn.tx + cn.shx - L.dir * cn.S * 0.3, cn.ty + (Math.random() - 0.5) * cn.S * 0.4, 3, 80, 0.4); }
- }   /* (Caleb) Leo roars first now, then charges */
-      if (cn.venom) { const vn = cn.venom; vn.t += dt; const q = vn.e && !vn.e.dead ? ctr(vn.e) : { x: cn.x, y: cn.y }; while (vn.n < 30 && vn.t > 0.35 + vn.n * 0.035) { vn.n++; STARS.push({ e: null, x: q.x + (Math.random() - 0.5) * 3 * TS, vx: (Math.random() - 0.5) * 30, y0: q.y - 320 - Math.random() * 60, ty: q.y, wait: 0, t: 0, dmg: Math.round(cn.D * 0.3), played: vn.n % 5 !== 0, green: true }); } }   /* poison stars pour onto the stung one */
-      if (cn.sting) { const sg = cn.sting; sg.t += dt; if (sg.e && !sg.hit && sg.t > 0.15) { sg.hit = true; hurt(sg.e, cn.D * 8, 10); const q = ctr(sg.e); spark(q.x, q.y, 40, 300, 0.6); snd('crack'); RW.fx.shake && RW.fx.shake(6, 0.3); RW.fx.text && RW.fx.text(q.x, q.y - 20, 'STUNG', '#ff9ac0', true); }
-        if (sg.e && !sg.e.dead && sg.hit && sg.poison < 8 && sg.t > 0.15 + (sg.poison + 1) * 0.5) { sg.poison++; hurt(sg.e, Math.round(cn.D * 0.5), 0); } }
-    }
+    for (let i = CONS.length - 1; i >= 0; i--) { const cn = CONS[i]; cn.t += dt; skyPlace(cn);
+      cn.fade = cn.leaving ? Math.max(0, cn.fade - dt * 2.2) : Math.min(1, cn.fade + dt * 3); cn.lines = Math.min(1, cn.t / 0.45) * cn.C.ln.length; cn.crack = cn.leaving ? Math.max(0, cn.crack - dt * 2) : Math.min(1, cn.crack + dt * 2.5);
+      cn.later = cn.later.filter((l) => { if (cn.t >= l.t) { l.fn(); return false; } return true; });
+      cn.pts.forEach((q) => { if (q.bt >= 0) q.bt += dt; }); if (cn.merge != null) cn.merge = Math.min(1, cn.merge + dt / 0.4); if (cn.beam) cn.beam.t += dt; if (cn.column) cn.column.t += dt; if (cn.ice) cn.ice.t += dt; if (cn.roar) cn.roar.t += dt;
+      if (cn.leaving && cn.fade <= 0 && !cn.later.length) { CONS.splice(i, 1); continue; } }
+    for (let i = FALLS.length - 1; i >= 0; i--) { const f = FALLS[i]; f.t += dt; if (f.t >= f.d) { try { f.fn && f.fn(); } catch (e) { /* */ } FALLS.splice(i, 1); } }
+    for (let i = CLOUDS.length - 1; i >= 0; i--) { const c = CLOUDS[i]; c.t += dt; c.tick -= dt; if (c.tick <= 0) { c.tick = 0.2; foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - c.x, q.y - c.y) < 4 * TS + (q.r || 0)) { hurt(f, c.D, 0); f.poison = Math.max(f.poison || 0, 2); } }); } if (c.t > c.d) CLOUDS.splice(i, 1); }
+    for (let i = SPIKES.length - 1; i >= 0; i--) { SPIKES[i].t += dt; if (SPIKES[i].t > 0.9) SPIKES.splice(i, 1); }
     for (let i = HOMERS.length - 1; i >= 0; i--) { const hm = HOMERS[i]; hm.t += dt; if (!hm.e || hm.e.dead) { const l = foes().filter((f) => Math.hypot(ctr(f).x - hm.x, ctr(f).y - hm.y) < 380).sort((f1, f2) => Math.hypot(ctr(f1).x - hm.x, ctr(f1).y - hm.y) - Math.hypot(ctr(f2).x - hm.x, ctr(f2).y - hm.y)); hm.e = l[0] || null; }
       if (hm.e) { const q = ctr(hm.e), dx = q.x - hm.x, dy = q.y - hm.y, dd = Math.hypot(dx, dy) || 1, sp = 420 + hm.t * 300, st = Math.min(1, dt * (4 + hm.t * 6)); hm.vx += (dx / dd * sp - hm.vx) * st; hm.vy += (dy / dd * sp - hm.vy) * st; } else { hm.vy += 120 * dt; }
       hm.x += hm.vx * dt; hm.y += hm.vy * dt; hm.tr.push([hm.x, hm.y]); if (hm.tr.length > 8) hm.tr.shift();
       if (hm.e && inBox(hm.e, hm.x, hm.y, 3)) { hurt(hm.e, Math.round(SHOT_DMG * 2.8 * (hm.k || 1)), 2); if (hm.boom) { const bx = hm.x, by = hm.y; foes().forEach((f) => { if (f !== hm.e && Math.hypot(ctr(f).x - bx, ctr(f).y - by) < 2.5 * TS) hurt(f, Math.round(SHOT_DMG * 1.4 * (hm.k || 1)), 2); }); RW.fx.ring && RW.fx.ring(bx, by, '#cfe0ff', 2.5 * TS, 0.3, 2); }   /* Orion's arrows burst into star blasts */   /* double (Caleb) */ spark(hm.x, hm.y, 12, 150, 0.4); snd('thump', 0.3); HOMERS.splice(i, 1); continue; }
       if (hm.t > 2.5 || (hm.t > 0.5 && WD.solid(Math.floor(hm.x / TS), Math.floor(hm.y / TS)))) {   /* (this site) not lost in the rock they start in */ spark(hm.x, hm.y, 6, 80, 0.3); HOMERS.splice(i, 1); } } }
-  function step(dt) { stepCons(dt);
+  function step(dt) { stepCons(dt); try { sbStep(dt); sbStepShots(dt); } catch (e) { /* next frame */ }
     for (let i = SHOTS.length - 1; i >= 0; i--) { const s = SHOTS[i]; s.t += dt; s.tr.push([s.x, s.y]); if (s.tr.length > 6) s.tr.shift(); if (!s.sd || Math.hypot(s.x - s.sd[0], s.y - s.sd[1]) > 20) { s.sd = [s.x, s.y]; (s.cs || (s.cs = [])).push({ x: s.x + (Math.random() - 0.5) * 6, y: s.y + (Math.random() - 0.5) * 6, big: Math.random() < 0.35 }); if (s.cs.length > 15) s.cs.shift(); }   /* (Caleb) a trail of stars joined by lines */ s.vy += 120 * dt; let e = null, wall = false;
       for (let k = 0; k < 4 && !e && !wall; k++) { s.x += s.vx * dt / 4; s.y += s.vy * dt / 4; e = foes().find((f) => inBox(f, s.x, s.y, 3)); wall = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)); }   // (Caleb 2026-12-20) small steps, so a fast arrow can't skip past a target
       if (e || wall || s.t > 1.4) { if (e) hurt(e, SHOT_DMG, 2); spark(s.x, s.y, 6, 90, 0.3); SHOTS.splice(i, 1); } }
@@ -302,9 +392,14 @@
     for (let i = RODS.length - 1; i >= 0; i--) { const r = RODS[i]; if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) snd('whistle'); continue; }
       if (r.e && !r.e.dead) { const q = ctr(r.e); r.x += (q.x + r.off - r.x) * Math.min(1, dt * 12); r.ty = q.y; }   /* it follows its enemy */
       let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 8 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS;   /* (Caleb) they go through the rock above */ }
-      if (hit || ground) { foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - r.x, q.y - r.y) < 2.5 * TS + (q.r || 0)) hurt(f, r.dmg, 6); }); spark(r.x, r.y, 40, 320, 0.6); snd('boom'); snd('crack'); RW.fx.shake && RW.fx.shake(5, 0.3);
+      if (hit || ground) { foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - r.x, q.y - r.y) < 2.5 * TS + (q.r || 0)) hurt(f, r.dmg, 6); }); spark(r.x, r.y, 40, 320, 0.6); snd('boom'); snd('crack'); RW.fx.shake && RW.fx.shake(9, 0.35);   /* (Caleb 01:4x) more shake */
+        { let gy = r.y; for (let n = 0; n < 6 && !WD.solid(Math.floor(r.x / TS), Math.floor(gy / TS)); n++) gy += TS / 2; gy = Math.floor(gy / TS) * TS; if (!WD.solid(Math.floor(r.x / TS), Math.floor(gy / TS) - 1)) ROD_SCARS.push({ x: r.x, y: gy, t: 0, seed: Math.random() * 99 });   /* only on a real floor, not inside a wall */ if (ROD_SCARS.length > 24) ROD_SCARS.shift();
+          try { const F = RW.v3fine; if (F && F.mineCells) { const C = TS / 3, cx0 = Math.round(r.x / C), cy0 = Math.round(gy / C), cells = [], R = 5; for (let dx = -R; dx <= R; dx++) { const dp = Math.round(Math.sqrt(R * R - dx * dx) * 0.55); for (let dy = 0; dy < dp; dy++) { const tx = Math.floor((cx0 + dx) / 3), ty = Math.floor((cy0 + dy) / 3); if (F.isNat && F.isNat(WD.get(tx, ty))) cells.push([cx0 + dx, cy0 + dy]); } }   /* natural rock only: never built blocks */   /* (Caleb 01:5x) a real small crater in the blocks */
+            const bD = E.dropItem; E.dropItem = function () {}; try { F.mineCells(cells); } finally { E.dropItem = bD; } } } catch (e) { /* only the ground */ }   /* it damages the ground: a scorched dip with glowing cracks */
+          if (RW.fx.debris) RW.fx.debris(r.x, gy - 3, ['#5a5560', '#3a3640', '#8a8490', '#cfe0ff'], 12); }
         if (RW.v4ripple) RW.v4ripple(r.x, r.y, { shape: 'floor', r: 70, d: 0.5, dust: true, rocks: true, bend: false }); if (RW.fx.light) RW.fx.light(r.x, r.y, 1, 1, 1.4); PILLARS.push({ x: r.x, y: r.y, t: 0 }); RODS.splice(i, 1); } }
     for (let i = PILLARS.length - 1; i >= 0; i--) { PILLARS[i].t += dt; if (PILLARS[i].t > 0.7) PILLARS.splice(i, 1); }
+    for (let i = ROD_SCARS.length - 1; i >= 0; i--) { ROD_SCARS[i].t += dt; if (ROD_SCARS[i].t > 6) ROD_SCARS.splice(i, 1); }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 200 * dt; q.vx *= 0.96; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
   // ---------------- input: click to shoot, hold to charge, release the comet ----------------
@@ -317,7 +412,7 @@
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
     else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
-    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0) { const kq = Math.min(1, Math.max(0, rHold - 0.15) / CHARGE); if (RW.v4cue) RW.v4cue.charge(kq); choir(kq); if (RW.fx.shake && kq > 0) RW.fx.shake(0.3 + kq * 2.4, 0.1); } } else if (rWas) { choir(-1); if (holding() && rCd <= 0 && rHold > 0.15) { const ck = pickCons(); throwCons(ck, Math.min(1, Math.max(0, rHold - 0.15) / CHARGE)); rCd = consCd(ck); rCdMax = rCd; } rHold = 0; } rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, rCdMax); }
+    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0) { const kq = Math.min(1, Math.max(0, rHold - 0.15) / CHARGE); if (RW.v4cue) RW.v4cue.charge(kq); if (rHold > 0.15) sbCharge(kq); if (RW.fx.shake && kq > 0) RW.fx.shake(0.2 + kq * 0.8, 0.1); } } else if (rWas) { if (holding() && rCd <= 0 && SB && SB.whole && !SB.st) { sbRelease(1); rCd = consCd(); rCdMax = rCd; } else if (SB && !SB.st) sbBreak();   /* (Caleb) let go early: it only breaks into falling stars */ rHold = 0; }   /* (Caleb 01:06) the star bow, in place of the falling constellation */ rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, rCdMax); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
@@ -326,7 +421,10 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
-    try { const c = pc(), a = aim(), h = P.h * (P.scale ? P.scale() : 1), now = performance.now(), t = now / 1000, ch = Math.max(0, holdT - 0.2), draw = Math.min(1, ch / 0.3), k = down() ? Math.min(1, ch / 3) : 0, full = down() && ch >= 3;
+    if (SB && SB.whole) return r;   /* (Caleb 01:3x) your bow hides: you are holding the star bow */
+    let fadeOn = false; const fk = SB ? Math.max(0, 1 - SB.lit.size / SBN) : 1;   /* (Caleb 01:4x) your own bow fades out as the star bow builds */
+    if (fk < 0.999) { try { const pd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'); Object.defineProperty(g, 'globalAlpha', { configurable: true, get() { return pd.get.call(g) / Math.max(0.001, fk); }, set(v) { pd.set.call(g, v * fk); } }); fadeOn = true; g.globalAlpha = 1; } catch (e) { fadeOn = false; } }
+    try { const c = pc(), a = SB && SB.ang != null ? SB.ang : aim(), h = P.h * (P.scale ? P.scale() : 1), now = performance.now(), t = now / 1000, ch = Math.max(0, holdT - 0.2), draw = SB ? 1 : Math.min(1, ch / 0.3),   /* (Caleb 01:2x) held drawn the whole time */ k = down() ? Math.min(1, ch / 3) : 0, full = down() && ch >= 3;
       // (Caleb 2026-12-20) the grand bow, drawn at the screen's own sharpness
       const rr = Math.abs(g.getTransform().a) || 1, Z = Math.max(1.08, Math.min(4, Math.round(rr * 2) / 2 * 1.08)), fi = Math.floor(now / 160) % 8, f = bowFrame(Z, full, fi), T1 = f.tipTop, T2 = f.tipBot, u = h * 3.5 / (T2.y - T1.y), gx = 3;   /* (Caleb) 3.5 heroes tall */
       const ox0 = Math.round(c.x + Math.cos(a) * 17 - cam.x), oy0 = Math.round(c.y + Math.sin(a) * 17 - cam.y), ca = Math.cos(a), sa = Math.sin(a);
@@ -380,7 +478,7 @@
       for (let i = SHOOT.length - 1; i >= 0; i--) { const q = SHOOT[i]; q.l -= dtR; q.x += q.vx * dtR; q.y += q.vy * dtR; if (q.l <= 0) { SHOOT.splice(i, 1); continue; } const x = q.x - cam.x, y = q.y - cam.y, sp = Math.hypot(q.vx, q.vy), ux = q.vx / sp, uy = q.vy / sp, al = Math.sin(Math.PI * q.l / q.m); g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(x, y, x - ux * 22, y - uy * 22); gr.addColorStop(0, 'rgba(255,255,255,' + al + ')'); gr.addColorStop(1, 'rgba(150,180,255,0)'); g.strokeStyle = gr; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - ux * 22, y - uy * 22); g.stroke(); g.restore(); }
       for (let i = DRIFT.length - 1; i >= 0; i--) { const q = DRIFT[i]; q.l -= dtR; q.x += q.vx * dtR; q.y += q.vy * dtR; if (q.l <= 0) { DRIFT.splice(i, 1); continue; } g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (q.l / q.m) * (q.trail ? 0.45 : 0.85); g.fillStyle = q.trail ? '#9ab8ff' : '#ffffff'; g.fillRect(Math.round(q.x - cam.x), Math.round(q.y - cam.y), 1, 1); g.restore(); }
       if (DRIFT.length > 160) DRIFT.splice(0, DRIFT.length - 160);
-    } catch (e) { /* only a look */ }
+    } catch (e) { /* only a look */ } finally { if (fadeOn) { try { delete g.globalAlpha; g.globalAlpha = 1; } catch (e) { /* */ } } }
     return r;
   };
   const down = () => holding() && holdT > 0;
@@ -404,7 +502,8 @@
           g.beginPath(); P2.forEach(([x, y], i) => { const w = op * Math.sin((i / (P2.length - 1)) * Math.PI); i ? g.lineTo(x, y - w) : g.moveTo(x, y - w); }); for (let i = P2.length - 1; i >= 0; i--) { const w = op * Math.sin((i / (P2.length - 1)) * Math.PI); g.lineTo(P2[i][0], P2[i][1] + w); } g.closePath();
           g.fillStyle = '#000006'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ffffff'; for (let i = 0; i < 60; i++) { const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * W, sy = (Math.sin(i * 37.3) * 0.5 + 0.5) * H * 0.18; g.globalAlpha = 0.5 + 0.5 * Math.sin(tnow * 3 + i); g.fillRect(Math.round(sx), Math.round(sy), 1, 1); } g.restore();
           g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(' + T2.mid + ',' + 0.8 * cn.crack + ')'; g.lineWidth = 2; g.shadowColor = T2.hex; g.shadowBlur = 10; g.stroke(); g.restore(); });
-        if (chargeK > 0) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); skyFigure(g, pickCons(), chargeK, Math.min(1, chargeK * 2), W / 2, H * 0.3, Math.min(W, H) * 0.42, tnow); g.restore(); }   /* it draws itself in the sky */
+        /* (Caleb 01:06) the constellation no longer draws itself in the sky while charging: the star bow builds instead */
+        if (SB) { const S2 = mkStar(g); sbDraw(g, -cam.x, -cam.y, tnow, S2.star, S2.setST, 'back'); }   /* (Caleb) the star bow is drawn behind the hero */   /* it draws itself in the sky */
       } catch (e) { /* only a look */ }
       return r; }; }
   const baseOver = RW.fx.drawOver;
@@ -442,6 +541,12 @@
         g.fillStyle = '#5a8ed0'; g.fillRect(x, y - L * 0.95, 1, L * 0.9); g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - L * 0.7, 1, L * 0.3);
         g.globalCompositeOperation = 'lighter'; const sy = y - L * 0.35, tw = 0.7 + 0.3 * Math.sin(now * 25), gl = g.createRadialGradient(x, sy, 0, x, sy, 16); gl.addColorStop(0, 'rgba(255,250,220,' + tw + ')'); gl.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gl; g.fillRect(x - 16, sy - 16, 32, 32);
         g.fillStyle = '#ffffff'; g.fillRect(x - 6, sy, 13, 1); g.fillRect(x, sy - 6, 1, 13); g.fillRect(x - 1, sy - 1, 3, 3); g.restore(); });   /* the star in its core */
+      ROD_SCARS.forEach((q) => { const a = Math.min(1, q.t / 0.1), fade = q.t < 4.5 ? 1 : 1 - (q.t - 4.5) / 1.5, heat = Math.max(0, 1 - q.t / 2.5), x = Math.round(q.x + ox), y = Math.round(q.y + oy), W2 = Math.round(22 * a); g.save(); g.globalAlpha = fade;   /* (Caleb 01:4x) the ground it hit: a dark scorched dip, cracks glowing white-blue then cooling */
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = '#1a1820'; g.beginPath(); g.ellipse(x, y + 1, W2, 4, 0, 0, Math.PI); g.fill(); g.fillStyle = '#2c2a34'; g.fillRect(x - W2, y, W2 * 2, 1);
+        for (let k = 0; k < 7; k++) { const h = (n) => { const v = Math.sin((q.seed + k * 7.1 + n) * 12.9898) * 43758.5453; return v - Math.floor(v); }, an = Math.PI * (0.05 + 0.9 * h(1)), L = 6 + h(2) * 16 * a; let cx2 = x, cy2 = y + 1; g.fillStyle = heat > 0.02 ? 'rgba(' + Math.round(140 + 115 * heat) + ',' + Math.round(170 + 80 * heat) + ',255,' + (0.4 + 0.6 * heat) + ')' : '#120f16';
+          for (let s3 = 0; s3 < L; s3++) { cx2 += Math.cos(an) * (h(3) > 0.5 ? 1 : -1) + (h(4 + s3) - 0.5) * 1.2; cy2 += Math.sin(an) * 0.5; g.fillRect(Math.round(cx2), Math.round(cy2), 1, 1); } }
+        if (heat > 0.05) { g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, y, 0, x, y, W2 * 1.4); gr.addColorStop(0, 'rgba(180,210,255,' + 0.5 * heat + ')'); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.fillRect(x - W2 * 1.4, y - W2 * 1.4, W2 * 2.8, W2 * 2.8); }
+        g.restore(); });
       PILLARS.forEach((q) => { const k = 1 - q.t / 0.7, x = Math.round(q.x + ox), y = Math.round(q.y + oy), w = Math.max(1, Math.round(14 * k)); g.save(); g.globalCompositeOperation = 'lighter';
         const gr = g.createLinearGradient(x, y - 400, x, y); gr.addColorStop(0, 'rgba(200,220,255,0)'); gr.addColorStop(1, 'rgba(255,250,230,' + 0.8 * k + ')'); g.fillStyle = gr; g.fillRect(x - w, y - 400, w * 2, 400); g.fillStyle = 'rgba(255,255,255,' + k + ')'; g.fillRect(x - Math.ceil(w / 4), y - 400, Math.ceil(w / 2), 400); g.restore(); });
       // falling stars: a white head, a blue streak above it
@@ -451,32 +556,39 @@
       let ST = TN(''); const star = (x, y, r, a, tw) => { const R = r * (2.4 + tw * 0.8), gr = g.createRadialGradient(x, y, 0, x, y, R * 2.2); gr.addColorStop(0, 'rgba(' + ST.hi + ',' + 0.6 * a + ')'); gr.addColorStop(0.35, 'rgba(' + ST.mid + ',' + 0.3 * a + ')'); gr.addColorStop(1, 'rgba(' + ST.lo + ',0)'); g.fillStyle = gr; g.fillRect(x - R * 2.2, y - R * 2.2, R * 4.4, R * 4.4);
         g.globalAlpha = a; g.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * tw) + ')'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - R * 1.6, y); g.lineTo(x + R * 1.6, y); g.moveTo(x, y - R * 1.6); g.lineTo(x, y + R * 1.6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, Math.max(0.6, r * 0.55), 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
       const tnow = performance.now() / 1000;
-      CONS.forEach((cn) => { g.save(); g.globalCompositeOperation = 'lighter'; ST = TN(cn.key); const fade = cn.fade == null ? 1 : cn.fade, T = cn.lt || 0, falling = cn.st === 'fall';
-        // (Caleb 00:02) the target: a zodiac ring with its symbol, flat on the ground, while it falls
-        if (falling || T < 0.5) { const a0 = falling ? Math.min(1, cn.t * 2) : 1 - T / 0.5, x = cn.tx + ox, y = cn.gy + oy - 1, R = 3.5 * TS, rot = tnow * 0.8; g.save(); g.translate(x, y); g.scale(1, 0.32);
+      sbDraw(g, ox, oy, tnow, star, (v) => { ST = v; }, 'front');
+      CONS.forEach((cn) => { ST = TN(cn.key); const A = cn.fade, T = cn.t;
+        // (Caleb 00:48) the real picture of what it is, faint behind the stars, once the stars fall
+        if (T > 0.5) drawFigure(g, cn, ox, oy, Math.min(1, (T - 0.5) / 0.4) * A);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        // the target: a zodiac ring with its symbol, flat on the ground
+        if (!cn.beam || cn.beam.t < 0.5) { const a0 = Math.min(1, T * 2) * A, x = cn.tx + ox, y = cn.gy + oy - 1, R = 3.5 * TS, rot = tnow * 0.8; g.save(); g.translate(x, y); g.scale(1, 0.32);
           g.strokeStyle = 'rgba(' + ST.mid + ',' + 0.8 * a0 + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 6.283); g.stroke(); g.lineWidth = 1; g.beginPath(); g.arc(0, 0, R * 0.78, 0, 6.283); g.stroke();
           for (let i = 0; i < 12; i++) { const an = rot + i * Math.PI / 6; g.beginPath(); g.moveTo(Math.cos(an) * R * 0.8, Math.sin(an) * R * 0.8); g.lineTo(Math.cos(an) * R * 0.98, Math.sin(an) * R * 0.98); g.stroke(); }
           const GL = GLYPH[cn.key] || GLYPH.orion, gs = 3; g.fillStyle = 'rgba(' + ST.hi + ',' + 0.9 * a0 + ')'; GL.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] === '#') g.fillRect((xx - row.length / 2) * gs, (yy - GL.length / 2) * gs * 1.6, gs, gs * 1.6); }); g.restore(); }
-        // long trails behind the falling stars
-        g.lineCap = 'round'; cn.pts.forEach((q) => { for (let k = 1; k < q.tr.length; k++) { const u = k / q.tr.length; g.strokeStyle = 'rgba(' + ST.mid + ',' + 0.5 * u * fade + ')'; g.lineWidth = 0.6 + u * q.r * 0.9; g.beginPath(); g.moveTo(q.tr[k - 1][0] + ox, q.tr[k - 1][1] + oy); g.lineTo(q.tr[k][0] + ox, q.tr[k][1] + oy); g.stroke(); } });
-        // a huge column of starlight where it lands
-        if (cn.column && cn.column.t < 1.6) { const k = 1 - cn.column.t / 1.6, x = cn.tx + ox, y = cn.gy + oy, w = 3 * TS * (0.5 + 0.5 * k), H2 = 1400, gr = g.createLinearGradient(0, y - H2, 0, y); gr.addColorStop(0, 'rgba(' + ST.mid + ',0)'); gr.addColorStop(1, 'rgba(' + ST.hi + ',' + 0.8 * k + ')');
-          g.fillStyle = gr; g.fillRect(x - w, y - H2, w * 2, H2); g.fillStyle = 'rgba(255,255,255,' + 0.85 * k + ')'; g.fillRect(x - w * 0.22, y - H2, w * 0.44, H2); }
-        // the lines (they flash white, then shatter)
-        if (!cn.shattered) { const fl = cn.flash != null ? Math.min(1, cn.flash / 0.3) : 0; g.strokeStyle = fl ? 'rgba(255,255,255,' + (0.6 + 0.4 * fl) * fade + ')' : 'rgba(' + ST.hi + ',' + 0.85 * fade + ')'; g.lineWidth = 1.6 + fl * 2.5; g.shadowColor = ST.hex; g.shadowBlur = 8;
-          cn.C.ln.forEach(([i, j]) => { const A = cn.pts[i], B = cn.pts[j]; g.beginPath(); g.moveTo(A.x + ox, A.y + oy); g.lineTo(B.x + ox, B.y + oy); g.stroke(); }); g.shadowBlur = 0;
-          if (cn.key === 'orion' && cn.pts[11]) { const a = cn.pts[8], b = cn.pts[11], h = cn.pts[2], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, k = (cn.pull || 0) * 0.8, px = mx + (h.x - mx) * k, py = my + (h.y - my) * k; g.strokeStyle = 'rgba(255,245,220,' + 0.75 * fade + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x + ox, a.y + oy); g.lineTo(px + ox, py + oy); g.lineTo(b.x + ox, b.y + oy); g.stroke(); } }   /* Orion's bow string */
-        // the stars, each flaring as it explodes
-        cn.pts.forEach((q) => { const pulse = q.bt >= 0 && q.bt < 0.4 ? 1 + 2.5 * (1 - q.bt / 0.4) : 1; star(q.x + ox, q.y + oy, q.r * pulse, fade, 0.5 + 0.5 * Math.sin(tnow * 4 + q.tw)); });
-        // glass shards
-        cn.shards.forEach((h) => { g.save(); g.translate(h.x + ox, h.y + oy); g.rotate(h.a); g.globalAlpha = Math.min(1, h.l) * 0.9; g.fillStyle = 'rgba(' + ST.hi + ',0.9)'; g.beginPath(); g.moveTo(-h.s, 0); g.lineTo(h.s * 0.3, -h.s * 0.5); g.lineTo(h.s * 0.6, h.s * 0.4); g.closePath(); g.fill(); g.restore(); });
+        // the lines, star to star
+        g.strokeStyle = 'rgba(' + ST.hi + ',' + 0.85 * A + ')'; g.lineWidth = 1.6; g.shadowColor = ST.hex; g.shadowBlur = 8; g.lineCap = 'round';
+        cn.C.ln.forEach(([i, j], k) => { const u = Math.max(0, Math.min(1, cn.lines - k)); if (u <= 0) return; const P1 = cn.pts[i], P2 = cn.pts[j]; g.beginPath(); g.moveTo(P1.x + ox, P1.y + oy); g.lineTo(P1.x + ox + (P2.x - P1.x) * u, P1.y + oy + (P2.y - P1.y) * u); g.stroke(); }); g.shadowBlur = 0;
+        // the finisher: every star's beam bends in to one point, then one giant beam falls onto the target
+        const MX = cn.cx, MY = cn.cy + cn.S * 0.3;
+        if (cn.merge != null && (!cn.beam || cn.beam.t < 0.5)) { const u = cn.merge; cn.pts.forEach((q) => { g.strokeStyle = 'rgba(' + ST.hi + ',' + 0.7 * u * A + ')'; g.lineWidth = 1 + 2 * u; g.beginPath(); g.moveTo(q.x + ox, q.y + oy); g.lineTo(q.x + ox + (MX - q.x) * u, q.y + oy + (MY - q.y) * u); g.stroke(); }); star(MX + ox, MY + oy, 3 + 6 * u, A, 1); }
+        if (cn.beam && cn.beam.t < 0.7) { const k = 1 - cn.beam.t / 0.7, w = (18 + 22 * cn.k) * (0.4 + 0.6 * k), x0 = MX + ox, y0 = MY + oy, x1 = cn.tx + ox, y1 = cn.gy + oy, ang = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
+          g.save(); g.translate(x0, y0); g.rotate(ang); g.fillStyle = 'rgba(' + ST.mid + ',' + 0.55 * k + ')'; g.fillRect(0, -w, L, w * 2); g.fillStyle = 'rgba(' + ST.hi + ',' + 0.8 * k + ')'; g.fillRect(0, -w * 0.45, L, w * 0.9); g.fillStyle = 'rgba(255,255,255,' + k + ')'; g.fillRect(0, -w * 0.15, L, w * 0.3); g.restore(); }
+        // a huge column of starlight where it strikes
+        if (cn.column && cn.column.t < 1.4) { const k = 1 - cn.column.t / 1.4, x = cn.tx + ox, y = cn.gy + oy, w = 3 * TS * (0.5 + 0.5 * k), H2 = 1400, gr = g.createLinearGradient(0, y - H2, 0, y); gr.addColorStop(0, 'rgba(' + ST.mid + ',0)'); gr.addColorStop(1, 'rgba(' + ST.hi + ',' + 0.7 * k + ')'); g.fillStyle = gr; g.fillRect(x - w, y - H2, w * 2, H2); }
+        // the stars, flaring when they fire
+        cn.pts.forEach((q) => { const pulse = q.bt >= 0 && q.bt < 0.4 ? 1 + 2 * (1 - q.bt / 0.4) : 1; star(q.x + ox, q.y + oy, q.r * pulse, A, 0.5 + 0.5 * Math.sin(tnow * 4 + q.tw)); });
         // Cassiopeia's ice spreading along the ground
-        if (cn.ice && cn.ice.t < 3) { const k = Math.min(1, cn.ice.t / 0.6), al = Math.max(0, 1 - Math.max(0, cn.ice.t - 2.2) / 0.8), R = 12 * TS * k, y = cn.gy + oy; for (let x = -R; x <= R; x += 6) { const h = 3 + (Math.sin(x * 1.7) + 1) * 4 * (1 - Math.abs(x) / (R + 1) * 0.5); g.fillStyle = 'rgba(210,240,255,' + 0.8 * al + ')'; g.beginPath(); g.moveTo(cn.ice.x + ox + x - 2, y); g.lineTo(cn.ice.x + ox + x, y - h); g.lineTo(cn.ice.x + ox + x + 2, y); g.fill(); } }
-        // the lasting effects
-        if (cn.beams && cn.beams.t < 0.7) { const k = 1 - cn.beams.t / 0.7, x = cn.beams.x + ox, y = cn.beams.y + oy, L = 16 * TS; [[1, 0], [0, 1]].forEach(([ux, uy]) => { g.strokeStyle = 'rgba(' + ST.mid + ',' + 0.5 * k + ')'; g.lineWidth = 24 * k; g.beginPath(); g.moveTo(x - ux * L, y - uy * L); g.lineTo(x + ux * L, y + uy * L); g.stroke(); g.strokeStyle = 'rgba(255,255,255,' + k + ')'; g.lineWidth = 2; g.stroke(); }); }
-        if (cn.field && cn.field.t < 2.4) { const k = Math.min(1, cn.field.t * 4) * Math.max(0, 1 - Math.max(0, cn.field.t - 1.8) / 0.6), x = cn.tx + ox, y = cn.gy + oy - TS; g.strokeStyle = 'rgba(190,210,255,' + 0.6 * k + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 12 * TS, 0, Math.PI * 2); g.stroke(); }
-        if (cn.sting && cn.sting.e && cn.sting.t < 0.5) { const sg = cn.sting, q = ctr(sg.e), u = Math.min(1, sg.t / 0.15), x = sg.x0 + ox + (q.x - sg.x0) * u, y = sg.y0 + oy + (q.y - sg.y0) * u; g.strokeStyle = 'rgba(' + ST.mid + ',0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sg.x0 + ox, sg.y0 + oy); g.lineTo(x, y); g.stroke(); star(x, y, 2.6, 1, 1); }
+        if (cn.ice && cn.ice.t < 3) { const k = Math.min(1, cn.ice.t / 0.6), al = Math.max(0, 1 - Math.max(0, cn.ice.t - 2.2) / 0.8), R = 11 * TS * k, y = cn.gy + oy; for (let x = -R; x <= R; x += 6) { const h = 3 + (Math.sin(x * 1.7) + 1) * 4 * (1 - Math.abs(x) / (R + 1) * 0.5); g.fillStyle = 'rgba(210,240,255,' + 0.8 * al + ')'; g.beginPath(); g.moveTo(cn.ice.x + ox + x - 2, y); g.lineTo(cn.ice.x + ox + x, y - h); g.lineTo(cn.ice.x + ox + x + 2, y); g.fill(); } }
         g.restore(); });
+      // falling stars: a bright head with a long streak of the constellation's colour behind it
+      FALLS.forEach((f) => { const T3 = TN(f.key), u = Math.min(1, f.t / f.d) ** 1.6, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u, dx = f.x1 - f.x0, dy = f.y1 - f.y0, d = Math.hypot(dx, dy) || 1, tl = Math.min(160, d * u);
+        g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(x + ox - dx / d * tl, y + oy - dy / d * tl, x + ox, y + oy); gr.addColorStop(0, 'rgba(' + T3.mid + ',0)'); gr.addColorStop(1, 'rgba(' + T3.hi + ',0.95)');
+        g.strokeStyle = gr; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + ox - dx / d * tl, y + oy - dy / d * tl); g.lineTo(x + ox, y + oy); g.stroke(); g.restore(); ST = T3; star(x + ox, y + oy, 2.2, 1, 1); });
+      // Scorpius's poison nebula
+      CLOUDS.forEach((c) => { const k = Math.min(1, c.t * 3) * Math.max(0, 1 - Math.max(0, c.t - c.d + 0.5) / 0.5); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const a = i * 0.9 + c.t * 0.6, r = 4 * TS * (0.4 + 0.15 * i), x = c.x + ox + Math.cos(a) * r * 0.4, y = c.y + oy + Math.sin(a) * r * 0.25, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(120,240,100,' + 0.16 * k + ')'); gr.addColorStop(1, 'rgba(40,120,40,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.restore(); });
+      // Cassiopeia's ice spikes
+      SPIKES.forEach((q) => { const k = q.t < 0.15 ? q.t / 0.15 : Math.max(0, 1 - (q.t - 0.5) / 0.4), h = 3 * TS * k; g.save(); g.fillStyle = 'rgba(220,245,255,0.9)'; [[-8, 0.7], [0, 1], [8, 0.8]].forEach(([dx, s2]) => { g.beginPath(); g.moveTo(q.x + ox + dx - 4, q.y + oy); g.lineTo(q.x + ox + dx, q.y + oy - h * s2); g.lineTo(q.x + ox + dx + 4, q.y + oy); g.fill(); }); g.restore(); });
       /* (Caleb) the name over the hero is gone: the wheel by the mana crystal shows it */
       HOMERS.forEach((hm) => { g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 1; k < hm.tr.length; k++) { g.globalAlpha = 0.7 * k / hm.tr.length; g.strokeStyle = hm.col || ICE; g.lineWidth = 0.6 + k / hm.tr.length * 1.4; g.beginPath(); g.moveTo(hm.tr[k - 1][0] + ox, hm.tr[k - 1][1] + oy); g.lineTo(hm.tr[k][0] + ox, hm.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(hm.x + ox, hm.y + oy, 8, 0.7, hm.rgb || '200,220,255'); g.fillStyle = '#ffffff'; g.fillRect(Math.round(hm.x + ox) - 1, Math.round(hm.y + oy) - 1, 3, 3); g.restore(); });
       PARTS.forEach((q) => { g.globalAlpha = Math.max(0, q.l / q.m); g.fillStyle = q.c; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
@@ -491,12 +603,13 @@
   // A stone heptagon, one side for each constellation with its stars in it; the one you have turns to the top under a
   // silver pointer. Scroll while holding right click, or with the mouse over the wheel. Hover a side: its summary shows
   // in the help box (bottom right). The middle shows the wait after a throw. Kept as its own piece so other mechanics can use one later.
-  const SUM = {   /* (Caleb 23:24) four, each a combination */
-    orion: ['The Hunter', '24 homing arrows hunt the nearest enemies, and each bursts into a star blast where it hits.'],
-    scorpius: ['The Sting', 'The tail stings the strongest enemy hard, then poison stars pour down onto it.'],
-    cassiopeia: ['The Throne', 'Everything within 12 blocks freezes, then cross beams of light shatter the frozen for double.'],
-    leo: ['The Lion', 'The lion charges on through 25 blocks, throwing enemies aside, then roars and blasts them back.'],
+  const SUM = {   /* (Caleb 00:47) it stays in the sky; every star strikes at once, then its own attack, then one giant beam */
+    orion: ['The Hunter', 'Every star strikes a different enemy and marks it; then the marked are hunted down again. Ends in one giant beam.'],
+    scorpius: ['The Sting', 'Every star falls on the strongest enemy; then a poison nebula spreads round it. Ends in one giant beam.'],
+    cassiopeia: ['The Throne', 'Stars fall in a ring and freeze everything inside; then ice spikes erupt under each one (double if frozen). Ends in one giant beam.'],
+    leo: ['The Lion', 'Stars fall in a sweeping line; then a roar from the sky throws everyone back and stuns them. Ends in one giant beam.'],
   };
+
 
   const WL = 92, WSC = 1.52, wcv = document.createElement('canvas'); wcv.id = 'v4conswheel'; wcv.width = wcv.height = WL;   /* the wheel the same size as before, with a rock socket round it */
   wcv.style.cssText = 'position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none;width:' + WL * WSC + 'px;height:' + WL * WSC + 'px';
@@ -581,7 +694,7 @@
     const i = wHover >= 0 ? wHover : pickI, key = ORDER[i], chosen = i === pickI, k2 = key + chosen;
     if (k2 !== tipKey) { tipKey = k2; drawTip(key, chosen); }
     const pr = wcv.parentNode.getBoundingClientRect(), wr = wcv.getBoundingClientRect(), U = wr.width / (WL * WSC) || 1, left = 8, bottom = Math.round((pr.bottom - wr.top) / U + 16);   /* U: the HUD's own scale (page px per screen px) */
-    tipEl.style.left = left + 'px'; tipEl.style.bottom = bottom + 'px'; tipEl.style.display = 'block';
+    tipEl.style.left = left + 'px'; tipEl.style.bottom = bottom + 'px'; tipEl.style.display = 'none'; link.style.display = 'none'; return;   /* (Caleb 01:3x) the tip panel is hidden until the wheel's new use */
     // the line: from under the tip's picture down to the side's stars on the wheel
     const tr = tipEl.getBoundingClientRect(), sc = wr.width / WL, a = midA(i, wRot), sxp = wr.left + (WC + Math.cos(a) * RS) * sc, syp = wr.top + (WC + Math.sin(a) * RS) * sc, fx = tr.left + 34 * U, fy = tr.bottom + 1;
     const x0 = Math.min(fx, sxp) - 4, y0 = Math.min(fy, syp) - 4, w = Math.ceil((Math.abs(sxp - fx) + 8) / U), h = Math.ceil((Math.abs(syp - fy) + 8) / U), Z = 2;
@@ -592,7 +705,7 @@
     lx.fillStyle = '#ffffff'; lx.fillRect(Math.round(bx) - 1, Math.round(by), 3, 1); lx.fillRect(Math.round(bx), Math.round(by) - 1, 1, 3); }   /* a little star where it touches the wheel */
   let wLast = performance.now();
   function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
-    try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
+    try { const show = WHEEL_ON && RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
       if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
         if (RW.v4hud && RW.v4hud.wheelSpot && wcv.parentNode) { RW.v4hud.wheelSocket(true); const pr = wcv.parentNode.getBoundingClientRect(), sp = RW.v4hud.wheelSpot(), wr = wcv.getBoundingClientRect(), U = (wr.width / (WL * WSC)) || 1; wcv.style.left = Math.round((sp.x - pr.left) / U - WL * WSC / 2) + 'px'; wcv.style.bottom = Math.round((pr.bottom - sp.y) / U - WL * WSC / 2) + 'px'; }   /* centred in the rock's third hollow */
         else if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
@@ -601,5 +714,5 @@
     } catch (e) { /* only the HUD */ }
     requestAnimationFrame(wTick); }
   requestAnimationFrame(wTick);
-  RW.v4bow = { picked: () => (SKY[pickCons()] || {}).name, give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
+  RW.v4bow = { rodAt: (x, y) => RODS.push({ x, y: y - 400, ty: y, vy: 4600, wait: 0, dmg: 100, tr: [] }), sbDbg: () => { if (!SB) return null; const G = sbGeo(); return { lit: SB.lit.size, n: SBN, whole: SB.whole, pts: SBP.all.map(([f, vv]) => G.at(f, vv)), cam: RW.cam, view: RW.view }; }, rods: () => RODS.length, picked: () => (SKY[pickCons()] || {}).name, give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
 })(window.RW);
