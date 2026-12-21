@@ -122,7 +122,7 @@
 
   // ---------------- its own quiet sounds (Caleb: not overwhelming) ----------------
   const AU = RW.audio; let hum = null;
-  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('sword', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
       if (n === 'parry') {   /* (Caleb) a big parry: a metal clang, a bright chord, a deep boom under it */
         [523, 1046, 1568, 2349, 3136].forEach((fq, k) => { const o = C.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = fq * (1 + (k % 2) * 0.003); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 / (k + 1), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 - k * 0.15); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.5); });
         [392, 494, 587, 784].forEach((fq) => { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t + 0.05); f.frequency.exponentialRampToValueAtTime(600, t + 1.8); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.linearRampToValueAtTime(0.03, t + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); o.connect(f); f.connect(g); g.connect(out); o.start(t + 0.05); o.stop(t + 2.1); });

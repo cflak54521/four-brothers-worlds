@@ -32,7 +32,7 @@
     E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 3, c, '#b48aff'); if (up && !(e.isBoss || e === E.boss || e.w * e.h > 900)) e.vy = -up; }
   // ---------------- sounds ----------------
   const AU = RW.audio;
-  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return;   /* (this site) v was missing, so the sounds that use it never played */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('staff', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */   /* (this site) v was missing, so the sounds that use it never played */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
       const env = (node, v, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
       if (n === 'chime') [1318, 1976, 2637].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02); env(o, [0.022, 0.012, 0.006][i], 0.5); o.start(t); o.stop(t + 0.55); });
       if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.35); s.connect(f); env(f, 0.07, 0.4, 0.06); s.start(t); s.stop(t + 0.42); }
