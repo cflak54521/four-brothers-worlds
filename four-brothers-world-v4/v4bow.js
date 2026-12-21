@@ -209,7 +209,8 @@
   let pickI = 0; try { pickI = Math.max(0, Math.min(ORDER.length - 1, +localStorage.getItem('v4_consPick') || 0)); } catch (e) { /* */ }
   const pickCons = () => ORDER[pickI];   /* (Caleb) the scroll wheel picks while you hold right click; it remembers your last one */
   let ON_PICK = null; const setPick = (i) => { if (i === pickI) return; pickI = i; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); if (ON_PICK) ON_PICK(); };
-  window.addEventListener('wheel', (e) => { if (!holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
+  const WHEEL_ON = false;   /* (Caleb 2026-12-21) the constellation wheel is scratched: not shown, and scrolling works as normal again */
+  window.addEventListener('wheel', (e) => { if (!WHEEL_ON || !holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
   const consCd = () => 15;   /* (Caleb 23:25) 15 s after a throw */
   const CHARGE = 3;   /* (Caleb) 3 s to full; let go early for a weaker one */
   const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
@@ -392,7 +393,7 @@
       if (r.e && !r.e.dead) { const q = ctr(r.e); r.x += (q.x + r.off - r.x) * Math.min(1, dt * 12); r.ty = q.y; }   /* it follows its enemy */
       let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 8 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS;   /* (Caleb) they go through the rock above */ }
       if (hit || ground) { foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - r.x, q.y - r.y) < 2.5 * TS + (q.r || 0)) hurt(f, r.dmg, 6); }); spark(r.x, r.y, 40, 320, 0.6); snd('boom'); snd('crack'); RW.fx.shake && RW.fx.shake(9, 0.35);   /* (Caleb 01:4x) more shake */
-        { let gy = r.y; for (let n = 0; n < 6 && !WD.solid(Math.floor(r.x / TS), Math.floor(gy / TS)); n++) gy += TS / 2; gy = Math.floor(gy / TS) * TS; ROD_SCARS.push({ x: r.x, y: gy, t: 0, seed: Math.random() * 99 }); if (ROD_SCARS.length > 24) ROD_SCARS.shift();
+        { let gy = r.y; for (let n = 0; n < 6 && !WD.solid(Math.floor(r.x / TS), Math.floor(gy / TS)); n++) gy += TS / 2; gy = Math.floor(gy / TS) * TS; if (!WD.solid(Math.floor(r.x / TS), Math.floor(gy / TS) - 1)) ROD_SCARS.push({ x: r.x, y: gy, t: 0, seed: Math.random() * 99 });   /* only on a real floor, not inside a wall */ if (ROD_SCARS.length > 24) ROD_SCARS.shift();
           try { const F = RW.v3fine; if (F && F.mineCells) { const C = TS / 3, cx0 = Math.round(r.x / C), cy0 = Math.round(gy / C), cells = [], R = 5; for (let dx = -R; dx <= R; dx++) { const dp = Math.round(Math.sqrt(R * R - dx * dx) * 0.55); for (let dy = 0; dy < dp; dy++) { const tx = Math.floor((cx0 + dx) / 3), ty = Math.floor((cy0 + dy) / 3); if (F.isNat && F.isNat(WD.get(tx, ty))) cells.push([cx0 + dx, cy0 + dy]); } }   /* natural rock only: never built blocks */   /* (Caleb 01:5x) a real small crater in the blocks */
             const bD = E.dropItem; E.dropItem = function () {}; try { F.mineCells(cells); } finally { E.dropItem = bD; } } } catch (e) { /* only the ground */ }   /* it damages the ground: a scorched dip with glowing cracks */
           if (RW.fx.debris) RW.fx.debris(r.x, gy - 3, ['#5a5560', '#3a3640', '#8a8490', '#cfe0ff'], 12); }
@@ -704,7 +705,7 @@
     lx.fillStyle = '#ffffff'; lx.fillRect(Math.round(bx) - 1, Math.round(by), 3, 1); lx.fillRect(Math.round(bx), Math.round(by) - 1, 1, 3); }   /* a little star where it touches the wheel */
   let wLast = performance.now();
   function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
-    try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
+    try { const show = WHEEL_ON && RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
       if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
         if (RW.v4hud && RW.v4hud.wheelSpot && wcv.parentNode) { RW.v4hud.wheelSocket(true); const pr = wcv.parentNode.getBoundingClientRect(), sp = RW.v4hud.wheelSpot(), wr = wcv.getBoundingClientRect(), U = (wr.width / (WL * WSC)) || 1; wcv.style.left = Math.round((sp.x - pr.left) / U - WL * WSC / 2) + 'px'; wcv.style.bottom = Math.round((pr.bottom - sp.y) / U - WL * WSC / 2) + 'px'; }   /* centred in the rock's third hollow */
         else if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
