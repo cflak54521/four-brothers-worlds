@@ -68,10 +68,22 @@
   function cast(now) {
     if (P.mana < CAST_MANA) { if (!cast.warned) { cast.warned = 1; RW.ui && RW.ui.toast('Not enough mana.'); } return; } cast.warned = 0; P.mana -= CAST_MANA;
     const o = orbAt(now), m = RW.mouseWorld ? RW.mouseWorld() : { x: o.x + P.face * 200, y: o.y }, a0 = Math.atan2(m.y - o.y, m.x - o.x); castN++;
-    for (let i = 0; i < 3; i++) ORBS.push({ t: 0, ph: (castN * 0.7 + i / 3) * Math.PI * 2, tx: m.x, ty: m.y, a: a0 + (i - 1) * 0.35, x: o.x, y: o.y, vx: 0, vy: 0, tr: [], g: (castN * 3 + i) % GLY.length, tgt: null, life: 1.8 });
+    for (let i = 0; i < 5; i++) ORBS.push({ t: 0, ph: (castN * 0.7 + i / 5) * Math.PI * 2, tx: m.x, ty: m.y, a: a0 + (i - 2) * 0.26,   /* (Caleb 2026-12-20) 5 a cast */ x: o.x, y: o.y, vx: 0, vy: 0, tr: [], g: (castN * 3 + i) % GLY.length, tgt: null, life: 1.8 });
     snd('chime'); setTimeout(() => snd('whoosh'), 140);
   }
-  function updOrbs(dt, now) {
+  // (Caleb 2026-12-20) an orb that hits bursts (2 blocks round), then a beam of void light jumps on to 2 more enemies
+  const BEAMS = [], CHAINS = [];
+  function orbBoom(x, y, first) { snd('pop'); RW.fx.ring && RW.fx.ring(x, y, PALE, 32, 0.3, 2); RW.fx.light && RW.fx.light(x, y, 0.9, 0.6, 1.4);
+    for (let k = 0; k < 18; k++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: 0.55, g: k % 3 === 0 ? k % GLY.length : -1 }); }
+    foes().forEach((e) => { if (e === first) return; const c = ctr(e); if (Math.hypot(c.x - x, c.y - y) < 2 * TS + (c.r || 0)) hurt(e, Math.round(ORB_DMG * 0.6), 2); });
+    CHAINS.push({ from: first, x, y, left: 2, t: 0.08, hit: new Set([first]) }); }
+  function chainStep(dt) {
+    for (let i = CHAINS.length - 1; i >= 0; i--) { const ch = CHAINS[i]; ch.t -= dt; if (ch.t > 0) continue;
+      const src = ch.from && !ch.from.dead ? ctr(ch.from) : { x: ch.x, y: ch.y }; let best = null, bd = 10 * TS; foes().forEach((e) => { if (ch.hit.has(e)) return; const c = ctr(e), d = Math.hypot(c.x - src.x, c.y - src.y); if (d < bd) { bd = d; best = e; } });
+      if (!best) { CHAINS.splice(i, 1); continue; } const c = ctr(best); BEAMS.push({ x0: src.x, y0: src.y, x1: c.x, y1: c.y, t: 0, d: 0.45, seed: Math.random() * 99 }); hurt(best, Math.round(ORB_DMG * 1.1), 3); snd('zap'); snd('pop'); RW.fx.ring && RW.fx.ring(c.x, c.y, PALE, 26, 0.3, 2); RW.fx.burst && RW.fx.burst(c.x, c.y, ['#ffffff', PALE, MID, DEEP], 22, 220, { add: true, kind: 'spark', life: 0.45, drag: 0.9 }); RW.fx.shake && RW.fx.shake(1.5, 0.08); ch.hit.add(best); ch.from = best; ch.left--; ch.t = 0.1;
+      RW.fx.light && RW.fx.light(c.x, c.y, 0.6, 0.35, 1.1); if (ch.left <= 0) CHAINS.splice(i, 1); }
+    for (let i = BEAMS.length - 1; i >= 0; i--) { BEAMS[i].t += dt; if (BEAMS[i].t >= BEAMS[i].d) BEAMS.splice(i, 1); } }
+  function updOrbs(dt, now) { chainStep(dt);
     for (let i = ORBS.length - 1; i >= 0; i--) { const q = ORBS[i]; q.t += dt; q.life -= dt;
       if (q.t < 0.14) { const o = orbAt(now), k = q.t / 0.14, a = q.ph + q.t * 9; q.x = o.x + Math.cos(a) * 12 * k; q.y = o.y + Math.sin(a) * 12 * k; if (q.t + dt >= 0.14) { q.vx = Math.cos(q.a) * 520; q.vy = Math.sin(q.a) * 520; } continue; }
       // fly toward the aim, then curve onto an enemy near the path
@@ -81,7 +93,7 @@
       q.vx = Math.cos(na) * ns; q.vy = Math.sin(na) * ns; q.tr.push([q.x, q.y]); if (q.tr.length > 10) q.tr.shift(); q.x += q.vx * dt; q.y += q.vy * dt;
       let hit = null; for (const e of foes()) { const b = boxOf(e); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
       const wall = WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS));
-      if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
+      if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); orbBoom(q.x, q.y, hit); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
       if (RW.fx.light && Math.random() < 0.4) RW.fx.light(q.x, q.y, 0.25, 0.16, 0.5); }
     for (let i = PARTS.length - 1; i >= 0; i--) { const q = PARTS[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; q.l -= dt; if (q.l <= 0) PARTS.splice(i, 1); }
   }
@@ -100,11 +112,11 @@
     if (k0 < 1 && k >= 1) { snd('ready'); snd('bell', 82); RW.fx.flash && RW.fx.flash('#b48aff', 0.2); }
     c.crk = (c.crk || 0) - 1 / 60; if (k > 0.2 && c.crk <= 0) { c.crk = 0.5 - 0.4 * k + Math.random() * 0.3; snd('crackle', k); } }
   function chargeStep(dt, down) { const c = CIRCLES.find((q) => q.charging); if (!c) return;
-    if (down && holding() && !P.dead) { const k0 = c.ch / MAXC; c.ch = Math.min(MAXC, c.ch + dt); const k = c.ch / MAXC; chargeSounds(c, k0, k);
+    if (down && holding() && !P.dead) { const k0 = c.ch / MAXC; c.ch = Math.min(MAXC, c.ch + dt); const k = c.ch / MAXC; chargeSounds(c, k0, k); RW.v4cue && RW.v4cue.charge(k);
       if (c.py0 == null) c.py0 = P.y; const ty = c.py0 - (6 + 12 * k); if (Math.abs(P.x - (c.px0 == null ? (c.px0 = P.x) : c.px0)) < 40) { P.y += (ty - P.y) * Math.min(1, dt * 5); P.vy = 0; }   /* (Caleb) the hero floats up a little */
       if (!c.rocks) c.rocks = []; if (c.rocks.length < 6 + k * 18 && Math.random() < dt * (4 + k * 14)) c.rocks.push({ x: c.x + (Math.random() - 0.5) * R10 * 2.4 * (c.sc || 1), y: c.y - 2, top: c.y - 12 - Math.random() * (20 + 50 * k), w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 2), ph: Math.random() * 6, vy: 0 });   /* rocks lift off the floor */
       c.rocks.forEach((q) => { q.y += (q.top - q.y) * Math.min(1, dt * 1.5); q.ph += dt * 2; }); c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.7 + 0.6 * k; c.glow = 0.35 * k; humSet(k);
-      if (RW.fx.shake) RW.fx.shake(0.4 + k * 2.2, 0.08); if (RW.fx.light) RW.fx.light(c.x, c.y - 20, 0.3 + k * 0.6, 0.2 + k * 0.3, 0.6 + k * 0.6); }
+      if (RW.fx.shake) RW.fx.shake(0.3 + k * 1.4, 0.08); if (RW.fx.light) RW.fx.light(c.x, c.y - 20, 0.3 + k * 0.6, 0.2 + k * 0.3, 0.6 + k * 0.6); }
     else { c.charging = false; c.t = 0.95; c.py0 = null; const k = c.ch / MAXC; c.dmg = Math.round(800 + 3200 * k); humOff(); snd('suck'); RW.fx.shake && RW.fx.shake(3 + k * 3, 0.2); } }
   function circle() {
     if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
@@ -119,7 +131,7 @@
   function updCircles(dt) {
     for (let i = CIRCLES.length - 1; i >= 0; i--) { const c = CIRCLES[i]; if (c.charging) continue; c.t += dt; if (c.rocks) c.rocks.forEach((q) => { if (c.hit) { q.vy += 900 * dt; q.y += q.vy * dt; q.x += (q.vx || (q.vx = (q.x < c.x ? -1 : 1) * (60 + Math.random() * 120))) * dt; } }); if (c.rot != null) c.rot += dt * (0.6 + kOf(c) * 3.9);
       if (!c.hit && c.t >= 1.15) { c.hit = true; const kk = (c.ch || 0) / MAXC; c.kk = kk; snd('quake', kk); snd('boom'); setTimeout(() => snd('boom'), 90); setTimeout(() => snd('thunder'), 220); setTimeout(() => snd('thunder'), 700); setTimeout(() => snd('rumble', kk), 150); snd('shatter'); snd('bell', 55); setTimeout(() => snd('rattle'), 300);   /* (Caleb) no scream; the roar builds while charging; a deep bell toll and falling rubble */ c.end = endOf(c); SCARS.push({ x: c.x, y: (c.gy || c.y), t: 0, w: halfW(c) + TS * 2, seed: Math.random() * 1000 });
-        RW.fx.shake && RW.fx.shake(11 + kk * 16, 0.9 + kk * 0.7); RW.fx.flashA = 1; RW.fx.flashC = '#ffffff'; setTimeout(() => { RW.fx.flashA = Math.max(RW.fx.flashA, 0.6 + kk * 0.3); RW.fx.flashC = '#8a50ff'; }, 90);   /* (Caleb 2026-12-20) much much more: white then violet flash, far bigger shake */
+        RW.fx.shake && RW.fx.shake(8 + kk * 11, 0.8 + kk * 0.6); RW.fx.flashA = 1; RW.fx.flashC = '#ffffff'; setTimeout(() => { RW.fx.flashA = Math.max(RW.fx.flashA, 0.6 + kk * 0.3); RW.fx.flashC = '#8a50ff'; }, 90);   /* (Caleb 2026-12-20) much much more: white then violet flash, far bigger shake */
         if (RW.fx.ring) { RW.fx.ring(c.x, c.y - 6, '#ffffff', 220 + kk * 200, 0.55, 4); RW.fx.ring(c.x, c.y - 6, '#b48aff', 160 + kk * 140, 0.8, 3); RW.fx.ring(c.x, c.y - 6, '#6a30d0', 320 + kk * 260, 1.1, 2); }
         if (RW.fx.debris) { RW.fx.debris(c.x - R10 * 0.6, c.y - 4, ['#5a5560', '#3a3640', '#8a8490'], 30 + Math.round(kk * 30)); RW.fx.debris(c.x + R10 * 0.6, c.y - 4, ['#5a5560', '#3a3640', '#8a8490'], 30 + Math.round(kk * 30)); }
         c.bolts = 8 + Math.round(kk * 22); c.boltT = 0;   /* (Caleb) much more shake and weight, more the longer it charged */
@@ -127,10 +139,10 @@
         foes().forEach((e) => { const q = ctr(e); if (Math.abs(q.x - c.x) < halfW(c) + TS + (q.r || 0) && q.y < (c.gy || c.y) + 8 && q.y > c.y - 600 * TS) hurt(e, c.dmg || PILLAR_DMG, 6, 520); });
         for (let k = 0; k < 90; k++) PARTS.push({ x: c.x + (Math.random() - 0.5) * R10 * 2, y: c.y - 2, vx: (Math.random() - 0.5) * 420, vy: -80 - Math.random() * 460, l: 1.2, g: k % 4 === 0 ? k % GLY.length : -1 }); }
       if (c.t > 1.15 && c.t < (c.end || 1.9) + 0.3 && RW.fx.light) for (let k = 0; k < 4; k++) RW.fx.light(c.x, c.y - k * 60, 0.7, 0.45, 1.1);
-      if (c.hit && c.t < (c.end || 1.9) + 0.4) { const kk = c.kk || 0; RW.fx.shake && RW.fx.shake(3 + kk * 4, 0.08);   /* (Caleb) the ground keeps shaking under it */
+      if (c.hit && c.t < (c.end || 1.9) + 0.4) { const kk = c.kk || 0; RW.fx.shake && RW.fx.shake(2 + kk * 2.5, 0.08);   /* (Caleb) the ground keeps shaking under it */
         c.boltT -= dt; if (c.bolts > 0 && c.boltT <= 0) { c.bolts--; c.boltT = ((c.end || 1.9) - 1.15) / (8 + kk * 22) * (0.6 + Math.random() * 0.8); const bx = c.x + (Math.random() < 0.5 ? -1 : 1) * (halfW(c) + TS + Math.random() * R10 * 2.2), top = (c.gy || c.y) - 260 - Math.random() * 160;
           let lx = c.x + (Math.random() - 0.5) * R10 * 0.6, ly = top; const n2 = 7; for (let q = 1; q <= n2; q++) { const nx = c.x + (bx - c.x) * (q / n2) + (Math.random() - 0.5) * 26, ny = top + ((c.gy || c.y) - top) * (q / n2); RW.fx.bolt && RW.fx.bolt(lx, ly, nx, ny, q % 2 ? '#e6d8ff' : '#b48aff', 0.18); lx = nx; ly = ny; }
-          RW.fx.burst && RW.fx.burst(bx, (c.gy || c.y) - 3, ['#ffffff', '#b48aff', '#6a30d0'], 14, 160); RW.fx.ring && RW.fx.ring(bx, (c.gy || c.y) - 3, '#d8c8ff', 30, 0.3, 2); snd('zap'); RW.fx.shake && RW.fx.shake(3 + kk * 3, 0.12);
+          RW.fx.burst && RW.fx.burst(bx, (c.gy || c.y) - 3, ['#ffffff', '#b48aff', '#6a30d0'], 14, 160); RW.fx.ring && RW.fx.ring(bx, (c.gy || c.y) - 3, '#d8c8ff', 30, 0.3, 2); snd('zap'); RW.fx.shake && RW.fx.shake(2 + kk * 2, 0.12);
           foes().forEach((e) => { const q2 = ctr(e); if (Math.abs(q2.x - bx) < 26 + (q2.r || 0) && Math.abs(q2.y - (c.gy || c.y)) < 60) hurt(e, Math.round((c.dmg || PILLAR_DMG) * 0.12), 3, 200); }); } }
       if (c.t > 1.15 && c.t < (c.end || 1.9) + 0.3 && RW.fx.spawn) { for (let k = 0; k < 6; k++) RW.fx.spawn({ x: c.x + (Math.random() - 0.5) * R10 * 1.4, y: c.y - 2, vx: (Math.random() - 0.5) * 60, vy: -200 - Math.random() * 300, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.4 ? '#ffffff' : '#b48aff', add: true, kind: Math.random() < 0.5 ? 'spark' : 'glow', size: 1 + (Math.random() < 0.3 ? 1 : 0), drag: 0.97 });
         for (let k = 0; k < 2; k++) RW.fx.spawn({ x: c.x + (Math.random() < 0.5 ? -1 : 1) * R10 * (0.6 + Math.random() * 0.6), y: c.y - 3, vx: (Math.random() - 0.5) * 120, vy: -15 - Math.random() * 30, life: 0.8, color: '#6a6070', add: false, kind: 'smoke', size: 4, drag: 0.94 }); }
@@ -145,7 +157,7 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, now = performance.now() / 1000, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking();
-    pillarCd -= dt;
+    pillarCd -= dt; if (holding() && RW.v4cue) RW.v4cue.cool(pillarCd, PILLAR_CD);   // (Caleb) the staff greys out until the pillar is ready
     if (holding() && I && I.act && !blocked && !P.dead) {
       if (I.act('attack')) { castT -= dt; if (castT <= 0) { castT = 0.24; cast(now); } } else castT = 0;
       if (I.actHit && I.actHit('use') && !CIRCLES.some((q) => q.charging)) circle(); if (I.act('use')) I.__v4eat = true;
@@ -217,8 +229,16 @@
       // a tapering tail along its path, and a glow that follows their shapes
       ORBS.forEach((q) => { const x = Math.round(q.x + ox), y = Math.round(q.y + oy); g.save(); g.shadowColor = MID; g.shadowBlur = 10; g.lineCap = 'round';
         for (let k = 1; k < q.tr.length; k++) { const u = k / q.tr.length; g.globalAlpha = 0.75 * u; g.strokeStyle = k > q.tr.length - 3 ? PALE : MID; g.lineWidth = 0.6 + 4 * u; g.beginPath(); g.moveTo(q.tr[k - 1][0] + ox, q.tr[k - 1][1] + oy); g.lineTo(q.tr[k][0] + ox, q.tr[k][1] + oy); g.stroke(); }
-        g.globalAlpha = 1; g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 5.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 3.6, 0, Math.PI * 2); g.fill();
-        g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 18, 0.55); });
+        g.globalAlpha = 1; g.shadowBlur = 16; g.fillStyle = DEEP; g.beginPath(); g.arc(x + 0.5, y + 0.5, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 6.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 4.2, 0, Math.PI * 2); g.fill();   /* (Caleb) bigger and brighter */
+        g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 28, 0.8); });
+      BEAMS.forEach((bm) => { const k = 1 - bm.t / bm.d, x0 = bm.x0 + ox, y0 = bm.y0 + oy, x1 = bm.x1 + ox, y1 = bm.y1 + oy, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.round(L / 5)), nx = -(y1 - y0) / (L || 1), ny = (x1 - x0) / (L || 1);   /* (Caleb) a much more powerful beam of void light */
+        const path = (amp, ph) => { g.beginPath(); g.moveTo(x0, y0); for (let j = 1; j < n; j++) { const u = j / n, w = Math.sin(u * Math.PI) * amp * (Math.sin(j * 1.7 + ph) + (Math.random() - 0.5) * 0.8); g.lineTo(x0 + (x1 - x0) * u + nx * w, y0 + (y1 - y0) * u + ny * w); } g.lineTo(x1, y1); };
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        g.strokeStyle = 'rgba(' + VIO + ',' + 0.35 * k + ')'; g.lineWidth = 16 * k + 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = 'rgba(' + VIO + ',' + 0.7 * k + ')'; g.lineWidth = 8 * k + 1; g.stroke();
+        g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(4,0,10,' + 0.95 * k + ')'; g.lineWidth = 4.5 * k + 0.8; g.stroke();
+        g.globalCompositeOperation = 'lighter'; for (let w2 = 0; w2 < 3; w2++) { g.strokeStyle = w2 === 0 ? 'rgba(255,255,255,' + k + ')' : 'rgba(210,180,255,' + 0.8 * k + ')'; g.lineWidth = w2 === 0 ? 1.4 : 0.9; path(w2 === 0 ? 2 : 6 + w2 * 3, bm.seed + w2 * 2 + bm.t * 40); g.stroke(); }
+        g.restore(); glow(x0, y0, 20, 0.6 * k); glow(x1, y1, 30, 0.75 * k); glow(x1, y1, 10, 0.55 * k, '255,255,255'); });
       PARTS.forEach((q) => { g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = PALE; if (q.g >= 0) GLY[q.g].forEach(([u, v]) => g.fillRect(Math.round(q.x + ox) + u, Math.round(q.y + oy) + v, 1, 1)); else g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       CIRCLES.forEach((c) => { if (c.rocks) c.rocks.forEach((q) => { const bob = c.hit ? 0 : Math.sin(q.ph) * 1.5, x = Math.round(q.x + ox), y = Math.round(q.y + oy + bob); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#2a2630'; g.fillRect(x - 1, y - 1, q.w + 2, q.h + 2); g.fillStyle = '#6a6470'; g.fillRect(x, y, q.w, q.h); g.fillStyle = '#9a94a0'; g.fillRect(x, y, q.w, 1); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.fillStyle = MID; g.fillRect(x, y + q.h + 1, q.w, 1); });
         if (c.charging) { const k = (c.ch || 0) / MAXC, h0 = pc(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + now * (1.5 + k * 5), rx = Math.round(h0.x + ox + Math.cos(a) * 20), ry = Math.round(h0.y + oy + Math.sin(a) * 9); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (0.3 + 0.7 * k) * (Math.sin(a) > 0 ? 1 : 0.5); g.fillStyle = i % 2 ? PALE : MID; GLY[i % GLY.length].forEach(([p2, v]) => g.fillRect(rx + p2, ry + v - 2, 1, 1)); } } });   /* (Caleb) rocks lift, runes spin round the hero */

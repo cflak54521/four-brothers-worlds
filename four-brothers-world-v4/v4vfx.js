@@ -57,7 +57,7 @@
   const bAct = P.actions;
   P.actions = function (dt) {
     const r = bAct.apply(this, arguments);
-    try { const th = theme(), I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); if (!th || !I || !I.act || blocked || P.dead) { wasA = wasU = false; return r; }
+    try { const th = theme(), I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); if (!th || th.k === 'crown' || !I || !I.act || blocked || P.dead) { wasA = wasU = false; return r; }   /* (Caleb 2026-12-20) the crown is armour: clicking with empty hands makes no coloured wave */
       const a = I.act('attack'), u = I.act('use'), c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 50, y: c.y }, ang = Math.atan2(m.y - c.y, m.x - c.x), wx = c.x + Math.cos(ang) * 14, wy = c.y + Math.sin(ang) * 14, S = th.s;
       if ((a && !wasA) || (u && !wasU)) { sparks(wx, wy, th, Math.round(26 * S), 260 * Math.sqrt(S), 40); embers(wx, wy, th, Math.round(10 * S), 60); wave(wx, wy, th, 30 * S, 0.35, 4); flash(wx, wy, th, 0.5 * S); }
       if ((a || u) && Math.random() < S) for (let i = 0; i < Math.ceil(2 * S); i++) spawn({ x: wx + (Math.random() - 0.5) * 8, y: wy + (Math.random() - 0.5) * 8, vx: Math.cos(ang) * 160 + (Math.random() - 0.5) * 80, vy: Math.sin(ang) * 160 + (Math.random() - 0.5) * 80, life: 0.35, color: pick(th.c), add: true, kind: 'spark', size: 1, grav: 400, drag: 0.92 });
