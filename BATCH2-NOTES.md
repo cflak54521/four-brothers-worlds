@@ -762,3 +762,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   legendaries, reset arena, slow-motion toggle; back: F9 button returns you to where you were.
 - 19:45 answers: sword combo live; crown click-shockwave fix live; staff orbs: less screen shake and the void beam even
   more powerful, then live. Arena: 400 wide, plain grey test blocks, slow-mo half speed, flying admin dummies, the biggest boss.
+- 19:42 Caleb: the bow still does an effect when things run into it (ask what); the shield jump much much higher and the
+  dash further. 19:43: after making all this live: add more trinkets (movement speed and much more) and more random
+  structures underground.
