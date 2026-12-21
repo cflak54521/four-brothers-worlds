@@ -220,5 +220,39 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
+  // ---------------- shield up: cover allies behind you, taunt enemies (Caleb 2026-12-20) ----------------
+  // Each player's game runs its own enemies, so while you hold the shield your game tells the others where you are and
+  // where you aim. On their games: if they stand within 6 blocks behind you they take half damage, and their enemies
+  // within 20 blocks of you chase you instead of them. Taunted enemies show a small red heart.
+  const COVER_R = 6 * TS, TAUNT_R = 20 * TS, COVER_CUT = 0.5, COVERS = new Map(); let sendT = 0, wasUp = false;
+  const N = RW.net;
+  if (N && N.on) N.on('aegis', (m) => { if (m.off) COVERS.delete(m.f); else if (Number.isFinite(m.x) && Number.isFinite(m.y)) COVERS.set(m.f, { x: m.x, y: m.y, a: +m.a || 0, w: m.w, at: performance.now() }); });
+  RW.v4aegis_cover = COVERS;   /* for tests */
+  const liveCovers = () => { const now = performance.now(), out = []; COVERS.forEach((c, k) => { if (now - c.at > 900 || (c.w && RW.world.def && c.w !== RW.world.def.id)) COVERS.delete(k); else out.push(c); }); return out; };
+  function coveredBy() { const c = pc(); return liveCovers().find((q) => { const dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy); return d < COVER_R && d > 4 && dx * Math.cos(q.a) + dy * Math.sin(q.a) < 0; }); }
+  { const bA = P.actions; P.actions = function (dt) { const r = bA.apply(this, arguments);
+      try { const up = holding() && !P.dead && RW.game && RW.game.playing; sendT -= dt;
+        if (N && N.send && N.transport) { if (up && sendT <= 0) { sendT = 0.25; const c = pc(); N.send({ k: 'aegis', x: Math.round(c.x), y: Math.round(c.y), a: Math.round(aimA() * 100) / 100, w: RW.world.def && RW.world.def.id }); } else if (!up && wasUp) N.send({ k: 'aegis', off: 1 }); }
+        wasUp = up; } catch (e) { /* */ }
+      return r; }; }
+  // half damage when an ally's shield covers you
+  { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
+  // taunt: enemies near a shield-holding ally chase them (only for that enemy's thinking: what it touches still hurts whoever it touches)
+  const tauntOf = (e) => { const cs = liveCovers(); if (!cs.length) return null; const q = ctr(e); let best = null, bd = TAUNT_R; cs.forEach((c) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (d < bd) { bd = d; best = c; } }); return best; };
+  if (E.behaviors) Object.keys(E.behaviors).forEach((k) => { const bB = E.behaviors[k]; if (typeof bB !== 'function') return; E.behaviors[k] = function (e) {
+    const t = e && !e.friendly && !e.harmless ? tauntOf(e) : null; if (!t) return bB.apply(this, arguments);
+    e.__taunt = performance.now() + 400; const ox = P.x, oy = P.y; P.x = t.x - P.w / 2; P.y = t.y - P.h / 2;
+    try { return bB.apply(this, arguments); } finally { P.x = ox; P.y = oy; } }; });
+  // the red hearts: over enemies taunted on this game, and (for you, holding the shield) over enemies within 20 blocks
+  { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) { const r = bO.apply(this, arguments);
+      try { const now = performance.now(), up = holding() && !P.dead, c = pc(), beat = 1 + 0.25 * Math.max(0, Math.sin(now / 1000 * 7)) ** 6;
+        const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+        (E.enemies || []).concat(E.boss && !E.boss.dead ? [E.boss] : []).forEach((e) => { if (e.dead || e.friendly || e.dummy) return; const q = ctr(e);
+          if (!((e.__taunt || 0) > now || (up && Math.hypot(q.x - c.x, q.y - c.y) < TAUNT_R))) return;
+          const x0 = Math.round(q.x - cam.x - 3), y0 = Math.round(e.y - cam.y - 12); g.save(); g.globalAlpha = 0.9;
+          HEART.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] === '#') { g.fillStyle = yy === 1 && xx < 3 ? '#ff8098' : '#e01838'; g.fillRect(x0 + xx, y0 + yy - (beat > 1.1 ? 1 : 0), 1, 1); } });
+          g.fillStyle = '#300610'; g.globalAlpha = 0.6; g.fillRect(x0, y0 + 6, 7, 1); g.restore(); });
+      } catch (e) { /* only a look */ }
+      return r; }; }
   RW.v4aegis = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Abyssal Aegis: left click to bash, right click to ground slam; bash just before a hit for a perfect block.'); }, ID };
 })(window.RW);
