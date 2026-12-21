@@ -328,7 +328,7 @@
   // the bag, crafting list and tooltips paint icons into small canvases: give them the big picture instead
   const rawDI = CanvasRenderingContext2D.prototype.drawImage;
   CanvasRenderingContext2D.prototype.drawImage = function (img, x, y) {
-    if (arguments.length === 3 && img && img.__big48 && x === 0 && y === 0 && this.canvas && this.canvas.width === 16 && this.canvas.height === 16 && !this.canvas.__world) {
+    if (arguments.length === 3 && img && img.__big48 && x === 0 && y === 0 && this.canvas && ((this.canvas.width === 16 && this.canvas.height === 16) || this.canvas.__v3big /* (this site, Caleb 2026-12-21) a slot already made big draws the big picture again: the sword's hotbar picture vanished after a repaint */) && !this.canvas.__world) {
       const cv = this.canvas; cv.width = img.__big48.width; cv.height = img.__big48.height; cv.__v3big = true; cv.style.imageRendering = 'pixelated'; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; return rawDI.call(g, img.__big48, 0, 0);
     }
     // (this site, Caleb 2026-12-21) the other way round: a slot that was made big for a big picture goes back to 16x16 for a
