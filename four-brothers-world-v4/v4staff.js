@@ -168,7 +168,7 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, now = performance.now() / 1000, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking();
-    pillarCd -= dt; if (holding() && RW.v4cue) RW.v4cue.cool(pillarCd, PILLAR_CD);   // (Caleb) the staff greys out until the pillar is ready
+    pillarCd -= dt; if (RW.v4noCd) pillarCd = Math.min(pillarCd, 0); if (holding() && RW.v4cue) RW.v4cue.cool(pillarCd, PILLAR_CD);   // (Caleb) the staff greys out until the pillar is ready
     if (holding() && I && I.act && !blocked && !P.dead) {
       if (I.act('attack')) { castT -= dt; if (castT <= 0) { castT = 0.24; cast(now); } } else castT = 0;
       if (I.actHit && I.actHit('use') && !CIRCLES.some((q) => q.charging)) circle(); if (I.act('use')) I.__v4eat = true;

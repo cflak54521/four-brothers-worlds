@@ -277,7 +277,7 @@
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
     if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 2.5; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
-    parryT -= dt; parryCd -= dt;
+    parryT -= dt; parryCd -= dt; if (RW.v4noCd) parryCd = Math.min(parryCd, 0);
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
     fastT -= dt;

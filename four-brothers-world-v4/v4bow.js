@@ -225,7 +225,7 @@
       cn.sting = { t: 0, x0: tail.x, y0: tail.y, e: tgt || null, hit: false, poison: 0 }; if (has('venom')) cn.venom = { t: 0, n: 0, e: tgt || null }; }   /* then poison stars pour onto it */
   }
   function stepCons(dt) {
-    rCd -= dt; dimHold = Math.max(0, dimHold - dt); cineHold = Math.max(0, cineHold - dt); if (shock) { shock.t += dt; if (shock.t > 0.9) shock = null; }
+    rCd -= dt; if (RW.v4noCd) rCd = Math.min(rCd, 0); dimHold = Math.max(0, dimHold - dt); cineHold = Math.max(0, cineHold - dt); if (shock) { shock.t += dt; if (shock.t > 0.9) shock = null; }
     const chK = rHold > 0.15 && rCd <= 0 && holding() ? Math.min(1, (rHold - 0.15) / CHARGE) : 0;   /* the screen slowly darkens as you charge */
     const dimTo = chK > 0 ? 0.25 + 0.6 * chK : (dimHold > 0 || CONS.some((cn) => cn.st !== 'done')) ? 0.78 : 0; dim += (dimTo - dim) * Math.min(1, dt * (chK > 0 ? 6 : 3));
     cine += ((cineHold > 0 ? 1 : 0) - cine) * Math.min(1, dt * 5); chargeK = chK;
