@@ -419,6 +419,7 @@
       if (w === wHover && w !== pickI && r > 12) c = c.map((v) => v + 9);
       { let aa = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot) - Math.PI / n; aa = ((aa % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n); const off = Math.min(aa, 2 * Math.PI / n - aa) * r; if (off < 0.7 && r > 12) c = [110, 118, 140]; }   /* silver seams between the sides */
       if (lip) c = w === pickI ? [200, 225, 255] : [150 + lit * 80, 158 + lit * 80, 180 + lit * 70]; if (edge) c = [24, 26, 40];
+      { const desc = wHover >= 0 ? wHover : pickI; if (w === desc && r > 12) { let aa = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot) - Math.PI / n; aa = ((aa % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n); const off = Math.min(aa, 2 * Math.PI / n - aa) * r; if (off < 1.3 || r < 13.5 || lip) c = [235, 242, 255]; } }   /* (Caleb) the side the tip talks about is outlined */
       put(px, py, c); }
     // each side's stars, small (bright stars bigger)
     ORDER.forEach((key2, i) => { const C = SKY[key2], a = midA(i, wRot), cx = WC + Math.cos(a) * 23, cy = WC + Math.sin(a) * 23, S = 12, sel = i === pickI;
@@ -441,18 +442,44 @@
   }
   ON_PICK = () => { wFlash = 1; };
   wcv.addEventListener('mouseenter', () => (wOver = true));
-  wcv.addEventListener('mouseleave', () => { wOver = false; wHover = -1; RW.v4leghelp && RW.v4leghelp.peek(null); });
-  wcv.addEventListener('mousemove', (e) => { const r = wcv.getBoundingClientRect(), w = wedgeAt((e.clientX - r.left) / r.width * WL, (e.clientY - r.top) / r.height * WL); if (w !== wHover) { wHover = w; const key = ORDER[w];
-    if (RW.v4leghelp) RW.v4leghelp.peek(w < 0 ? null : SKY[key].name + ' \u00B7 ' + SUM[key][0], w < 0 ? [] : [SUM[key][1], 'Wait after: ' + consCd(key) + ' s' + (w === pickI ? '  \u00B7  chosen' : '  \u00B7  scroll to choose')]); } });
+  wcv.addEventListener('mouseleave', () => { wOver = false; wHover = -1; });
+  wcv.addEventListener('mousemove', (e) => { const r = wcv.getBoundingClientRect(), w = wedgeAt((e.clientX - r.left) / r.width * WL, (e.clientY - r.top) / r.height * WL); if (w !== wHover) wHover = w; });
   wcv.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });   /* clicking the wheel doesn't shoot */
   wcv.addEventListener('contextmenu', (e) => e.preventDefault());
+  // ---------------- the tip above the wheel (Caleb 2026-12-20): always shows what the chosen constellation does ----------------
+  // its star picture, name and job, and a silver line down to its side of the wheel (the chosen one is under the pointer
+  // at the top); hovering another side shows that one instead, with the line moving to it
+  const tipEl = document.createElement('div'); tipEl.id = 'v4constip';
+  tipEl.style.cssText = 'position:absolute;z-index:6;pointer-events:none;display:none;font-family:VT323,monospace;color:#e8dcc8;background:rgba(10,10,20,.82);box-shadow:0 0 0 2px rgba(6,6,12,.7),inset 0 0 0 1px rgba(150,170,255,.45);padding:4px 8px 5px 6px;width:250px;line-height:1.05';
+  const tipPic = document.createElement('canvas'); tipPic.width = 30; tipPic.height = 22; tipPic.style.cssText = 'float:left;width:60px;height:44px;image-rendering:pixelated;margin:2px 7px 0 0';
+  const tipTxt = document.createElement('div'); tipEl.append(tipPic, tipTxt);
+  const link = document.createElement('canvas'); link.id = 'v4conslink'; link.style.cssText = 'position:absolute;z-index:6;pointer-events:none;display:none;image-rendering:pixelated';
+  let tipKey = '';
+  function drawTip(key, chosen) { const C = SKY[key], x = tipPic.getContext('2d'); x.clearRect(0, 0, 30, 22); x.fillStyle = '#05060f'; x.fillRect(0, 0, 30, 22);
+    const pts = C.st.map(([sx, sy]) => [2 + sx * 26, 2 + sy * 18]); x.fillStyle = 'rgba(120,150,230,0.8)';
+    C.ln.forEach(([a, b]) => { const [ax, ay] = pts[a], [bx, by] = pts[b], L = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let k = 0; k <= L; k++) x.fillRect(Math.round(ax + (bx - ax) * k / L), Math.round(ay + (by - ay) * k / L), 1, 1); });
+    C.st.forEach(([sx, sy, mg], k) => { const [px, py] = pts[k]; x.fillStyle = '#ffffff'; x.fillRect(Math.round(px), Math.round(py), 1, 1); if (mg <= 2) { x.fillStyle = 'rgba(210,225,255,0.7)'; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oy]) => x.fillRect(Math.round(px) + ox, Math.round(py) + oy, 1, 1)); } });
+    tipTxt.innerHTML = '<div style="color:#cfe0ff;font-size:17px">' + C.name + ' <span style="color:#9ab0e8">\u00B7 ' + SUM[key][0] + '</span></div><div style="font-size:15px">' + SUM[key][1] + '</div><div style="font-size:14px;color:#a8a0b8">' + (chosen ? 'Right click to throw \u00B7 ' : 'Scroll to choose \u00B7 ') + consCd(key) + ' s wait</div>'; }
+  function placeTip() { if (!wcv.parentNode) return; if (!tipEl.parentNode) wcv.parentNode.append(link, tipEl);
+    const i = wHover >= 0 ? wHover : pickI, key = ORDER[i], chosen = i === pickI, k2 = key + chosen;
+    if (k2 !== tipKey) { tipKey = k2; drawTip(key, chosen); }
+    const pr = wcv.parentNode.getBoundingClientRect(), wr = wcv.getBoundingClientRect(), U = wr.width / (WL * WSC) || 1, left = 8, bottom = Math.round((pr.bottom - wr.top) / U + 16);   /* U: the HUD's own scale (page px per screen px) */
+    tipEl.style.left = left + 'px'; tipEl.style.bottom = bottom + 'px'; tipEl.style.display = 'block';
+    // the line: from under the tip's picture down to the side's stars on the wheel
+    const tr = tipEl.getBoundingClientRect(), sc = wr.width / WL, a = midA(i, wRot), sxp = wr.left + (WC + Math.cos(a) * 23) * sc, syp = wr.top + (WC + Math.sin(a) * 23) * sc, fx = tr.left + 34 * U, fy = tr.bottom + 1;
+    const x0 = Math.min(fx, sxp) - 4, y0 = Math.min(fy, syp) - 4, w = Math.ceil((Math.abs(sxp - fx) + 8) / U), h = Math.ceil((Math.abs(syp - fy) + 8) / U), Z = 2;
+    link.width = Math.max(1, Math.ceil(w / Z)); link.height = Math.max(1, Math.ceil(h / Z)); link.style.width = link.width * Z + 'px'; link.style.height = link.height * Z + 'px';
+    link.style.left = Math.round((x0 - pr.left) / U) + 'px'; link.style.top = Math.round((y0 - pr.top) / U) + 'px'; link.style.display = 'block';
+    const lx = link.getContext('2d'), ax = (fx - x0) / U / Z, ay = (fy - y0) / U / Z, bx = (sxp - x0) / U / Z, by = (syp - y0) / U / Z, L = Math.ceil(Math.hypot(bx - ax, by - ay)), now = performance.now() / 1000;
+    lx.clearRect(0, 0, link.width, link.height); for (let k = 0; k <= L; k++) { const u = k / L, on = ((k + Math.floor(now * 10)) % 4) !== 0; lx.fillStyle = on ? (chosen ? '#dfe8ff' : '#9ab0e8') : 'rgba(150,170,255,0.35)'; lx.fillRect(Math.round(ax + (bx - ax) * u), Math.round(ay + (by - ay) * u), 1, 1); }
+    lx.fillStyle = '#ffffff'; lx.fillRect(Math.round(bx) - 1, Math.round(by), 3, 1); lx.fillRect(Math.round(bx), Math.round(by) - 1, 1, 3); }   /* a little star where it touches the wheel */
   let wLast = performance.now();
   function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
     try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
       if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
         if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
-        wcv.style.display = 'block'; drawWheel(dt); }
-      else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; if (wOver) { wOver = false; RW.v4leghelp && RW.v4leghelp.peek(null); } }
+        wcv.style.display = 'block'; drawWheel(dt); placeTip(); }
+      else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; tipEl.style.display = 'none'; link.style.display = 'none'; wOver = false; wHover = -1; }
     } catch (e) { /* only the HUD */ }
     requestAnimationFrame(wTick); }
   requestAnimationFrame(wTick);
