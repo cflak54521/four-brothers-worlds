@@ -10,7 +10,7 @@
   const MOVES = {
     v4_heirloom: ['Heirloom of the Drowned King', [['L', 'Click', 'Combo: upslash, wide spin, then throw the blade on a chain (click again to snap it)'], ['R', 'Hold', 'Ghost swords stream out to the mouse and back (hits heal you)'], ['LR', 'Both', 'Parry: block a hit, shockwave, enemies slow down']]],
     v4_runestaff: ['Staff of the Drowned King', [['L', 'Hold', 'Orbs of rune light (3 a cast, 4 mana)'], ['R', 'Hold', 'Charge the rune circle (up to 9 s, you float), let go: the void pillar falls (800 to 4,000; 40 mana, 6 s wait)']]],
-    v4_lastconst: ['The Last Constellation', [['L', 'Click', 'Shoot an arrow of light (uses arrows)'], ['L', 'Hold', 'Charge up to 3 s, let go: a comet, stars rain down'], ['R', 'Hold', 'Gather 5 to 20 stars (3 s), let go: a constellation that bursts and homes in (6 s wait)']]],
+    v4_lastconst: ['The Last Constellation', [['L', 'Click', 'Shoot an arrow of light (uses arrows)'], ['L', 'Hold', 'Charge up to 3 s, let go: a comet, stars rain down'], ['R', 'Hold', 'Throw the constellation you picked (scroll to pick, wheel by the mana crystal; 3 to 15 s wait)']]],
     v4_aegis: ['The Abyssal Aegis', [['L', 'Click', 'Shield bash: dash forward, knock enemies away'], ['R', 'Click', 'Ground slam: leap and slam down, a huge shockwave; heals 10%'], ['', 'Block', 'Front hits do half; a hit just after a bash is a perfect block: no damage + counter']]],
     v4_heartrender: ['The Heartrender', [['L', 'Click', 'Throw 3 hunting blades (every 5th throw bursts into fangs)'], ['R', 'Hold', 'Blood Orbit: blades spin round you, more the longer you hold (up to 12); let go to fire them']]],
     crown: ['Crown of the Drowned King', [['', 'Worn', '12 blades circle above your head and strike enemies within 3 blocks']]] };
@@ -36,7 +36,11 @@ body.v4bagopen #v4leg{display:none}`;
   // bottom right, just above the Bag / Map / Settings buttons (the middle bottom is where the game's tips show)
   function place() { const bs = [...document.querySelectorAll('button')].filter((b) => /^(Bag|Map|Field Guide|Controls|Settings)\b/.test(b.textContent || '') && b.offsetParent); let top = window.innerHeight - 90;
     bs.forEach((b) => { const r = b.getBoundingClientRect(); if (r.top > window.innerHeight * 0.5) top = Math.min(top, r.top); }); box.style.bottom = Math.round(window.innerHeight - top + 8) + 'px'; }
+  // (this site) another part of the HUD can show its own lines here for a moment (the constellation wheel's summaries)
+  let peek = null, peekWas = null; RW.v4leghelp = { peek(title, lines) { peek = title ? [title, lines] : null; } };
   function tick() { try { const id = (RW.game && RW.game.playing && !P.dead) ? which() : null;
+      if (peek !== peekWas) { peekWas = peek; if (peek) { box.innerHTML = '<div class="t">' + peek[0] + '</div>' + peek[1].map((l) => '<div class="m"><span>' + l + '</span></div>').join(''); box.classList.remove('small'); box.style.opacity = '1'; } else cur = '__redo'; }
+      if (peek) { box.style.display = 'block'; place(); requestAnimationFrame(tick); return; }
       if (id !== cur) { cur = id; if (id) { render(id); shownAt = performance.now(); full = true; } }
       if (!id) box.style.display = 'none'; else { box.style.display = 'block'; place(); if (full && performance.now() - shownAt > 6000) full = false; box.classList.toggle('small', !full); box.style.opacity = full ? '1' : '0.8'; }
     } catch (e) { /* only a hint */ } requestAnimationFrame(tick); }
@@ -46,5 +50,5 @@ body.v4bagopen #v4leg{display:none}`;
     try { const id = it && (it.id === (RW.v4crown && RW.v4crown.ID) ? 'crown' : it.id); if (MOVES[id]) { const tip = document.getElementById('tooltip'); if (tip && !tip.querySelector('.v4legtip')) { const d = document.createElement('div'); d.className = 'v4legtip'; d.style.cssText = 'margin-top:6px;color:#d8c0ff;font-size:13px;line-height:15px';
       d.innerHTML = MOVES[id][1].map(([b, w, t]) => '<div><b style="color:#ffd98a">' + (b === 'L' ? 'Left ' : b === 'R' ? 'Right ' : b === 'LR' ? 'Left + right ' : '') + w.toLowerCase() + ':</b> ' + t + '</div>').join(''); tip.append(d); } } } catch (e) { /* tooltip still shows */ }
     return r; }; }
-  RW.v4leghelp = { MOVES };
+  RW.v4leghelp.MOVES = MOVES;   /* (this site) keeps peek() */
 })(window.RW);
