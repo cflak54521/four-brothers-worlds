@@ -765,3 +765,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 19:42 Caleb: the bow still does an effect when things run into it (ask what); the shield jump much much higher and the
   dash further. 19:43: after making all this live: add more trinkets (movement speed and much more) and more random
   structures underground.
+- 19:45 Caleb sent a 'weird water bug' screenshot (dark cave, odd water surface lines) - asked for details.
+- 19:49 Caleb: work on the Leviathan after the next thing.
+- Shield (wip): slam = hold right to charge 2 s, leap 8-30 blocks (5 below a roof), from the air straight down, lands
+  harder from higher with cracks in a wider circle; bash: 14 blocks (held at speed 0.24 s), stuns 1.2 s (not big ones).
+  Found: the rock's 'full stop when you let go' cancelled every weapon dash unless a direction was held: fixed with a
+  short dash window (P.v4dashUntil).
