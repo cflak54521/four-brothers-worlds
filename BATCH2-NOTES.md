@@ -746,3 +746,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   with charge up to 30 blocks, or stops 5 blocks below a roof; no stone pillars; from the air the slam dives straight
   down. Sword parry grander: time slows, a huge counter-slash, a ring of ghost swords bursts out, a ring of light + big sound.
   (Staff/shuriken/bow question box failed: re-ask.)
+- 19:18 "make sure all the weapons work very well under water": tested every legendary attack on land vs under water
+  (pinned, camera snapped): all hit with similar damage (sword 3664/4512, staff orbs 2377/2446, beam 1490/1424, bow click
+  539/692, comet 5812/2643 (random rain), bash 1953/2751, shuriken 695/679, orbit 851/872). Under water the hero is hard to
+  see in deep dark water behind effects (asked).
+- 19:21 Caleb: after it's all made, make a spreadsheet explaining all the attacks and ultimates.
