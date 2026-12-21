@@ -27,7 +27,7 @@
     const Ctor = WD.fg.constructor, fg = new Ctor(PW * PH).fill(MARBLE);
     for (let y = TOP; y < FLOOR; y++) for (let x = PAD; x < PAD + LEN; x++) fg[y * PW + x] = STILL;
     const ax = PAD + LEN - 14, ay = FLOOR - 5; for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) fg[(ay + y) * PW + ax + x] = HIDE;
-    const pf = { li: f.li, kind: f.kind, x: PW / 2, y: (TOP + FLOOR) / 2, rw: LEN / 2, rh: (FLOOR - TOP) / 2, floorY: FLOOR, iy: null, iw: 0, anvil: { x: ax, y: ay }, door: null, steps: [], id: f.id, pocket: true };
+    const pf = { li: f.li, kind: f.kind, x: PW / 2, y: PH / 2, rw: PW / 2, rh: PH / 2,   /* the whole hall, pits included */ floorY: FLOOR, iy: null, iw: 0, anvil: { x: ax, y: ay }, door: null, steps: [], id: f.id, pocket: true };
     Object.assign(WD, { W: PW, H: PH, fg, bg: new Ctor(PW * PH), meta: Object.assign({}, save.meta, { v4forges: [pf], v4hall: null }), explored: new Uint8Array(PW * PH), skyTop: new Int16Array(PW), plant: new Map(), wActive: new Set() });
     try { WD.recalcSky && WD.recalcSky(); } catch (e) { /* */ } if (WD.light) WD.light.w = 0;
     E.enemies = []; E.boss = null;
@@ -41,7 +41,7 @@
     Object.assign(WD, { W: s.W, H: s.H, fg: s.fg, bg: s.bg, meta: s.meta, explored: s.explored, skyTop: s.skyTop, plant: s.plant, wActive: s.wActive });
     try { WD.recalcSky && WD.recalcSky(); } catch (e) { /* */ } if (WD.light) WD.light.w = 0;
     E.enemies = s.enemies || []; E.boss = s.boss || null;
-    IN = null; document.body.classList.remove('v4pocket');
+    IN = null; document.body.classList.remove('v4pocket'); document.body.classList.remove('v4pkfar');
     place((d.x + d.side * 6) * TS, (f.floorY - 1) * TS - P.h - 2); rip = 1.2; snd('enter');
   }
   function place(x, y) { P.x = x; P.y = y; P.vx = 0; P.vy = 0; try { const v = RW.view, cam = RW.cam; cam.x = P.x + P.w / 2 - v.w / 2; cam.y = P.y + P.h / 2 - v.h / 2; } catch (e) { /* */ } }
@@ -55,7 +55,7 @@
   // hurt: the screen's edge goes red; a death sends you back to the start of the hall instead
   const bHurt = P.hurt; P.hurt = function (d) { if (IN && typeof d === 'number' && d > 0 && !P.god) { red = 1; if (P.hp - d <= 0) { P.hp = P.maxHp ? P.maxHp() : 100; place(IN.sx, IN.sy); rip = 1.2; snd('enter'); return; } } return bHurt.apply(this, arguments); };
   // the whole screen goes quiet: no GUI in the hall
-  const css = document.createElement('style'); css.textContent = 'body.v4pocket #hud, body.v4pocket .v4crys, body.v4pocket #v4pins, body.v4pocket #v4cq, body.v4pocket #v4depth, body.v4pocket #v3mini, body.v4pocket #v3minibtn, body.v4pocket #helpbtns, body.v4pocket #v2coins, body.v4pocket #v4leghelp, body.v4pocket .v4leghelp, body.v4pocket #held { visibility: hidden !important; }';
+  const css = document.createElement('style'); css.textContent = 'body.v4pocket #hud, body.v4pocket .v4crys, body.v4pocket #v4pins, body.v4pocket #v4cq, body.v4pocket #v4depth, body.v4pocket #v3mini, body.v4pocket #v3minibtn, body.v4pocket #helpbtns, body.v4pocket #v2coins, body.v4pocket #v4leghelp, body.v4pocket .v4leghelp, body.v4pocket #held, body.v4pocket.v4pkfar #v4voice { visibility: hidden !important; }';
   document.head.append(css);
 
   // ---------------- the traps: about 6, rare and sudden ----------------
@@ -73,15 +73,18 @@
       if (q.fell && !q.hurt && feet() > fy + 2 * TS && P.vy >= 0 && Math.abs(px - (q.x0 + 2) * TS) < 2.5 * TS) { q.hurt = true; hit(20); } }
     if (q.kind === 'beam') { q.bx -= 340 * dt; if (Math.abs(px - q.bx) < 10 && feet() > fy - TS * 1.2) hit(35); if (q.bx < px - 30 * TS || q.t > 6) q.st = 'done'; if (!q.hm) { q.hm = true; snd('beam'); } }
   }
+  // (Caleb: keep everything pixel art) traps drawn with whole pixels only
+  const R2 = (g, x, y, w, h, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   function trapDraw(g, q, cam) {
-    if (q.st !== 'go') return; const fy = FLOOR * TS - cam.y; g.save();
-    if (q.kind === 'spikes') { const up = q.t < 0.35 ? 0 : q.t < 0.45 ? (q.t - 0.35) / 0.1 : q.t < 1.3 ? 1 : Math.max(0, 1 - (q.t - 1.3) / 0.3), x0 = q.at - 2 * TS - cam.x;
-      for (let i = 0; i < 9; i++) { const x = x0 + i * 7, h = 14 * up; g.fillStyle = '#1a1a26'; g.beginPath(); g.moveTo(x, fy); g.lineTo(x + 3, fy - h); g.lineTo(x + 6, fy); g.fill(); g.fillStyle = '#8ab0ff'; g.globalAlpha = 0.6 * up; g.fillRect(x + 3, fy - h, 1, 2); g.globalAlpha = 1; } }
-    if (q.kind === 'blade' && q.bx != null) { const px = q.at - cam.x, py = fy - 14 * TS, bx = q.bx - cam.x, by = q.by - cam.y; g.strokeStyle = 'rgba(120,140,200,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py); g.lineTo(bx, by); g.stroke();
-      g.translate(bx, by); g.rotate(-q.a); g.fillStyle = '#20202c'; g.beginPath(); g.arc(0, 0, 14, 0.15 * Math.PI, 0.85 * Math.PI); g.lineTo(0, 0); g.fill(); g.strokeStyle = '#9ab8ff'; g.globalAlpha = 0.7; g.beginPath(); g.arc(0, 0, 14, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
-    if (q.kind === 'fall') { const x = q.x0 * TS - cam.x; if (!q.fell) { g.strokeStyle = 'rgba(140,170,255,0.6)'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 6; k++) { g.moveTo(x + k * 11, fy); g.lineTo(x + k * 11 + 6, fy + 4 + (k % 2) * 3); } g.stroke(); }
-      else if (q.t < 1.6) { for (let k = 0; k < 4; k++) { const dy = (q.t - 0.5) * (q.t - 0.5) * 900; g.fillStyle = '#06060c'; g.fillRect(x + k * TS, fy + dy, TS - 1, TS - 1); g.fillStyle = 'rgba(120,150,255,0.5)'; g.fillRect(x + k * TS, fy + dy, TS - 1, 1); } } }
-    if (q.kind === 'beam') { const x = q.bx - cam.x; g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(x - 8, 0, x + 8, 0); gr.addColorStop(0, 'rgba(90,140,255,0)'); gr.addColorStop(0.5, 'rgba(200,225,255,0.9)'); gr.addColorStop(1, 'rgba(90,140,255,0)'); g.fillStyle = gr; g.fillRect(x - 8, fy - TS * 1.1, 16, TS * 1.1); g.fillStyle = '#ffffff'; g.fillRect(x - 0.5, fy - TS * 1.1, 1, TS * 1.1); }
+    if (q.st !== 'go') return; const fy = Math.round(FLOOR * TS - cam.y); g.save();
+    if (q.kind === 'spikes') { const up = q.t < 0.35 ? 0 : q.t < 0.45 ? (q.t - 0.35) / 0.1 : q.t < 1.3 ? 1 : Math.max(0, 1 - (q.t - 1.3) / 0.3), x0 = Math.round(q.at - 2 * TS - cam.x), H = Math.round(14 * up);
+      for (let i = 0; i < 9; i++) { const x = x0 + i * 7; for (let k = 0; k < H; k++) { const w = Math.max(1, Math.round(5 * (1 - k / 14))), xo = Math.floor((5 - w) / 2); R2(g, x + xo, fy - 1 - k, w, 1, k > H - 3 ? '#9ab8ff' : k % 3 ? '#1c2034' : '#2a3050'); } } }
+    if (q.kind === 'blade' && q.bx != null) { const px0 = Math.round(q.at - cam.x), py0 = fy - 14 * TS, bx = Math.round(q.bx - cam.x), by = Math.round(q.by - cam.y), n = Math.max(1, Math.round(Math.hypot(bx - px0, by - py0) / 3));
+      for (let k = 0; k <= n; k++) R2(g, px0 + (bx - px0) * k / n, py0 + (by - py0) * k / n, 1, 1, '#3a4468', 0.8);   // the chain, a dotted pixel line
+      for (let y = -14; y <= 14; y++) for (let x = -14; x <= 14; x++) { const d = Math.hypot(x, y); if (d > 14 || d < 4) continue; const an = Math.atan2(y, x) + q.a; if (Math.sin(an) < 0.25) continue; R2(g, bx + x, by + y, 1, 1, d > 12.5 ? '#9ab8ff' : (x + y) % 4 ? '#22283c' : '#2e3650'); } }   /* a half-moon blade of pixels */
+    if (q.kind === 'fall') { const x = Math.round(q.x0 * TS - cam.x); if (!q.fell) { for (let k = 0; k < 9; k++) R2(g, x + 4 + k * 7, fy + (k % 3), 1, 2 + (k % 2) * 2, '#7a9ae8', 0.8); }
+      else if (q.t < 1.6) { const dy = Math.round((q.t - 0.5) * (q.t - 0.5) * 900); for (let k = 0; k < 4; k++) { R2(g, x + k * TS, fy + dy, TS - 1, TS - 1, '#080a14'); R2(g, x + k * TS, fy + dy, TS - 1, 1, '#5a7ae0', 0.7); } } }
+    if (q.kind === 'beam') { const x = Math.round(q.bx - cam.x), h = Math.round(TS * 1.1); R2(g, x - 5, fy - h, 11, h, '#2a4aa0', 0.35); R2(g, x - 3, fy - h, 7, h, '#5a8ae8', 0.6); R2(g, x - 1, fy - h, 3, h, '#cfe0ff', 0.9); R2(g, x, fy - h, 1, h, '#ffffff', 1); }
     g.restore(); }
 
   // ---------------- every frame ----------------
@@ -97,6 +100,7 @@
         // the anvil was used: when its window closes, the way out rises from the floor in front of you
         if (U.open) { const ac = { x: (IN.pf.anvil.x + 4) * TS, y: (IN.pf.anvil.y + 1) * TS }; if (Math.hypot(ac.x - pcx(), ac.y - P.y) < 14 * TS) IN.sawModal = true; }
         else if (IN.sawModal && !IN.exit) { IN.exit = { x: Math.max((PAD + 3) * TS, Math.min(IN.pf.anvil.x * TS - 2 * TS, pcx() + (P.face || 1) * 5 * TS)), t: 0 };   /* in front of you, never inside the anvil */ snd('rise'); FX.shake && FX.shake(2, 2); }
+        { const ac = (IN.pf.anvil.x + 4) * TS; document.body.classList.toggle('v4pkfar', Math.abs(ac - pcx()) > 30 * TS); }   /* the rune keeper's words only near the anvil */
         if (IN.exit) { IN.exit.t += dt; if (IN.exit.t > 2.2 && Math.abs(pcx() - IN.exit.x) < 1.6 * TS) { leave(); } }
       }
     } catch (e) { console.warn('v4pocket', e); }
@@ -109,28 +113,34 @@
     g.save();
     try {
       if (IN) { const t = performance.now() / 1000, c = P.center(), fy = FLOOR * TS - cam.y;
-        // glossy black marble: a faint blue shine along the floor, brightest near you, and soft gloss streaks that slide past as you walk
-        for (let sx = -40; sx < g.canvas.width + 40; sx += 2) { const wx = sx + cam.x, d = Math.abs(wx - c.x) / TS; if (d > 26) continue; const a = 0.5 * (1 - d / 26); g.globalAlpha = a; g.fillStyle = '#5a7ae0'; g.fillRect(sx, fy, 2, 1); g.globalAlpha = a * 0.35; g.fillRect(sx, fy + 1, 2, 1); }
-        g.globalCompositeOperation = 'lighter'; for (let k = Math.floor((cam.x - 200) / 140); k < (cam.x + g.canvas.width + 200) / 140; k++) { const wx = k * 140 + ((k * 37) % 60), d = Math.abs(wx - c.x) / TS; if (d > 22) continue; const sx = wx - cam.x, a = 0.07 * (1 - d / 22); const gr = g.createLinearGradient(sx - 30, fy + 2, sx + 30, fy + 40); gr.addColorStop(0, 'rgba(120,150,255,0)'); gr.addColorStop(0.5, 'rgba(120,150,255,' + a + ')'); gr.addColorStop(1, 'rgba(120,150,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(sx - 30, fy + 2); g.lineTo(sx - 10, fy + 2); g.lineTo(sx + 30, fy + 40); g.lineTo(sx + 10, fy + 40); g.fill(); }
-        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        // (Caleb) everything glows slightly blue, the background too
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.fillStyle = 'rgb(7,13,34)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.fillStyle = 'rgb(4,8,20)'; g.fillRect(0, fy, g.canvas.width, g.canvas.height - fy);
+        // glossy black marble: a faint blue shine line along the floor, brightest near you, and pixel gloss streaks that slide past as you walk
+        g.globalCompositeOperation = 'source-over';
+        for (let sx = -40; sx < g.canvas.width + 40; sx += 2) { const wx = sx + cam.x, d = Math.abs(wx - c.x) / TS; if (d > 26) continue; const a = 0.55 * (1 - d / 26); R2(g, sx, fy, 2, 1, '#5a7ae0', a); R2(g, sx, fy + 1, 2, 1, '#5a7ae0', a * 0.35); }
+        for (let k = Math.floor((cam.x - 200) / 140); k < (cam.x + g.canvas.width + 200) / 140; k++) { const wx = k * 140 + ((k * 37) % 60), d = Math.abs(wx - c.x) / TS; if (d > 22) continue; const sx = Math.round(wx - cam.x), a = 0.16 * (1 - d / 22); for (let j = 0; j < 30; j++) R2(g, sx + j, fy + 3 + j, 2, 1, '#7a9aff', a * (1 - Math.abs(j - 15) / 15)); }
+        g.globalAlpha = 1;
         // you, faintly lit in the blue
         try { E.drawPlayer(g, cam, P, P.look, {}); } catch (e) { /* */ }
         IN.traps.forEach((q) => trapDraw(g, q, cam));
-        if (IN.exit) { const k = Math.min(1, IN.exit.t / 2.2), ex = IN.exit.x - cam.x, h = 9 * TS * k; g.fillStyle = '#0a0a14'; g.beginPath(); g.ellipse(ex, fy - h / 2, 4.5 * TS, h / 2, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(140,180,255,' + (0.4 + 0.4 * Math.sin(t * 3)) + ')'; g.lineWidth = 1.5; g.stroke();
-          g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2 + t * 0.4, rx = ex + Math.cos(an) * 3.4 * TS, ry = fy - h / 2 + Math.sin(an) * h / 2 * 0.76; g.fillStyle = '#9ad0ff'; g.globalAlpha = k; g.fillRect(rx - 1, ry - 1, 2, 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+        if (IN.exit) { const k = Math.min(1, IN.exit.t / 2.2), ex = Math.round(IN.exit.x - cam.x), W = 3 * TS, H = 5 * TS, top = fy - Math.round(H * k);   /* (Caleb) a simple pixel door, rising from the floor */
+          g.save(); g.beginPath(); g.rect(ex - W / 2 - 4, fy - H - 6, W + 8, H + 6); g.clip();
+          R2(g, ex - W / 2 - 3, top - 3, W + 6, H + 3, '#3a4468'); R2(g, ex - W / 2 - 2, top - 2, W + 4, H + 2, '#1a2034'); R2(g, ex - W / 2, top, W, H, '#0c1020');
+          R2(g, ex - W / 2 + 4, top + 4, W / 2 - 6, H / 2 - 6, '#141a30'); R2(g, ex + 2, top + 4, W / 2 - 6, H / 2 - 6, '#141a30'); R2(g, ex - W / 2 + 4, top + H / 2 + 2, W / 2 - 6, H / 2 - 8, '#141a30'); R2(g, ex + 2, top + H / 2 + 2, W / 2 - 6, H / 2 - 8, '#141a30');
+          R2(g, ex + W / 2 - 9, top + H / 2, 3, 3, '#9ab8ff', 0.6 + 0.4 * Math.sin(t * 3)); g.restore(); }
       }
       // the water ripple when you pass through a door
       if (rip > 0) { const k = rip / 1.2, W = g.canvas.width, H = g.canvas.height, tt = performance.now() / 1000; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         for (let y = 0; y < H; y += 3) { const off = Math.sin(y * 0.06 + tt * 9) * 10 * k * (W / 640); g.drawImage(g.canvas, 0, y, W, 3, off, y, W, 3); }
         g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25 * k; g.fillStyle = '#3a6ad0'; g.fillRect(0, 0, W, H); }
       // hurt in the hall: the edge of the screen goes red
-      if (IN && red > 0) { const W = g.canvas.width, H = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(200,0,0,0)'); gr.addColorStop(1, 'rgba(200,0,0,' + (0.65 * red) + ')'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+      if (IN && red > 0) { const W = g.canvas.width, H = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const st = Math.max(4, Math.round(W / 160)); for (let i = 0; i < 6; i++) { const a = 0.6 * red * (1 - i / 6), o = i * st; g.globalAlpha = a; g.fillStyle = '#c00000'; g.fillRect(o, o, W - o * 2, st); g.fillRect(o, H - o - st, W - o * 2, st); g.fillRect(o, o + st, st, H - o * 2 - st * 2); g.fillRect(W - o - st, o + st, st, H - o * 2 - st * 2); } }   /* stepped, like pixels */
     } catch (e) { /* only a look */ } finally { g.restore(); }
     return r;
   };
   // the faint blue light that leaks from a forge door in the world
   const bUnder = FX.drawUnder;
-  FX.drawUnder = function (g, cam) { const r = bUnder.apply(this, arguments); if (IN || !WD.def || WD.def.id !== 'rock') return r; try { (FO.list() || []).forEach((f) => { if (!f.noAnvil || !f.door) return; const d = f.door, x = (d.x + 0.5) * TS - cam.x, y = (d.y + 0.5) * TS - cam.y; if (x < -200 || y < -200 || x > g.canvas.width + 200 || y > g.canvas.height + 200) return; const gr = g.createRadialGradient(x, y, 4, x, y, 90); gr.addColorStop(0, 'rgba(90,150,255,0.18)'); gr.addColorStop(1, 'rgba(90,150,255,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - 90, y - 90, 180, 180); g.restore(); FX.light && FX.light((d.x + 0.5) * TS, (d.y + 0.5) * TS, 0.15, 0.3, 0.7); }); } catch (e) { /* */ } return r; };
+  FX.drawUnder = function (g, cam) { const r = bUnder.apply(this, arguments); if (IN || !WD.def || WD.def.id !== 'rock') return r; try { (FO.list() || []).forEach((f) => { if (!f.noAnvil || !f.door) return; const d = f.door, x = (d.x + 0.5) * TS - cam.x, y = (d.y + 0.5) * TS - cam.y; if (x < -200 || y < -200 || x > g.canvas.width + 200 || y > g.canvas.height + 200) return; FX.light && FX.light((d.x + 0.5) * TS, (d.y + 0.5) * TS, 0.18, 0.36, 0.85);   /* the game's own (pixel) light */ }); } catch (e) { /* */ } return r; };
 
   // ---------------- sounds ----------------
   function snd(n) { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
