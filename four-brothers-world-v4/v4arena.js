@@ -56,15 +56,19 @@
   function dummy(x, y, k, fly) { const e = E.spawnEnemy('v4_dummy', x, y); if (!e) return null; e.v4k = k; e.w = 18 * k; e.h = 34 * k; e.hp = e.maxhp = 1e12; e.harmless = true; e.customDraw = true; e.showBar = 0; e.homeX = x; e.homeY = y; e.noGrav = !!fly; e.v4arena = true; e.v3summon = true; return e; }
   function fillZones(all) {
     if (!IN) return; const L = pool();
-    ZONES.forEach((Z, z) => { const have = IN.spawned[z].filter((e) => !e.dead && E.enemies.includes(e)); IN.spawned[z] = have; const x0 = zx(z) + 3 * TS, w = (ZW - 6) * TS;
-      if (!all) return;   /* (Caleb 23:58) only dummies in here: nothing to refill */
-      if (Z.k === 'e') { const n = Z.c, plat = (x) => x > zx(z) + 36 * TS && x < zx(z) + 57 * TS; let k = 0; for (let i = 0; i < n * 3 && k < n; i++) { const x = x0 + (n === 1 ? w * 0.3 : (k + 0.5) / n * w * (n > 10 ? 1 : 0.55)); if (plat(x) && n > 1) { k++; continue; } have.push(dummy(x, floorY - 34, 1, false)); k++; } }   /* dummies instead of enemies (Caleb 23:58) */
+    IN.want = IN.want || [];
+    ZONES.forEach((Z, z) => { let have = IN.spawned[z].filter((e) => !e.dead && E.enemies.includes(e)); const x0 = zx(z) + 3 * TS, w = (ZW - 6) * TS;
+      // the game drops anything over 75 blocks from you, so a zone is rebuilt whenever you come near and some are missing
+      const near = Math.abs(zx(z) + ZW * TS / 2 - (P.x + P.w / 2)) < 66 * TS; if (!near && !all) { IN.spawned[z] = have; return; }
+      if (!all && have.length >= (IN.want[z] || 0)) { IN.spawned[z] = have; return; }
+      have.forEach((e) => { e.dead = true; }); E.enemies = E.enemies.filter((e) => !have.includes(e)); have = []; IN.spawned[z] = have;
+      if (Z.k === 'e') { const n = Z.c, plat = (x) => x > zx(z) + 35 * TS && x < zx(z) + 58 * TS, free = []; for (let x = x0; x < x0 + w; x += TS) if (!plat(x)) free.push(x); for (let k = 0; k < n; k++) { const x = n === 1 ? x0 + w * 0.3 : free[Math.min(free.length - 1, Math.floor((k + 0.5) / n * free.length))]; const d0 = dummy(x, floorY - 34, 1, false); if (d0 && n > 1) d0.v4group = z; have.push(d0); } }   /* dummies instead of enemies (Caleb 23:58), spread over the free floor; a group shows one combined number */
       else if (Z.k === 'fly') [[0.15, 6], [0.4, 12], [0.65, 18], [0.88, 9]].forEach(([u, h]) => have.push(dummy(x0 + u * w, floorY - h * TS, 1, true)));
       else if (Z.k === 'boss') have.push(dummy(x0 + w / 2 - 9 * 8, floorY - 34 * 8, 8, false));
       else if (Z.k === 'row') for (let i = 0; i < 6; i++) have.push(dummy(x0 + 6 * TS + i * 7 * TS, floorY - 34, 1, false));
       else if (Z.k === 'water') { const px = zx(z) + 20 * TS; have.push(dummy(px + 5 * TS, floorY + 3 * TS, 1, true)); have.push(dummy(px + 13 * TS, floorY + 2 * TS, 1, true));
       }   /* no fish: only dummies (Caleb 23:58) */
-    }); }
+      IN.want[z] = have.length; }); }
   function resetZones() { if (!IN) return; E.enemies.filter((e) => e.v4arena).forEach((e) => { e.dead = true; }); E.enemies = E.enemies.filter((e) => !e.v4arena); IN.spawned = ZONES.map(() => []); fillZones(true); IN.dmg = []; IN.total = 0; }
   // ---------------- while inside ----------------
   let respawnT = 0;
@@ -123,7 +127,9 @@
         g.restore(); } catch (e) { /* only a look */ } return bU2.apply(this, arguments); }; }
   const SIGN = ZONES.map((Z) => { const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = '16px VT323, monospace'; const w = Math.ceil(x.measureText(Z.n).width) + 10; c.width = w; c.height = 18; x.font = '16px VT323, monospace'; x.textBaseline = 'top'; x.fillStyle = 'rgba(20,20,26,0.75)'; x.fillRect(0, 0, w, 18); x.fillStyle = '#f0f0f4'; x.fillText(Z.n, 5, 1); return c; });
   { const bO = FX.drawOver; FX.drawOver = function (g, cam) { const r = bO.apply(this, arguments);
-      if (IN) try { ZONES.forEach((Z, z) => { const c = SIGN[z], x = Math.round(zx(z) + ZW * TS / 2 - cam.x - c.width / 2), y = Math.round(floorY - 9 * TS - cam.y); g.save(); g.imageSmoothingEnabled = false; g.drawImage(c, x, y); g.restore(); }); } catch (e) { /* */ }   /* the zone names, drawn once as pictures */
+      if (IN) try { ZONES.forEach((Z, z) => { const grp = E.enemies.filter((e) => e.v4group === z && !e.dead); if (grp.length) { const dps = grp.reduce((a, e) => a + (e.__dps || 0), 0), tot = grp.reduce((a, e) => a + (e.__tot || 0), 0), x = Math.round(zx(z) + ZW * TS / 2 - cam.x), y = Math.round(floorY - 6 * TS - cam.y);   /* (Caleb) one combined DPS for the whole group */
+          g.save(); g.font = '14px VT323, monospace'; g.textAlign = 'center'; const t = 'All ' + grp.length + ': DPS ' + Math.round(dps).toLocaleString() + '  \u00B7  total ' + Math.round(tot).toLocaleString(); g.fillStyle = '#0c0a10'; g.fillText(t, x + 1, y + 1); g.fillStyle = '#ffe9b0'; g.fillText(t, x, y); g.restore(); } });
+        ZONES.forEach((Z, z) => { const c = SIGN[z], x = Math.round(zx(z) + ZW * TS / 2 - cam.x - c.width / 2), y = Math.round(floorY - 9 * TS - cam.y); g.save(); g.imageSmoothingEnabled = false; g.drawImage(c, x, y); g.restore(); }); } catch (e) { /* */ }   /* the zone names, drawn once as pictures */
       return r; }; }
   // ---------------- upbeat training music (Caleb) ----------------
   if (RW.audio && RW.audio.tick) { const AU = RW.audio, bT = AU.tick; let next = 0, step = 0; const BPM = 124, S16 = 60 / BPM / 4, SC = [0, 3, 5, 7, 10, 12, 15], BASS = [0, 0, 7, 5, 3, 3, 5, 7];
