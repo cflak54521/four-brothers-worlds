@@ -62,6 +62,9 @@
   // (Caleb) a big thunder strike: a split-second crack, then thunder that rolls for seconds
   L.thunderStrike = function (C, t, out, k = 1) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 1400, 300, 0.12, 0.8); noise(0.14).connect(f); f.connect(gain(0.5 * k, 0.14, 0.001)); L.thud(C, t, out, 1.2 * k);
     const f2 = filt('lowpass', 500, 60, 6); noise(6.2).connect(f2); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); [[0.03, 0.7], [0.4, 0.35], [0.8, 0.5], [1.5, 0.28], [2.4, 0.34], [3.6, 0.16], [5.9, 0.0001]].forEach(([d, v]) => g.gain.exponentialRampToValueAtTime(v * k, t + d)); f2.connect(g); g.connect(out); };
+  // (Caleb 2026-12-21) the shuriken: a low metal shriek, and a deep wet tearing
+  L.shriek = function (C, t, out, k = 1, d = 0.9) { const { gain, osc, filt } = kit(C, t, out); [1, 2.71, 4.13].forEach((m, i) => { const o = osc(i ? 'triangle' : 'sawtooth', 92 * m, 70 * m, d); const lfo = C.createOscillator(), lg = C.createGain(); lfo.frequency.value = 7 + i * 2; lg.gain.value = 6 * m; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + d + 0.05); const bp = filt('bandpass', 400 + i * 200, 250 + i * 100, d, 4); o.connect(bp); bp.connect(gain([0.16, 0.1, 0.06][i] * k, d, 0.04)); }); };
+  L.wetTear = function (C, t, out, k = 1) { const { gain, noise, filt, osc } = kit(C, t, out); for (let i = 0; i < 4; i++) { const d0 = t + i * 0.06, f = filt('bandpass', 320 + Math.random() * 200, 120, 0.35, 2.5, d0); noise(0.4, d0).connect(f); f.connect(gain(0.22 * k, 0.4, 0.01, d0)); } const lp = filt('lowpass', 260, 90, 0.5); osc('sawtooth', 70, 30, 0.5).connect(lp); lp.connect(gain(0.2 * k, 0.5, 0.01)); L.thud(C, t, out, 0.8 * k); };
   // a void roaring down from above (before something lands)
   L.voidRoar = function (C, t, out, k = 1, d = 1.1) { L.fallRoar(C, t, out, 1.2 * k, d); const { gain, osc, filt } = kit(C, t, out); const lp = filt('lowpass', 500, 70, d); osc('sawtooth', 120, 24, d).connect(lp); osc('sawtooth', 61, 18, d).connect(lp); lp.connect(gain(0.2 * k, d, d * 0.85)); };   /* swells right up to the moment it lands */
   // a giant heartbeat: lub-dub, deep enough to feel
@@ -86,7 +89,7 @@
     staff: { chime: R('gong', 0.7, 55), pop: R('thud', 0.5), zap: R('crackLow', 0.8), crackle: R('crackLow', 0.5), shatter: R('stoneShatter'), stage: R('chordLow', 0.8, [49, 73.4, 98]), ready: R('chordLow', 1, [41.2, 49, 61.7, 73.4], 2.4), full: R('worldEnd', 0.8), stab: R('worldEnd', 1.1), descend: R('voidRoar', 1.3, 1.0), thunder: R('thunderStrike', 1.1), suck: R('suckLow'), whoosh: R('whooshLow'), bell: R('gong', 0.8, 36), choir: R('chordLow', 0.6, [41.2, 55, 61.7, 82.4], 1.2) },
     sword: { chime: R('ghostHowl', 0.7, 1.0), glass: R('stoneShatter', 0.9), ring: R('clang', 1, 62), swish: R('whooshLow', 1.1, 0.35), whoosh: R('whooshLow', 1.3, 0.5), impact: A2('quake', 0.6), parry: A2('worldEnd', 0.8) },
     shield: { bash: A2('heavy', 0.9), beat: R('heartbeat', 1.1) },
-    shuriken: { ting: R('clang', 0.4, 110), throw: R('whooshLow', 0.8, 0.22), tear: A2('thud', 0.6) },
+    shuriken: { ting: R('clang', 0.4, 110), throw: R('whooshLow', 0.8, 0.22), tear: R('wetTear', 1), beat: R('heartbeat', 1) },
   };
   // the weapon's own sound player calls this first: true = handled here (don't play the bright one)
   function play(weapon, n) { try { const m = MAP[weapon] && MAP[weapon][n]; if (!m || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return false; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
