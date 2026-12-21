@@ -267,6 +267,18 @@
 #v4load{position:fixed;inset:0;z-index:9999;background:#05060c;display:none;opacity:0;transition:opacity .35s;font-family:'Press Start 2P','VT323',monospace;color:#f4ecdc;user-select:none}
 #v4load.on{display:block;opacity:1}
 #v4load canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+/* (this site, Caleb 2026-12-21 16:12) the screen keeps moving even while the world is being carved: these animations run
+   on the browser's own compositor, so they don't stop when the game is busy */
+#v4load > canvas:first-child{will-change:transform;transform-origin:50% 0;animation:v4lpan 14s linear infinite}
+@keyframes v4lpan{from{transform:scale(1.12) translateY(0)}to{transform:scale(1.12) translateY(-9%)}}   /* (Caleb 16:2x) the screen just drifts downwards, showing the layers */
+#v4load .v4l-motes{position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;will-change:transform;opacity:.55;
+  background-image:radial-gradient(circle,rgba(255,240,200,.55) 0 1.5px,transparent 2px),radial-gradient(circle,rgba(170,220,255,.4) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(255,255,255,.3) 0 1px,transparent 1.5px);
+  background-size:173px 211px,97px 131px,251px 167px;background-position:0 0,40px 60px,90px 20px;animation:v4lmote 38s linear infinite}
+#v4load .v4l-motes.b{opacity:.35;background-size:311px 263px,149px 191px,223px 277px;animation:v4lmote2 61s linear infinite}
+@keyframes v4lmote{from{transform:translate(0,0)}to{transform:translate(-173px,-422px)}}
+@keyframes v4lmote2{from{transform:translate(0,0)}to{transform:translate(311px,-526px)}}
+#v4load .v4l-title{animation:v4lglow 3.2s ease-in-out infinite alternate}
+@keyframes v4lglow{from{opacity:.82}to{opacity:1}}
 #v4load .v4l-box{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(440px,84vw);text-align:center;padding:10px 16px 8px;background:rgba(4,4,10,.66);box-shadow:0 0 0 3px #000,0 0 0 5px #2a2636}
 #v4load .v4l-title{font-size:clamp(16px,2.6vw,26px);text-shadow:3px 3px 0 #000,0 0 18px rgba(120,200,255,.35);margin-bottom:6px;letter-spacing:1px}
 #v4load .v4l-sub{font-size:9px;color:#bfe6ff;text-shadow:2px 2px 0 #000;margin-bottom:12px}
@@ -274,7 +286,7 @@
 #v4load .v4l-tip{font-family:'VT323',monospace;font-size:18px;color:#ffe8a0;text-shadow:2px 2px 0 #000;margin-top:2px}
 `; document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'v4load';
-    el.innerHTML = '<canvas></canvas><div class="v4l-box"><div class="v4l-title"></div><div class="v4l-sub"></div><canvas class="v4l-bar" style="position:relative;width:100%;height:52px;display:block"></canvas><div class="v4l-line"></div><div class="v4l-tip"></div></div>';
+    el.innerHTML = '<canvas></canvas><div class="v4l-motes"></div><div class="v4l-motes b"></div><div class="v4l-box"><div class="v4l-title"></div><div class="v4l-sub"></div><canvas class="v4l-bar" style="position:relative;width:100%;height:52px;display:block"></canvas><div class="v4l-line"></div><div class="v4l-tip"></div></div>';
     document.body.appendChild(el); cv = el.querySelector('canvas'); g = cv.getContext('2d');
   }
   // your rock: its own running frames when the game is up, else a plain painted boulder
@@ -304,20 +316,23 @@
     if (!shown) return; const t = (performance.now() - t0) / 1000;
     const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }   // half size: it's pixel art, and cheaper
     paintScene(g, cv.width, cv.height, t, { seed: opts.seed || 7 });
+    if (holdTo) { const k = Math.min(1, (performance.now() - holdFrom) / Math.max(1, holdTo - holdFrom)); frac = Math.max(frac, holdF + (1 - holdF) * k * k * (3 - 2 * k)); }   /* (this site) the bar fills smoothly through the minimum time */
     shownFrac += (frac - shownFrac) * 0.18; if (Math.abs(frac - shownFrac) < 0.002) shownFrac = frac;
     drawBar(t); if (Math.floor(t / 6) !== tip) { tip = Math.floor(t / 6); el.querySelector('.v4l-tip').textContent = TIPS[(tipStart + tip) % TIPS.length]; }
     raf = requestAnimationFrame(loop);
   }
-  let tipStart = 0, hiding = false;
+  let tipStart = 0, hiding = false, holdTo = 0, holdFrom = 0, holdF = 0, holdTimer = 0;
+  // (this site, Caleb 2026-12-21 16:12) loading takes a little time: a loading screen stays up at least this long (seconds)
+  const MIN = { page: 2.5, world: 5, join: 4, travel: 2, respawn: 2 };
   const V4Load = window.V4Load = {
-    show(k, o) { build(); hiding = false; const pre = document.getElementById('v4pre'); if (pre) pre.remove(); opts = o || {}; kind = k || 'world'; frac = 0; shownFrac = 0; heroFrames = null; t0 = performance.now(); tip = 0; tipStart = Math.floor(Math.random() * TIPS.length);
+    show(k, o) { build(); hiding = false; holdTo = 0; clearTimeout(holdTimer); const pre = document.getElementById('v4pre'); if (pre) pre.remove(); opts = o || {}; kind = k || 'world'; frac = 0; shownFrac = 0; heroFrames = null; t0 = performance.now(); tip = 0; tipStart = Math.floor(Math.random() * TIPS.length);
       el.querySelector('.v4l-title').textContent = opts.title || V4Load.name;
       el.querySelector('.v4l-sub').textContent = opts.sub || KIND[kind] || '';
       el.querySelector('.v4l-line').textContent = ''; el.querySelector('.v4l-tip').textContent = TIPS[tipStart];
       el.style.transition = 'none'; el.classList.add('on'); el.style.opacity = 1; void el.offsetWidth; el.style.transition = '';
       if (!shown) { shown = true; raf = requestAnimationFrame(loop); } },
     set(f, text) { if (!el) return; frac = Math.max(frac, Math.min(1, f)); if (text != null) el.querySelector('.v4l-line').textContent = text; },
-    hide() { if (!el || !shown) return; frac = 1; hiding = true; setTimeout(() => { el.style.opacity = 0; setTimeout(() => { shown = false; hiding = false; cancelAnimationFrame(raf); el.classList.remove('on'); }, 360); }, 180); },
+    hide() { if (!el || !shown) return; const left = (MIN[kind] || 2) * 1000 - (performance.now() - t0); if (left > 60) { if (!holdTo) { holdFrom = performance.now(); holdTo = holdFrom + left; holdF = frac; clearTimeout(holdTimer); holdTimer = setTimeout(() => { holdTo = 0; V4Load.hide(); }, left); } return; } holdTo = 0; frac = 1; hiding = true; setTimeout(() => { el.style.opacity = 0; setTimeout(() => { shown = false; hiding = false; cancelAnimationFrame(raf); el.classList.remove('on'); }, 360); }, 180); },
     get shown() { return shown; },
     get covering() { return shown && !hiding; },
     paintScene,
