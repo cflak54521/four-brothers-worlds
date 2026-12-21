@@ -705,3 +705,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   shine line, no reflection; nothing along the way, empty and eerie (only the rare traps, ~6, random each visit).
   Weapon upgrades: 10 levels, a new move at max; cost: ore for early levels, a boss drop for the last. Rune shards:
   "think of a new unique mechanic" (to propose).
+- Rune shards (Caleb's idea): a pillar of light that has to be uncovered, then a minigame is played (details asked).
+- Chamber: no GUI; the screen edge goes red when hurt; die -> start of the chamber again; alone only (no multiplayer);
+  normal walking speed; sound = echoing footsteps, otherwise total silence; the floor shine line faint blue; when you
+  finish, the exit door rises from the floor in front of you.
+- Plan: entering swaps the world for a separate 1000-block hall built for the visit (the world untouched, restored
+  exactly on leaving); saving, map and minimap pause inside.
