@@ -84,6 +84,17 @@
       if (n === 'pulse') { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(48, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.25); env(o, 0.35 * (v || 1), 0.3, 0.005); o.start(t); o.stop(t + 0.32); }   /* a deep beat */
       if (n === 'voidhum') [73, 110, 146].forEach((fq, i) => { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.value = fq * (1 + (Math.random() - 0.5) * 0.01); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; o.connect(lp); env(lp, 0.03, 1, 0.3); o.start(t); o.stop(t + 1.05); });   /* a low choir inside it */
     } catch (e) { /* only a sound */ } }
+  // (this site, Caleb 2026-12-21 15:52) a release sound you can actually hear: the old one was all deep bass under a low filter,
+  // which most speakers can't play. A sharp crack, a falling "fwoom" and a glassy chime, in the middle of the range, not through the dark bus.
+  function relSnd(k) { try { if (!AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; const C = AU.ctx, t = C.currentTime, dst = AU.sfxGain || AU.master;
+    const cmp = C.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.ratio.value = 8; const og = C.createGain(); og.gain.value = 1.6 + 0.6 * k; cmp.connect(og); og.connect(dst);
+    const env = (node, v, d, att, dl) => { const g = C.createGain(), t0 = t + (dl || 0); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(v, t0 + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); node.connect(g); g.connect(cmp); return g; };
+    { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.8; s.connect(f); env(f, 0.9, 0.14, 0.002); s.start(t); s.stop(t + 0.16); }   // the crack
+    { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(220, t + 0.65); s.connect(f); env(f, 0.55, 0.7, 0.02); s.start(t); s.stop(t + 0.72); }   // the air rushing down
+    { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.6); env(o, 0.32, 0.65, 0.005); o.start(t); o.stop(t + 0.68); }   // the fwoom
+    { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.45); env(o, 0.5, 0.5, 0.003); o.start(t); o.stop(t + 0.52); }   // a punch you can hear on small speakers
+    [523, 784, 1046, 1568].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f; env(o, 0.09 - i * 0.015, 1.1, 0.004, 0.01 * i); o.start(t); o.stop(t + 1.2); });   // the glassy chime
+  } catch (e) { /* only a sound */ } }
   const hvS = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; H.L[n](AU.ctx, AU.ctx.currentTime + (dl || 0), H.busK(3.6) || H.out(), ...a); } catch (e) { /* only a sound */ } };   /* (Caleb 14:4x) the staff much much louder */
   // ---------------- left click: orbs of rune light ----------------
   const ORBS = [], PARTS = [], ORBRUNES = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
@@ -153,7 +164,7 @@
       if (!c.rocks) c.rocks = []; if (c.rocks.length < 6 + k * 18 && Math.random() < dt * (4 + k * 14)) c.rocks.push({ x: c.x + (Math.random() - 0.5) * R10 * 2.4 * (c.sc || 1), y: c.y - 2, top: c.y - 12 - Math.random() * (20 + 50 * k), w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 2), ph: Math.random() * 6, vy: 0 });   /* rocks lift off the floor */
       c.rocks.forEach((q) => { q.y += (q.top - q.y) * Math.min(1, dt * 1.5); q.ph += dt * 2; }); c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.5 + 1.7 * k;   /* (Caleb 14:40) the circle grows much larger the longer you charge */ c.glow = 0.35 * k; humSet(k);
       if (RW.fx.shake) RW.fx.shake(0.15 + k * 0.6, 0.08); if (RW.fx.light) RW.fx.light(c.x, c.y - 20, 0.3 + k * 0.6, 0.2 + k * 0.3, 0.6 + k * 0.6); }
-    else { c.charging = false; c.t = 0.55;   /* (Caleb 13:0x) 0.6 s of void roar before it lands (was 0.2 s) */ c.py0 = null; const k = c.ch / MAXC; c.dmg = Math.round(800 + 3200 * k); humOff(); snd('suck'); snd('descend'); hvS('crackLow', 0, 1.3); hvS('thud', 0, 1.3); hvS('chordLow', 0, 0.7 + 0.6 * k, [32.7, 49, 65.4, 98], 1.6); hvS('whooshLow', 0.02, 1.4, 0.7); hvS('sub', 0.05, 0.6 + 0.5 * k);   /* (Caleb 14:41) a sound when you let go: the charge breaks loose */   /* (Caleb) it falls from the sky with a long whistle */ RW.fx.shake && RW.fx.shake(1.5 + k * 1.5, 0.2); } }
+    else { c.charging = false; c.t = 0.55;   /* (Caleb 13:0x) 0.6 s of void roar before it lands (was 0.2 s) */ c.py0 = null; const k = c.ch / MAXC; c.dmg = Math.round(800 + 3200 * k); humOff(); relSnd(k); snd('suck'); snd('descend'); hvS('crackLow', 0, 1.3); hvS('thud', 0, 1.3); hvS('chordLow', 0, 0.7 + 0.6 * k, [32.7, 49, 65.4, 98], 1.6); hvS('whooshLow', 0.02, 1.4, 0.7); hvS('sub', 0.05, 0.6 + 0.5 * k);   /* (Caleb 14:41) a sound when you let go: the charge breaks loose */   /* (Caleb) it falls from the sky with a long whistle */ RW.fx.shake && RW.fx.shake(1.5 + k * 1.5, 0.2); } }
   function circle() {
     if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
     const m = RW.mouseWorld(), tx = Math.floor(m.x / TS); let ty = Math.floor(m.y / TS), n = 0; while (n++ < 40 && !(WD.solid(tx, ty + 1))) ty++; if (n >= 40) ty = Math.floor(m.y / TS);
@@ -330,5 +341,5 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
-  RW.v4staff = { snd: (n, v) => snd(n, v), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the Drowned King: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
+  RW.v4staff = { snd: (n, v) => snd(n, v), rel: (k) => relSnd(k), hv: (...a) => hvS(...a), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the Drowned King: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
 })(window.RW);
