@@ -777,3 +777,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   visible and on your screen more, hitboxes especially need changing, 1/4 of the current health (Caleb 19:52).
 - 19:53 Caleb: fewer arrows in the star rain (now 60-160).
 - 19:54 Caleb: the constellation attacks need much more finesse; work on all that now and add it (sky darkens + stars appear, a giant constellation figure in the sky, bigger explosions, half-speed 0.5 s as it lands, real constellations).
+- 20:00 answers: shield = just a heart, no eye; fewer bigger spikes plus spikes on all sides; 2.5 heroes. Constellation:
+  lines draw star to star one after another, stars glide smoothly into shape, exact real star positions and brightness,
+  soft sparkle and twinkle (not chunky), more grand; the giant figure fills the whole sky behind; everything dims except
+  stars and enemies; each real constellation its own effect (option B) for Caleb to test and choose.
