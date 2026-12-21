@@ -149,25 +149,29 @@
   const tickS = (S, dt) => { S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt); };
 
   // a carved stone corner piece the gems sit in (Caleb 2026-12-11): a quarter-round slab, rough edge, the rings' groove cut into it
-  const CW = 84, CH = 52, CS = 3, corner = document.createElement('canvas'); corner.id = 'v4corner'; corner.className = 'v4crys'; corner.width = CW; corner.height = CH;
+  let CW = 84; const CH = 52, CS = 3, corner = document.createElement('canvas'); corner.id = 'v4corner'; corner.className = 'v4crys'; corner.width = CW; corner.height = CH;
   corner.style.cssText = 'left:0;bottom:0;width:' + CW * CS + 'px;height:' + CH * CS + 'px;z-index:5;pointer-events:none';
-  (function paintCorner() {
+  // (this site, Caleb 2026-12-21) a third hollow for the constellation wheel, in the same rock, when the bow is out
+  const WH = [101, 22], WHR = 19; let ext = false;
+  function paintCorner(on) { ext = !!on; CW = ext ? 128 : 84; corner.width = CW; corner.style.width = CW * CS + 'px';
     const g = corner.getContext('2d'), img = g.createImageData(CW, CH), d = img.data, hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
     const HC = [23, 22], HR = 21, MC = [58, 19], MR = 15; // health and mana spots (corner pixels from the bottom left)
-    const inside = (x, y) => { const e = Math.pow(x / CW, 2.2) + Math.pow(y / CH, 2.2); return e < 1 - hsh(Math.floor(x / 3), Math.floor(y / 3)) * 0.06; };
+    const inside0 = (x, y) => { const e = Math.pow(x / 84, 2.2) + Math.pow(y / CH, 2.2); return e < 1 - hsh(Math.floor(x / 3), Math.floor(y / 3)) * 0.06; };
+    const inside = (x, y) => inside0(x, y) || (ext && ((Math.hypot(x - WH[0], y - WH[1]) < WHR + 6 - hsh(Math.floor(x / 3), Math.floor(y / 3)) * 2) || (x > 60 && x < WH[0] && y < 30 - (x - 60) * 0.12 - hsh(Math.floor(x / 3), 7) * 2)));   /* the corner, plus a lobe for the wheel joined by a ridge */
     for (let py = 0; py < CH; py++) for (let x = 0; x < CW; x++) { const y = CH - 1 - py; if (!inside(x, y)) continue;
       const edge = !inside(x + 1, y) || !inside(x, y + 1) || !inside(x + 1, y + 1), rim = !inside(x + 2, y + 2) || !inside(x + 3, y);
       const n = hsh(x, y) * 10 + hsh(Math.floor(x / 4), Math.floor(y / 4)) * 14; let c = [11 + n * 0.55, 10 + n * 0.55, 14 + n * 0.55];
       if (rim) c = c.map((v) => v + 7); if (edge) c = [6, 5, 8];
       if (hsh(x * 3, y * 5) > 0.93) c = c.map((v) => v - 10);                                    // pits in the stone
-      const dh = Math.hypot(x - HC[0], y - HC[1]), dm = Math.hypot(x - MC[0], y - MC[1]);
-      if (dh < HR - 1 || dm < MR - 1) c = c.map((v) => v * 0.55);                                 // the hollows the gems sit in
-      if (Math.abs(dh - HR) < 1 || Math.abs(dm - MR) < 1) c = [14, 12, 18];                       // carved groove
-      else if (Math.abs(dh - HR - 1.2) < 0.6 || Math.abs(dm - MR - 1.2) < 0.6) c = c.map((v) => v + 12); // its lit lip
-      const fade = Math.min(1, (1 - Math.pow(x / CW, 2.2) - Math.pow(y / CH, 2.2)) * 6); // blends into the dark at its edge
+      const dh = Math.hypot(x - HC[0], y - HC[1]), dm = Math.hypot(x - MC[0], y - MC[1]), dw = ext ? Math.hypot(x - WH[0], y - WH[1]) : 999;
+      if (dh < HR - 1 || dm < MR - 1 || dw < WHR - 1) c = c.map((v) => v * 0.55);                                 // the hollows the gems sit in
+      if (Math.abs(dh - HR) < 1 || Math.abs(dm - MR) < 1 || Math.abs(dw - WHR) < 1) c = [14, 12, 18];                       // carved groove
+      else if (Math.abs(dh - HR - 1.2) < 0.6 || Math.abs(dm - MR - 1.2) < 0.6 || Math.abs(dw - WHR - 1.2) < 0.6) c = c.map((v) => v + 12); // its lit lip
+      const fade = Math.min(1, ext && x > 60 ? Math.min((WH[0] + WHR + 6 - x) / 4, (CH - y) / 8, 1) * 1 : (1 - Math.pow(x / 84, 2.2) - Math.pow(y / CH, 2.2)) * 6); // blends into the dark at its edge
       const i = (py * CW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = Math.round(120 + 115 * Math.max(0, fade)); }
     g.putImageData(img, 0, 0);
-  })();
+  }
+  paintCorner(false);
   function place() {
     const hb = document.getElementById('hotbar'); if (!hb) return false;
     if (!hpC.parentNode) hb.parentNode.append(corner, mpC, hpC);
@@ -199,5 +203,5 @@
     cv.addEventListener('mouseleave', () => { const t2 = document.getElementById('tooltip'); if (t2) t2.classList.add('hidden-ui'); }); };
   tip(hpC, () => ['Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp(), 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (yellow ring)'].concat(P.maxBreath && P.breath < P.maxBreath ? ['Air ' + Math.ceil(P.breath) + ' / ' + P.maxBreath + ' (white ring)'] : []));
   tip(mpC, () => ['Mana ' + Math.floor(P.mana) + ' / ' + (P.maxMana ? P.maxMana() : '')]);
-  RW.v4hud = { crystal: hpC, mana: mpC };
+  RW.v4hud = { crystal: hpC, mana: mpC, corner, wheelSocket(on) { if (!!on !== ext) paintCorner(on); }, wheelSpot() { const r = corner.getBoundingClientRect(), u = r.height / (CH * CS) || 1; return { x: r.left + (WH[0] + 0.5) * CS * u, y: r.bottom - (WH[1] + 0.5) * CS * u, r: WHR * CS * u }; } };   /* (this site) the wheel's hollow, in screen pixels */
 })(window.RW);

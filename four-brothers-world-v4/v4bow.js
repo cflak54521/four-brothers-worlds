@@ -516,7 +516,7 @@
     const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); if (Math.abs(d) < 0.002) wRot = tgt; wFlash = Math.max(0, wFlash - dt * 3);
     const now = performance.now() / 1000, cdK = rCd > 0 ? 1 - rCd / Math.max(0.01, rCdMax) : 1, key = [wRot.toFixed(3), wHover, pickI, Math.round(cdK * 40), Math.floor(now * 8), wFlash > 0].join();
     if (key === wKey) return; wKey = key;   /* only redrawn when something changes (stars twinkle 8 times a second) */
-    x.clearRect(0, 0, WL, WL); x.drawImage(rock, 0, 0);
+    x.clearRect(0, 0, WL, WL); if (!(RW.v4hud && RW.v4hud.wheelSocket)) x.drawImage(rock, 0, 0);   /* (Caleb 00:18) it sits in a hollow of the crystals' own rock now */
     const img = x.getImageData(0, 0, WL, WL), D = img.data;
     const inPoly = (px, py, r) => { for (let i = 0; i < n; i++) { const [ax, ay] = vtx(i - 1, r, wRot), [bx, by] = vtx(i, r, wRot); if ((bx - ax) * (py - ay) - (by - ay) * (px - ax) < 0) return false; } return true; };
     const put = (px, py, c, a) => { px |= 0; py |= 0; if (px < 0 || py < 0 || px >= WL || py >= WL) return; const k = (py * WL + px) * 4, A = a == null ? 1 : a; D[k] = D[k] * (1 - A) + c[0] * A; D[k + 1] = D[k + 1] * (1 - A) + c[1] * A; D[k + 2] = D[k + 2] * (1 - A) + c[2] * A; D[k + 3] = Math.max(D[k + 3], 255 * A); };
@@ -590,9 +590,10 @@
   function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
     try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
       if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
-        if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
+        if (RW.v4hud && RW.v4hud.wheelSpot && wcv.parentNode) { RW.v4hud.wheelSocket(true); const pr = wcv.parentNode.getBoundingClientRect(), sp = RW.v4hud.wheelSpot(), wr = wcv.getBoundingClientRect(), U = (wr.width / (WL * WSC)) || 1; wcv.style.left = Math.round((sp.x - pr.left) / U - WL * WSC / 2) + 'px'; wcv.style.bottom = Math.round((pr.bottom - sp.y) / U - WL * WSC / 2) + 'px'; }   /* centred in the rock's third hollow */
+        else if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
         wcv.style.display = 'block'; drawWheel(dt); placeTip(); }
-      else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; tipEl.style.display = 'none'; link.style.display = 'none'; wOver = false; wHover = -1; }
+      else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; RW.v4hud && RW.v4hud.wheelSocket && RW.v4hud.wheelSocket(false); tipEl.style.display = 'none'; link.style.display = 'none'; wOver = false; wHover = -1; }
     } catch (e) { /* only the HUD */ }
     requestAnimationFrame(wTick); }
   requestAnimationFrame(wTick);
