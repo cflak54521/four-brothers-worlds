@@ -8,7 +8,7 @@
   'use strict';
   const P = RW.player, U = RW.ui; if (!P) return;
   const MOVES = {
-    v4_heirloom: ['Heirloom of the Drowned King', [['L', 'Click', 'Combo: upslash, wide spin, then throw the blade on a chain (click again to snap it)'], ['R', 'Hold', 'Ghost swords stream out to the mouse and back (hits heal you)'], ['LR', 'Both', 'Parry: block a hit, shockwave, enemies slow down']]],
+    v4_heirloom: ['Heirloom of the Drowned King', [['L', 'Click', 'Combo: rising slash, wide spin, overhead chop that shocks the ground (an X cross-slash in the air), then throw the blade on a chain (click again to snap it)'], ['R', 'Hold', 'Ghost swords stream out to the mouse and back (hits heal you)'], ['LR', 'Both', 'Parry: block a hit, shockwave, enemies slow down']]],
     v4_runestaff: ['Staff of the Drowned King', [['L', 'Hold', 'Orbs of rune light (3 a cast, 4 mana)'], ['R', 'Hold', 'Charge the rune circle (up to 9 s, you float), let go: the void pillar falls (800 to 4,000; 40 mana, 6 s wait)']]],
     v4_lastconst: ['The Last Constellation', [['L', 'Click', 'Shoot an arrow of light (uses arrows)'], ['L', 'Hold', 'Charge up to 3 s, let go: a comet, then heavenly rods fall'], ['R', 'Hold', 'Charge 3 s and let go: the constellation you picked falls from the sky (scroll to pick; 15 s wait)']]],
     v4_aegis: ['The Abyssal Aegis', [['L', 'Click', 'Shield bash: dash forward, knock enemies away'], ['R', 'Click', 'Ground slam: leap and slam down, a huge shockwave; heals 10%'], ['', 'Block', 'Front hits do half; a hit just after a bash is a perfect block: no damage + counter']]],

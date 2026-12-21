@@ -146,7 +146,7 @@
       for (let b = 0; b < 9; b++) {
         const cx = tx * 3 + b % 3, cy = ty * 3 + ((b / 3) | 0), v = lv[cy * CW + cx]; if (!v) continue;
         const x0 = ex(cx), x1 = ex(cx + 1), yb = ex(cy + 1), ch = yb - ex(cy), above = at(cx, cy - 1), h = Math.max(1, Math.round(ch * v / 8)), y0 = yb - h;
-        if (v >= 8 && above > 0) { g.fillStyle = body; g.fillRect(x0 + ox, ex(cy) + oy, x1 - x0, ch); }
+        if (above > 0) { g.fillStyle = body; g.fillRect(x0 + ox, ex(cy) + oy, x1 - x0, ch); }   // (this site, Caleb 2026-12-21) water with water above it is drawn full: no wavy line or gap inside a body of water
         else {
           // McKay: less jagged: the surface slopes smoothly from the level beside it on the left to the one on the right
           const side = (dx) => { const q = at(cx + dx, cy); if (q < 0) return v; const w = q === 9 ? 8 : q; return at(cx + dx, cy - 1) > 0 ? 8 : (q === 0 && at(cx + dx, cy + 1) >= 0 && at(cx + dx, cy + 1) < 8 ? v * 0.5 : w); };
