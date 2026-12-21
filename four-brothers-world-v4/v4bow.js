@@ -166,7 +166,7 @@
   let pickI = 0; try { pickI = Math.max(0, Math.min(ORDER.length - 1, +localStorage.getItem('v4_consPick') || 0)); } catch (e) { /* */ }
   const pickCons = () => ORDER[pickI];   /* (Caleb) the scroll wheel picks while you hold right click; it remembers your last one */
   let ON_PICK = null; const setPick = (i) => { if (i === pickI) return; pickI = i; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); if (ON_PICK) ON_PICK(); };
-  window.addEventListener('wheel', (e) => { const overW = e.target && e.target.id === 'v4conswheel'; if (!((rHold > 0 || overW) && holding())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* keeps the hotbar still while picking (holding right click, or over the wheel) */
+  window.addEventListener('wheel', (e) => { if (!holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
   const consCd = (key) => 3 + ORDER.indexOf(key) * 2;   /* (Caleb) bigger ones wait longer: 3 s to 15 s */
   const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
   // a time warp for slow motion: every animation frame is told a slower clock for a moment
@@ -381,59 +381,76 @@
     leo: ['Push', 'The Lion roars: a ring 12 blocks wide hits and throws enemies back.'],
     scorpius: ['One big target', 'The tail stings the strongest enemy within 24 blocks hard, then poisons it.'],
   };
-  const WL = 72, WSC = 1.35, wcv = document.createElement('canvas'); wcv.id = 'v4conswheel'; wcv.width = wcv.height = WL;
+  const WL = 92, WSC = 1.35, wcv = document.createElement('canvas'); wcv.id = 'v4conswheel'; wcv.width = wcv.height = WL;   /* the wheel the same size as before, with a rock socket round it */
   wcv.style.cssText = 'position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none;width:' + WL * WSC + 'px;height:' + WL * WSC + 'px';
-  let wOver = false, wHover = -1, wRot = 0, wFlash = 0;
+  let wOver = false, wHover = -1, wRot = 0, wFlash = 0, wDrawn = -1, wKey = '';
   const NS = () => ORDER.length, WC = WL / 2, WR = 33;
   const vtx = (i, r, rot) => { const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / NS() + rot; return [WC + Math.cos(a) * r, WC + Math.sin(a) * r]; };   /* corners sit between the sides' middles */
   const midA = (i, rot) => -Math.PI / 2 + i * 2 * Math.PI / NS() + rot;
-  function wedgeAt(mx, my) { const dx = mx - WC, dy = my - WC, d = Math.hypot(dx, dy); if (d < 11 || d > WR + 1) return -1; let a = Math.atan2(dy, dx) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; return Math.round(a / (2 * Math.PI / NS())) % NS(); }
+  function wedgeAt(mx, my) { const dx = mx - WC, dy = my - WC, d = Math.hypot(dx, dy); if (d < 12 || d > WR + 1) return -1; let a = Math.atan2(dy, dx) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; return Math.round(a / (2 * Math.PI / NS())) % NS(); }
+  const hs2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  // the rock socket: the same stone as the crystal corner, a carved groove and a lit lip round the wheel, fading out at its edge
+  const rock = (() => { const c = document.createElement('canvas'); c.width = c.height = WL; const x = c.getContext('2d'), img = x.createImageData(WL, WL), D = img.data, n = 7;
+    const inP = (px, py, r) => { for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + (i - 0.5) * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n, ax = WC + Math.cos(a0) * r, ay = WC + Math.sin(a0) * r, bx = WC + Math.cos(a1) * r, by = WC + Math.sin(a1) * r; if ((bx - ax) * (py - ay) - (by - ay) * (px - ax) < 0) return false; } return true; };
+    for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const cx = px + 0.5, cy = py + 0.5, r = Math.hypot(cx - WC, cy - WC); if (r > WC) continue;
+      const n2 = hs2(px, py) * 10 + hs2(Math.floor(px / 4), Math.floor(py / 4)) * 14; let c = [11 + n2 * 0.55, 10 + n2 * 0.55, 14 + n2 * 0.55];
+      if (hs2(px * 3, py * 5) > 0.93) c = c.map((v) => v - 10);   /* pits in the stone */
+      if (r < WR + 6) c = c.map((v) => v * 0.6);   /* the hollow it sits in */
+      if (Math.abs(r - WR - 5) < 1) c = [14, 12, 18]; else if (Math.abs(r - WR - 6.3) < 0.6) c = c.map((v) => v + 12);   /* carved groove, its lit lip */
+      const fade = Math.min(1, (1 - r / WC) * 5), k = (py * WL + px) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = Math.round(120 + 115 * Math.max(0, fade)) * (fade > 0 ? 1 : 0); }
+    x.putImageData(img, 0, 0); return c; })();
   function drawWheel(dt) {
-    const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); wFlash = Math.max(0, wFlash - dt * 3);
-    const img = x.createImageData(WL, WL), D = img.data, now = performance.now() / 1000;
+    const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); if (Math.abs(d) < 0.002) wRot = tgt; wFlash = Math.max(0, wFlash - dt * 3);
+    const now = performance.now() / 1000, cdK = rCd > 0 ? 1 - rCd / Math.max(0.01, rCdMax) : 1, key = [wRot.toFixed(3), wHover, pickI, Math.round(cdK * 40), Math.floor(now * 8), wFlash > 0].join();
+    if (key === wKey) return; wKey = key;   /* only redrawn when something changes (stars twinkle 8 times a second) */
+    x.clearRect(0, 0, WL, WL); x.drawImage(rock, 0, 0);
+    const img = x.getImageData(0, 0, WL, WL), D = img.data;
     const inPoly = (px, py, r) => { for (let i = 0; i < n; i++) { const [ax, ay] = vtx(i - 1, r, wRot), [bx, by] = vtx(i, r, wRot); if ((bx - ax) * (py - ay) - (by - ay) * (px - ax) < 0) return false; } return true; };
     const put = (px, py, c, a) => { px |= 0; py |= 0; if (px < 0 || py < 0 || px >= WL || py >= WL) return; const k = (py * WL + px) * 4, A = a == null ? 1 : a; D[k] = D[k] * (1 - A) + c[0] * A; D[k + 1] = D[k + 1] * (1 - A) + c[1] * A; D[k + 2] = D[k + 2] * (1 - A) + c[2] * A; D[k + 3] = Math.max(D[k + 3], 255 * A); };
-    const hs2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-    // the stone: dark, pitted, a lit lip on the edge
-    for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const cx = px + 0.5, cy = py + 0.5; if (!inPoly(cx, cy, WR + 2)) continue;
-      const edge = !inPoly(cx, cy, WR), rim = !edge && !inPoly(cx, cy, WR - 1.5), r = Math.hypot(cx - WC, cy - WC);
-      let w = -1; { let a = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; w = Math.round(a / (2 * Math.PI / n)) % n; }
-      const nz = hs2(px, py) * 10 + hs2(px >> 2, py >> 2) * 12; let c = [12 + nz * 0.5, 11 + nz * 0.5, 18 + nz * 0.6];
-      if (w === pickI && r > 11) c = [c[0] + 6, c[1] + 14, c[2] + 40 + 10 * Math.sin(now * 3)];   /* the chosen side glows deep blue */
-      if (w === wHover && w !== pickI && r > 11) c = c.map((v) => v + 10);
-      if (rim) c = [52, 56, 74]; if (edge) c = [6, 6, 10];
-      // the lines between the sides
-      { let a = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot) - Math.PI / n; a = ((a % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n); const off = Math.min(a, 2 * Math.PI / n - a) * r; if (off < 0.6 && r > 11 && !edge) c = [8, 8, 12]; }
-      if (r < 11) c = [8 + nz * 0.3, 8 + nz * 0.3, 14 + nz * 0.4]; if (Math.abs(r - 11) < 0.7) c = [40, 44, 60];
+    const NEB = [[0, 0, 0], [2, 2, 8], [4, 5, 14], [8, 10, 24], [12, 16, 36], [18, 24, 48]];
+    // the black space crystal: each side a facet lit from the top left, a faint nebula and star specks inside, silver edges
+    for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const cx = px + 0.5, cy = py + 0.5; if (!inPoly(cx, cy, WR)) continue;
+      const r = Math.hypot(cx - WC, cy - WC), edge = !inPoly(cx, cy, WR - 1), lip = !edge && !inPoly(cx, cy, WR - 2.2);
+      let a = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; const w = Math.round(a / (2 * Math.PI / n)) % n;
+      const fa = midA(w, wRot), lit = Math.max(0, -Math.cos(fa) * 0.55 - Math.sin(fa) * 0.65);   /* facing the light, top left */
+      const neb = hs2(Math.floor(px / 3) + w * 7, Math.floor(py / 3)) * 0.6 + lit * 2.2 + (r / WR) * 1.4; let c = NEB[Math.max(0, Math.min(5, Math.floor(neb * 1.6)))].slice();
+      if (hs2(px * 7 + w, py * 3) > 0.985) c = [150, 170, 220];   /* star specks inside the crystal */
+      if (w === pickI && r > 12) c = [c[0] + 6, c[1] + 12, c[2] + 34 + 10 * Math.sin(now * 3)];   /* the chosen side glows */
+      if (w === wHover && w !== pickI && r > 12) c = c.map((v) => v + 9);
+      { let aa = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot) - Math.PI / n; aa = ((aa % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n); const off = Math.min(aa, 2 * Math.PI / n - aa) * r; if (off < 0.7 && r > 12) c = [110, 118, 140]; }   /* silver seams between the sides */
+      if (lip) c = w === pickI ? [200, 225, 255] : [150 + lit * 80, 158 + lit * 80, 180 + lit * 70]; if (edge) c = [24, 26, 40];
       put(px, py, c); }
-    // each side's stars, drawn small (bright stars bigger)
-    ORDER.forEach((key, i) => { const C = SKY[key], a = midA(i, wRot), cx = WC + Math.cos(a) * 22.5, cy = WC + Math.sin(a) * 22.5, S = 12, ready = rCd <= 0, sel = i === pickI;
+    // each side's stars, small (bright stars bigger)
+    ORDER.forEach((key2, i) => { const C = SKY[key2], a = midA(i, wRot), cx = WC + Math.cos(a) * 23, cy = WC + Math.sin(a) * 23, S = 12, sel = i === pickI;
       const pts = C.st.map(([sx, sy]) => [cx - S / 2 + sx * S, cy - S / 2 + sy * S]);
-      C.ln.forEach(([p0, p1]) => { const [ax, ay] = pts[p0], [bx, by] = pts[p1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))); for (let k = 0; k <= L; k++) put(ax + (bx - ax) * k / L, ay + (by - ay) * k / L, sel ? [120, 150, 230] : [70, 80, 120], sel ? 0.8 : 0.6); });
-      C.st.forEach(([sx, sy, mg], k) => { const [px, py] = pts[k], tw = 0.75 + 0.25 * Math.sin(now * 4 + k * 2 + i), col = sel ? [235, 242, 255] : [150, 165, 210], A = (ready || sel ? 1 : 0.6) * tw;
-        put(px, py, col, A); if (mg <= 1.9) { put(px + 1, py, col, A * 0.5); put(px - 1, py, col, A * 0.5); put(px, py + 1, col, A * 0.5); put(px, py - 1, col, A * 0.5); } }); });
-    // the pointer: a silver notch at the top
-    [[0, 0], [-1, -1], [0, -1], [1, -1], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2]].forEach(([ox, oy]) => put(WC + ox, 3 + oy + 2, oy === -2 ? [120, 130, 150] : [230, 236, 250]));
-    // the middle: a dark gem; while waiting it fills back up, then flashes when ready
-    const k = rCd > 0 ? 1 - rCd / Math.max(0.01, rCdMax) : 1;
-    for (let py = WC - 10; py <= WC + 10; py++) for (let px = WC - 10; px <= WC + 10; px++) { const r = Math.hypot(px + 0.5 - WC, py + 0.5 - WC); if (r > 9.5) continue; let a = Math.atan2(py + 0.5 - WC, px + 0.5 - WC) + Math.PI / 2; a = ((a % 6.2832) + 6.2832) % 6.2832;
-      const lit = a / 6.2832 <= k; const c = lit ? [40 + 30 * (1 - r / 10), 60 + 40 * (1 - r / 10), 140 + 80 * (1 - r / 10)] : [22, 22, 30]; put(px, py, c); }
-    if (rCd <= 0) { const s2 = [[0, -4], [0, -3], [0, -2], [0, 2], [0, 3], [0, 4], [-4, 0], [-3, 0], [-2, 0], [2, 0], [3, 0], [4, 0], [0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]; s2.forEach(([ox, oy]) => put(WC + ox, WC + oy, [255, 255, 255], Math.abs(ox) + Math.abs(oy) > 2 ? 0.5 + 0.3 * Math.sin(now * 5) : 1)); }
-    if (wFlash > 0) for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const kk = (py * WL + px) * 4; if (D[kk + 3]) { D[kk] = Math.min(255, D[kk] + 90 * wFlash); D[kk + 1] = Math.min(255, D[kk + 1] + 100 * wFlash); D[kk + 2] = Math.min(255, D[kk + 2] + 130 * wFlash); } }
+      C.ln.forEach(([p0, p1]) => { const [ax, ay] = pts[p0], [bx, by] = pts[p1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))); for (let k = 0; k <= L; k++) put(ax + (bx - ax) * k / L, ay + (by - ay) * k / L, sel ? [120, 150, 230] : [60, 72, 112], sel ? 0.8 : 0.6); });
+      C.st.forEach(([sx, sy, mg], k) => { const [px, py] = pts[k], tw = 0.75 + 0.25 * Math.sin(now * 4 + k * 2 + i), col = sel ? [235, 242, 255] : [150, 165, 210];
+        put(px, py, col, tw); if (mg <= 1.9) { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oy]) => put(px + ox, py + oy, col, tw * 0.5)); } }); });
+    // the middle: the chosen constellation bigger, in a round black gem; a silver ring fills back up during the wait
+    for (let py = WC - 12; py <= WC + 12; py++) for (let px = WC - 12; px <= WC + 12; px++) { const r = Math.hypot(px + 0.5 - WC, py + 0.5 - WC); if (r > 11.5) continue;
+      let c; if (r > 10.2) { let a = Math.atan2(py + 0.5 - WC, px + 0.5 - WC) + Math.PI / 2; a = ((a % 6.2832) + 6.2832) % 6.2832; c = a / 6.2832 <= cdK ? (cdK >= 1 ? [190, 210, 245] : [140, 160, 210]) : [30, 32, 44]; }
+      else { const nb = hs2(px >> 1, py >> 1) * 0.5 + (1 - r / 10) * 0.6; c = NEB[Math.min(5, Math.floor(nb * 3))].slice(); c[2] += 6; }
+      put(px, py, c); }
+    { const C = SKY[ORDER[pickI]], S = 15, ready = rCd <= 0, pts = C.st.map(([sx, sy]) => [WC - S / 2 + sx * S, WC - S / 2 + sy * S]);
+      C.ln.forEach(([p0, p1]) => { const [ax, ay] = pts[p0], [bx, by] = pts[p1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))); for (let k = 0; k <= L; k++) put(ax + (bx - ax) * k / L, ay + (by - ay) * k / L, [110, 140, 220], ready ? 0.75 : 0.4); });
+      C.st.forEach(([sx, sy, mg], k) => { const [px, py] = pts[k], tw = 0.7 + 0.3 * Math.sin(now * 5 + k * 1.7), A = (ready ? 1 : 0.5) * tw; put(px, py, [255, 255, 255], A); if (mg <= 2.2) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oy]) => put(px + ox, py + oy, [200, 220, 255], A * 0.55)); }); }
+    // the pointer: a silver notch on the rock at the top
+    [[0, 0], [-1, -1], [0, -1], [1, -1], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2]].forEach(([ox, oy]) => put(WC + ox, WC - WR - 1 + oy, oy === -2 ? [120, 130, 150] : [230, 236, 250]));
+    if (wFlash > 0) for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { if (Math.hypot(px + 0.5 - WC, py + 0.5 - WC) > WR) continue; const kk = (py * WL + px) * 4; D[kk] = Math.min(255, D[kk] + 70 * wFlash); D[kk + 1] = Math.min(255, D[kk + 1] + 85 * wFlash); D[kk + 2] = Math.min(255, D[kk + 2] + 120 * wFlash); }
     x.putImageData(img, 0, 0);
   }
   ON_PICK = () => { wFlash = 1; };
   wcv.addEventListener('mouseenter', () => (wOver = true));
   wcv.addEventListener('mouseleave', () => { wOver = false; wHover = -1; RW.v4leghelp && RW.v4leghelp.peek(null); });
   wcv.addEventListener('mousemove', (e) => { const r = wcv.getBoundingClientRect(), w = wedgeAt((e.clientX - r.left) / r.width * WL, (e.clientY - r.top) / r.height * WL); if (w !== wHover) { wHover = w; const key = ORDER[w];
-    if (RW.v4leghelp) RW.v4leghelp.peek(w < 0 ? null : SKY[key].name + ' \u00B7 ' + SUM[key][0], w < 0 ? [] : [SUM[key][1], 'Wait after: ' + consCd(key) + ' s' + (w === pickI ? '  \u00B7  chosen' : '  \u00B7  scroll or click to choose')]); } });
-  wcv.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (wHover >= 0) setPick(wHover); });   /* click a side to choose it too */
+    if (RW.v4leghelp) RW.v4leghelp.peek(w < 0 ? null : SKY[key].name + ' \u00B7 ' + SUM[key][0], w < 0 ? [] : [SUM[key][1], 'Wait after: ' + consCd(key) + ' s' + (w === pickI ? '  \u00B7  chosen' : '  \u00B7  scroll to choose')]); } });
+  wcv.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });   /* clicking the wheel doesn't shoot */
   wcv.addEventListener('contextmenu', (e) => e.preventDefault());
   let wLast = performance.now();
   function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
     try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
       if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
-        if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + WL * 1.35 * 0.95 + 6) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
+        if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + 72 * 1.35 * 0.95 - 8) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
         wcv.style.display = 'block'; drawWheel(dt); }
       else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; if (wOver) { wOver = false; RW.v4leghelp && RW.v4leghelp.peek(null); } }
     } catch (e) { /* only the HUD */ }
