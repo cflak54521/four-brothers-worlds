@@ -781,3 +781,17 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   lines draw star to star one after another, stars glide smoothly into shape, exact real star positions and brightness,
   soft sparkle and twinkle (not chunky), more grand; the giant figure fills the whole sky behind; everything dims except
   stars and enemies; each real constellation its own effect (option B) for Caleb to test and choose.
+- 20:05 answers: constellations: scroll picks while holding right click (then: plain scroll with the bow out); all seven
+  about equal; sky copy 80%, faint; no name under it; dim as is; cooldown 3-15 s by size; live.
+- 20:14 Caleb: all weapons clearly visible underwater. Answers: live; auras same as on land; enemies and players clear
+  too; lots of bubbles when swinging; attacks the same as on land; rain amount right.
+- Constellation wheel: bottom left by the mana crystal; a polygon with as many sides as constellations, a selector,
+  scroll to switch; hover = summary in the bottom-right help box. Then: part of the rock, black space crystal like
+  the bow, chosen one bigger in the middle, plain scrolling with the bow out, soft star chime; live.
+- 23:00 Caleb: the sword's third swing repeats the second in the air. Answer: an X cross-slash (two quick cuts); live.
+- Shield answers: real beating heart (faster when hurt), 12 medium spikes (then smaller), dark purple stone, tall oval,
+  spikes glow red on a bash; cover allies 6 blocks behind (75% less damage, faint pink dome); taunt always while
+  holding it, 20 blocks; small red heart only over enemies chasing you; no passive. All live 23:20 (with the X cut,
+  the charge/cooldown cues and no aura flare on touch).
+- Next: sword parry / shuriken specials. Leviathan later: keep its look, just fix it.
+- 23:22 Caleb: the constellation tip always shown (not only on hover), obviously tied to its constellation.
