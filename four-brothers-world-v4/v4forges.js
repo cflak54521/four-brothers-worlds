@@ -74,25 +74,18 @@
   }
   // a dry cavern: a squarish round pocket with a flat floor, ancient stone all round, a floating island with the anvil
   function cavern(li, kind, cx, cy, rw, rh, get, set, setBg, rnd, rock) {
-    // (Caleb) a perfectly flat floor: round at the top, straight walls in the lower half down to a flat floor
-    const S = STONE[kind], Q = (x, y, g) => (y >= cy ? Math.abs((x - cx) / (rw + g)) ** 4 + (y > cy + rh + g ? 9 : 0) : Math.abs((x - cx) / (rw + g)) ** 4 + Math.abs((y - cy) / (rh + g)) ** 4), inside = (x, y) => Q(x, y, 0) < 1;
-    const floorY = cy + Math.round(rh * 0.86);
-    let nw = 0, na = 0; for (let q = 0; q < 24; q++) { const a = q / 24 * Math.PI * 2, t = get(Math.round(cx + Math.cos(a) * (rw + 14)), Math.round(cy + Math.sin(a) * (rh + 14))); if (t === T.water) nw++; else if (t === T.air) na++; }
+    // (this site, Caleb 2026-12-20) the forge itself is no longer carved into the world: only a small block of ancient
+    // stone holding the round door is left here. Touching the door takes you to the forge's own hall (v4pocket.js).
+    const S = STONE[kind], AW = 6, floorY = cy + 6;
+    let nw = 0, na = 0; for (let q = 0; q < 24; q++) { const a = q / 24 * Math.PI * 2, t = get(Math.round(cx + Math.cos(a) * 20), Math.round(cy + Math.sin(a) * 20)); if (t === T.water) nw++; else if (t === T.air) na++; }
     const OPEN = nw > na ? T.water : T.air;
-    for (let y = cy - rh - 6; y <= cy + rh + 6; y++) for (let x = cx - rw - 6; x <= cx + rw + 6; x++) {
-      if (Q(x, y, 5) >= 1) continue;
-      if (inside(x, y) && y < floorY) { set(x, y, STILL); setBg(x, y, 0); } else set(x, y, S);
-    }
-    // the door: in the side wall at the floor, a tunnel outside it
-    const side = rnd() < 0.5 ? -1 : 1; let wx = cx; while (inside(wx + side, floorY - 4) && Math.abs(wx - cx) < rw + 2) wx += side;   // the last open column on that side
+    for (let y = floorY - 12; y <= floorY + 2; y++) for (let x = cx - AW; x <= cx + AW; x++) set(x, y, S);
+    const side = rnd() < 0.5 ? -1 : 1, wx = cx + side * (AW - 5);   // the door's face sits on that side of the block
     const door = { x: wx + side * 3, y: floorY - 5, side, open: false };
     for (let y = floorY - 9; y <= floorY - 1; y++) for (let t = 1; t <= 5; t++) set(wx + side * t, y, HIDE);
     for (let y = floorY - 8; y <= floorY - 2; y++) for (let t = 6; t < 40; t++) { const x = wx + side * t, c = get(x, y); if (t > 10 && (c === T.air || c === T.water)) break; set(x, y, OPEN); }
-    // (Caleb 2026-12-18) a massive pitch-black room: the anvil on the floor at the wall farthest from the door
-    let fx = cx; while (inside(fx - side, floorY - 3) && Math.abs(fx - cx) < rw + 2) fx -= side;
-    const ax = side > 0 ? fx + 2 : fx - 10, ay = floorY - 5; for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) set(ax + x, ay + y, HIDE);
-    const iy = null, iw = 0, steps = [];
-    return { li, kind, x: cx, y: cy, rw, rh, floorY, iy, iw, anvil: { x: ax, y: ay }, door, steps, id: 'f' + li };
+    for (let t = 6; t < 40; t++) { const x = wx + side * t; if (get(x, floorY) === OPEN || get(x, floorY) === T.air) set(x, floorY, rock || S); }   // a floor to stand on in front of it
+    return { li, kind, x: cx, y: floorY - 6, rw: AW + 1, rh: 8, floorY, iy: null, iw: 0, anvil: { x: cx - 4, y: floorY - 5 }, noAnvil: true, door, steps: [], id: 'f' + li };
   }
   // the Stalagmere hall, carved into the cliff beside the town
   function hall(m, get, set, setBg, W, H) {
@@ -245,7 +238,7 @@
       const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const fl = C.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 3000; const g = C.createGain(); g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t + 0.1); } catch (e) { /* only a sound */ } }
   function rumble(d) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master; const s = C.createBufferSource(); s.buffer = AU.noiseBuf; s.loop = true; const fl = C.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 140; const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.3); g.gain.setValueAtTime(0.22, t + d - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t + d + 0.1); } catch (e) { /* only a sound */ } }
   const serves = (f, n) => n >= TH[f.kind].runes[0] && n <= TH[f.kind].runes[1];
-  const center = (f) => ({ x: (f.anvil.x + 4) * TS, y: (f.anvil.y + 1) * TS });
+  const center = (f) => (f.noAnvil && f.door ? { x: (f.door.x + 0.5) * TS, y: (f.door.y + 0.5) * TS } : { x: (f.anvil.x + 4) * TS, y: (f.anvil.y + 1) * TS });
 
   const baseUp = E.updateShots;
   E.updateShots = function (dt) {
@@ -277,7 +270,7 @@
     } else enteredId = null;
     if (near && best < 40 && near.kind === 'hall') { const ac = center(near), gc = TH[near.kind].glow; RW.fx.light(ac.x, ac.y - 20, gc[0] / 400, gc[1] / 400, gc[2] / 400); if (near.kind === 'hall' && built && built.f.braziers) built.f.braziers.forEach(([x, y]) => RW.fx.light((built.ox * TS) + x * 2, (built.oy * TS) + y * 2, 0.9, 0.55, 0.22)); }
     // the door: touch it and it opens
-    forges().forEach((f) => { const d = f.door; if (!d) return; const closed = WD.get(d.x, d.y) === HIDE; d.open = !closed; if (!closed || doorAnim[f.id]) return;
+    forges().forEach((f) => { const d = f.door; if (!d || f.noAnvil) return; /* (this site) a forge's door now takes you to its hall instead of opening (v4pocket.js) */ const closed = WD.get(d.x, d.y) === HIDE; d.open = !closed; if (!closed || doorAnim[f.id]) return;
       const dx = (d.x + 0.5) * TS - c.x, dy = (d.y + 0.5) * TS - c.y; if (Math.abs(dx) < 5 * TS && Math.abs(dy) < 5 * TS) { doorAnim[f.id] = { t: 0 }; rumble(2.6); RW.fx.shake && RW.fx.shake(2, 2.4); } });
     Object.keys(doorAnim).forEach((id) => { const a = doorAnim[id]; a.t += dt; const f = forges().find((q) => q.id === id); if (!f) { delete doorAnim[id]; return; }
       if (a.t > 2.6 && !a.done) { a.done = true; const d = f.door, fy = f.floorY, sd = d.side; for (let y = fy - 9; y <= fy - 1; y++) for (let t = 1; t <= 5; t++) { const x = d.x - sd * 3 + sd * t; if (WD.get(x, y) === HIDE) WD.setTile(x, y, STILL); } RW.game.saveSoon && RW.game.saveSoon(); }
@@ -296,7 +289,7 @@
   const baseUnder = RW.fx.drawUnder;
   RW.fx.drawUnder = function (g, cam) {
     try { if (built && !built.dark) { const b = built; g.save(); g.imageSmoothingEnabled = false; g.drawImage(b.base, b.ox * TS - cam.x, b.oy * TS - cam.y, b.W8 * 2, b.H8 * 2); g.restore(); }
-      const t = performance.now() / 1000; forges().forEach((f) => { const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y; if (ax < -400 || ay < -400 || ax > g.canvas.width + 400 || ay > g.canvas.height + 400) return;
+      const t = performance.now() / 1000; forges().forEach((f) => { if (f.noAnvil) return; const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y; if (ax < -400 || ay < -400 || ax > g.canvas.width + 400 || ay > g.canvas.height + 400) return;
         const sp = anvilSprite(f.kind); g.save(); g.imageSmoothingEnabled = false; g.drawImage(sp.base, ax - 2 * 10 + 4 * TS - 64, ay - 4 + 0, 160, 88);
         if (f.steps) f.steps.forEach((s, i) => g.drawImage(stepSprite(f.kind), s.x * TS - cam.x, s.y * TS - cam.y + Math.round(Math.sin(t * 1.1 + i * 1.3) * 1.5), 48, 18));
         if (f.door) { const a = doorAnim[f.id], d = f.door; if (WD.get(d.x, d.y) === HIDE || a) drawDoor(g, f, d.x * TS - cam.x + TS / 2, (d.y + 0.5) * TS - cam.y, a ? Math.min(1, a.t / 2.6) : 0, false); }
@@ -315,7 +308,7 @@
         const lit = wake && wake.f === b.f ? wake.t : -1, gc = TH[b.f.kind].glow; (b.f.wallRunes || []).forEach(([x, y], i) => { const on = lit < 0 ? 0.12 : Math.max(0.12, Math.min(1, (lit - 1.8 - i * 0.04) / 0.4)); GLY[i % GLY.length].forEach(([u, v]) => { g.fillStyle = rgba(gc, on); g.fillRect(b.ox * TS + (x + u * 3) * 2 - cam.x, b.oy * TS + (y + v * 3) * 2 - cam.y, 6, 6); }); });
         if (b.f.braziers) b.f.braziers.forEach(([x, y], i) => { for (let k = 0; k < 10; k++) { g.fillStyle = k % 3 ? 'rgba(255,170,60,0.9)' : 'rgba(255,240,160,0.9)'; g.fillRect(b.ox * TS + x * 2 - cam.x - 8 + ((k * 5 + Math.floor(t * 12)) % 16), b.oy * TS + y * 2 - cam.y - (k % 5) * 3 - ((k + Math.floor(t * 9)) % 3) * 2, 3, 3); } });
         if (b.f.ring) { const R2 = b.f.ring; for (let i = 0; i < 14; i++) { const an = i / 14 * 6.283 + t * 0.06, rx = b.ox * TS - cam.x + (R2.x + Math.cos(an) * R2.rx) * 2, ry = b.oy * TS - cam.y + (R2.y + Math.sin(an) * R2.ry) * 2; GLY[i % GLY.length].forEach(([u, v]) => { g.fillStyle = 'rgba(208,180,255,0.8)'; g.fillRect(rx + u * 10, ry + v * 10, 10, 10); }); } } }
-      forges().forEach((f) => { const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y; if (ax < -400 || ay < -400 || ax > g.canvas.width + 400 || ay > g.canvas.height + 400) return;
+      forges().forEach((f) => { if (f.noAnvil) return; const ax = f.anvil.x * TS - cam.x, ay = f.anvil.y * TS - cam.y; if (ax < -400 || ay < -400 || ax > g.canvas.width + 400 || ay > g.canvas.height + 400) return;
         const sp = anvilSprite(f.kind), fl = 0.65 + 0.35 * (Math.sin(t * 13) * 0.3 + Math.sin(t * 7.3) * 0.4 + Math.sin(t * 21) * 0.3);   // flickers like fire when idle
         g.globalAlpha = fl; g.drawImage(sp.gl, ax - 20 + 4 * TS - 64, ay - 4, 160, 88); g.globalAlpha = 1;
         const gc = TH[f.kind].glow, gr = g.createRadialGradient(ax + 4 * TS, ay + 8, 2, ax + 4 * TS, ay + 8, 110); gr.addColorStop(0, rgba(gc, 0.28 * fl)); gr.addColorStop(1, rgba(gc, 0)); g.fillStyle = gr; g.fillRect(ax + 4 * TS - 110, ay + 8 - 110, 220, 220);
@@ -385,7 +378,7 @@
   // clicking the anvil opens the window
   window.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !RW.game || !RW.game.playing || U.open || (U.blocking && U.blocking())) return;
-    try { const m = RW.mouseWorld(), tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), f = forges().find((q) => tx >= q.anvil.x && tx < q.anvil.x + 8 && ty >= q.anvil.y - 1 && ty < q.anvil.y + 5);
+    try { const m = RW.mouseWorld(), tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS), f = forges().find((q) => !q.noAnvil && tx >= q.anvil.x && tx < q.anvil.x + 8 && ty >= q.anvil.y - 1 && ty < q.anvil.y + 5);
       if (!f) return; const c = P.center(); if (Math.hypot(c.x - m.x, c.y - m.y) > 9 * TS) { U.toast('Come closer to the anvil.'); return; }
       e.stopImmediatePropagation(); e.preventDefault(); openForge(f); } catch (x) { /* not the anvil */ }
   }, true);
