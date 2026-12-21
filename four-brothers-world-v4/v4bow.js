@@ -15,7 +15,7 @@
   const ID = 'v4_lastconst', TS = RW.TILE || 16, BLUE = '90,140,255', ICE = '#cfe0ff';
   const SHOT_DMG = 140, FULL_DMG = 2600, STAR_K = 0.18;
   R.item({ id: ID, name: 'The Last Constellation', kind: 'weapon', stack: 1, power: 1, dmg: SHOT_DMG, spd: 0.3, knock: 2, reach: 20, tier: 'legend', v4own: true, v3glowc: '#6a8aff', icon: { s: 'bow', a: '#1a2a6a', b: '#cfe0ff' },
-    desc: 'Legendary bow. Click for a shot of starlight. Hold to charge up to 3 s, then release a comet that pierces every enemy (stops at walls); stars then rain on all it pierced.' });
+    desc: 'Legendary bow. Click for a shot of starlight. Hold to charge up to 3 s, then release a comet that pierces every enemy (stops at walls); every enemy it pierces calls down its own set of rods.' });
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
   const px = (g, x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
   // the bow, drawn upright (string on the left, wings bowing right); 14 x 30
@@ -153,6 +153,9 @@
     for (let i = 0; i < 5; i++) { const t = near[i % Math.max(1, near.length)], x = t && i < near.length ? ctr(t).x : cx + (i - 2) * half * 0.35 + (Math.random() - 0.5) * TS;
       RODS.push({ x, y: cy - 560 - i * 30, ty: cy, vy: 2600, wait: 0.15 + i * 0.2, dmg: Math.round(dmg * (0.9 + 0.6 * k)), tr: [] }); } RW.fx.shake && RW.fx.shake(1.5, 0.6); }
   function rain(e, dmg) { const q = ctr(e); rainArea(q.x, q.y, 0.5, dmg); }
+  // (Caleb 00:51) every enemy the comet passes through calls down its own set of rods, which follow it as they fall
+  const RODS_EACH = 3, RODS_MAX = 45;
+  function rodsOn(e, k, dmg, order) { const q = ctr(e); for (let i = 0; i < RODS_EACH && RODS.length < RODS_MAX; i++) RODS.push({ x: q.x + (i - 1) * 0.6 * TS, y: q.y - 560 - i * 40, ty: q.y, vy: 2600, wait: 0.1 + order * 0.06 + i * 0.16, dmg: Math.round(dmg * (0.6 + 0.4 * k)), tr: [], e, off: (i - 1) * 0.6 * TS }); }
   // ---------------- right click (Caleb 2026-12-20): a constellation of joined stars flies out; where it lands every star
   // explodes and its light flies on, homing in on enemies. Hold to add stars (5 to 12), let go to throw it.
   const CONS = [], HOMERS = []; let rHold = 0, rWas = false, rCd = 0, rCdMax = 6;
@@ -289,8 +292,8 @@
       if (e || wall || s.t > 1.4) { if (e) hurt(e, SHOT_DMG, 2); spark(s.x, s.y, 6, 90, 0.3); SHOTS.splice(i, 1); } }
     for (let i = COMETS.length - 1; i >= 0; i--) { const c = COMETS[i]; c.t += dt;
       if (!c.done) { const n = 4; for (let k = 0; k < n; k++) { c.x += c.vx * dt / n; c.y += c.vy * dt / n; c.tail.push([c.x, c.y]); if (!c.sd || Math.hypot(c.x - c.sd[0], c.y - c.sd[1]) > 34) { c.sd = [c.x, c.y]; (c.cs || (c.cs = [])).push({ x: c.x + (Math.random() - 0.5) * 14, y: c.y + (Math.random() - 0.5) * 14, big: Math.random() < 0.4 }); if (c.cs.length > 14) c.cs.shift(); } c.rd = (c.rd || 0) + Math.hypot(c.vx, c.vy) * dt / n; if (c.rd > 46 && RW.v4ripple) { c.rd = 0; RW.v4ripple(c.x, c.y, { r: 12 + c.k * 10, d: 0.45, bend: false, w: 0.7 }); }   /* a trail of ripples */
-          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); if (!(e.boss || E.boss === e) && !e.dead) { const sp = Math.hypot(c.vx, c.vy) || 1; e.vx = (e.vx || 0) + c.vx / sp * 380 * (0.5 + c.k); e.vy = (e.vy || 0) + c.vy / sp * 380 * (0.5 + c.k) - 120; }   /* (Caleb) the comet pushes what it pierces */ spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
-          if (WD.solid(Math.floor(c.x / TS), Math.floor(c.y / TS)) || c.t > 1.2) { c.done = true; c.doneT = c.t; spark(c.x, c.y, 30, 260, 0.6); RW.fx.shake && RW.fx.shake(3, 0.2); { const hs = [...c.hit.keys ? c.hit.keys() : c.hit].filter((e) => e && !e.dead), cx = hs.length ? hs.reduce((a, e) => a + ctr(e).x, 0) / hs.length : c.x, cy = hs.length ? hs.reduce((a, e) => a + ctr(e).y, 0) / hs.length : c.y; rainArea(cx, cy, c.k || 0, c.dmg); } break; } }
+          foes().forEach((e) => { if (!c.hit.has(e) && inBox(e, c.x, c.y, 6)) { c.hit.add(e); hurt(e, c.dmg, 4); rodsOn(e, c.k || 0, c.dmg, c.hit.size - 1); if (!(e.boss || E.boss === e) && !e.dead) { const sp = Math.hypot(c.vx, c.vy) || 1; e.vx = (e.vx || 0) + c.vx / sp * 380 * (0.5 + c.k); e.vy = (e.vy || 0) + c.vy / sp * 380 * (0.5 + c.k) - 120; }   /* (Caleb) the comet pushes what it pierces */ spark(c.x, c.y, 14, 200, 0.45); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.12); RW.fx.flashC = '#cfe0ff'; } });
+          if (WD.solid(Math.floor(c.x / TS), Math.floor(c.y / TS)) || c.t > 1.2) { c.done = true; c.doneT = c.t; spark(c.x, c.y, 30, 260, 0.6); RW.fx.shake && RW.fx.shake(3, 0.2); if (!c.hit.size) rainArea(c.x, c.y, c.k || 0, c.dmg);   /* (Caleb 00:51) if it pierced nothing, a set falls where it stopped */ break; } }
         if (RW.fx.light) RW.fx.light(c.x, c.y, 0.5, 0.65, 1.1); }
       while (c.tail.length > 80) c.tail.shift(); if (c.done && c.t - c.doneT > 0.7) COMETS.splice(i, 1); }
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; if (s.wait > 0) { s.wait -= dt; continue; } if (!s.played) { s.played = true; snd('whistle'); } s.t += dt;
@@ -298,6 +301,7 @@
       const e = foes().find((f) => inBox(f, s.x, s.y, 2)), ground = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)) || s.y > s.ty + 30 * TS;
       if (e || ground) { if (e) { hurt(e, s.dmg, 1); if (s.green) e.poison = Math.max(e.poison || 0, 3); } if (Math.random() < 0.08) snd('boom'); spark(s.x, s.y, e ? 8 : 4, 110, 0.35); if (e && RW.v4ripple && Math.random() < 0.3) RW.v4ripple(s.x, s.y, { r: 16, d: 0.3, bend: false });   /* each lands where it falls: rain, not aimed */ STARS.splice(i, 1); } }
     for (let i = RODS.length - 1; i >= 0; i--) { const r = RODS[i]; if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) snd('whistle'); continue; }
+      if (r.e && !r.e.dead) { const q = ctr(r.e); r.x += (q.x + r.off - r.x) * Math.min(1, dt * 12); r.ty = q.y; }   /* it follows its enemy */
       let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 8 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS;   /* (Caleb) they go through the rock above */ }
       if (hit || ground) { foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - r.x, q.y - r.y) < 2.5 * TS + (q.r || 0)) hurt(f, r.dmg, 6); }); spark(r.x, r.y, 40, 320, 0.6); snd('boom'); snd('crack'); RW.fx.shake && RW.fx.shake(5, 0.3);
         if (RW.v4ripple) RW.v4ripple(r.x, r.y, { shape: 'floor', r: 70, d: 0.5, dust: true, rocks: true, bend: false }); if (RW.fx.light) RW.fx.light(r.x, r.y, 1, 1, 1.4); PILLARS.push({ x: r.x, y: r.y, t: 0 }); RODS.splice(i, 1); } }
@@ -605,5 +609,5 @@
     } catch (e) { /* only the HUD */ }
     requestAnimationFrame(wTick); }
   requestAnimationFrame(wTick);
-  RW.v4bow = { picked: () => (SKY[pickCons()] || {}).name, give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
+  RW.v4bow = { rods: () => RODS.length, picked: () => (SKY[pickCons()] || {}).name, give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
 })(window.RW);
