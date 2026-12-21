@@ -751,3 +751,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   539/692, comet 5812/2643 (random rain), bash 1953/2751, shuriken 695/679, orbit 851/872). Under water the hero is hard to
   see in deep dark water behind effects (asked).
 - 19:21 Caleb: after it's all made, make a spreadsheet explaining all the attacks and ultimates.
+- 19:30 answers: water feels fine, no look change. Staff: 5 orbs per cast, chain = a beam of void light. Shuriken left
+  click: bounce between more enemies. Blood heart: behind the hero, huge. Bow slow-mo: half speed for 0.5 s. Real
+  constellations: all of them (real ones).
