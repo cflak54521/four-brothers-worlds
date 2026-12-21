@@ -147,34 +147,65 @@
   // ---------------- right click (Caleb 2026-12-20): a constellation of joined stars flies out; where it lands every star
   // explodes and its light flies on, homing in on enemies. Hold to add stars (5 to 12), let go to throw it.
   const CONS = [], HOMERS = []; let rHold = 0, rWas = false, rCd = 0;
-  const CSHAPES = [   // constellations: points (x forward, y across) and the lines between them
-    { p: [[0, 0], [0.5, 0.1], [0.95, 0], [1.35, 0.25], [1.4, 0.75], [0.95, 0.8], [0.95, 0.25]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },   // the dipper
-    { p: [[0, -0.6], [0.4, 0.2], [0.8, -0.3], [1.2, 0.3], [1.6, -0.5]], l: [[0, 1], [1, 2], [2, 3], [3, 4]] },   // the W
-    { p: [[0, -0.8], [0.9, -0.9], [0.35, -0.1], [0.5, 0], [0.65, 0.1], [0.05, 0.9], [1.0, 0.8], [0.5, -1.3], [1.4, 0.0]], l: [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 7], [7, 1], [1, 8]] },   // the hunter
-    { p: [[0, 0], [0.4, -0.35], [0.8, -0.45], [1.2, -0.3], [1.5, 0.05], [1.3, 0.45], [0.9, 0.6], [0.5, 0.5], [0.2, 0.3], [0.75, 0.05], [1.0, -0.1], [0.6, -0.1]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 0], [9, 10], [9, 11], [11, 2]] } ];   // the ring
-  function bigShape(n) {   /* 13 to 20 stars: a wandering chain with a few cross links, like a real star figure */
-    const p = [[0, 0]], l = []; let x = 0, y = 0, an = 0; for (let i = 1; i < n; i++) { an += (Math.random() - 0.5) * 1.6; x += Math.cos(an) * 0.32; y += Math.sin(an) * 0.32; if (i % 6 === 0) { const b = Math.floor(Math.random() * i); x = p[b][0] + (Math.random() - 0.3) * 0.4; y = p[b][1] + (Math.random() < 0.5 ? -0.4 : 0.4); l.push([b, i]); } else l.push([i - 1, i]); p.push([x, y]); }
-    const mx = Math.min(...p.map((q) => q[0])), Mx = Math.max(...p.map((q) => q[0])), my = (Math.min(...p.map((q) => q[1])) + Math.max(...p.map((q) => q[1]))) / 2, sc = 1.6 / Math.max(0.5, Mx - mx);
-    for (let k = 0; k < 2; k++) { const i = 2 + Math.floor(Math.random() * (n - 3)), j = Math.min(n - 1, i + 2 + Math.floor(Math.random() * 3)); l.push([i, j]); }
-    return { p: p.map(([a2, b2]) => [(a2 - mx) * sc, (b2 - my) * sc]), l }; }
-  function throwCons(n) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const a = aim(), c = pc();
-    const sh = n > 12 ? bigShape(n) : n >= 12 ? CSHAPES[3] : n >= 9 ? CSHAPES[2] : n >= 7 ? CSHAPES[0] : CSHAPES[1], pts = sh.p.slice(0, n), S = 20 + Math.min(n, 12) * 2.2 + Math.max(0, n - 12) * 1.2, ca = Math.cos(a), sa = Math.sin(a);
-    CONS.push({ x: c.x + ca * 16, y: c.y + sa * 16, vx: ca * 430, vy: sa * 430, a, t: 0, d: 0, n, lines: sh.l.filter(([i, j]) => i < pts.length && j < pts.length), pts: pts.map(([px2, py2]) => ({ ox: (px2 - 0.7) * S, oy: py2 * S, x: 0, y: 0, tw: Math.random() * 6 })) });
-    snd('twang'); snd('whoosh', 0.3 + n / 24); snd('burst', 1); RW.fx.shake && RW.fx.shake(2, 0.12); }
-  function landCons(cn) { cn.landed = true; cn.lt = 0; snd('crack'); RW.fx.shake && RW.fx.shake(3 + cn.n * 0.3, 0.25); if (RW.v4ripple) RW.v4ripple(cn.x, cn.y, { r: 40 + cn.n * 4, d: 0.45, bend: true });
-    cn.lines.forEach(([i, j]) => { const A = cn.pts[i], B = cn.pts[j]; for (let k = 0; k < 4; k++) { const u = Math.random(); spark(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u, 2, 90, 0.35); } }); }
+  // ---------------- right click (Caleb 2026-12-20): real constellations ----------------
+  // Hold to gather: the longer you hold, the bigger the constellation (Crux, Cassiopeia, Cygnus, the Big Dipper, Orion,
+  // Leo, Scorpius). While you hold, everything dims but the stars, the enemies and you. Let go: the stars glide out of the
+  // bow into their real places, the lines draw star to star one after another, and the same figure is drawn huge across the
+  // whole sky behind. It flies to where you aimed; as it lands time runs at half speed for half a second, every star bursts,
+  // and each constellation does its own thing. Star sizes follow their real brightness.
+  const SKY = {   // x right, y down, roughly 0..1; m = magnitude (smaller is brighter)
+    crux: { name: 'Crux', fx: 'cross', st: [[0.5, 0.0, 1.6], [0.5, 1.0, 0.8], [0.88, 0.42, 1.25], [0.12, 0.36, 2.8], [0.62, 0.62, 4.0]], ln: [[0, 1], [2, 3]] },
+    cassiopeia: { name: 'Cassiopeia', fx: 'throne', st: [[0.0, 0.1, 2.3], [0.24, 0.5, 2.2], [0.5, 0.3, 2.5], [0.74, 0.62, 2.7], [1.0, 0.36, 3.4]], ln: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+    cygnus: { name: 'Cygnus', fx: 'swan', st: [[0.5, 0.0, 1.25], [0.5, 0.36, 2.2], [0.5, 0.62, 3.9], [0.5, 1.0, 3.1], [0.06, 0.46, 2.5], [0.94, 0.24, 2.9]], ln: [[0, 1], [1, 2], [2, 3], [4, 1], [1, 5]] },
+    dipper: { name: 'The Big Dipper', fx: 'pour', st: [[0.0, 0.08, 1.8], [0.05, 0.42, 2.4], [0.36, 0.5, 2.4], [0.4, 0.18, 3.3], [0.62, 0.14, 1.8], [0.8, 0.1, 2.2], [1.0, 0.26, 1.9]], ln: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]] },
+    orion: { name: 'Orion', fx: 'hunt', st: [[0.25, 0.0, 3.4], [0.05, 0.18, 0.5], [0.55, 0.22, 1.6], [0.22, 0.56, 1.8], [0.3, 0.53, 1.7], [0.38, 0.5, 2.2], [0.1, 0.95, 2.1], [0.6, 0.9, 0.1]], ln: [[0, 1], [0, 2], [1, 3], [2, 5], [3, 4], [4, 5], [3, 6], [5, 7]] },
+    leo: { name: 'Leo', fx: 'roar', st: [[0.18, 0.72, 1.4], [0.22, 0.48, 3.5], [0.28, 0.32, 2.0], [0.24, 0.16, 3.4], [0.14, 0.04, 3.9], [0.04, 0.12, 3.0], [0.72, 0.44, 2.6], [1.0, 0.6, 2.1], [0.76, 0.6, 3.3]], ln: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7], [7, 8], [8, 0]] },
+    scorpius: { name: 'Scorpius', fx: 'sting', st: [[0.08, 0.02, 2.6], [0.1, 0.12, 2.3], [0.16, 0.22, 2.9], [0.3, 0.3, 1.0], [0.37, 0.38, 2.8], [0.44, 0.54, 2.3], [0.47, 0.68, 3.0], [0.5, 0.8, 3.6], [0.6, 0.9, 3.3], [0.74, 0.94, 1.9], [0.84, 0.88, 3.0], [0.88, 0.78, 2.4], [0.8, 0.7, 1.6], [0.76, 0.68, 2.7]], ln: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13]] } };
+  const ORDER = ['crux', 'cassiopeia', 'cygnus', 'dipper', 'orion', 'leo', 'scorpius'];
+  const pickCons = (hold) => ORDER[Math.min(ORDER.length - 1, Math.floor(Math.max(0, hold - 0.15) / 3 * ORDER.length))];
+  const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
+  // a time warp for slow motion: every animation frame is told a slower clock for a moment
+  let warp = { scale: 1, until: 0, v: null, last: null };
+  if (!window.__v4warp) { window.__v4warp = true; const rAF = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => rAF((rt) => { if (warp.last == null) { warp.last = rt; warp.v = rt; } const sc = performance.now() < warp.until ? warp.scale : 1; warp.v += (rt - warp.last) * sc; warp.last = rt; cb(warp.v); }); }
+  RW.v4consDbg = () => CONS.map((cn) => [cn.key, cn.st, Math.round(cn.x), Math.round(cn.y), Math.round(cn.tx), Math.round(cn.ty)]);
+  RW.v4slow = (scale, secs) => { warp.scale = scale; warp.until = performance.now() + secs * 1000; };
+  let dim = 0, dimHold = 0;
+  function throwCons(key) { try { RW.v4fight && RW.v4fight.now(); } catch (e) { /* */ } const ar = RW.v4ammo ? RW.v4ammo.take() : {}; if (!ar) return; const C = SKY[key], a = aim(), c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + Math.cos(a) * 300, y: c.y + Math.sin(a) * 300 };
+    const S = 46 + C.st.length * 4, bx = c.x + Math.cos(a) * 18, by = c.y + Math.sin(a) * 18;
+    CONS.push({ key, C, x: bx, y: by, tx: m.x, ty: m.y, a, t: 0, st: 'form', ft: 0, S, lines: 0, pts: C.st.map(([sx, sy, mg], i) => ({ ox: (sx - 0.5) * S, oy: (sy - 0.5) * S, m: mg, r: starR(mg), d: i * 0.06, x: bx, y: by, tw: Math.random() * 6, boom: false })) });
+    dimHold = 2.2; snd('twang'); snd('whoosh', 0.6); snd('burst', 1); RW.fx.shake && RW.fx.shake(2, 0.12); }
+  function landCons(cn) { cn.st = 'land'; cn.lt = 0; RW.v4slow(0.5, 0.5); snd('crack'); RW.fx.shake && RW.fx.shake(5, 0.35); RW.fx.flash && RW.fx.flash('#dfe8ff', 0.3); if (RW.v4ripple) RW.v4ripple(cn.x, cn.y, { r: 120, d: 0.6, bend: true }); }
+  const D = SHOT_DMG * 2;
+  function effect(cn) { const x = cn.x, y = cn.y, fx = cn.C.fx;
+    cn.pts.forEach((q) => { spark(q.x, q.y, 26, 220, 0.5); RW.fx.ring && RW.fx.ring(q.x, q.y, '#cfe0ff', 3 * TS, 0.4, 2); foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - q.x, cq.y - q.y) < 3 * TS + (cq.r || 0)) hurt(f, D, 3); }); });   /* every star bursts, bigger */
+    snd('thump', 1); setTimeout(() => snd('thump', 0.7), 80); setTimeout(() => snd('burst', 3), 140);
+    if (fx === 'cross') { cn.beams = { t: 0 }; [[1, 0], [0, 1]].forEach(([ux, uy]) => foes().forEach((f) => { const cq = ctr(f), along = (cq.x - x) * ux + (cq.y - y) * uy, across = Math.abs((cq.x - x) * uy - (cq.y - y) * ux); if (Math.abs(along) < 12 * TS && across < 22 + (cq.r || 0)) hurt(f, D * 3, 6); })); RW.fx.shake && RW.fx.shake(6, 0.3); }
+    if (fx === 'throne') { foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - x, cq.y - y) < 8 * TS) { hurt(f, D * 2, 2); f.__stun = Math.max(f.__stun || 0, 2.2); RW.fx.text && RW.fx.text(cq.x, cq.y - 16, 'FROZEN', '#cfe0ff'); } }); cn.field = { t: 0 }; }
+    if (fx === 'swan') { cn.swan = { x, y, t: 0, dir: Math.cos(cn.a) >= 0 ? 1 : -1, hit: new Set() }; snd('whoosh', 1); }
+    if (fx === 'pour') { cn.pour = { t: 0, n: 0 }; }
+    if (fx === 'hunt') { cn.pts.forEach((q) => { for (let k = 0; k < 3; k++) { const an = Math.random() * 6.283; HOMERS.push({ x: q.x, y: q.y, vx: Math.cos(an) * 180, vy: Math.sin(an) * 180 - 60, e: null, t: -k * 0.08, tr: [] }); } }); snd('burst', 2); }
+    if (fx === 'roar') { RW.fx.shake && RW.fx.shake(9, 0.5); if (RW.v4ripple) { RW.v4ripple(x, y, { r: 12 * TS, d: 0.8, bend: true, push: true, power: 700 }); RW.v4ripple(x, y, { r: 7 * TS, d: 0.6, bend: false, w: 1.4 }); } foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - x, cq.y - y) < 12 * TS) hurt(f, D * 3, 12); }); snd('crack'); snd('boom'); }
+    if (fx === 'sting') { const tail = cn.pts[12] || cn.pts[cn.pts.length - 1], tgt = foes().sort((f1, f2) => (f2.maxhp || f2.hp || 0) - (f1.maxhp || f1.hp || 0)).find((f) => Math.hypot(ctr(f).x - tail.x, ctr(f).y - tail.y) < 24 * TS);
+      cn.sting = { t: 0, x0: tail.x, y0: tail.y, e: tgt || null, hit: false, poison: 0 }; }
+  }
   function stepCons(dt) {
-    rCd -= dt;
-    for (let i = CONS.length - 1; i >= 0; i--) { const cn = CONS[i]; cn.t += dt; const ca = Math.cos(cn.a), sa = Math.sin(cn.a), spin = 0;   /* flies flat (Caleb) */
-      if (!cn.landed) { cn.x += cn.vx * dt; cn.y += cn.vy * dt; cn.d += Math.hypot(cn.vx, cn.vy) * dt; }
-      cn.pts.forEach((q) => { const ox2 = q.ox * Math.cos(spin) - q.oy * Math.sin(spin), oy2 = q.ox * Math.sin(spin) + q.oy * Math.cos(spin); q.x = cn.x + ox2 * ca - oy2 * sa; q.y = cn.y + ox2 * sa + oy2 * ca; });
-      if (!cn.landed && (cn.d > 520 || cn.pts.some((q) => WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS)) || foes().some((f) => inBox(f, q.x, q.y, 4))))) landCons(cn);
-      if (cn.landed) { cn.lt += dt; if (cn.lt >= 0.5 && !cn.boomed) { cn.boomed = true; snd('thump', 1); setTimeout(() => snd('thump', 0.6), 70); setTimeout(() => snd('thump', 0.4), 150); RW.fx.shake && RW.fx.shake(4 + cn.n * 0.25, 0.3); RW.fx.flash && RW.fx.flash('#cfe0ff', 0.2); }   /* (Caleb) they hang glowing for 0.5 s, then all go off together */
-        cn.pts.forEach((q, k) => { if (q.boom || cn.lt < 0.5) return; q.boom = true;
-           spark(q.x, q.y, 16, 170, 0.45); RW.fx.ring && RW.fx.ring(q.x, q.y, '#cfe0ff', 22, 0.3, 2); foes().forEach((f) => { const cq = ctr(f); if (Math.hypot(cq.x - q.x, cq.y - q.y) < 26) hurt(f, Math.round(SHOT_DMG * 0.6), 2); });
-          const used = new Set(HOMERS.map((h) => h.e)), list = foes().filter((f) => { const cq = ctr(f); return Math.hypot(cq.x - q.x, cq.y - q.y) < 380; }).sort((f1, f2) => (used.has(f1) - used.has(f2)) || (Math.hypot(ctr(f1).x - q.x, ctr(f1).y - q.y) - Math.hypot(ctr(f2).x - q.x, ctr(f2).y - q.y)));
-          const an = Math.random() * 6.283; HOMERS.push({ x: q.x, y: q.y, vx: Math.cos(an) * 160, vy: Math.sin(an) * 160 - 60, e: list[0] || null, t: 0, tr: [] }); });   /* ...and its light flies on, homing in */
-        if (cn.pts.every((q) => q.boom) && cn.lt > 0.9) CONS.splice(i, 1); } }
+    rCd -= dt; dimHold = Math.max(0, dimHold - dt); dim += ((rHold > 0.15 || dimHold > 0 || CONS.some((cn) => cn.st !== 'done')) ? 0.62 - dim : -dim) * Math.min(1, dt * 4);
+    for (let i = CONS.length - 1; i >= 0; i--) { const cn = CONS[i]; cn.t += dt; const ca = Math.cos(cn.a), sa = Math.sin(cn.a);
+      const place = (q, k) => { const ex = cn.x + q.ox * ca - q.oy * sa, ey = cn.y + q.ox * sa + q.oy * ca; q.x += (ex - q.x) * k; q.y += (ey - q.y) * k; };
+      if (cn.st === 'form') { cn.ft += dt; const c = pc(); cn.x = c.x + Math.cos(cn.a) * 18; cn.y = c.y + Math.sin(cn.a) * 18; cn.pts.forEach((q) => { const u = Math.max(0, Math.min(1, (cn.ft - q.d) / 0.35)); if (u > 0) place(q, Math.min(1, dt * 10 * (0.4 + u))); }); cn.lines = Math.min(cn.C.ln.length, (cn.ft - 0.15) / 0.07);
+        if (cn.ft > 0.25 + cn.pts.length * 0.06) { cn.st = 'fly'; const d = Math.hypot(cn.tx - cn.x, cn.ty - cn.y) || 1; cn.vx = (cn.tx - cn.x) / d * 520; cn.vy = (cn.ty - cn.y) / d * 520; cn.rem = d; } }
+      else if (cn.st === 'fly') { cn.lines = cn.C.ln.length; const st2 = Math.min(cn.rem, 520 * dt); cn.x += cn.vx / 520 * st2; cn.y += cn.vy / 520 * st2; cn.rem -= st2; cn.pts.forEach((q) => place(q, Math.min(1, dt * 14)));
+        if (cn.rem <= 0 || cn.pts.some((q) => WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS)) || foes().some((f) => inBox(f, q.x, q.y, 4)))) landCons(cn); }
+      else if (cn.st === 'land') { cn.lt += dt; if (cn.lt >= 0.45 && !cn.fired) { cn.fired = true; effect(cn); cn.pts.forEach((q) => (q.boom = true)); } if (cn.lt > 3.2) cn.st = 'done'; }
+      else if (cn.st === 'done') { CONS.splice(i, 1); continue; }
+      // the lasting effects
+      if (cn.beams) cn.beams.t += dt;
+      if (cn.field) cn.field.t += dt;
+      if (cn.swan) { const sw = cn.swan; sw.t += dt; if (sw.t < 1.0) { sw.x += sw.dir * 25 * TS * dt; foes().forEach((f) => { if (sw.hit.has(f)) return; const cq = ctr(f); if (Math.abs(cq.x - sw.x) < 20 + (cq.r || 0) && Math.abs(cq.y - sw.y) < 30) { sw.hit.add(f); hurt(f, D * 2.5, 8); spark(cq.x, cq.y, 18, 200, 0.4); } }); if (Math.random() < 0.6) spark(sw.x, sw.y, 2, 60, 0.6); } }
+      if (cn.pour) { const po = cn.pour; po.t += dt; while (po.n < 40 && po.t > po.n * 0.03) { po.n++; const bowl = cn.pts[1] || cn.pts[0]; const sw = (po.n / 40 - 0.5) * 10 * TS * (cn.vx < 0 ? -1 : 1); STARS.push({ e: null, x: cn.x + sw + (Math.random() - 0.5) * 18, vx: (Math.random() - 0.5) * 40,   /* (Caleb) the pour sweeps across 10 blocks */ y0: bowl.y - 20, ty: bowl.y + 200, wait: 0, t: 0, dmg: Math.round(D * 0.6), played: true }); } }
+      if (cn.sting) { const sg = cn.sting; sg.t += dt; if (sg.e && !sg.hit && sg.t > 0.15) { sg.hit = true; hurt(sg.e, D * 8, 10); const q = ctr(sg.e); spark(q.x, q.y, 40, 300, 0.6); snd('crack'); RW.fx.shake && RW.fx.shake(6, 0.3); RW.fx.text && RW.fx.text(q.x, q.y - 20, 'STUNG', '#ff9ac0', true); }
+        if (sg.e && !sg.e.dead && sg.hit && sg.poison < 8 && sg.t > 0.15 + (sg.poison + 1) * 0.5) { sg.poison++; hurt(sg.e, Math.round(D * 0.5), 0); } }
+    }
     for (let i = HOMERS.length - 1; i >= 0; i--) { const hm = HOMERS[i]; hm.t += dt; if (!hm.e || hm.e.dead) { const l = foes().filter((f) => Math.hypot(ctr(f).x - hm.x, ctr(f).y - hm.y) < 380).sort((f1, f2) => Math.hypot(ctr(f1).x - hm.x, ctr(f1).y - hm.y) - Math.hypot(ctr(f2).x - hm.x, ctr(f2).y - hm.y)); hm.e = l[0] || null; }
       if (hm.e) { const q = ctr(hm.e), dx = q.x - hm.x, dy = q.y - hm.y, dd = Math.hypot(dx, dy) || 1, sp = 420 + hm.t * 300, st = Math.min(1, dt * (4 + hm.t * 6)); hm.vx += (dx / dd * sp - hm.vx) * st; hm.vy += (dy / dd * sp - hm.vy) * st; } else { hm.vy += 120 * dt; }
       hm.x += hm.vx * dt; hm.y += hm.vy * dt; hm.tr.push([hm.x, hm.y]); if (hm.tr.length > 8) hm.tr.shift();
@@ -206,7 +237,7 @@
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
     else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
-    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0 && RW.v4cue) RW.v4cue.charge(Math.min(1, Math.max(0, rHold - 0.15) / 3)); } else if (rWas) { if (holding() && rCd <= 0) { throwCons(Math.min(20, 5 + Math.floor(Math.max(0, rHold - 0.15) / 3 * 15)));   /* 5 to 20 stars over 3 s */ rCd = 6; }   /* 6 s between throws (Caleb) */ rHold = 0; } rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, 6); }
+    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0 && RW.v4cue) RW.v4cue.charge(Math.min(1, Math.max(0, rHold - 0.15) / 3)); } else if (rWas) { if (holding() && rCd <= 0) { throwCons(pickCons(rHold));   /* the longer you hold, the bigger the constellation */ rCd = 6; }   /* 6 s between throws (Caleb) */ rHold = 0; } rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, 6); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
@@ -273,6 +304,7 @@
     return r;
   };
   const down = () => holding() && holdT > 0;
+  { const bU = RW.fx.drawUnder; RW.fx.drawUnder = function (g, cam) { const r = bU.apply(this, arguments); if (dim > 0.01) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = dim; g.fillStyle = '#02030a'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } return r; }; }   /* (Caleb) everything dims but the stars, the enemies and you */
   const baseOver = RW.fx.drawOver;
   RW.fx.drawOver = function (g, cam) {
     const r = baseOver.apply(this, arguments);
@@ -301,8 +333,27 @@
       // falling stars: a white head, a blue streak above it
       STARS.forEach((s) => { if (s.wait > 0 || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return; const x = Math.round(s.x + ox), y = Math.round(s.y + oy), sl = (s.vx || 0) / 900;   /* (Caleb) a rain of small star arrows: pixel streaks along their fall */
         for (let k = 0; k < 18; k++) { g.globalAlpha = (1 - k / 18) * 0.85; g.fillStyle = k < 2 ? '#ffffff' : k < 6 ? ICE : 'rgb(' + BLUE + ')'; g.fillRect(Math.round(x - sl * k * 2), y - k * 2, 1, 2); } g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); });
-      CONS.forEach((cn) => { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#bcd0ff'; g.lineWidth = 1; g.shadowColor = '#9ab8ff'; g.shadowBlur = 6; g.globalAlpha = cn.landed ? Math.max(0, 1 - cn.lt * 3) : 0.85; g.beginPath(); cn.lines.forEach(([i, j]) => { const A = cn.pts[i], B = cn.pts[j]; if (A.boom || B.boom) return; g.moveTo(A.x + ox, A.y + oy); g.lineTo(B.x + ox, B.y + oy); }); g.stroke(); g.shadowBlur = 0;
-        cn.pts.forEach((q) => { if (q.boom) return; const x = Math.round(q.x + ox), y = Math.round(q.y + oy), tw = 0.7 + 0.3 * Math.sin(cn.t * (cn.landed ? 30 : 9) + q.tw), hang = cn.landed ? 1 + cn.lt * 3 : 1; glow(x, y, 9 * hang, Math.min(1, 0.6 * tw * hang), '200,220,255'); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5); g.fillRect(x - 1, y - 1, 3, 3); }); g.restore(); });
+      // (Caleb) the constellations: soft stars sized by their brightness, lines drawn star to star, a huge copy across the sky
+      const star = (x, y, r, a, tw) => { const R = r * (2.4 + tw * 0.8), gr = g.createRadialGradient(x, y, 0, x, y, R * 2.2); gr.addColorStop(0, 'rgba(235,242,255,' + 0.55 * a + ')'); gr.addColorStop(0.35, 'rgba(160,190,255,' + 0.25 * a + ')'); gr.addColorStop(1, 'rgba(120,150,255,0)'); g.fillStyle = gr; g.fillRect(x - R * 2.2, y - R * 2.2, R * 4.4, R * 4.4);
+        g.globalAlpha = a; g.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * tw) + ')'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - R * 1.6, y); g.lineTo(x + R * 1.6, y); g.moveTo(x, y - R * 1.6); g.lineTo(x, y + R * 1.6); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, Math.max(0.6, r * 0.55), 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
+      const tnow = performance.now() / 1000;
+      CONS.forEach((cn) => { g.save(); g.globalCompositeOperation = 'lighter'; const fade = cn.st === 'land' ? Math.max(0, 1 - Math.max(0, cn.lt - 0.6) / 1.2) : 1;
+        // the huge copy across the whole sky, behind everything else here
+        { const W = g.canvas.width, H = g.canvas.height, m0 = g.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); const SZ = Math.min(W, H) * 0.8, sx0 = W / 2 - SZ / 2, sy0 = H / 2 - SZ / 2, A = 0.5 * fade * Math.min(1, cn.t / 0.4);
+          const SP = cn.C.st.map(([x, y]) => [sx0 + x * SZ, sy0 + y * SZ]); g.strokeStyle = 'rgba(150,180,255,' + 0.35 * A + ')'; g.lineWidth = 1.2; cn.C.ln.forEach(([i, j], k) => { const u = Math.max(0, Math.min(1, cn.lines - k)); if (u <= 0) return; g.beginPath(); g.moveTo(SP[i][0], SP[i][1]); g.lineTo(SP[i][0] + (SP[j][0] - SP[i][0]) * u, SP[i][1] + (SP[j][1] - SP[i][1]) * u); g.stroke(); });
+          cn.C.st.forEach(([x, y, mg], k) => star(SP[k][0], SP[k][1], starR(mg) * 2.2, A, 0.5 + 0.5 * Math.sin(tnow * 3 + k * 1.9)));
+          g.font = '14px VT323, monospace'; g.textAlign = 'center'; g.fillStyle = 'rgba(200,215,255,' + 0.55 * A + ')'; g.fillText(cn.C.name.toUpperCase(), W / 2, sy0 + SZ + 16); g.setTransform(m0); }
+        // the lines, drawn star to star one after another
+        g.strokeStyle = 'rgba(200,220,255,' + 0.75 * fade + ')'; g.lineWidth = 0.8; g.shadowColor = '#9ab8ff'; g.shadowBlur = 5;
+        cn.C.ln.forEach(([i, j], k) => { const u = Math.max(0, Math.min(1, cn.lines - k)); if (u <= 0) return; const A = cn.pts[i], B = cn.pts[j]; g.beginPath(); g.moveTo(A.x + ox, A.y + oy); g.lineTo(A.x + ox + (B.x - A.x) * u, A.y + oy + (B.y - A.y) * u); g.stroke(); }); g.shadowBlur = 0;
+        cn.pts.forEach((q, k) => { if (q.boom && cn.lt > 0.6) return; star(q.x + ox, q.y + oy, q.r * (cn.st === 'land' ? 1 + cn.lt * 1.5 : 1), fade, 0.5 + 0.5 * Math.sin(tnow * 4 + q.tw)); });
+        // the lasting effects
+        if (cn.beams && cn.beams.t < 0.7) { const k = 1 - cn.beams.t / 0.7, x = cn.x + ox, y = cn.y + oy, L = 12 * TS; [[1, 0], [0, 1]].forEach(([ux, uy]) => { g.strokeStyle = 'rgba(160,190,255,' + 0.5 * k + ')'; g.lineWidth = 14 * k; g.beginPath(); g.moveTo(x - ux * L, y - uy * L); g.lineTo(x + ux * L, y + uy * L); g.stroke(); g.strokeStyle = 'rgba(255,255,255,' + k + ')'; g.lineWidth = 2; g.stroke(); }); }
+        if (cn.field && cn.field.t < 2.2) { const k = Math.min(1, cn.field.t * 4) * Math.max(0, 1 - Math.max(0, cn.field.t - 1.6) / 0.6), x = cn.x + ox, y = cn.y + oy; g.strokeStyle = 'rgba(190,210,255,' + 0.6 * k + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 8 * TS, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 5; i++) { const an = -Math.PI / 2 + (i - 2) * 0.5; star(x + Math.cos(an) * 8 * TS, y + Math.sin(an) * 8 * TS, 1.6, k, 0.8); } }
+        if (cn.swan && cn.swan.t < 1.2) { const sw = cn.swan, k = Math.max(0, 1 - Math.max(0, sw.t - 1) / 0.2), x = sw.x + ox, y = sw.y + oy, d = sw.dir; g.strokeStyle = 'rgba(220,235,255,' + 0.9 * k + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + d * 18, y - 6); g.lineTo(x, y); g.lineTo(x - d * 24, y + 2); g.moveTo(x - d * 4, y); g.lineTo(x - d * 14, y - 22 + Math.sin(sw.t * 30) * 4); g.moveTo(x - d * 4, y); g.lineTo(x - d * 14, y + 20 - Math.sin(sw.t * 30) * 4); g.stroke(); star(x + d * 18, y - 6, 2.2, k, 1); }
+        if (cn.sting && cn.sting.e && cn.sting.t < 0.5) { const sg = cn.sting, q = ctr(sg.e), u = Math.min(1, sg.t / 0.15), x = sg.x0 + ox + (q.x - sg.x0) * u, y = sg.y0 + oy + (q.y - sg.y0) * u; g.strokeStyle = 'rgba(255,170,210,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sg.x0 + ox, sg.y0 + oy); g.lineTo(x, y); g.stroke(); star(x, y, 2.6, 1, 1); }
+        g.restore(); });
+      if (rHold > 0.15 && holding()) { const c = pc(), key = pickCons(rHold); g.save(); g.font = '12px VT323, monospace'; g.textAlign = 'center'; g.fillStyle = '#cfe0ff'; g.globalAlpha = 0.9; g.fillText(SKY[key].name, c.x + ox, P.y + oy - 30); g.restore(); }   /* which constellation you'll throw */
       HOMERS.forEach((hm) => { g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 1; k < hm.tr.length; k++) { g.globalAlpha = 0.7 * k / hm.tr.length; g.strokeStyle = ICE; g.lineWidth = 0.6 + k / hm.tr.length * 1.4; g.beginPath(); g.moveTo(hm.tr[k - 1][0] + ox, hm.tr[k - 1][1] + oy); g.lineTo(hm.tr[k][0] + ox, hm.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(hm.x + ox, hm.y + oy, 8, 0.7, '200,220,255'); g.fillStyle = '#ffffff'; g.fillRect(Math.round(hm.x + ox) - 1, Math.round(hm.y + oy) - 1, 3, 3); g.restore(); });
       PARTS.forEach((q) => { g.globalAlpha = Math.max(0, q.l / q.m); g.fillStyle = q.c; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       g.restore(); } catch (e) { /* only a look */ }
