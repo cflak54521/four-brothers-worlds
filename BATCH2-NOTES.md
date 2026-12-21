@@ -711,3 +711,6 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   finish, the exit door rises from the floor in front of you.
 - Plan: entering swaps the world for a separate 1000-block hall built for the visit (the world untouched, restored
   exactly on leaving); saving, map and minimap pause inside.
+- Pillars of light: buried in each layer's rock, 12 per layer, a crystal column glowing inside, "they are what give the
+  runes" (to clarify: replace the tablets?), rhythm minigame (hit keys as rings reach the pillar), 1 shard each, once
+  only. Shards for rune upgrades and weapon upgrades.
