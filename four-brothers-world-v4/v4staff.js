@@ -101,7 +101,7 @@
     for (let i = 0; i < 26; i++) { const dl = 0.05 + Math.random() * 1.8, s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500 + Math.random() * 900; s.connect(f); env(f, 0.25 + Math.random() * 0.3, 0.06 + Math.random() * 0.08, 0.002, dl); s.start(t + dl, Math.random()); s.stop(t + dl + 0.16); }   // rocks crumbling
     [[73.4, 'sawtooth'], [77.8, 'sawtooth'], [110, 'triangle'], [155.6, 'triangle']].forEach(([f, ty]) => { const o = C.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f * 1.06, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.4); const l = C.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 700; o.connect(l); env(l, 0.16, 1.6, 0.02); o.start(t); o.stop(t + 1.65); });   // a dark, clashing low tone (D, D#, A, D#)
   } catch (e) { /* only a sound */ } }
-  const FADE = 2.0, STAY = 18;   // (Caleb 16:20) the scorch, cracks, rune ash and smoke stay about 18 s after the pillar
+  const FADE = 2.0, STAY = 18, FAR = 70 * TS;   // (Caleb 16:20, 16:3x) the scorch, cracks, rune ash and smoke stay until you leave the area (70 blocks away), then fade over 18 s
   const FADE_ = 0;   // (Caleb 2026-12-21 16:03) the pillar fades away slower: 2 s (was 0.7 s)
   const hvS = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; H.L[n](AU.ctx, AU.ctx.currentTime + (dl || 0), H.busK(3.6) || H.out(), ...a); } catch (e) { /* only a sound */ } };   /* (Caleb 14:4x) the staff much much louder */
   // ---------------- left click: orbs of rune light ----------------
@@ -205,11 +205,11 @@
       else if (c.t < 1.15 && RW.fx.light) for (let k = -2; k <= 2; k++) RW.fx.light(c.x + k * R10 * 0.4, c.y - 8, 0.5 * Math.min(1, c.t * 1.5), 0.32 * Math.min(1, c.t * 1.5), 0.9 * Math.min(1, c.t * 1.5));
       if (c.hit && !c.closed && c.t >= (c.end || 1.9)) { c.closed = true; hvS('heavy', 0, 1); hvS('fallRoar', 0, 0.6, 0.6); }   /* a closing boom as the beam lifts */
       if (c.t > (c.end || 1.9) + FADE + 0.8) CIRCLES.splice(i, 1); }
-    for (let i = SCARS.length - 1; i >= 0; i--) { const sc = SCARS[i]; sc.t += dt; if (sc.t > STAY) { SCARS.splice(i, 1); continue; }
+    for (let i = SCARS.length - 1; i >= 0; i--) { const sc = SCARS[i]; if (sc.t < STAY * 0.3 || Math.hypot(pc().x - sc.x, pc().y - sc.y) > FAR) sc.t += dt; if (sc.t > STAY) { SCARS.splice(i, 1); continue; }
       /* (Caleb 16:20) the pillar's effects stay after it's gone: rune ash drifting up and smoke rising from the scorch */
       const live = 1 - sc.t / STAY; if (RW.fx.spawn && sc.t > 0.6) { if (Math.random() < 0.35 * live) RW.fx.spawn({ x: sc.x + (Math.random() - 0.5) * sc.w * 1.4, y: sc.y - 2, vx: (Math.random() - 0.5) * 14, vy: -18 - Math.random() * 26, life: 2.2 + Math.random() * 1.6, color: Math.random() < 0.6 ? '#c898ff' : '#ffd8a0', add: true, kind: 'glow', size: 1, drag: 0.99 });
         if (sc.t < STAY * 0.6 && Math.random() < 0.3 * live) RW.fx.spawn({ x: sc.x + (Math.random() - 0.5) * sc.w * 1.1, y: sc.y - 3, vx: (Math.random() - 0.5) * 8, vy: -10 - Math.random() * 14, life: 2.6 + Math.random() * 1.8, color: Math.random() < 0.5 ? '#2a2234' : '#3e3050', add: false, kind: 'glow', size: 3, drag: 0.985 }); } }
-    for (let i = VCRACKS.length - 1; i >= 0; i--) { const q = VCRACKS[i]; q.t += dt; if (q.t < STAY * 0.6 && RW.fx.spawn && Math.random() < 0.08 * (1 - q.t / STAY)) RW.fx.spawn({ x: q.x + q.sd * Math.random() * q.L * 0.8, y: q.y + 1, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 30, life: 0.9 + Math.random() * 0.6, color: Math.random() < 0.5 ? '#b48aff' : '#6a30d0', add: true, kind: 'glow', size: 1, drag: 0.97 }); if (q.t > STAY) VCRACKS.splice(i, 1); }   /* wisps of void rising */
+    for (let i = VCRACKS.length - 1; i >= 0; i--) { const q = VCRACKS[i]; if (q.t < STAY * 0.3 || Math.hypot(pc().x - q.x, pc().y - q.y) > FAR) q.t += dt; if (q.t < STAY * 0.6 && RW.fx.spawn && Math.random() < 0.08 * (1 - q.t / STAY)) RW.fx.spawn({ x: q.x + q.sd * Math.random() * q.L * 0.8, y: q.y + 1, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 30, life: 0.9 + Math.random() * 0.6, color: Math.random() < 0.5 ? '#b48aff' : '#6a30d0', add: true, kind: 'glow', size: 1, drag: 0.97 }); if (q.t > STAY) VCRACKS.splice(i, 1); }   /* wisps of void rising */
   }
   // ---------------- input ----------------
   const baseSwing = P.startSwing;
