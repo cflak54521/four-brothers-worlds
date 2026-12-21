@@ -32,7 +32,7 @@
     E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 3, c, '#b48aff'); if (up && !(e.isBoss || e === E.boss || e.w * e.h > 900)) e.vy = -up; }
   // ---------------- sounds ----------------
   const AU = RW.audio;
-  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('staff', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */   /* (this site) v was missing, so the sounds that use it never played */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
+  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('staff', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */   /* (this site) v was missing, so the sounds that use it never played */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.busK(2.2)) || AU.sfxGain || AU.master;
       const env = (node, v, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
       if (n === 'chime') [1318, 1976, 2637].forEach((f, i) => { const o = C.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02); env(o, [0.022, 0.012, 0.006][i], 0.5); o.start(t); o.stop(t + 0.55); });
       if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.3; f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.35); s.connect(f); env(f, 0.07, 0.4, 0.06); s.start(t); s.stop(t + 0.42); }
@@ -84,7 +84,7 @@
       if (n === 'pulse') { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(48, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.25); env(o, 0.35 * (v || 1), 0.3, 0.005); o.start(t); o.stop(t + 0.32); }   /* a deep beat */
       if (n === 'voidhum') [73, 110, 146].forEach((fq, i) => { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.value = fq * (1 + (Math.random() - 0.5) * 0.01); const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; o.connect(lp); env(lp, 0.03, 1, 0.3); o.start(t); o.stop(t + 1.05); });   /* a low choir inside it */
     } catch (e) { /* only a sound */ } }
-  const hvS = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; H.L[n](AU.ctx, AU.ctx.currentTime + (dl || 0), H.out(), ...a); } catch (e) { /* only a sound */ } };
+  const hvS = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; H.L[n](AU.ctx, AU.ctx.currentTime + (dl || 0), H.busK(2.2) || H.out(), ...a); } catch (e) { /* only a sound */ } };   /* (Caleb 14:4x) the staff much much louder */
   // ---------------- left click: orbs of rune light ----------------
   const ORBS = [], PARTS = [], ORBRUNES = [], GLY = [[[1,0],[1,1],[1,2],[1,3],[0,1],[2,2]],[[0,0],[1,1],[2,2],[2,0],[0,2],[1,3]],[[0,0],[0,1],[0,2],[0,3],[1,1],[2,0]],[[1,0],[0,1],[2,1],[1,2],[1,3]],[[0,0],[2,0],[1,1],[1,2],[0,3],[2,3]],[[0,0],[1,0],[2,0],[1,1],[1,2],[1,3]]];
   let castT = 0, castN = 0, pillarCd = 0; const CIRCLES = [], SCARS = [], VCRACKS = [];
@@ -125,7 +125,7 @@
   // ---------------- right click: the rune circle and the pillar of void light ----------------
   // (Caleb 2026-12-20) the charge: a hum that rises the longer you hold
   let hum = null;
-  function humOn() { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted || hum) return; const C = AU.ctx, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master, o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter();
+  function humOn() { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted || hum) return; const C = AU.ctx, out = (RW.v4heavy && RW.v4heavy.busK(2.2)) || AU.sfxGain || AU.master, o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), f = C.createBiquadFilter();
     o.type = 'sawtooth'; o2.type = 'sine'; o.frequency.value = 70; o2.frequency.value = 140; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.0001; g.gain.setTargetAtTime(0.09, C.currentTime, 0.2);
     o.connect(f); o2.connect(f); f.connect(g); g.connect(out); o.start(); o2.start();
     /* (Caleb) a deep roar that builds while charging */ const ro = C.createOscillator(), rn = C.createBufferSource(), rm = C.createGain(), rb = C.createBiquadFilter(), rg = C.createGain(); ro.type = 'sawtooth'; ro.frequency.value = 42; rn.buffer = AU.noiseBuf; rn.loop = true; const rng = C.createGain(); rng.gain.value = 0.6; ro.connect(rm); rn.connect(rng); rng.connect(rm); rb.type = 'bandpass'; rb.frequency.value = 260; rb.Q.value = 3; rm.connect(rb); rb.connect(rg); rg.gain.value = 0.0001; rg.connect(out); ro.start(); rn.start();
