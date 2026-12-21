@@ -306,5 +306,5 @@
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
-  RW.v4staff = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the Drowned King: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
+  RW.v4staff = { snd: (n, v) => snd(n, v), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Staff of the Drowned King: hold left click for orbs of rune light, right click for the pillar.'); }, ID };
 })(window.RW);
