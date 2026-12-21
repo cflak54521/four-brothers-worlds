@@ -72,9 +72,16 @@
     Object.keys(RW.SPECIES).forEach((id) => { const s = RW.SPECIES[id]; if (!s || /dummy/i.test(id) || !/^(enemy|boss|critter)$/.test(s.role || '') || (s.world && WD.def && s.world !== WD.def.id && !/^v[34]/.test(id))) return;
       L.push({ n: s.name || id, id, enemy: true, go() { const c = { x: P.x, y: P.y }; let best = null, bd = 1e18; live.concat((E.enemies || []).filter((e) => e && !e.dead)).forEach((e) => { if ((e.sp || e.species || e.id) !== id) return; const d = (e.x - c.x) ** 2 + (e.y - c.y) ** 2; if (d < bd) { bd = d; best = e; } });
         if (best) { goTo(best.x / TS - 6 * (Math.sign(best.x - P.x) || 1), best.y / TS); say('Teleported next to a ' + this.n); }
-        else { const e = E.spawnEnemy && E.spawnEnemy(id, P.x + (P.face || 1) * 90, P.y - 20); if (e) { e.provoked = true; say('No ' + this.n + ' alive in this world: called one to you'); } else say('Could not find or call a ' + this.n); } } }); });
+        else { const zs = (s.spawn && s.spawn.zones) || [], spot = zs.length ? homeOf(zs) : null;   /* (Caleb 16:0x) none alive: take me where it lives and spawn one there */
+          if (spot) goTo(spot.x, spot.y);
+          setTimeout(() => { const e = E.spawnEnemy && E.spawnEnemy(id, P.x + (P.face || 1) * 90, P.y - 20); if (e) { e.provoked = true; say(spot ? 'Took you to ' + ((WD.def.zones[spot.z] || {}).name || 'where it lives') + ' and woke a ' + this.n : 'No home found for ' + this.n + ': called one to you'); } else say('Could not find or call a ' + this.n); }, 250); } } }); });
     L.sort((a, b) => a.n.localeCompare(b.n)); return L;
   }
+  // an open spot in one of these zones, the nearest of many random tries
+  function homeOf(zs) { const W = WD.W || 1280, H = WD.H || 1880, px = P.x / TS, py = P.y / TS; let best = null, bd = 1e18;
+    for (let i = 0; i < 6000; i++) { const x = 2 + Math.floor(Math.random() * (W - 4)), y = 2 + Math.floor(Math.random() * (H - 4)); let z; try { z = WD.zoneAt(x, y); } catch (e) { continue; } if (!zs.includes(z)) continue;
+      const t = RW.TILES[WD.get(x, y)], t2 = RW.TILES[WD.get(x, y - 1)]; if (!t || !t2 || t.solid || t2.solid) continue; const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = { x, y, z }; } }
+    return best; }
 
   // ---------------- the tab ----------------
   let tab = 'test', q = '';
