@@ -171,7 +171,7 @@
       const i = (py * CW + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = Math.round(120 + 115 * Math.max(0, fade)); }
     g.putImageData(img, 0, 0);
   }
-  paintCorner(false);
+  paintCorner(true);   /* (Caleb 2026-12-21) the third hollow is always there, empty when unused */
   function place() {
     const hb = document.getElementById('hotbar'); if (!hb) return false;
     if (!hpC.parentNode) hb.parentNode.append(corner, mpC, hpC);
