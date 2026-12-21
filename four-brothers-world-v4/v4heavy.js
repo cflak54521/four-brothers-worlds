@@ -48,9 +48,10 @@
   // with a little cave echo (two quiet, darker repeats)
   let BUS = null, BUSC = null;
   function bus() { try { if (!AU || !AU.ctx) return null; const C = AU.ctx, out = AU.sfxGain || AU.master; if (BUS && BUSC === C) return BUS; BUSC = C;
-      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.5;   /* (Caleb 13:2x) still deeper */ lp2.type = 'lowpass'; lp2.frequency.value = 1800; inp.connect(lp); lp.connect(lp2); lp2.connect(out);
+      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.5;   /* (Caleb 13:2x) still deeper */ lp2.type = 'lowpass'; lp2.frequency.value = 1800; const boost = C.createGain(), lim = C.createDynamicsCompressor(); boost.gain.value = 3.0; lim.threshold.value = -8;   /* (Caleb 14:4x) even louder */ lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25;   /* (Caleb 14:41) louder, with a limiter so the big hits don't crackle */
+      inp.connect(lp); lp.connect(lp2); lp2.connect(boost); boost.connect(lim); lim.connect(out);
       const dl = C.createDelay(1.5), fb = C.createGain(), wet = C.createGain(), dlp = C.createBiquadFilter(); dl.delayTime.value = 0.34; fb.gain.value = 0.32; wet.gain.value = 0.22; dlp.type = 'lowpass'; dlp.frequency.value = 650;
-      lp2.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
+      lim.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
   // ---------------- (Caleb 12:47) the world-ending hit: a sub boom you feel, rock cracking and splitting, thunder rolling
   // on and on, and a low dark choir; it rings out 4 s and more
   L.worldEnd = function (C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out);
@@ -97,6 +98,9 @@
   };
   // the weapon's own sound player calls this first: true = handled here (don't play the bright one)
   function play(weapon, n) { try { const m = MAP[weapon] && MAP[weapon][n]; if (!m || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return false; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
-      if (m.r) { L[m.r](C, bus() ? t : t, bus() || out, ...m.a); return true; } L[m.add](C, t, bus() || out, ...m.a); return false; } catch (e) { return false; } }
-  RW.v4heavy = { play, L, MAP, bus, out: () => bus() || (AU && (AU.sfxGain || AU.master)) };
+      const o = (weapon === 'staff' ? busK(2.2) : bus()) || out;   /* (Caleb) the staff much much louder */
+      if (m.r) { L[m.r](C, t, o, ...m.a); return true; } L[m.add](C, t, o, ...m.a); return false; } catch (e) { return false; } }
+  // one weapon louder than the rest (the staff, much much louder): a gain in front of the dark bus
+  const KB = new Map(); function busK(k) { const b0 = bus(); if (!b0) return null; const C = AU.ctx; let n = KB.get(k); if (!n || n.context !== C) { n = C.createGain(); n.gain.value = k; n.connect(b0); KB.set(k, n); } return n; }
+  RW.v4heavy = { play, L, MAP, bus, busK, out: () => bus() || (AU && (AU.sfxGain || AU.master)) };
 })(window.RW = window.RW || {});

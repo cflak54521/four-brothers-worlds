@@ -17,7 +17,7 @@
   if (!U || !P || !U.renderCraft || !CH) return;
   const TS = RW.TILE || 16, REACH = 10, MAXPINS = 3;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const paint = (c, id, dark) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); if (!id) return; try { g.drawImage(RW.art.icon(id), 0, 0); } catch (e) { return; }
+  const paint = (c, id, dark) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.restore();   /* (this site, Caleb 2026-12-21) clear the whole picture: a bigger slot kept the last item's picture underneath */  if (!id) return; try { g.drawImage(RW.art.icon(id), 0, 0); } catch (e) { return; }
     if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#15121a'; g.fillRect(0, 0, 16, 16); g.globalCompositeOperation = 'source-over'; } };
   const flags = () => (P.flags = P.flags || {});
   const save = () => { U.dirty && U.dirty(); RW.game && RW.game.saveSoon && RW.game.saveSoon(); };

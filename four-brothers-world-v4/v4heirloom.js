@@ -159,7 +159,7 @@
     if (holding() && !(before > 0) && P.swingT > 0) {
       combo = comboT > 0 ? (combo + 1) % 4 : 0;   /* (Caleb 2026-12-20) three different swings, then the throw */ comboT = 0.9; swingNo++;
       if (combo === 0) P.swingT = P.swingDur = P.swingDur * 0.75;   // 1: the rising slash, quick
-      xcut = combo === 2 && !P.ground;
+      xcut = combo === 2;   /* (Caleb 2026-12-21) the X cross-slash every time, on the ground too */
       if (combo === 2 && !xcut) { P.swingT = P.swingDur = P.swingDur * 1.25; P.vx += (P.face || 1) * 60; chopDone = false; }   // 3: the heavy overhead chop
       if (xcut) { P.swingT = P.swingDur = P.swingDur * 1.15; chopDone = true; xHalf = false; xMark(0); }   // 3 in the air: an X, two quick cuts (down, then up)
       aimOff = aimFor(combo);   // (Caleb) each swing is centred on the mouse
