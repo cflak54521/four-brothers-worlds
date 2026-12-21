@@ -165,7 +165,8 @@
   const ORDER = ['crux', 'cassiopeia', 'cygnus', 'dipper', 'orion', 'leo', 'scorpius'];
   let pickI = 0; try { pickI = Math.max(0, Math.min(ORDER.length - 1, +localStorage.getItem('v4_consPick') || 0)); } catch (e) { /* */ }
   const pickCons = () => ORDER[pickI];   /* (Caleb) the scroll wheel picks while you hold right click; it remembers your last one */
-  window.addEventListener('wheel', (e) => { if (!(rHold > 0 && holding())) return; e.preventDefault(); e.stopPropagation(); pickI = (pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); }, { capture: true, passive: false });   /* keeps the hotbar still while picking */
+  let ON_PICK = null; const setPick = (i) => { if (i === pickI) return; pickI = i; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); if (ON_PICK) ON_PICK(); };
+  window.addEventListener('wheel', (e) => { const overW = e.target && e.target.id === 'v4conswheel'; if (!((rHold > 0 || overW) && holding())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* keeps the hotbar still while picking (holding right click, or over the wheel) */
   const consCd = (key) => 3 + ORDER.indexOf(key) * 2;   /* (Caleb) bigger ones wait longer: 3 s to 15 s */
   const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
   // a time warp for slow motion: every animation frame is told a slower clock for a moment
@@ -361,11 +362,82 @@
         if (cn.swan && cn.swan.t < 1.2) { const sw = cn.swan, k = Math.max(0, 1 - Math.max(0, sw.t - 1) / 0.2), x = sw.x + ox, y = sw.y + oy, d = sw.dir; g.strokeStyle = 'rgba(220,235,255,' + 0.9 * k + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + d * 18, y - 6); g.lineTo(x, y); g.lineTo(x - d * 24, y + 2); g.moveTo(x - d * 4, y); g.lineTo(x - d * 14, y - 22 + Math.sin(sw.t * 30) * 4); g.moveTo(x - d * 4, y); g.lineTo(x - d * 14, y + 20 - Math.sin(sw.t * 30) * 4); g.stroke(); star(x + d * 18, y - 6, 2.2, k, 1); }
         if (cn.sting && cn.sting.e && cn.sting.t < 0.5) { const sg = cn.sting, q = ctr(sg.e), u = Math.min(1, sg.t / 0.15), x = sg.x0 + ox + (q.x - sg.x0) * u, y = sg.y0 + oy + (q.y - sg.y0) * u; g.strokeStyle = 'rgba(255,170,210,0.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sg.x0 + ox, sg.y0 + oy); g.lineTo(x, y); g.stroke(); star(x, y, 2.6, 1, 1); }
         g.restore(); });
-      if (rHold > 0.15 && holding()) { const c = pc(), key = pickCons(); g.save(); g.font = '12px VT323, monospace'; g.textAlign = 'center'; g.fillStyle = '#cfe0ff'; g.globalAlpha = 0.9; g.fillText('\u25B2 ' + SKY[key].name + ' \u25BC', c.x + ox, c.y + oy - P.h * 2.1 - 8); g.globalAlpha = 0.6; g.font = '10px VT323, monospace'; g.fillText('scroll to pick \u00B7 ' + consCd(key) + ' s', c.x + ox, c.y + oy - P.h * 2.1 + 2); g.restore(); }   /* which constellation you'll throw */
+      /* (Caleb) the name over the hero is gone: the wheel by the mana crystal shows it */
       HOMERS.forEach((hm) => { g.save(); g.globalCompositeOperation = 'lighter'; for (let k = 1; k < hm.tr.length; k++) { g.globalAlpha = 0.7 * k / hm.tr.length; g.strokeStyle = ICE; g.lineWidth = 0.6 + k / hm.tr.length * 1.4; g.beginPath(); g.moveTo(hm.tr[k - 1][0] + ox, hm.tr[k - 1][1] + oy); g.lineTo(hm.tr[k][0] + ox, hm.tr[k][1] + oy); g.stroke(); } g.globalAlpha = 1; glow(hm.x + ox, hm.y + oy, 8, 0.7, '200,220,255'); g.fillStyle = '#ffffff'; g.fillRect(Math.round(hm.x + ox) - 1, Math.round(hm.y + oy) - 1, 3, 3); g.restore(); });
       PARTS.forEach((q) => { g.globalAlpha = Math.max(0, q.l / q.m); g.fillStyle = q.c; g.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1); }); g.globalAlpha = 1;
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
+  // ---------------- the constellation wheel (Caleb 2026-12-20): bottom left by the mana crystal, while you hold the bow ----------------
+  // A stone heptagon, one side for each constellation with its stars in it; the one you have turns to the top under a
+  // silver pointer. Scroll while holding right click, or with the mouse over the wheel. Hover a side: its summary shows
+  // in the help box (bottom right). The middle shows the wait after a throw. Kept as its own piece so other mechanics can use one later.
+  const SUM = {
+    crux: ['Lines', 'Two beams of light cross where it lands and hit everything along them (16 blocks each way).'],
+    cassiopeia: ['Control', 'The Queen\'s throne: enemies within 10 blocks freeze for 2 s.'],
+    cygnus: ['Sweep', 'A swan of light flies on through 25 blocks, hitting everything in its path.'],
+    dipper: ['Area', 'Tips over and pours 40 falling stars across 10 blocks.'],
+    orion: ['Chase', 'The Hunter: 24 homing arrows go after the nearest enemies.'],
+    leo: ['Push', 'The Lion roars: a ring 12 blocks wide hits and throws enemies back.'],
+    scorpius: ['One big target', 'The tail stings the strongest enemy within 24 blocks hard, then poisons it.'],
+  };
+  const WL = 72, WSC = 1.35, wcv = document.createElement('canvas'); wcv.id = 'v4conswheel'; wcv.width = wcv.height = WL;
+  wcv.style.cssText = 'position:absolute;image-rendering:pixelated;z-index:6;pointer-events:auto;display:none;width:' + WL * WSC + 'px;height:' + WL * WSC + 'px';
+  let wOver = false, wHover = -1, wRot = 0, wFlash = 0;
+  const NS = () => ORDER.length, WC = WL / 2, WR = 33;
+  const vtx = (i, r, rot) => { const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / NS() + rot; return [WC + Math.cos(a) * r, WC + Math.sin(a) * r]; };   /* corners sit between the sides' middles */
+  const midA = (i, rot) => -Math.PI / 2 + i * 2 * Math.PI / NS() + rot;
+  function wedgeAt(mx, my) { const dx = mx - WC, dy = my - WC, d = Math.hypot(dx, dy); if (d < 11 || d > WR + 1) return -1; let a = Math.atan2(dy, dx) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; return Math.round(a / (2 * Math.PI / NS())) % NS(); }
+  function drawWheel(dt) {
+    const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); wFlash = Math.max(0, wFlash - dt * 3);
+    const img = x.createImageData(WL, WL), D = img.data, now = performance.now() / 1000;
+    const inPoly = (px, py, r) => { for (let i = 0; i < n; i++) { const [ax, ay] = vtx(i - 1, r, wRot), [bx, by] = vtx(i, r, wRot); if ((bx - ax) * (py - ay) - (by - ay) * (px - ax) < 0) return false; } return true; };
+    const put = (px, py, c, a) => { px |= 0; py |= 0; if (px < 0 || py < 0 || px >= WL || py >= WL) return; const k = (py * WL + px) * 4, A = a == null ? 1 : a; D[k] = D[k] * (1 - A) + c[0] * A; D[k + 1] = D[k + 1] * (1 - A) + c[1] * A; D[k + 2] = D[k + 2] * (1 - A) + c[2] * A; D[k + 3] = Math.max(D[k + 3], 255 * A); };
+    const hs2 = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+    // the stone: dark, pitted, a lit lip on the edge
+    for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const cx = px + 0.5, cy = py + 0.5; if (!inPoly(cx, cy, WR + 2)) continue;
+      const edge = !inPoly(cx, cy, WR), rim = !edge && !inPoly(cx, cy, WR - 1.5), r = Math.hypot(cx - WC, cy - WC);
+      let w = -1; { let a = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot); a = ((a % 6.2832) + 6.2832) % 6.2832; w = Math.round(a / (2 * Math.PI / n)) % n; }
+      const nz = hs2(px, py) * 10 + hs2(px >> 2, py >> 2) * 12; let c = [12 + nz * 0.5, 11 + nz * 0.5, 18 + nz * 0.6];
+      if (w === pickI && r > 11) c = [c[0] + 6, c[1] + 14, c[2] + 40 + 10 * Math.sin(now * 3)];   /* the chosen side glows deep blue */
+      if (w === wHover && w !== pickI && r > 11) c = c.map((v) => v + 10);
+      if (rim) c = [52, 56, 74]; if (edge) c = [6, 6, 10];
+      // the lines between the sides
+      { let a = Math.atan2(cy - WC, cx - WC) - (-Math.PI / 2 + wRot) - Math.PI / n; a = ((a % (2 * Math.PI / n)) + 2 * Math.PI / n) % (2 * Math.PI / n); const off = Math.min(a, 2 * Math.PI / n - a) * r; if (off < 0.6 && r > 11 && !edge) c = [8, 8, 12]; }
+      if (r < 11) c = [8 + nz * 0.3, 8 + nz * 0.3, 14 + nz * 0.4]; if (Math.abs(r - 11) < 0.7) c = [40, 44, 60];
+      put(px, py, c); }
+    // each side's stars, drawn small (bright stars bigger)
+    ORDER.forEach((key, i) => { const C = SKY[key], a = midA(i, wRot), cx = WC + Math.cos(a) * 22.5, cy = WC + Math.sin(a) * 22.5, S = 12, ready = rCd <= 0, sel = i === pickI;
+      const pts = C.st.map(([sx, sy]) => [cx - S / 2 + sx * S, cy - S / 2 + sy * S]);
+      C.ln.forEach(([p0, p1]) => { const [ax, ay] = pts[p0], [bx, by] = pts[p1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))); for (let k = 0; k <= L; k++) put(ax + (bx - ax) * k / L, ay + (by - ay) * k / L, sel ? [120, 150, 230] : [70, 80, 120], sel ? 0.8 : 0.6); });
+      C.st.forEach(([sx, sy, mg], k) => { const [px, py] = pts[k], tw = 0.75 + 0.25 * Math.sin(now * 4 + k * 2 + i), col = sel ? [235, 242, 255] : [150, 165, 210], A = (ready || sel ? 1 : 0.6) * tw;
+        put(px, py, col, A); if (mg <= 1.9) { put(px + 1, py, col, A * 0.5); put(px - 1, py, col, A * 0.5); put(px, py + 1, col, A * 0.5); put(px, py - 1, col, A * 0.5); } }); });
+    // the pointer: a silver notch at the top
+    [[0, 0], [-1, -1], [0, -1], [1, -1], [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2]].forEach(([ox, oy]) => put(WC + ox, 3 + oy + 2, oy === -2 ? [120, 130, 150] : [230, 236, 250]));
+    // the middle: a dark gem; while waiting it fills back up, then flashes when ready
+    const k = rCd > 0 ? 1 - rCd / Math.max(0.01, rCdMax) : 1;
+    for (let py = WC - 10; py <= WC + 10; py++) for (let px = WC - 10; px <= WC + 10; px++) { const r = Math.hypot(px + 0.5 - WC, py + 0.5 - WC); if (r > 9.5) continue; let a = Math.atan2(py + 0.5 - WC, px + 0.5 - WC) + Math.PI / 2; a = ((a % 6.2832) + 6.2832) % 6.2832;
+      const lit = a / 6.2832 <= k; const c = lit ? [40 + 30 * (1 - r / 10), 60 + 40 * (1 - r / 10), 140 + 80 * (1 - r / 10)] : [22, 22, 30]; put(px, py, c); }
+    if (rCd <= 0) { const s2 = [[0, -4], [0, -3], [0, -2], [0, 2], [0, 3], [0, 4], [-4, 0], [-3, 0], [-2, 0], [2, 0], [3, 0], [4, 0], [0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]; s2.forEach(([ox, oy]) => put(WC + ox, WC + oy, [255, 255, 255], Math.abs(ox) + Math.abs(oy) > 2 ? 0.5 + 0.3 * Math.sin(now * 5) : 1)); }
+    if (wFlash > 0) for (let py = 0; py < WL; py++) for (let px = 0; px < WL; px++) { const kk = (py * WL + px) * 4; if (D[kk + 3]) { D[kk] = Math.min(255, D[kk] + 90 * wFlash); D[kk + 1] = Math.min(255, D[kk + 1] + 100 * wFlash); D[kk + 2] = Math.min(255, D[kk + 2] + 130 * wFlash); } }
+    x.putImageData(img, 0, 0);
+  }
+  ON_PICK = () => { wFlash = 1; };
+  wcv.addEventListener('mouseenter', () => (wOver = true));
+  wcv.addEventListener('mouseleave', () => { wOver = false; wHover = -1; RW.v4leghelp && RW.v4leghelp.peek(null); });
+  wcv.addEventListener('mousemove', (e) => { const r = wcv.getBoundingClientRect(), w = wedgeAt((e.clientX - r.left) / r.width * WL, (e.clientY - r.top) / r.height * WL); if (w !== wHover) { wHover = w; const key = ORDER[w];
+    if (RW.v4leghelp) RW.v4leghelp.peek(w < 0 ? null : SKY[key].name + ' \u00B7 ' + SUM[key][0], w < 0 ? [] : [SUM[key][1], 'Wait after: ' + consCd(key) + ' s' + (w === pickI ? '  \u00B7  chosen' : '  \u00B7  scroll or click to choose')]); } });
+  wcv.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (wHover >= 0) setPick(wHover); });   /* click a side to choose it too */
+  wcv.addEventListener('contextmenu', (e) => e.preventDefault());
+  let wLast = performance.now();
+  function wTick(now) { const dt = Math.min(0.1, (now - wLast) / 1000); wLast = now;
+    try { const show = RW.game && RW.game.playing && !P.dead && holding() && !(window.V4Load && V4Load.covering) && !(RW.ui && RW.ui.blocking && RW.ui.blocking());
+      if (show) { const hb = document.getElementById('hotbar'), hp = RW.v4hud && RW.v4hud.crystal; if (hb && !wcv.parentNode) hb.parentNode.append(wcv);
+        if (hp && hp.parentNode && wcv.parentNode) { const pr = wcv.parentNode.getBoundingClientRect(), hr = hp.getBoundingClientRect(); wcv.style.left = Math.round(hr.right - pr.left + WL * 1.35 * 0.95 + 6) + 'px'; wcv.style.bottom = Math.round(pr.bottom - hr.bottom + (hr.height - WL * WSC) / 2) + 'px'; }
+        wcv.style.display = 'block'; drawWheel(dt); }
+      else if (wcv.style.display !== 'none') { wcv.style.display = 'none'; if (wOver) { wOver = false; RW.v4leghelp && RW.v4leghelp.peek(null); } }
+    } catch (e) { /* only the HUD */ }
+    requestAnimationFrame(wTick); }
+  requestAnimationFrame(wTick);
   RW.v4bow = { give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
 })(window.RW);
