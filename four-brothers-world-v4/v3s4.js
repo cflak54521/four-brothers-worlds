@@ -19,7 +19,7 @@
   const E = RW.ent, P = RW.player, WD = RW.world, A = RW.art, U = RW.ui, N = RW.net, TS = RW.TILE;
   if (!E || !P || !WD || !A) return;
   const LEV = 'gemscale_leviathan';
-  const BASE_HP = 400000, NSEG = 100, GAP = 22;   // (this site, Caleb 2026-12-18) 10x health (was 40000)
+  const BASE_HP = 100000, NSEG = 100, GAP = 22;   // (this site, Caleb 2026-12-21) a quarter of its health (was 400000)   // (this site, Caleb 2026-12-18) 10x health (was 40000)
   // McKay: three times bigger, chunky pixels. The body is simulated at full size (GAPW apart, K times the radii);
   // it is drawn at the old size inside a frame scaled by K, onto a layer of PX-unit pixels.
   const K = 3, KS = 2, GAPW = GAP * K, PX = 1.5;
@@ -77,12 +77,12 @@
     b.segs = []; for (let i = 0; i < NSEG; i++) b.segs.push({ x: hx, y: hy + GAPW * (i + 1) });
     b.faces = []; b.state = 'emerge'; b.st = 2.6; b.phase = 1; b.stage = 1; b.shield = 0; b.shieldsDone = 0; b.fx = [];
     b.nFight = 1; b.maxhp = b.hp = BASE_HP; b.scaleT = 0;
-    b.hitbox = () => segHitbox(b);
+    b.hitbox = (qx, qy) => segHitbox(b, qx, qy);
     refill();
   }
-  function segHitbox(b) {
-    const pc = { x: P.x + 6, y: P.y + 14 }, h = head(b); let best = h, r = 32 * K, bd = Math.hypot(pc.x - h.x, pc.y - h.y);
-    (b.segs || []).forEach((s, i) => { const d = Math.hypot(pc.x - s.x, pc.y - s.y); if (d < bd) { bd = d; best = s; r = segR(i) * K + 2; } });
+  function segHitbox(b, qx, qy) {   // (this site, Caleb 2026-12-21) the part of its body nearest the hit (or you), a box that fits the round body
+    const pc = qx != null && qy != null ? { x: qx, y: qy } : { x: P.x + 6, y: P.y + 14 }, h = head(b); let best = h, r = 32 * K * 0.8, bd = Math.hypot(pc.x - h.x, pc.y - h.y);
+    (b.segs || []).forEach((s, i) => { const d = Math.hypot(pc.x - s.x, pc.y - s.y); if (d < bd) { bd = d; best = s; r = segR(i) * K * 0.8 + 2; } });
     return { x: best.x - r, y: best.y - r, w: r * 2, h: r * 2 };
   }
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
@@ -431,7 +431,7 @@
     if (b.lh) { const dx = h.x - b.lh.x, dy = h.y - b.lh.y; if (dx * dx + dy * dy > 0.5) { let want = Math.atan2(dy, dx), da = want - b.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.ang += da * Math.min(1, dt * 10); } }
     const bm = (b.fx || []).find((f) => f.type === 'v3beam'); if (bm) b.ang = Math.atan2(bm.by - bm.ay, bm.bx - bm.ax);
     b.lh = h; follow(b);
-    b.hitbox = () => segHitbox(b);
+    b.hitbox = (qx, qy) => segHitbox(b, qx, qy);
     b.phase = getFx(b, 'v3rage') ? 3 : b.phase || 1;
     feel(b, dt);
   }
