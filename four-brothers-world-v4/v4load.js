@@ -269,8 +269,8 @@
 #v4load canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 /* (this site, Caleb 2026-12-21 16:12) the screen keeps moving even while the world is being carved: these animations run
    on the browser's own compositor, so they don't stop when the game is busy */
-#v4load > canvas:first-child{will-change:transform;transform-origin:50% 60%;animation:v4lpan 16s ease-in-out infinite alternate}
-@keyframes v4lpan{0%{transform:scale(1.05) translate(-1.6%,-1.2%)}50%{transform:scale(1.1) translate(1.2%,0.6%)}100%{transform:scale(1.14) translate(-0.6%,1.4%)}}
+#v4load > canvas:first-child{will-change:transform;transform-origin:50% 0;animation:v4lpan 14s linear infinite}
+@keyframes v4lpan{from{transform:scale(1.12) translateY(0)}to{transform:scale(1.12) translateY(-9%)}}   /* (Caleb 16:2x) the screen just drifts downwards, showing the layers */
 #v4load .v4l-motes{position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none;will-change:transform;opacity:.55;
   background-image:radial-gradient(circle,rgba(255,240,200,.55) 0 1.5px,transparent 2px),radial-gradient(circle,rgba(170,220,255,.4) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(255,255,255,.3) 0 1px,transparent 1.5px);
   background-size:173px 211px,97px 131px,251px 167px;background-position:0 0,40px 60px,90px 20px;animation:v4lmote 38s linear infinite}
