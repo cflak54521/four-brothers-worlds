@@ -73,6 +73,10 @@
   // a void roaring down from above (before something lands)
   L.voidRoar = function (C, t, out, k = 1, d = 1.1) { L.fallRoar(C, t, out, 1.2 * k, d); const { gain, osc, filt } = kit(C, t, out); const lp = filt('lowpass', 500, 70, d); osc('sawtooth', 120, 24, d).connect(lp); osc('sawtooth', 61, 18, d).connect(lp); lp.connect(gain(0.2 * k, d, d * 0.85)); };   /* swells right up to the moment it lands */
   // a giant heartbeat: lub-dub, deep enough to feel
+  L.realHeart = function (C, t, out, k = 1) { [[0, 1, 46, 0.32], [0.3, 0.75, 58, 0.22]].forEach(([d, v, f0, len]) => { const { gain, osc, noise, filt } = kit(C, t + d, out);
+      osc('sine', f0, f0 * 0.55, len).connect(gain(0.9 * v * k, len + 0.05, 0.008)); osc('sine', f0 * 2.02, f0 * 1.1, len * 0.6).connect(gain(0.2 * v * k, len * 0.6, 0.006));   /* the thump, and the chest ringing with it */
+      const f = filt('lowpass', 220, 70, len, 1.2); noise(len).connect(f); f.connect(gain(0.45 * v * k, len, 0.004)); const w = filt('bandpass', 150, 110, len, 3); noise(len).connect(w); w.connect(gain(0.2 * v * k, len, 0.01)); });   /* muffled, wet */
+    const { noise, filt } = kit(C, t, out); const rf = filt('lowpass', 300, 120, 0.7, 0.7); noise(0.75, t + 0.4).connect(rf); const rg = C.createGain(); rg.gain.setValueAtTime(0.0001, t + 0.4); rg.gain.linearRampToValueAtTime(0.12 * k, t + 0.6); rg.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); rf.connect(rg); rg.connect(out); };   /* (Caleb 15:04) a real heartbeat: lub, dub, and the blood rushing after */
   L.heartbeat = function (C, t, out, k = 1) { [0, 0.34].forEach((d, i) => { const { gain, osc, noise, filt } = kit(C, t + d, out); osc('sine', i ? 40 : 48, 16, 0.7).connect(gain((i ? 0.6 : 0.85) * k, 0.75, 0.006)); osc('triangle', i ? 26 : 30, 14, 0.6).connect(gain(0.35 * k, 0.6, 0.01)); const f = filt('lowpass', 180, 60, 0.3); noise(0.3).connect(f); f.connect(gain(0.25 * k, 0.3, 0.004)); }); };   /* (Caleb) deeper and slower */
   // stone grinding on stone
   L.grind = function (C, t, out, k = 1, d = 0.9) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 180, 260, d, 2.5); const s = noise(d); s.playbackRate.value = 0.5; s.connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); for (let i = 0; i < 9; i++) g.gain.linearRampToValueAtTime((0.1 + Math.random() * 0.18) * k, t + d * (i + 1) / 10); g.gain.exponentialRampToValueAtTime(0.0001, t + d); f.connect(g); g.connect(out); };
@@ -94,11 +98,11 @@
     staff: { chime: R('gong', 0.7, 55), pop: R('thud', 0.5), zap: R('crackLow', 0.8), crackle: R('crackLow', 0.5), shatter: R('stoneShatter'), stage: R('chordLow', 0.8, [49, 73.4, 98]), ready: R('chordLow', 1, [41.2, 49, 61.7, 73.4], 2.4), full: R('worldEnd', 0.8), stab: R('worldEnd', 1.1), descend: R('voidRoar', 1.3, 1.0), thunder: R('thunderStrike', 1.1), suck: R('suckLow'), whoosh: R('whooshLow'), bell: R('gong', 0.8, 36), choir: R('chordLow', 0.6, [41.2, 55, 61.7, 82.4], 1.2) },
     sword: { chime: R('ghostHowl', 0.7, 1.0), glass: R('stoneShatter', 0.9), ring: R('clang', 1, 62), swish: R('whooshLow', 1.1, 0.35), whoosh: R('whooshLow', 1.3, 0.5), impact: A2('quake', 0.6), parry: A2('worldEnd', 0.8) },
     shield: { bash: A2('heavy', 0.9), beat: R('heartbeat', 1.1) },
-    shuriken: { ting: R('clang', 0.4, 110), throw: R('whooshLow', 0.8, 0.22), tear: R('wetTear', 1), beat: R('heartbeat', 1) },
+    shuriken: { ting: R('clang', 0.4, 110), throw: R('whooshLow', 0.8, 0.22), tear: R('wetTear', 1.2), beat: R('realHeart', 1.3) },
   };
   // the weapon's own sound player calls this first: true = handled here (don't play the bright one)
   function play(weapon, n) { try { const m = MAP[weapon] && MAP[weapon][n]; if (!m || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return false; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
-      const o = (weapon === 'staff' ? busK(2.2) : bus()) || out;   /* (Caleb) the staff much much louder */
+      const o = (weapon === 'staff' ? busK(3.6) : weapon === 'shuriken' ? busK(2.4) : bus()) || out;   /* (Caleb) the staff much much louder */
       if (m.r) { L[m.r](C, t, o, ...m.a); return true; } L[m.add](C, t, o, ...m.a); return false; } catch (e) { return false; } }
   // one weapon louder than the rest (the staff, much much louder): a gain in front of the dark bus
   const KB = new Map(); function busK(k) { const b0 = bus(); if (!b0) return null; const C = AU.ctx; let n = KB.get(k); if (!n || n.context !== C) { n = C.createGain(); n.gain.value = k; n.connect(b0); KB.set(k, n); } return n; }
