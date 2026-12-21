@@ -48,9 +48,10 @@
   // with a little cave echo (two quiet, darker repeats)
   let BUS = null, BUSC = null;
   function bus() { try { if (!AU || !AU.ctx) return null; const C = AU.ctx, out = AU.sfxGain || AU.master; if (BUS && BUSC === C) return BUS; BUSC = C;
-      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.5;   /* (Caleb 13:2x) still deeper */ lp2.type = 'lowpass'; lp2.frequency.value = 1800; inp.connect(lp); lp.connect(lp2); lp2.connect(out);
+      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.5;   /* (Caleb 13:2x) still deeper */ lp2.type = 'lowpass'; lp2.frequency.value = 1800; const boost = C.createGain(), lim = C.createDynamicsCompressor(); boost.gain.value = 2.1; lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25;   /* (Caleb 14:41) louder, with a limiter so the big hits don't crackle */
+      inp.connect(lp); lp.connect(lp2); lp2.connect(boost); boost.connect(lim); lim.connect(out);
       const dl = C.createDelay(1.5), fb = C.createGain(), wet = C.createGain(), dlp = C.createBiquadFilter(); dl.delayTime.value = 0.34; fb.gain.value = 0.32; wet.gain.value = 0.22; dlp.type = 'lowpass'; dlp.frequency.value = 650;
-      lp2.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
+      lim.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
   // ---------------- (Caleb 12:47) the world-ending hit: a sub boom you feel, rock cracking and splitting, thunder rolling
   // on and on, and a low dark choir; it rings out 4 s and more
   L.worldEnd = function (C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out);

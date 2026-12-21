@@ -138,14 +138,21 @@
     c.crk = (c.crk || 0) - 1 / 60; if (k > 0.2 && c.crk <= 0) { c.crk = 0.5 - 0.4 * k + Math.random() * 0.3; snd('crackle', k); }
     c.hb = (c.hb || 0) - 1 / 60; if (c.hb <= 0) { c.hb = 1.1 - 0.7 * k; snd('heart', k); }   /* a heartbeat that speeds up */
     c.wh = (c.wh || 0.8) - 1 / 60; if (k > 0.15 && c.wh <= 0) { c.wh = 1.4 - 0.8 * k + Math.random() * 0.5; snd('whisper', k); }   /* whispers */
-    c.hw = (c.hw || 1.5) - 1 / 60; if (k > 0.3 && c.hw <= 0) { c.hw = 2.2 - k; snd('howl', k); } }   /* a rising wind */
+    c.hw = (c.hw || 1.5) - 1 / 60; if (k > 0.3 && c.hw <= 0) { c.hw = 2.2 - k; snd('howl', k); }   /* a rising wind */
+    // (Caleb 14:40) more sounds while it charges, deep ones: a thud every second as the circle widens, stone grinding as it
+    // spreads, a rumble that builds, a low chord at each third, and near full a void roar gathering overhead
+    { const s0 = Math.floor(k0 * MAXC), s1 = Math.floor(k * MAXC); if (s1 > s0 && k < 1) { hvS('thud', 0, 0.35 + 0.55 * k); RW.fx.shake && RW.fx.shake(0.6 + k * 1.6, 0.12); } }
+    [1 / 3, 2 / 3, 1].forEach((th, i) => { if (k0 < th && k >= th) hvS('chordLow', 0, 0.6 + i * 0.25, [[49, 61.7, 73.4], [41.2, 55, 65.4, 82.4], [32.7, 41.2, 49, 61.7, 82.4]][i], 2.4); });
+    c.gr = (c.gr || 0.6) - 1 / 60; if (c.gr <= 0) { c.gr = 1.9 - 0.9 * k; hvS('grind', 0, 0.35 + 0.5 * k, 1.1); }
+    c.rb = (c.rb || 1.2) - 1 / 60; if (c.rb <= 0) { c.rb = 1.6 - 0.6 * k; hvS('rumble', 0, 0.3 + 0.9 * k, 1.8); }
+    c.vr = (c.vr || 0) - 1 / 60; if (k > 0.6 && c.vr <= 0) { c.vr = 2.2 - k; hvS('voidRoar', 0, 0.25 + 0.5 * (k - 0.6) * 2.5, 1.4); } }
   function chargeStep(dt, down) { const c = CIRCLES.find((q) => q.charging); if (!c) return;
     if (down && holding() && !P.dead) { const k0 = c.ch / MAXC; c.ch = Math.min(MAXC, c.ch + dt); const k = c.ch / MAXC; chargeSounds(c, k0, k); RW.v4cue && RW.v4cue.charge(k);
       if (c.py0 == null) c.py0 = P.y; const ty = c.py0 - (6 + 12 * k); if (Math.abs(P.x - (c.px0 == null ? (c.px0 = P.x) : c.px0)) < 40) { P.y += (ty - P.y) * Math.min(1, dt * 5); P.vy = 0; }   /* (Caleb) the hero floats up a little */
       if (!c.rocks) c.rocks = []; if (c.rocks.length < 6 + k * 18 && Math.random() < dt * (4 + k * 14)) c.rocks.push({ x: c.x + (Math.random() - 0.5) * R10 * 2.4 * (c.sc || 1), y: c.y - 2, top: c.y - 12 - Math.random() * (20 + 50 * k), w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 2), ph: Math.random() * 6, vy: 0 });   /* rocks lift off the floor */
-      c.rocks.forEach((q) => { q.y += (q.top - q.y) * Math.min(1, dt * 1.5); q.ph += dt * 2; }); c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.7 + 0.6 * k; c.glow = 0.35 * k; humSet(k);
+      c.rocks.forEach((q) => { q.y += (q.top - q.y) * Math.min(1, dt * 1.5); q.ph += dt * 2; }); c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.5 + 1.7 * k;   /* (Caleb 14:40) the circle grows much larger the longer you charge */ c.glow = 0.35 * k; humSet(k);
       if (RW.fx.shake) RW.fx.shake(0.15 + k * 0.6, 0.08); if (RW.fx.light) RW.fx.light(c.x, c.y - 20, 0.3 + k * 0.6, 0.2 + k * 0.3, 0.6 + k * 0.6); }
-    else { c.charging = false; c.t = 0.55;   /* (Caleb 13:0x) 0.6 s of void roar before it lands (was 0.2 s) */ c.py0 = null; const k = c.ch / MAXC; c.dmg = Math.round(800 + 3200 * k); humOff(); snd('suck'); snd('descend');   /* (Caleb) it falls from the sky with a long whistle */ RW.fx.shake && RW.fx.shake(1.5 + k * 1.5, 0.2); } }
+    else { c.charging = false; c.t = 0.55;   /* (Caleb 13:0x) 0.6 s of void roar before it lands (was 0.2 s) */ c.py0 = null; const k = c.ch / MAXC; c.dmg = Math.round(800 + 3200 * k); humOff(); snd('suck'); snd('descend'); hvS('crackLow', 0, 1.3); hvS('thud', 0, 1.3); hvS('chordLow', 0, 0.7 + 0.6 * k, [32.7, 49, 65.4, 98], 1.6); hvS('whooshLow', 0.02, 1.4, 0.7); hvS('sub', 0.05, 0.6 + 0.5 * k);   /* (Caleb 14:41) a sound when you let go: the charge breaks loose */   /* (Caleb) it falls from the sky with a long whistle */ RW.fx.shake && RW.fx.shake(1.5 + k * 1.5, 0.2); } }
   function circle() {
     if (pillarCd > 0) return; if (P.mana < PILLAR_MANA) { RW.ui && RW.ui.toast('Not enough mana.'); return; }
     const m = RW.mouseWorld(), tx = Math.floor(m.x / TS); let ty = Math.floor(m.y / TS), n = 0; while (n++ < 40 && !(WD.solid(tx, ty + 1))) ty++; if (n >= 40) ty = Math.floor(m.y / TS);
