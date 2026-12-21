@@ -8200,15 +8200,15 @@ window.RW = window.RW || {};
   };
   N.on('pres', (m) => { if (m.p && typeof m.p.x === 'number') N.gotPresence(m.f, m.p, false); });
   // your arrows, slingshot stones and thorns, shown to the others
-  N.sendShot = (sh) => { if (N.transport) N.send({ k: 'psh', w: RW.world.def.id, s: [Math.round(sh.x), Math.round(sh.y), Math.round(sh.vx), Math.round(sh.vy), sh.grav || 0, String(sh.kind).slice(0, 10), String(sh.color || '').slice(0, 9)] }); };
+  N.sendShot = (sh) => { if (N.transport) N.send({ k: 'psh', w: (RW.wid ? RW.wid() : RW.world.def.id), s: [Math.round(sh.x), Math.round(sh.y), Math.round(sh.vx), Math.round(sh.vy), sh.grav || 0, String(sh.kind).slice(0, 10), String(sh.color || '').slice(0, 9)] }); };
   N.on('psh', (m) => {
-    if (m.w !== RW.world.def.id || !Array.isArray(m.s)) return; const a = m.s;
+    if (m.w !== (RW.wid ? RW.wid() : RW.world.def.id) || !Array.isArray(m.s)) return; const a = m.s;
     RW.ent.shots.push({ x: +a[0], y: +a[1], vx: RW.clamp(+a[2], -900, 900), vy: RW.clamp(+a[3], -900, 900), grav: RW.clamp(+a[4] || 0, 0, 2000), life: 2, owner: 'r', dmg: 0, kind: String(a[5]), color: typeof a[6] === 'string' ? a[6] : '#e8e0d0' });
   });
   // giving: hand what you're holding to the nearest player
   N.nearestPlayer = function (range) {
     const P = RW.player; let best = null, bd = range;
-    N.peers.forEach((p, key) => { const t = p.target; if (!t || t.dead || t.w !== RW.world.def.id) return; const d = RW.dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = { key, pid: t.pid || key, name: String(t.n || 'Player').slice(0, 20) }; } });
+    N.peers.forEach((p, key) => { const t = p.target; if (!t || t.dead || t.w !== (RW.wid ? RW.wid() : RW.world.def.id)) return; const d = RW.dist(p.x, p.y, P.x, P.y); if (d < bd) { bd = d; best = { key, pid: t.pid || key, name: String(t.n || 'Player').slice(0, 20) }; } });
     return best;
   };
   N.give = function () {
@@ -8238,7 +8238,7 @@ window.RW = window.RW || {};
     if (!N.transport) return;
     N.presT -= dt; N.presBeat -= dt; if (N.presT > 0) return; N.presT = 1 / 15;
     const P = RW.player; const h = P.held();
-    const pres = { x: Math.round(P.x), y: Math.round(P.y), f: P.face, a: P.anim, s: Math.round(Math.max(0, P.swingT) * 100) / 100, sd: P.swingDur, it: h ? h.id : '', n: P.name, lk: packLook(P.look, P.species), sp: P.species, w: RW.world.def.id, sz: Math.round(P.scale() * 100) / 100, dead: P.dead ? 1 : 0, inv: P.vanishT > 0 ? 1 : 0, rx: P.rockElemCode ? P.rockElemCode() : '', pid: N.pid, g: P.ground ? 1 : 0, ot: P.offTorch && P.has('torch') ? 1 : 0, ar: [P.armor.head || '', P.armor.body || ''], bd: RW.ent.buddy && P.flags.buddy ? [Math.round(RW.ent.buddy.x), Math.round(RW.ent.buddy.y), RW.ent.buddy.face > 0 ? 1 : -1, Math.abs(RW.ent.buddy.vx) > 5 ? 1 : 0] : 0 };
+    const pres = { x: Math.round(P.x), y: Math.round(P.y), f: P.face, a: P.anim, s: Math.round(Math.max(0, P.swingT) * 100) / 100, sd: P.swingDur, it: h ? h.id : '', n: P.name, lk: packLook(P.look, P.species), sp: P.species, w: (RW.wid ? RW.wid() : RW.world.def.id),   /* (this site) the arena is its own world */  sz: Math.round(P.scale() * 100) / 100, dead: P.dead ? 1 : 0, inv: P.vanishT > 0 ? 1 : 0, rx: P.rockElemCode ? P.rockElemCode() : '', pid: N.pid, g: P.ground ? 1 : 0, ot: P.offTorch && P.has('torch') ? 1 : 0, ar: [P.armor.head || '', P.armor.body || ''], bd: RW.ent.buddy && P.flags.buddy ? [Math.round(RW.ent.buddy.x), Math.round(RW.ent.buddy.y), RW.ent.buddy.face > 0 ? 1 : -1, Math.abs(RW.ent.buddy.vx) > 5 ? 1 : 0] : 0 };
     const key = JSON.stringify(pres);
     if (key === N.lastPres && N.presBeat > 0) return;
     N.lastPres = key; N.presBeat = 1;
@@ -8261,7 +8261,7 @@ window.RW = window.RW || {};
   };
   N.drawPeers = function (g, cam) {
     N.peers.forEach((p) => {
-      const t = p.target; if (!t || t.dead || t.w !== RW.world.def.id) return;
+      const t = p.target; if (!t || t.dead || t.w !== (RW.wid ? RW.wid() : RW.world.def.id)) return;   // (this site) arena
       const sp = RW.HEROES[t.sp] ? t.sp : 'rock';
       const look = unpackLook(t.lk, sp);
       RW.ent.drawPlayer(g, cam, { x: p.x, y: p.y, face: t.f, anim: t.a }, look, { species: sp, scale: t.sz || 1, item: t.it && RW.ITEMS[t.it] ? t.it : null, swing: t.s, swingDur: t.sd, name: String(t.n || 'Player').slice(0, 20), nameColor: '#9ad8ff', vanish: !!t.inv, rx: t.rx || '', torch: !!t.ot, time: RW.game.time, armor: Array.isArray(t.ar) ? t.ar.map((a) => (RW.ITEMS[a] && RW.ITEMS[a].kind === 'armor' ? a : '')) : null });
@@ -8275,7 +8275,7 @@ window.RW = window.RW || {};
     });
   };
   N.count = () => N.peers.size + 1;
-  N.countHere = () => { let n = 1; N.peers.forEach((p) => { if (p.target && p.target.w === RW.world.def.id) n++; }); return n; };
+  N.countHere = () => { let n = 1; N.peers.forEach((p) => { if (p.target && p.target.w === (RW.wid ? RW.wid() : RW.world.def.id)) n++; }); return n; };
 
   // compact look string so presence stays small
   const LK = ['rock', 'topper', 'shape', 'cracks', 'eyes', 'glow', 'mouth'];
@@ -11262,7 +11262,7 @@ window.RW = window.RW || {};
 <script src="v3s62.js?v=87ae0b2fd2"></script>
 <script src="v4load.js?v=1440295d64"></script>
 <script src="v4site.js?v=aa0f7148da"></script>
-<script src="v4sky.js?v=1385e78a90"></script>
+<script src="v4sky.js?v=98ebae5b9e"></script>
 <script src="v4bag.js?v=18913924c9"></script>
 <script src="v4craft.js?v=9d1af712fd"></script>
 <script src="v4menus.js?v=6b8ba44b46"></script>
@@ -11278,14 +11278,14 @@ window.RW = window.RW || {};
 <script src="v4runequest.js?v=4d175a9eca"></script><!-- (this site) rune quests, the ancestor's voice, tablets, the Runes window -->
 <script src="v4guardians.js?v=041cf0b78f"></script><!-- (this site) the gem guardians as gem serpents -->
 <script src="v4levgrand.js?v=cad38815a1"></script><!-- (this site) the Leviathan's grand attacks -->
-<script src="v4heirloom.js?v=c37abfec05"></script><!-- (this site) the legendary sword, to test from F9 -->
-<script src="v4staff.js?v=bb09eb8bdf"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4bow.js?v=09baa727d8"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4heirloom.js?v=752e9ddbc9"></script><!-- (this site) the legendary sword, to test from F9 -->
+<script src="v4staff.js?v=4d1625ce99"></script><!-- (this site) the legendary staff, to test from F9 -->
+<script src="v4bow.js?v=a4de98b2b0"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4arrows.js?v=96d0c0412f"></script><!-- (this site) arrows, the Fletcher's Table, the ammo slot -->
-<script src="v4aegis.js?v=97b406c465"></script><!-- (this site) the legendary shield, to test from F9 -->
+<script src="v4aegis.js?v=f5adb114b5"></script><!-- (this site) the legendary shield, to test from F9 -->
 <script src="v4crown.js?v=4e8bdd15e5"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
-<script src="v4heartrender.js?v=17c49518fe"></script><!-- (this site) the legendary shuriken, to test from F9 -->
-<script src="v4vfx.js?v=118ee4ece5"></script><!-- (this site) extra effects on all the legendary weapons -->
+<script src="v4heartrender.js?v=40a320cc4a"></script><!-- (this site) the legendary shuriken, to test from F9 -->
+<script src="v4vfx.js?v=c60e0a5905"></script><!-- (this site) extra effects on all the legendary weapons -->
 <script src="v4dummy.js?v=206ab83175"></script><!-- (this site) training dummy that never dies (F9) -->
 <script src="v4leghelp.js?v=393921734c"></script><!-- (this site) what each legendary's attacks do -->
 <script src="v4chest.js?v=157a1c6abc"></script><!-- (this site) chests open under the bag, like Terraria -->
@@ -11295,7 +11295,7 @@ window.RW = window.RW || {};
 <script src="v4mood.js?v=d6e3fce50c"></script>
 <script src="v4pixtext.js?v=c9bd351a4b"></script><!-- (this site) more natural light, scarier fights -->
 <script src="v4wetvis.js?v=644b51f2e5"></script><!-- (this site) the hero and weapons stay clear underwater -->
-<script src="v4arena.js?v=bdb8506a95"></script><!-- (this site) the training arena (F9) -->
+<script src="v4arena.js?v=4d726df1e8"></script><!-- (this site) the training arena (F9) -->
 <script>/* js/engine/main.js */
 // MAIN — boot, game loop, camera, sky (day/night + the ghost moon), saving.
 (function (RW) {

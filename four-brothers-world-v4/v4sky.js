@@ -108,7 +108,7 @@
   // ---------------- the ocean above: blue light pouring down near the sea floor (drawn over the darkness) ----------------
   if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam, time) {
     const r = bO.apply(this, arguments);
-    try { if (isRock() && WD.fg) { sea(); const v = RW.view, vw = v.w, vh = v.h, yF = FLOOR * TS - cam.y, reach = 220 * TS, t = time || performance.now() / 1000;
+    try { if (isRock() && WD.fg && !(RW.v4arena && RW.v4arena.inside())) /* (this site) no ocean in the arena */ { sea(); const v = RW.view, vw = v.w, vh = v.h, yF = FLOOR * TS - cam.y, reach = 220 * TS, t = time || performance.now() / 1000;
       const below = cam.y + vh / 2 - FLOOR * TS;
       if (below > -vh && below < reach && yF < vh) {
         // (this site, Caleb 2026-12-19: 'fix the water') the light is drawn on its own layer, faded in softly at the top

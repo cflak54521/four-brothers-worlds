@@ -225,7 +225,7 @@
       cn.sting = { t: 0, x0: tail.x, y0: tail.y, e: tgt || null, hit: false, poison: 0 }; if (has('venom')) cn.venom = { t: 0, n: 0, e: tgt || null }; }   /* then poison stars pour onto it */
   }
   function stepCons(dt) {
-    rCd -= dt; if (RW.v4noCd) rCd = Math.min(rCd, 0); dimHold = Math.max(0, dimHold - dt); cineHold = Math.max(0, cineHold - dt); if (shock) { shock.t += dt; if (shock.t > 0.9) shock = null; }
+    rCd -= dt; if (RW.v4noCd && rCd > 1) rCd = 0;   /* arena: long waits cleared, click cooldowns kept */ dimHold = Math.max(0, dimHold - dt); cineHold = Math.max(0, cineHold - dt); if (shock) { shock.t += dt; if (shock.t > 0.9) shock = null; }
     const chK = rHold > 0.15 && rCd <= 0 && holding() ? Math.min(1, (rHold - 0.15) / CHARGE) : 0;   /* the screen slowly darkens as you charge */
     const dimTo = chK > 0 ? 0.25 + 0.6 * chK : (dimHold > 0 || CONS.some((cn) => cn.st !== 'done')) ? 0.78 : 0; dim += (dimTo - dim) * Math.min(1, dt * (chK > 0 ? 6 : 3));
     cine += ((cineHold > 0 ? 1 : 0) - cine) * Math.min(1, dt * 5); chargeK = chK;
@@ -265,7 +265,7 @@
       const e = foes().find((f) => inBox(f, s.x, s.y, 2)), ground = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)) || s.y > s.ty + 30 * TS;
       if (e || ground) { if (e) { hurt(e, s.dmg, 1); if (s.green) e.poison = Math.max(e.poison || 0, 3); } if (Math.random() < 0.08) snd('boom'); spark(s.x, s.y, e ? 8 : 4, 110, 0.35); if (e && RW.v4ripple && Math.random() < 0.3) RW.v4ripple(s.x, s.y, { r: 16, d: 0.3, bend: false });   /* each lands where it falls: rain, not aimed */ STARS.splice(i, 1); } }
     for (let i = RODS.length - 1; i >= 0; i--) { const r = RODS[i]; if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) snd('whistle'); continue; }
-      let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 200 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS; }
+      let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 8 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS;   /* (Caleb) they go through the rock above */ }
       if (hit || ground) { foes().forEach((f) => { const q = ctr(f); if (Math.hypot(q.x - r.x, q.y - r.y) < 2.5 * TS + (q.r || 0)) hurt(f, r.dmg, 6); }); spark(r.x, r.y, 40, 320, 0.6); snd('boom'); snd('crack'); RW.fx.shake && RW.fx.shake(5, 0.3);
         if (RW.v4ripple) RW.v4ripple(r.x, r.y, { shape: 'floor', r: 70, d: 0.5, dust: true, rocks: true, bend: false }); if (RW.fx.light) RW.fx.light(r.x, r.y, 1, 1, 1.4); PILLARS.push({ x: r.x, y: r.y, t: 0 }); RODS.splice(i, 1); } }
     for (let i = PILLARS.length - 1; i >= 0; i--) { PILLARS[i].t += dt; if (PILLARS[i].t > 0.7) PILLARS.splice(i, 1); }
@@ -544,5 +544,5 @@
     } catch (e) { /* only the HUD */ }
     requestAnimationFrame(wTick); }
   requestAnimationFrame(wTick);
-  RW.v4bow = { give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
+  RW.v4bow = { picked: () => (SKY[pickCons()] || {}).name, give() { P.add(ID, 1); P.add('v4arrow_wood', 250); P.add('v4arrow_fire', 100); P.add('v4arrow_poison', 100);   /* (Caleb) arrows with it from F9 */ RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Last Constellation: click to shoot, hold to charge (up to 3 s), release for the comet.'); }, ID };
 })(window.RW);

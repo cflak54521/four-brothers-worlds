@@ -308,7 +308,7 @@
     try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y;
       try { drawRipples(g, cam, t); } catch (e) { /* only a look */ }
       if (shimmerOn()) RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
-      if (th && th.s > 1 && !P.dead && shimmerOn()) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you
+      if (th && th.s > 1 && !P.dead && shimmerOn() && !(RW.v4arena && RW.v4arena.inside())) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you (this site: not in the arena, where it looks like shaking)
       g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
       if (th && !P.dead) { const c = pc(), cx = c.x + ox, cy = c.y + oy, S = th.s;
