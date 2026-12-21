@@ -44,17 +44,49 @@
     // air sucked in, low
     suckLow(C, t, out, k = 1) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 90, 700, 0.25, 1); noise(0.28).connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18 * k, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); f.connect(g); g.connect(out); },
   };
+  // (Caleb 12:47) no bright sounds at all: every legendary weapon sound goes through one dark bus (high end cut away)
+  // with a little cave echo (two quiet, darker repeats)
+  let BUS = null, BUSC = null;
+  function bus() { try { if (!AU || !AU.ctx) return null; const C = AU.ctx, out = AU.sfxGain || AU.master; if (BUS && BUSC === C) return BUS; BUSC = C;
+      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.Q.value = 0.5; lp2.type = 'lowpass'; lp2.frequency.value = 2600; inp.connect(lp); lp.connect(lp2); lp2.connect(out);
+      const dl = C.createDelay(1.5), fb = C.createGain(), wet = C.createGain(), dlp = C.createBiquadFilter(); dl.delayTime.value = 0.34; fb.gain.value = 0.32; wet.gain.value = 0.22; dlp.type = 'lowpass'; dlp.frequency.value = 650;
+      lp2.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
+  // ---------------- (Caleb 12:47) the world-ending hit: a sub boom you feel, rock cracking and splitting, thunder rolling
+  // on and on, and a low dark choir; it rings out 4 s and more
+  L.worldEnd = function (C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out);
+    osc('sine', 58, 17, 4.2).connect(gain(0.6 * k, 4.4, 0.003)); osc('sine', 38, 16, 3).connect(gain(0.35 * k, 3.2, 0.01));   /* the sub boom */
+    [0, 0.12, 0.33, 0.7, 1.1].forEach((d, i) => { const f = filt('bandpass', 260 + Math.random() * 500, 120, 0.5, 1.3, t + d); noise(0.5, t + d).connect(f); f.connect(gain((0.3 - i * 0.04) * k, 0.55, 0.002, t + d)); });   /* rock splitting, crack after crack */
+    { const f = filt('lowpass', 420, 60, 5); noise(5.2).connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); [[0.05, 0.4], [0.5, 0.22], [0.9, 0.34], [1.6, 0.18], [2.3, 0.26], [3.2, 0.12], [4.6, 0.0001]].forEach(([d, v]) => g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v * k), t + d)); f.connect(g); g.connect(out); }   /* thunder, rolling on and on */
+    [55, 65.4, 82.4, 110].forEach((fq, i) => { const o = osc(i % 2 ? 'sawtooth' : 'triangle', fq, fq * 0.97, 4.5); const v1 = filt('bandpass', 420, 380, 4.5, 4), v2 = filt('bandpass', 780, 700, 4.5, 5); o.connect(v1); o.connect(v2); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 * k, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.6); v1.connect(g); v2.connect(g); g.connect(out); });   /* a low dark choir */
+  };
+  // a void roaring down from above (before something lands)
+  L.voidRoar = function (C, t, out, k = 1, d = 1.1) { L.fallRoar(C, t, out, 1.2 * k, d); const { gain, osc, filt } = kit(C, t, out); const lp = filt('lowpass', 500, 90, d); osc('sawtooth', 140, 32, d).connect(lp); lp.connect(gain(0.14 * k, d, d * 0.6)); };
+  // a giant heartbeat: lub-dub, deep enough to feel
+  L.heartbeat = function (C, t, out, k = 1) { [0, 0.2].forEach((d, i) => { const { gain, osc, noise, filt } = kit(C, t + d, out); osc('sine', i ? 52 : 64, 24, 0.4).connect(gain((i ? 0.45 : 0.65) * k, 0.45, 0.004)); const f = filt('lowpass', 260, 80, 0.2); noise(0.2).connect(f); f.connect(gain(0.2 * k, 0.2, 0.003)); }); };
+  // stone grinding on stone
+  L.grind = function (C, t, out, k = 1, d = 0.9) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 180, 260, d, 2.5); const s = noise(d); s.playbackRate.value = 0.5; s.connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); for (let i = 0; i < 9; i++) g.gain.linearRampToValueAtTime((0.1 + Math.random() * 0.18) * k, t + d * (i + 1) / 10); g.gain.exponentialRampToValueAtTime(0.0001, t + d); f.connect(g); g.connect(out); };
+  // an earthquake under the slam
+  L.quake = function (C, t, out, k = 1) { L.rumble(C, t, out, 1.6 * k, 4.5); L.sub(C, t, out, k); L.crackLow(C, t + 0.2, out, 0.8 * k); L.crackLow(C, t + 0.6, out, 0.6 * k); };
+  // a ghostly low howl
+  L.ghostHowl = function (C, t, out, k = 1, d = 1.4) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 260, 420, d, 9); noise(d).connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3 * k, t + d * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + d); f.connect(g); g.connect(out); const f2 = filt('bandpass', 170, 300, d, 12); noise(d).connect(f2); f2.connect(gain(0.2 * k, d, d * 0.4)); };
+  // space itself whooshing past: a cosmic roar
+  L.cosmic = function (C, t, out, k = 1, d = 1.2) { L.whooshLow(C, t, out, 1.3 * k, d); const { gain, osc, filt } = kit(C, t, out); const lp = filt('lowpass', 700, 150, d); osc('sawtooth', 55, 82, d).connect(lp); osc('sawtooth', 55.6, 81, d).connect(lp); lp.connect(gain(0.1 * k, d, d * 0.3)); };
+  // a dark choir that rises while you charge (start it, set how far along, stop it)
+  let CH = null;
+  L.choirOn = function (k) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, out = bus() || AU.sfxGain || AU.master; if (!CH) { const g = C.createGain(); g.gain.value = 0.0001; g.connect(out); const os = [55, 65.4, 82.4, 98, 110].map((fq, i) => { const o = C.createOscillator(); o.type = i % 2 ? 'sawtooth' : 'triangle'; o.frequency.value = fq; const v1 = C.createBiquadFilter(); v1.type = 'bandpass'; v1.frequency.value = 380 + i * 40; v1.Q.value = 4; o.connect(v1); v1.connect(g); o.start(); return o; }); CH = { g, os }; }
+      CH.g.gain.setTargetAtTime(0.02 + 0.16 * Math.min(1, k), C.currentTime, 0.1); CH.os.forEach((o, i) => o.detune.setTargetAtTime(-200 + 200 * k, C.currentTime, 0.2)); } catch (e) { /* */ } };
+  L.choirOff = function () { try { if (!CH) return; const C = AU.ctx, c = CH; CH = null; c.g.gain.setTargetAtTime(0.0001, C.currentTime, 0.25); setTimeout(() => c.os.forEach((o) => { try { o.stop(); } catch (e) { /* */ } }), 1500); } catch (e) { /* */ } };
   // ---------------- which sounds change, weapon by weapon ----------------
   const R = (fn, ...a) => ({ r: fn, a }), A2 = (fn, ...a) => ({ add: fn, a });
-  const MAP = {
-    bow: { twang: R('twangLow'), whistle: R('fallRoar', 0.9, 0.4), shatter: R('stoneShatter'), tick: R('tickLow'), crack: R('crackLow'), whoosh: R('whooshLow'), burst: A2('heavy', 0.6), boom: A2('sub', 0.7) },
-    staff: { chime: R('gong', 0.7, 110), pop: R('thud', 0.5), zap: R('crackLow', 0.8), crackle: R('crackLow', 0.5), shatter: R('stoneShatter'), stage: R('chordLow', 0.8, [49, 73.4, 98]), ready: R('chordLow', 1, [49, 61.7, 73.4, 98, 123.5], 2.2), full: R('heavy', 1.1), stab: R('chordLow', 1, [41.2, 61.7, 82.4, 98], 1.8), descend: R('fallRoar', 1, 1.1), suck: R('suckLow'), whoosh: R('whooshLow') },
-    sword: { chime: R('gong', 0.6, 98), glass: R('stoneShatter', 0.8), ring: R('clang', 0.8, 70), swish: R('whooshLow', 0.9, 0.3), whoosh: R('whooshLow'), impact: A2('sub', 0.6), parry: A2('heavy', 0.9) },
-    shield: { bash: A2('heavy', 0.9), beat: A2('sub', 0.5) },
-    shuriken: { ting: R('clang', 0.4, 140), throw: R('whooshLow', 0.8, 0.22), tear: A2('thud', 0.6) },
+  const MAP = {   /* (Caleb 12:47) bow: huge deep twang, cosmic roar, meteor impacts; staff: thrum, void roar, thunder; sword: heavy clangs, deep whooshes, cracking chop, ghostly howls; shield: giant heartbeat, grinding, earthquake, gong */
+    bow: { twang: R('twangLow', 1.2), whistle: R('voidRoar', 0.5, 0.5), shatter: R('stoneShatter'), tick: R('tickLow'), crack: R('crackLow'), whoosh: R('cosmic', 0.9, 0.9), burst: A2('heavy', 0.6), boom: R('heavy', 0.9), deep: A2('sub', 0.5) },
+    staff: { chime: R('gong', 0.7, 55), pop: R('thud', 0.5), zap: R('crackLow', 0.8), crackle: R('crackLow', 0.5), shatter: R('stoneShatter'), stage: R('chordLow', 0.8, [49, 73.4, 98]), ready: R('chordLow', 1, [41.2, 49, 61.7, 73.4], 2.4), full: R('worldEnd', 0.8), stab: R('worldEnd', 1.1), descend: R('voidRoar', 1, 1.2), suck: R('suckLow'), whoosh: R('whooshLow'), bell: R('gong', 0.8, 36), choir: R('chordLow', 0.6, [41.2, 55, 61.7, 82.4], 1.2) },
+    sword: { chime: R('ghostHowl', 0.7, 1.0), glass: R('stoneShatter', 0.9), ring: R('clang', 1, 62), swish: R('whooshLow', 1.1, 0.35), whoosh: R('whooshLow', 1.3, 0.5), impact: A2('quake', 0.6), parry: A2('worldEnd', 0.8) },
+    shield: { bash: A2('heavy', 0.9), beat: R('heartbeat', 1.1) },
+    shuriken: { ting: R('clang', 0.4, 110), throw: R('whooshLow', 0.8, 0.22), tear: A2('thud', 0.6) },
   };
   // the weapon's own sound player calls this first: true = handled here (don't play the bright one)
   function play(weapon, n) { try { const m = MAP[weapon] && MAP[weapon][n]; if (!m || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return false; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
-      if (m.r) { L[m.r](C, t, out, ...m.a); return true; } L[m.add](C, t, out, ...m.a); return false; } catch (e) { return false; } }
-  RW.v4heavy = { play, L, MAP };
+      if (m.r) { L[m.r](C, bus() ? t : t, bus() || out, ...m.a); return true; } L[m.add](C, t, bus() || out, ...m.a); return false; } catch (e) { return false; } }
+  RW.v4heavy = { play, L, MAP, bus, out: () => bus() || (AU && (AU.sfxGain || AU.master)) };
 })(window.RW = window.RW || {});

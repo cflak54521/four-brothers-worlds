@@ -118,7 +118,7 @@
   function hurt(e, d, kn) { if (!e || e.dead) return; const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 2, c, '#8ab0ff'); }
   // ---------------- sounds ----------------
   const AU = RW.audio; let shimmer = null;
-  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('bow', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function snd(n, v) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('bow', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
       const env = (node, vol, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + (att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); return g; };
       if (n === 'tick') { const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(1600 + pickI * 120, t); env(o, 0.07 * (v || 1), 0.09, 0.002); o.start(t); o.stop(t + 0.1); return; }   /* a small star chime as you scroll */
       if (n === 'whoosh') { const k = v || 0, d = 0.25 + k * 0.5, s2 = C.createBufferSource(); s2.buffer = AU.noiseBuf; s2.loop = true; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(300 + k * 200, t); f.frequency.exponentialRampToValueAtTime(1800 + k * 1500, t + d * 0.4); f.frequency.exponentialRampToValueAtTime(260, t + d); s2.connect(f); env(f, 0.05 + k * 0.12, d, 0.02); s2.start(t); s2.stop(t + d + 0.05); }   /* (Caleb) a whoosh, bigger with charge */
@@ -137,7 +137,7 @@
       if (n === 'boom') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; s.connect(f); env(f, 0.12, 0.35, 0.003); s.start(t); s.stop(t + 0.37); const o = C.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25); env(o, 0.08, 0.3); o.start(t); o.stop(t + 0.32); }
     } catch (e) { /* only a sound */ } }
   function shimmerSet(k) { try { if (!AU || !AU.ctx) return; const C = AU.ctx; if (k <= 0) { if (shimmer) { shimmer.g.gain.setTargetAtTime(0.0001, C.currentTime, 0.05); const s = shimmer; setTimeout(() => { try { s.o.stop(); s.o2.stop(); } catch (e) { } }, 300); shimmer = null; } return; }
-      if (!shimmer) { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o2.type = 'sine'; g.gain.value = 0.0001; o.connect(g); o2.connect(g); g.connect(AU.sfxGain || AU.master); o.start(); o2.start(); shimmer = { o, o2, g }; }
+      if (!shimmer) { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o2.type = 'sine'; g.gain.value = 0.0001; o.connect(g); o2.connect(g); g.connect((RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master); o.start(); o2.start(); shimmer = { o, o2, g }; }
       shimmer.o.frequency.setTargetAtTime(600 + k * 500, C.currentTime, 0.05); shimmer.o2.frequency.setTargetAtTime(606 + k * 505, C.currentTime, 0.05); shimmer.g.gain.setTargetAtTime(AU.muted ? 0 : 0.012 + k * 0.012, C.currentTime, 0.05); } catch (e) { /* only a sound */ } }
   // ---------------- shots, comets, falling stars ----------------
   const SHOTS = [], COMETS = [], STARS = [], PARTS = [];
@@ -222,7 +222,7 @@
   let chargeK = 0;
   // a choir that rises while you charge: a few detuned voices through 'aah' formants, pitch and loudness rising with the charge
   let CH = null;
-  function choir(k) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function choir(k) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
       if (k < 0) { if (CH) { CH.g.gain.cancelScheduledValues(t); CH.g.gain.setValueAtTime(CH.g.gain.value, t); CH.g.gain.linearRampToValueAtTime(0, t + 0.25); const o = CH.os; setTimeout(() => o.forEach((x) => { try { x.stop(); } catch (e) { /* */ } }), 400); CH = null; } return; }
       if (!CH) { const g = C.createGain(); g.gain.value = 0; const f1 = C.createBiquadFilter(), f2 = C.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 750; f2.frequency.value = 1150; f1.Q.value = f2.Q.value = 4;
         const mix = C.createGain(); mix.gain.value = 0.5; mix.connect(f1); mix.connect(f2); f1.connect(g); f2.connect(g); g.connect(out);
@@ -257,8 +257,9 @@
   function sbGeo() { const v = RW.view || { w: 800, h: 450 }, c = pc(), a = SB && SB.ang != null ? SB.ang : aim(), H2 = v.h * 0.42, ca = Math.cos(a), sa = Math.sin(a), hx = c.x + ca * 17, hy = c.y + sa * 17, cx = hx - ca * H2 * 0.47, cy = hy - sa * H2 * 0.47;   /* (Caleb 01:3x) you hold it: its grip and gem are in your hand */   /* (Caleb) behind the hero, centred on him, far bigger than the bow he holds */
     return { a, H2, cx, cy, at: (f, vv) => ({ x: cx + ca * f * H2 - sa * vv * H2, y: cy + sa * f * H2 + ca * vv * H2 }) }; }
   function sbCharge(k) { if (!SB) SB = { t: 0, lit: new Set(), fly: [], n: 0, whole: false, key: ORDER[Math.floor(Math.random() * ORDER.length)] };
+    try { RW.v4heavy && RW.v4heavy.L.choirOn(k); } catch (e) { /* */ }   /* (Caleb) a dark choir rising as you charge */
     while (SB.n < SBN && k >= (SB.n / SBN) * 0.9) { const i = SBP.order[SB.n++], G = sbGeo(), c = pc(); SB.fly.push({ i, t: 0, d: 0.4, x0: c.x + Math.cos(G.a) * 14, y0: c.y + Math.sin(G.a) * 14 }); snd('twang'); } }
-  function sbRelease(k) { if (!SB) return; SB.fly.forEach((f) => SB.lit.add(f.i)); SB.fly = []; SBP.order.forEach((i) => SB.lit.add(i)); SB.ang = SB.ang != null ? SB.ang : aim(); SB.pow = 0.25 + 0.75 * k; SB.pull = 0; SB.st = 'pull'; SB.pt = 0;
+  function sbRelease(k) { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; SB.fly.forEach((f) => SB.lit.add(f.i)); SB.fly = []; SBP.order.forEach((i) => SB.lit.add(i)); SB.ang = SB.ang != null ? SB.ang : aim(); SB.pow = 0.25 + 0.75 * k; SB.pull = 0; SB.st = 'pull'; SB.pt = 0;
     if (!SB.whole) { SB.whole = true; snd('thrum', 1.4); } }
   function sbStep(dt) { if (!SB) return; SB.t += dt;
     for (let j = SB.fly.length - 1; j >= 0; j--) { const f = SB.fly[j]; f.t += dt; if (f.t >= f.d) { SB.lit.add(f.i); SB.fly.splice(j, 1); const G = sbGeo(), q = G.at(...SBP.all[f.i]); spark(q.x, q.y, 6, 70, 0.35); } }
@@ -267,7 +268,7 @@
     else if (!SB.st && !(holding() && rHold > 0)) { sbBreak(); } }
   function sbShoot() { const G = sbGeo(), a = G.a, c0 = pc(), o = { x: c0.x + Math.cos(a) * 20, y: c0.y + Math.sin(a) * 20 },   /* leaves from your bow, not from inside the rock behind you */ D = SHOT_DMG * 2 * POWER * SB.pow; snd('deep', 0.5); snd('whoosh', 0); RW.fx.shake && RW.fx.shake(4, 0.25); RW.fx.flash && RW.fx.flash('#ffffff', 0.25);
     SBSHOT.push({ key: SB.key, x: o.x, y: o.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420,   /* (Caleb) slower so you can see it */ t: 0, hit: new Set(), D, k: SB.pow, tr: [], st: 'fly' }); }
-  function sbBreak() { if (!SB) return; const G = sbGeo(), D = SHOT_DMG * 2 * POWER * (SB.pow || 0.3) * 0.35;   /* (Caleb: A) it breaks into falling stars that hurt what they land on */
+  function sbBreak() { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; const G = sbGeo(), D = SHOT_DMG * 2 * POWER * (SB.pow || 0.3) * 0.35;   /* (Caleb: A) it breaks into falling stars that hurt what they land on */
     [...SB.lit].forEach((i, n) => { const q = G.at(...SBP.all[i]); STARS.push({ x: q.x, y0: q.y, ty: pc().y + 4 * TS, vx: (Math.random() - 0.5) * 80, wait: n * 0.025, dmg: Math.round(D), t: 0 }); });
     if (SB.lit.size) snd('shatter'); SB = null; }
   function sbStepShots(dt) { for (let i = SBSHOT.length - 1; i >= 0; i--) { const s2 = SBSHOT[i]; s2.t += dt;
@@ -275,7 +276,7 @@
           foes().forEach((e) => { if (!s2.hit.has(e) && inBox(e, s2.x, s2.y, 8)) { s2.hit.add(e); hurt(e, s2.D, 4); spark(s2.x, s2.y, 14, 220, 0.45); snd('thump', 0.3); } });   /* it pierces everything in line */
           if (WD.solid(Math.floor(s2.x / TS), Math.floor(s2.y / TS)) || s2.t > 2.2) { s2.st = 'boom'; s2.bt = 0; sbBoom(s2); } } }
       else { s2.bt += dt; if (s2.bt > 1.3) SBSHOT.splice(i, 1); } } }
-  function sbBoom(s2) { const x = s2.x, y = s2.y, D = s2.D; snd('deep', 1); [[260, 0.4], [600, 0.2], [1100, 0.1]].forEach(([ms, vv]) => setTimeout(() => snd('deep', vv), ms)); snd('shatter'); RW.v4slow && RW.v4slow(0.5, 0.25);
+  function sbBoom(s2) { const x = s2.x, y = s2.y, D = s2.D; snd('deep', 1); try { const H = RW.v4heavy; if (H && AU && AU.ctx && !AU.muted && AU.noiseBuf) H.L.worldEnd(AU.ctx, AU.ctx.currentTime, H.out(), 1.2); } catch (e) { /* */ }   /* (Caleb 12:47) the world-ending one */ [[260, 0.4], [600, 0.2], [1100, 0.1]].forEach(([ms, vv]) => setTimeout(() => snd('deep', vv), ms)); snd('shatter'); RW.v4slow && RW.v4slow(0.5, 0.25);
     RW.fx.flash && RW.fx.flash('#ffffff', 0.45); RW.fx.shake && RW.fx.shake(10 + s2.k * 6, 0.6); spark(x, y, 70, 420, 0.8); RW.fx.ring && (RW.fx.ring(x, y, '#ffffff', 9 * TS, 0.5, 4), RW.fx.ring(x, y, TN(s2.key).hex, 14 * TS, 0.8, 3));
     foes().forEach((f) => { const q = ctr(f), dd = Math.hypot(q.x - x, q.y - y); if (dd < 6 * TS + (q.r || 0)) hurt(f, D * 3, 12); else if (dd < 13 * TS) hurt(f, D, 6); });   /* explodes huge */
     if (RW.v4ripple) RW.v4ripple(x, y, { r: 14 * TS, d: 0.8, dust: true, rocks: true, bend: true, push: true, power: 700 }); if (RW.fx.light) RW.fx.light(x, y, 1, 1, 1.6); }

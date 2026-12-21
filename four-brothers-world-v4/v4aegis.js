@@ -101,12 +101,12 @@
   function hurt(e, d, kn) { const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 4, c, '#e0a0ff'); }
   // ---------------- sounds ----------------
   const AU = RW.audio;
-  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('shield', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master; const env = (node, v, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); };
+  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('shield', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master; const env = (node, v, d, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); node.connect(g); g.connect(out); };
       if (n === 'bash') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; s.connect(f); env(f, 0.25, 0.3); s.start(t); s.stop(t + 0.32); const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.25); env(o, 0.15, 0.3); o.start(t); o.stop(t + 0.32); const o2 = C.createOscillator(); o2.frequency.value = 660; env(o2, 0.02, 0.6); o2.start(t); o2.stop(t + 0.62); }
       if (n === 'beat') [0, 0.14].forEach((d, i) => { const o = C.createOscillator(), g = C.createGain(), t0 = t + d; o.type = 'sine'; o.frequency.setValueAtTime(i ? 55 : 66, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.14); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(i ? 0.22 : 0.34, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);   /* (Caleb 2026-12-19) louder */ o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.22); });
     } catch (e) { /* only a sound */ } }
   // (Caleb 2026-12-21) heavy sound layers from v4heavy, with an optional delay in seconds
-  const hv = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; const C = AU.ctx; H.L[n](C, C.currentTime + (dl || 0), AU.sfxGain || AU.master, ...a); } catch (e) { /* only a sound */ } };
+  const hv = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; const C = AU.ctx; H.L[n](C, C.currentTime + (dl || 0), H.out(), ...a); } catch (e) { /* only a sound */ } };
   // ---------------- left click: the bash ----------------
   const FX = [], CRATERS = [], GHOSTS = []; let bashAt = -9, ghostT = 0, slam = null, slamCd = 0, perfectT = 0; let dash = null, bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0, beatPh = 0, beatLast = 0;
   const baseSwing = P.startSwing;
@@ -127,7 +127,7 @@
   function roofRoom(maxB) { const tx = Math.floor((P.x + P.w / 2) / TS); let ty = Math.floor(P.y / TS) - 1, n = 0; while (n < maxB + 6 && !(WD.solid && WD.solid(tx, ty))) { ty--; n++; } return n; }
   let SHOCK = null;
   function landSlam(x, fy, fall) { const k = Math.min(1.8, 0.6 + fall / 320), mx = P.maxHp ? P.maxHp() : 100, cs = 1 + 3 * Math.min(1, fall / (45 * TS));   /* (Caleb 23:57) the crater grows with the height, up to 4x */
-    snd('beat'); snd('bash'); hv('heavy', 0, 1.3); hv('gong', 0.02, 0.7, 41); hv('rumble', 0.3, 0.9, 3); hv('crackLow', 0.12, 1); hv('thud', 0.18, 0.9); slamFX(x, fy, cs, k);   /* (Caleb) deeper landing, and pillars, red cracks, heartbeat rings, hanging dust */ RW.fx.shake && RW.fx.shake(10 * k + 4, 0.5); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.35); RW.fx.flashC = '#ffb0c0'; beatShow = 1;
+    snd('beat'); snd('bash'); hv('worldEnd', 0, 1.2); hv('quake', 0.05, 1.1); hv('crackLow', 0.12, 1);   /* (Caleb 12:47) an earthquake, world-ending */ slamFX(x, fy, cs, k);   /* (Caleb) deeper landing, and pillars, red cracks, heartbeat rings, hanging dust */ RW.fx.shake && RW.fx.shake(10 * k + 4, 0.5); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.35); RW.fx.flashC = '#ffb0c0'; beatShow = 1;
     P.hp = Math.min(mx, P.hp + mx * 0.1); RW.fx.text && RW.fx.text(x, fy - P.h - 8, '+' + Math.round(mx * 0.1), '#7ae07a');
     if (RW.v4ripple) { RW.v4ripple(x, fy, { shape: 'floor', r: 260 * k, d: 0.8, dust: true, rocks: true, bend: true, push: true, power: 520 }); RW.v4ripple(x, fy - 20, { r: 150 * k, d: 0.6, bend: true }); RW.v4ripple(x, fy, { shape: 'floor', r: 120 * k, d: 0.45, bend: false, w: 1.4 }); }
     CRATERS.push({ x, y: fy, t: 0, f: 1, seed: Math.random() * 99, big: k * cs }); if (CRATERS.length > 6) CRATERS.shift();
@@ -173,11 +173,11 @@
   const baseHurt = P.hurt;
   P.hurt = function (d, dir, src) {
     if (holding() && !P.dead && performance.now() / 1000 - bashAt < 0.3 && (!dir || Math.sign(dir) === -(P.face || 1))) {   // (Caleb 2026-12-20) a perfect block: no damage, and a counter
-      const c = pc(), f = P.face || 1; perfectT = 0.4; snd('bash'); RW.fx.shake && RW.fx.shake(5, 0.25); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.4); RW.fx.flashC = '#ffffff';
+      const c = pc(), f = P.face || 1; perfectT = 0.4; snd('bash'); hv('gong', 0, 0.9, 44);   /* (Caleb 12:47) a metal gong when you block */ RW.fx.shake && RW.fx.shake(5, 0.25); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.4); RW.fx.flashC = '#ffffff';
       RW.fx.text && RW.fx.text(c.x, P.y - 12, 'PERFECT BLOCK', '#ffd0e0', true); RW.fx.burst && RW.fx.burst(c.x + f * 16, c.y, ['#ffffff', '#ffb0c0', '#a070ff'], 40, 260, { add: true, kind: 'spark', life: 0.45 });
       if (RW.v4ripple) RW.v4ripple(c.x + f * 16, c.y, { shape: 'cone', a: f > 0 ? 0 : Math.PI, r: 140, d: 0.5, bend: true, push: true, power: 600 });
       foes().forEach((e) => { const q = ctr(e), dx = (q.x - c.x) * f; if (dx > -10 && dx < 120 + q.r && Math.abs(q.y - c.y) < 60 + q.r) hurt(e, BASH_DMG * 2, 14); }); return; }
-    if (holding() && !P.dead && dir && Math.sign(dir) === -(P.face || 1)) { const c0 = pc(); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.15); RW.fx.flashC = '#ffd0e0'; RW.fx.burst && RW.fx.burst(c0.x + (P.face || 1) * 14, c0.y, ['#ffffff', '#ffd0e0', '#a070ff'], 18, 200, { add: true, kind: 'spark', life: 0.35 });   /* (Caleb) a block: sparks and a flash */ arguments[0] = Math.round(d * 0.5); const c = pc(); RW.fx.burst && RW.fx.burst(c.x + (P.face || 1) * 12, c.y, ['#a070ff', '#ffffff'], 6, 120, { add: true, kind: 'spark', life: 0.25 }); } return baseHurt.apply(this, arguments); };
+    if (holding() && !P.dead && dir && Math.sign(dir) === -(P.face || 1)) { const c0 = pc(); hv('gong', 0, 0.5, 52);   /* a metal gong when it takes a hit */ RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.15); RW.fx.flashC = '#ffd0e0'; RW.fx.burst && RW.fx.burst(c0.x + (P.face || 1) * 14, c0.y, ['#ffffff', '#ffd0e0', '#a070ff'], 18, 200, { add: true, kind: 'spark', life: 0.35 });   /* (Caleb) a block: sparks and a flash */ arguments[0] = Math.round(d * 0.5); const c = pc(); RW.fx.burst && RW.fx.burst(c.x + (P.face || 1) * 12, c.y, ['#a070ff', '#ffffff'], 6, 120, { add: true, kind: 'spark', life: 0.25 }); } return baseHurt.apply(this, arguments); };
   // ---------------- drawing ----------------
   const baseDP = E.drawPlayer;
   E.drawPlayer = function (g, cam, p, look, opts) {
@@ -245,11 +245,11 @@
   { const bA = P.actions; P.actions = function (dt) { const r = bA.apply(this, arguments);
       try { const up = holding() && !P.dead && RW.game && RW.game.playing; sendT -= dt;
         if (N && N.send && N.transport) { if (up && sendT <= 0) { sendT = 0.25; const c = pc(); N.send({ k: 'aegis', x: Math.round(c.x), y: Math.round(c.y), a: Math.round(aimA() * 100) / 100, w: RW.world.def && RW.world.def.id }); } else if (!up && wasUp) N.send({ k: 'aegis', off: 1 }); }
-        if (up && !wasUp) { hv('clang', 0, 0.6, 62); hv('rumble', 0, 0.4, 0.8); }   /* (Caleb) raising the shield: a low clang, stone grinding */
+        if (up && !wasUp) { hv('grind', 0, 1, 0.8); hv('thud', 0.1, 0.6); }   /* stone grinding as it rises */   /* (Caleb) raising the shield: a low clang, stone grinding */
         wasUp = up; } catch (e) { /* */ }
       return r; }; }
   // 75% less damage when an ally's shield covers you
-  { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { hv('clang', 0, 0.5, 70); const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
+  { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { hv('gong', 0, 0.6, 49);   /* a metal gong when it blocks */ const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
   // taunt: enemies near a shield-holding ally chase them (only for that enemy's thinking: what it touches still hurts whoever it touches)
   const tauntOf = (e) => { const cs = liveCovers(); if (!cs.length) return null; const q = ctr(e); let best = null, bd = TAUNT_R; cs.forEach((c) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (d < bd) { bd = d; best = c; } }); return best; };
   if (E.behaviors) Object.keys(E.behaviors).forEach((k) => { const bB = E.behaviors[k]; if (typeof bB !== 'function') return; E.behaviors[k] = function (e) {

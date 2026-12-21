@@ -122,7 +122,7 @@
 
   // ---------------- its own quiet sounds (Caleb: not overwhelming) ----------------
   const AU = RW.audio; let hum = null;
-  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('sword', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+  function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; if (RW.v4heavy && RW.v4heavy.play('sword', n)) return;   /* (this site, Caleb 2026-12-21) heavy, world-ending sounds, not bright tinkling */ const C = AU.ctx, t = C.currentTime, out = (RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master;
       if (n === 'parry') {   /* (Caleb) a big parry: a metal clang, a bright chord, a deep boom under it */
         [523, 1046, 1568, 2349, 3136].forEach((fq, k) => { const o = C.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = fq * (1 + (k % 2) * 0.003); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 / (k + 1), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 - k * 0.15); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.5); });
         [392, 494, 587, 784].forEach((fq) => { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t + 0.05); f.frequency.exponentialRampToValueAtTime(600, t + 1.8); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.linearRampToValueAtTime(0.03, t + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); o.connect(f); f.connect(g); g.connect(out); o.start(t + 0.05); o.stop(t + 2.1); });
@@ -143,7 +143,7 @@
     } catch (e) { /* no sound */ } }
   // a soft hum while Zenith swords are flying
   function humTick() { try { if (!AU || !AU.ctx) return; const C = AU.ctx, on = !AU.muted && FXS.some((q) => q.k === 'zen');
-      if (on && !hum) { const g = C.createGain(); g.gain.value = 0.0001; g.connect(AU.sfxGain || AU.master); const o1 = C.createOscillator(), o2 = C.createOscillator(); o1.type = 'sine'; o2.type = 'sine'; o1.frequency.value = 110; o2.frequency.value = 165.5; o1.connect(g); o2.connect(g); o1.start(); o2.start(); hum = { g, o1, o2 }; }
+      if (on && !hum) { const g = C.createGain(); g.gain.value = 0.0001; g.connect((RW.v4heavy && RW.v4heavy.bus()) || AU.sfxGain || AU.master); const o1 = C.createOscillator(), o2 = C.createOscillator(); o1.type = 'sine'; o2.type = 'sine'; o1.frequency.value = 110; o2.frequency.value = 165.5; o1.connect(g); o2.connect(g); o1.start(); o2.start(); hum = { g, o1, o2 }; }
       if (hum) { hum.g.gain.setTargetAtTime(on ? 0.022 : 0.0001, C.currentTime, 0.08); if (!on && hum.g.gain.value < 0.001) { hum.o1.stop(); hum.o2.stop(); hum.g.disconnect(); hum = null; } } } catch (e) { /* no sound */ } }
 
   // ---------------- left click: the combo ----------------
@@ -327,7 +327,7 @@
   function release(lv) {
     const n = [0, 3, 5, 8][lv], m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 200, y: pc().y };
     for (let i = 0; i < n; i++) FXS.push({ k: 'ghost', i, n, t: -i * (DUR / n), loops: 2,   /* (Caleb) fewer, so more space between them */ tx: m.x, ty: m.y, hits: new Map(), done: false });   /* evenly spaced round the circle */
-    RW.audio && RW.audio.sfx('swing'); RW.fx.ring && RW.fx.ring(pc().x, pc().y, '#9a6aff', 40, 0.35, 2);
+    RW.audio && RW.audio.sfx('swing'); try { const H = RW.v4heavy; if (H && n && AU && AU.ctx && !AU.muted && AU.noiseBuf) { H.L.ghostHowl(AU.ctx, AU.ctx.currentTime, H.out(), 0.6 + lv * 0.25, 1.2 + lv * 0.4); if (lv >= 2) H.L.ghostHowl(AU.ctx, AU.ctx.currentTime + 0.25, H.out(), 0.5, 1.6); } } catch (e) { /* */ }   /* (Caleb 12:47) ghostly low howls */ RW.fx.ring && RW.fx.ring(pc().x, pc().y, '#9a6aff', 40, 0.35, 2);
   }
   const throwing = () => FXS.some((q) => q.k === 'throw');
   const aimA = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 100, y: c.y }; return Math.atan2(m.y - (c.y - 6), m.x - c.x); };
