@@ -113,8 +113,8 @@
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 - 2 });
   const aim = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }; return Math.atan2(m.y - c.y, m.x - c.x); };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
-  const boxOf = (e) => (e.hitbox ? e.hitbox() : e), ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
-  const inBox = (e, x, y, pad) => { const b = boxOf(e); return x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad; };
+  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
+  const inBox = (e, x, y, pad) => { const b = boxOf(e, x, y); return x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad; };
   function hurt(e, d, kn) { if (!e || e.dead) return; const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 2, c, '#8ab0ff'); }
   // ---------------- sounds ----------------
   const AU = RW.audio; let shimmer = null;

@@ -157,5 +157,27 @@
       document.head.appendChild(st); const d = document.createElement('div'); d.id = 'v4lbar'; d.innerHTML = '<s></s><i></i><b>' + NAME.toUpperCase() + '</b>'; document.body.appendChild(d); return d; } catch (e) { return null; } })();
   setInterval(() => { if (!bar) return; const b = E.boss, on = isLev(b) && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead; bar.style.display = on ? 'block' : 'none'; const ob = document.getElementById('bossbar'); if (ob) ob.style.visibility = on ? 'hidden' : ''; if (on) bar.querySelector('i').style.width = 'calc(' + (100 * Math.max(0, b.hp / b.maxhp)).toFixed(2) + '% - 6px)'; }, 120);
   RW.v3levTurnK = 0.3;   // (Caleb) even wider turns: 30% of the old rate
+  // (this site, Caleb 2026-12-21) you couldn't see it: the camera glides out (about 2.2x) while you fight it, and an arrow
+  // at the edge of the screen points to its head whenever it is off screen
+  { let zc = 1, last = 0; const ZOUT = 0.45;
+    const tick = (now) => { const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+      try { const b = E.boss, A = arena(), q = pc(), inCh = !A || (((q.x - A.cx) / (A.rx + 400)) ** 2 + ((q.y - A.cy) / (A.ry + 300)) ** 2 < 1), on = isLev(b) && inCh && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead, cut = (RW.v3camZoom || 1) > 1.001 && Math.abs((RW.v3camZoom || 1) - zc) > 0.01;
+        if (!cut) { const tgt = on ? ZOUT : 1; if (Math.abs(zc - tgt) > 0.002 || (on && RW.v3camZoom !== zc)) { zc += (tgt - zc) * Math.min(1, dt * 1.6); if (Math.abs(zc - tgt) < 0.003) zc = tgt; RW.v3camZoom = zc; } } } catch (e) { /* next frame */ }
+      requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    const ov = document.createElement('canvas'); ov.id = 'v4levarrow'; ov.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:5;image-rendering:pixelated';   /* its own layer over the game, so the chamber's darkness can't hide it */
+    const draw = () => { try { const gc = document.getElementById('game'), b = E.boss, v = RW.view, cam = RW.cam; if (!ov.parentNode) document.body.appendChild(ov);
+        const show = gc && v && cam && isLev(b) && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead && !(b.fx || []).some((f) => f && f.type === 'v3hide');
+        const r = gc ? gc.getBoundingClientRect() : null; if (r && (ov.width !== Math.round(r.width) || ov.height !== Math.round(r.height))) { ov.width = Math.round(r.width); ov.height = Math.round(r.height); } if (r) { ov.style.left = r.left + 'px'; ov.style.top = r.top + 'px'; }
+        const g = ov.getContext('2d'); g.clearRect(0, 0, ov.width, ov.height); if (!show) return;
+        const k = ov.width / v.w, h = head(b), sx = (h.x - cam.x) * k, sy = (h.y - cam.y) * k, W2 = ov.width, H2 = ov.height; if (sx > -20 && sx < W2 + 20 && sy > -20 && sy < H2 + 20) return;
+        const cx = W2 / 2, cy = H2 * 0.44, a = Math.atan2(sy - cy, sx - cx), m = Math.max(50, H2 * 0.14), kk = Math.min((W2 / 2 - m) / Math.max(0.001, Math.abs(Math.cos(a))), (H2 * 0.44 - m) / Math.max(0.001, Math.abs(Math.sin(a)))), x = cx + Math.cos(a) * kk, y = cy + Math.sin(a) * kk, pulse = 0.6 + 0.4 * Math.sin(performance.now() / 160), S = Math.max(2, Math.round(H2 / 240));
+        g.save(); g.translate(Math.round(x), Math.round(y)); { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 14 * S); gr.addColorStop(0, 'rgba(255,80,100,' + 0.45 * pulse + ')'); gr.addColorStop(1, 'rgba(255,40,60,0)'); g.fillStyle = gr; g.fillRect(-14 * S, -14 * S, 28 * S, 28 * S); }
+        g.rotate(a); g.scale(S, S); g.globalAlpha = pulse; g.fillStyle = '#e8e2d0'; g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -7); g.lineTo(-3, 0); g.lineTo(-6, 7); g.closePath(); g.fill(); g.fillStyle = '#a03040'; g.beginPath(); g.moveTo(6, 0); g.lineTo(-3, -4); g.lineTo(-1, 0); g.lineTo(-3, 4); g.closePath(); g.fill(); g.restore(); } catch (e) { /* only a look */ } };
+    const loop = () => { draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }   /* a bone-white arrow toward its head */
+  // (this site, Caleb 2026-12-21) it was lost in the chamber's darkness: its eyes, gems and scales now give off light
+  { const bU = E.updateBoss; E.updateBoss = function () { const r = bU.apply(this, arguments); try { const b = E.boss; if (isLev(b) && RW.fx && RW.fx.light && !(b.fx || []).some((f) => f && f.type === 'v3hide')) { const cam = RW.cam, v = RW.view, on = (x, y) => x > cam.x - 200 && x < cam.x + v.w + 200 && y > cam.y - 200 && y < cam.y + v.h + 200, h = head(b), t = performance.now() / 1000;
+        if (on(h.x, h.y)) { RW.fx.light(h.x, h.y, 0.9, 0.5, 1); RW.fx.light(h.x + Math.cos(b.ang || 0) * 60, h.y + Math.sin(b.ang || 0) * 60, 1, 0.3, 0.4); }   /* the head, and the glow of its jaws */
+        (b.segs || []).forEach((sg, i) => { if (i % 3 || !on(sg.x, sg.y)) return; const p = 1.1 + 0.3 * Math.sin(t * 2 + i * 0.3), c = [[0.55, 0.45, 1], [0.4, 0.75, 1], [0.75, 0.4, 0.95]][(i / 3) % 3]; RW.fx.light(sg.x, sg.y, c[0] * p, c[1] * p, c[2] * p); }); } } catch (e) { /* only a look */ } return r; }; }   /* gems glowing down its body */
   RW.v4levGrand = G;
 })(window.RW);

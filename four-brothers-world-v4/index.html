@@ -7195,10 +7195,10 @@ window.RW = window.RW || {};
       else if (s.kind === 'orb') { RW.fx.spawn({ x: s.x, y: s.y, life: 0.4, color: s.red ? RW.pick(['#ff3a4a', '#ff8a8a', '#ffffff']) : RW.pick(['#c8c6ff', '#9b6cff', '#ffffff']), add: true, kind: 'glow' }); RW.fx.light(s.x, s.y, 0.4, 0.4, 0.8); }
       else if (s.kind === 'thorn' && Math.random() < 0.5) RW.fx.spawn({ x: s.x, y: s.y, life: 0.2, color: '#8be04a', add: true, kind: 'dot' });
       if (s.owner === 'p') {
-        const hit = E.enemies.concat(E.boss ? [E.boss] : []).find((e) => !e.dead && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, e.hitbox ? e.hitbox() : e));
+        const hit = E.enemies.concat(E.boss ? [E.boss] : []).find((e) => !e.dead && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, e.hitbox ? e.hitbox(s.x, s.y) : e));   // (this site) a long body answers for where the shot is
         if (hit) { dead = true; E.damage(hit, Math.round(s.dmg), Math.sign(s.vx) || 1, 3); if (s.kind === 'fire') hit.burn = 3; if (s.fx) E.applyFx(hit, s.fx, s.dmg); }
       } else if (s.owner === 'r') { // another player's shot: just for show, it lands on whatever it touches
-        if (E.enemies.concat(E.boss ? [E.boss] : []).some((e) => !e.dead && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, e.hitbox ? e.hitbox() : e))) dead = true;
+        if (E.enemies.concat(E.boss ? [E.boss] : []).some((e) => !e.dead && overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, e.hitbox ? e.hitbox(s.x, s.y) : e))) dead = true;
       } else if (overlap({ x: s.x - 3, y: s.y - 3, w: 6, h: 6 }, P)) { dead = true; P.hurt(s.dmg, Math.sign(s.vx) || 1, 'shard'); }
       if (dead) {
         if (s.kind === 'fire') {
@@ -11201,7 +11201,7 @@ window.RW = window.RW || {};
 <script src="v3s1.js?v=caf20ac474"></script>
 <script src="v3s2.js?v=f6ea8039f6"></script>
 <script src="v3s3.js?v=5478850906"></script>
-<script src="v3s4.js?v=026d963e5c"></script>
+<script src="v3s4.js?v=56a6cfe58a"></script>
 <script src="v3s5.js?v=744250c82d"></script>
 <script src="v3s6.js?v=76e1a43e9f"></script>
 <script src="v3s7.js?v=7440dbafb9"></script>
@@ -11277,15 +11277,15 @@ window.RW = window.RW || {};
 <script src="v4runes.js?v=782d878983"></script><!-- (this site) the new rune system -->
 <script src="v4runequest.js?v=4d175a9eca"></script><!-- (this site) rune quests, the ancestor's voice, tablets, the Runes window -->
 <script src="v4guardians.js?v=041cf0b78f"></script><!-- (this site) the gem guardians as gem serpents -->
-<script src="v4levgrand.js?v=cad38815a1"></script><!-- (this site) the Leviathan's grand attacks -->
+<script src="v4levgrand.js?v=ae0b528197"></script><!-- (this site) the Leviathan's grand attacks -->
 <script src="v4heavy.js?v=3d1ab9fe6a"></script><!-- (this site) heavy sounds for all the legendary weapons -->
-<script src="v4heirloom.js?v=4faf451eee"></script><!-- (this site) the legendary sword, to test from F9 -->
-<script src="v4staff.js?v=574783fb73"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4bow.js?v=23a18eba7b"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4heirloom.js?v=2d70176022"></script><!-- (this site) the legendary sword, to test from F9 -->
+<script src="v4staff.js?v=b698cf2e7b"></script><!-- (this site) the legendary staff, to test from F9 -->
+<script src="v4bow.js?v=f1e38ab199"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4arrows.js?v=b540775840"></script><!-- (this site) arrows, the Fletcher's Table, the ammo slot -->
-<script src="v4aegis.js?v=fbe8621f3f"></script><!-- (this site) the legendary shield, to test from F9 -->
-<script src="v4crown.js?v=4e8bdd15e5"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
-<script src="v4heartrender.js?v=64dbeeda71"></script><!-- (this site) the legendary shuriken, to test from F9 -->
+<script src="v4aegis.js?v=d1ac7c64c9"></script><!-- (this site) the legendary shield, to test from F9 -->
+<script src="v4crown.js?v=dbbcf80b83"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
+<script src="v4heartrender.js?v=a0c8f8914c"></script><!-- (this site) the legendary shuriken, to test from F9 -->
 <script src="v4vfx.js?v=c60e0a5905"></script><!-- (this site) extra effects on all the weapons -->
 <script src="v4dummy.js?v=e6acb08250"></script><!-- (this site) training dummy that never dies (F9) -->
 <script src="v4leghelp.js?v=cf5e528c4f"></script><!-- (this site) what each legendary's attacks do -->
@@ -11294,7 +11294,7 @@ window.RW = window.RW || {};
 <script src="v4forges.js?v=71df36991b"></script><!-- (this site) the rune forges and the Stalagmere hall -->
 <script src="v4mood.js?v=d6e3fce50c"></script>
 <script src="v4pixtext.js?v=c9bd351a4b"></script><!-- (this site) more natural light, scarier fights -->
-<script src="v4wetvis.js?v=644b51f2e5"></script><!-- (this site) the hero and weapons stay clear underwater -->
+<script src="v4wetvis.js?v=ad3b185699"></script><!-- (this site) the hero and weapons stay clear underwater -->
 <script src="v4arena.js?v=be6d94faa7"></script><!-- (this site) the training arena (F9) -->
 <script>/* js/engine/main.js */
 // MAIN — boot, game loop, camera, sky (day/night + the ghost moon), saving.

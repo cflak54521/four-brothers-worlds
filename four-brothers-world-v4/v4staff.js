@@ -27,7 +27,7 @@
   // where the orb floats: above the staff in your front hand
   const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
-  const boxOf = (e) => (e.hitbox ? e.hitbox() : e), ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
+  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   function hurt(e, d, kn, up) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (P.magicMul ? P.magicMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
     E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 3, c, '#b48aff'); if (up && !(e.isBoss || e === E.boss || e.w * e.h > 900)) e.vy = -up; }
   // ---------------- sounds ----------------
@@ -116,7 +116,7 @@
       const want = q.tgt ? (() => { const c = ctr(q.tgt); return Math.atan2(c.y - q.y, c.x - q.x); })() : Math.atan2(q.ty - q.y, q.tx - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy);
       let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (q.tgt ? 9 : 4)), na = cur + turn, ns = Math.min(760, sp + dt * 300);
       q.vx = Math.cos(na) * ns; q.vy = Math.sin(na) * ns; q.tr.push([q.x, q.y]); if (q.tr.length > 10) q.tr.shift(); q.x += q.vx * dt; q.y += q.vy * dt;
-      let hit = null; for (const e of foes()) { const b = boxOf(e); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
+      let hit = null; for (const e of foes()) { const b = boxOf(e, q.x, q.y); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
       const wall = WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS));
       if (hit || wall || q.life <= 0) { if (hit) { hurt(hit, ORB_DMG, 3); snd('pop'); orbBoom(q.x, q.y, hit); } for (let k = 0; k < 12; k++) PARTS.push({ x: q.x, y: q.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 160, l: 0.5, g: k % 3 === 0 ? (q.g + k) % GLY.length : -1 }); RW.fx.light && RW.fx.light(q.x, q.y, 0.5, 0.35, 0.9); ORBS.splice(i, 1); continue; }
       if (RW.fx.light && Math.random() < 0.4) RW.fx.light(q.x, q.y, 0.25, 0.16, 0.5); }
