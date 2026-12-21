@@ -700,3 +700,8 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Minimap: works; make it bigger with a round frame.
 - Lantern flail: a glass orb lantern with a heart inside, on a chain of light.
 - Caleb 15:58: make all the text in the game pixelated.
+- LIVE 2026-12-20 ~18:10: pixel text (outline everywhere, menus too).
+- Rune chamber more answers: you can't see the roof; no minimap or map in there and no GUI at all on screen; floor has a
+  shine line, no reflection; nothing along the way, empty and eerie (only the rare traps, ~6, random each visit).
+  Weapon upgrades: 10 levels, a new move at max; cost: ore for early levels, a boss drop for the last. Rune shards:
+  "think of a new unique mechanic" (to propose).
