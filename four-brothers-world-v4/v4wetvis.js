@@ -73,7 +73,7 @@
   function puff(x, y, n, sp, ux, uy) { for (let i = 0; i < n && BUB.length < MAXB; i++) { const a = Math.random() * 6.283, s = Math.random() * sp; if (!wetAt(x, y)) return;
     BUB.push({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 6, vx: Math.cos(a) * s + (ux || 0) * sp * 0.8, vy: Math.sin(a) * s + (uy || 0) * sp * 0.8, r: Math.random() < 0.25 ? 2 : Math.random() < 0.6 ? 1 : 0, t: 0, life: 0.9 + Math.random() * 1.4, ph: Math.random() * 6.283 }); } }
   ON.puff = puff;
-  let swWas = 0, last = performance.now();
+  let swWas = 0, last = performance.now(), rpT = 0, erT = 0;
   function tick() {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     try {
@@ -83,7 +83,9 @@
         if (A && start) { const reach = 26 * (P.scale ? P.scale() : 1); for (let k = 0; k < 7; k++) { const sp = (k - 3) * 0.28, ux = A.ux * Math.cos(sp) - A.uy * Math.sin(sp), uy = A.ux * Math.sin(sp) + A.uy * Math.cos(sp); puff(A.c.x + ux * reach * (0.5 + k % 3 * 0.35), A.c.y + uy * reach * (0.5 + k % 3 * 0.35), 5, 60, ux, uy); } }
         if (A && swing) { const reach = 30 * (P.scale ? P.scale() : 1); puff(A.c.x + A.ux * reach, A.c.y + A.uy * reach, 3, 40, A.ux * 0.5, A.uy * 0.5); }   /* a trail off the weapon */
         swWas = P.swingT;
+        rpT -= dt; const sp = Math.hypot(P.vx || 0, P.vy || 0); if (RW.v4ripple && (rpT <= 0) && (sp > 50 || swing)) { rpT = swing ? 0.12 : 0.28; const c2 = { x: P.x + P.w / 2 - (P.vx || 0) * 0.04, y: P.y + P.h / 2 - (P.vy || 0) * 0.04 }; RW.v4ripple(c2.x, c2.y, { r: swing ? 22 : 14, d: 0.5, bend: true, w: 0.55 }); }   /* (Caleb 2026-12-21) small ripples behind you as you move underwater */
       } else swWas = 0;
+      erT -= dt; if (erT <= 0 && RW.v4ripple && RW.game && RW.game.playing && RW.cam && RW.view) { erT = 0.35; const cam = RW.cam, v = RW.view; let n = 0; (RW.ent.enemies || []).forEach((e) => { if (n >= 4 || e.dead || Math.hypot(e.vx || 0, e.vy || 0) < 50) return; const x = e.x + e.w / 2, y = e.y + e.h / 2; if (x < cam.x || x > cam.x + v.w || y < cam.y || y > cam.y + v.h || !wetAt(x, y)) return; n++; RW.v4ripple(x, y, { r: Math.min(30, 10 + Math.max(e.w, e.h) * 0.3), d: 0.5, bend: true, w: 0.5 }); }); }   /* and behind creatures swimming nearby */
     } catch (e) { /* */ }
     for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; b.t += dt; b.vx *= Math.pow(0.15, dt); b.vy = b.vy * Math.pow(0.2, dt) - 70 * dt; b.x += (b.vx + Math.sin(b.t * 9 + b.ph) * 14) * dt; b.y += b.vy * dt;
       if (b.t > b.life || !wetAt(b.x, b.y)) BUB.splice(i, 1); }
