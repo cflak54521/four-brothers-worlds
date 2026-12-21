@@ -6533,7 +6533,8 @@ window.RW = window.RW || {};
     P.fallV = P.vy; P.ground = r.ground;
     // facing follows the mouse while swinging, otherwise movement
     const m = RW.mouseWorld();
-    if (P.swingT > 0 || I.act('attack')) P.face = m.x > P.x + P.w / 2 ? 1 : -1; else if (target) P.face = target;
+    const hW = P.held && P.held();   // (this site, Caleb 2026-12-20) right-click attacks face the cursor too, not the way you walk
+    if (P.swingT > 0 || I.act('attack') || (I.act('use') && hW && (hW.dmg || hW.ranged || hW.tier === 'legend' || hW.kind === 'weapon'))) P.face = m.x > P.x + P.w / 2 ? 1 : -1; else if (target) P.face = target;
     // animation
     P.animT += dt;
     if (P.swingT > 0) P.anim = 6; else if (P.water && !P.ground) P.anim = 7; else if (!P.ground && !P.climbing) P.anim = 5; else if (Math.abs(P.vx) > 8) P.anim = 1 + (Math.floor(P.animT * 10) % 4); else P.anim = 0;
@@ -11238,7 +11239,7 @@ window.RW = window.RW || {};
 <script src="v3s39.js?v=6021ebc193"></script>
 <script src="v3s40.js?v=0202355db2"></script>
 <script src="v3s41.js?v=c9067fcbe7"></script>
-<script src="v3s42.js?v=89ec647596"></script>
+<script src="v3s42.js?v=12599acdf0"></script>
 <script src="v3s43.js?v=9fe15b3aab"></script>
 <script src="v3s44.js?v=dffb79ab42"></script>
 <script src="v3s45.js?v=f6cea9cab7"></script>
@@ -11277,9 +11278,9 @@ window.RW = window.RW || {};
 <script src="v4runequest.js?v=4d175a9eca"></script><!-- (this site) rune quests, the ancestor's voice, tablets, the Runes window -->
 <script src="v4guardians.js?v=041cf0b78f"></script><!-- (this site) the gem guardians as gem serpents -->
 <script src="v4levgrand.js?v=cad38815a1"></script><!-- (this site) the Leviathan's grand attacks -->
-<script src="v4heirloom.js?v=1cf1b81894"></script><!-- (this site) the legendary sword, to test from F9 -->
+<script src="v4heirloom.js?v=2335516910"></script><!-- (this site) the legendary sword, to test from F9 -->
 <script src="v4staff.js?v=42fe7f11e7"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4bow.js?v=bc71eff5c3"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4bow.js?v=86a560b279"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4arrows.js?v=96d0c0412f"></script><!-- (this site) arrows, the Fletcher's Table, the ammo slot -->
 <script src="v4aegis.js?v=9b7307975a"></script><!-- (this site) the legendary shield, to test from F9 -->
 <script src="v4crown.js?v=4e8bdd15e5"></script><!-- (this site) the legendary crown-helm, to test from F9 -->

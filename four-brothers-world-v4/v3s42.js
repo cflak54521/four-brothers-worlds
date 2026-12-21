@@ -28,7 +28,7 @@
       const sp = (shift ? 60 : 15) * TS;
       const ax = typing ? 0 : (I.act('right') ? 1 : 0) - (I.act('left') ? 1 : 0), ay = typing ? 0 : (I.act('down') ? 1 : 0) - (I.act('up') || I.act('jump') ? 1 : 0);
       const W = RW.world; P.x = Math.max(0, Math.min((W.W - 2) * TS, x0 + ax * sp * dt)); P.y = Math.max(0, Math.min((W.H - 3) * TS, y0 + ay * sp * dt));
-      P.vx = 0; P.vy = 0; P.ground = false; if (ax) P.face = ax;
+      P.vx = 0; P.vy = 0; P.ground = false; if (ax && !(P.swingT > 0 || (!typing && (I.act('attack') || I.act('use'))))) P.face = ax;   // (this site, Caleb 2026-12-20) attacks keep facing the cursor while flying
       if (W.markExplored) W.markExplored(Math.floor(P.x / TS), Math.floor(P.y / TS), 20);
     }
     // god mode: full health, breath and (McKay) stamina never runs out; no statuses
