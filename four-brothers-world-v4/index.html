@@ -6533,7 +6533,8 @@ window.RW = window.RW || {};
     P.fallV = P.vy; P.ground = r.ground;
     // facing follows the mouse while swinging, otherwise movement
     const m = RW.mouseWorld();
-    if (P.swingT > 0 || I.act('attack')) P.face = m.x > P.x + P.w / 2 ? 1 : -1; else if (target) P.face = target;
+    const hW = P.held && P.held();   // (this site, Caleb 2026-12-20) right-click attacks face the cursor too, not the way you walk
+    if (P.swingT > 0 || I.act('attack') || (I.act('use') && hW && (hW.dmg || hW.ranged || hW.tier === 'legend' || hW.kind === 'weapon'))) P.face = m.x > P.x + P.w / 2 ? 1 : -1; else if (target) P.face = target;
     // animation
     P.animT += dt;
     if (P.swingT > 0) P.anim = 6; else if (P.water && !P.ground) P.anim = 7; else if (!P.ground && !P.climbing) P.anim = 5; else if (Math.abs(P.vx) > 8) P.anim = 1 + (Math.floor(P.animT * 10) % 4); else P.anim = 0;
