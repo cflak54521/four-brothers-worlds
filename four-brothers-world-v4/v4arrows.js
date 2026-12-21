@@ -3,6 +3,7 @@
 //  * Every bow now needs arrows (the legendary one too). No arrows: no shot. Arrows are used up (never picked back up).
 //  * Four kinds to start: Wooden, Stone (a little harder), Fire (sets things burning) and Poison. 25 per craft.
 //  * They're made at a Fletcher's Table, which is also where all bows are made now. The table is made at a workbench.
+//  * Arrows go straight into the bag, never onto the hotbar (Caleb 2026-12-21).
 //  * The ammo slot: choose which arrows you shoot, in the bag (the Ammo box) or by right-clicking arrows in the bag. If
 //    your chosen arrows run out, the next kind you have is used. A small ammo counter sits by the hotbar.
 (function (RW) {
@@ -50,6 +51,21 @@
   let warnT = 0;
   function take() { const id = chosen(); if (!id) { if (performance.now() - warnT > 1500) { warnT = performance.now(); U.toast && U.toast('No arrows. Make some at a Fletcher\'s Table.'); RW.audio && RW.audio.sfx('deny'); } return null; } P.remove(id, 1); hud(); U.dirty && U.dirty(); return BY[id]; }
   RW.v4ammo = { take, chosen, ARROWS, choose };
+  // (Caleb 2026-12-21 12:41) arrows go straight into the bag, never onto the hotbar (0-9); any on the hotbar move into the bag
+  const HOT = 10, isArrow = (id) => !!BY[id];
+  function tidy() { let moved = false; for (let i = 0; i < HOT; i++) { const s2 = P.inv[i]; if (!s2 || !isArrow(s2.id)) continue;
+      let n = s2.n; const max = (RW.ITEMS[s2.id] || {}).stack || 999;
+      for (let j = HOT; j < P.SLOTS && n > 0; j++) { const q = P.inv[j]; if (q && q.id === s2.id && q.n < max) { const k = Math.min(n, max - q.n); q.n += k; n -= k; } }
+      for (let j = HOT; j < P.SLOTS && n > 0; j++) if (!P.inv[j]) { const k = Math.min(n, max); P.inv[j] = { id: s2.id, n: k }; n -= k; }
+      if (n !== s2.n) moved = true; if (n <= 0) P.inv[i] = null; else s2.n = n; }   /* a full bag: what doesn't fit stays where it was */
+    if (moved) { RW.ui && RW.ui.dirty && RW.ui.dirty(); } return moved; }
+  const baseAdd = P.add; P.add = function (id, n) { if (!isArrow(id)) return baseAdd.apply(this, arguments);
+    const it = RW.ITEMS[id]; if (!it) return n; const max = it.stack || 999;
+    for (let i = 0; i < P.SLOTS && n > 0; i++) { const s2 = P.inv[i]; if (s2 && s2.id === id && s2.n < max) { const k = Math.min(n, max - s2.n); s2.n += k; n -= k; } }
+    for (let i = HOT; i < P.SLOTS && n > 0; i++) if (!P.inv[i]) { const k = Math.min(n, max); P.inv[i] = { id, n: k }; n -= k; }   /* new stacks: the bag first */
+    if (n > 0) n = baseAdd.call(this, id, n);   /* the bag is full: anywhere there is room */
+    tidy(); RW.ui && RW.ui.dirty && RW.ui.dirty(); return n; };
+  setInterval(() => { try { if (RW.game && RW.game.playing && !(U.open === 'inv')) tidy(); } catch (e) { /* */ } }, 1500);   /* also arrows already on the hotbar, but not while you are sorting the bag */
   // every normal bow uses one arrow a shot; the arrow adds its damage and its fire or poison
   const baseSwing = P.startSwing;
   P.startSwing = function () {
