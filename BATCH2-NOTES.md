@@ -714,3 +714,7 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Pillars of light: buried in each layer's rock, 12 per layer, a crystal column glowing inside, "they are what give the
   runes" (to clarify: replace the tablets?), rhythm minigame (hit keys as rings reach the pillar), 1 shard each, once
   only. Shards for rune upgrades and weapon upgrades.
+- Hall v1 feedback: make everything glow slightly blue incl. the background; "stop making things not pixelated, it's not
+  good, just make a simple door" (keep everything pixel art: no smooth shapes/gradients); quest text only near the anvil;
+  pillars give rune shards; rhythm minigame = arrow keys, 4 lanes; a miss = try again right away; old caverns removed: yes;
+  finish traps and looks before live.
