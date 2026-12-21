@@ -17,25 +17,83 @@
     desc: 'Legendary shield. Left click: bash forward. Hold right click: the heart pulses, healing you 5% each time and hurting what is near (4 s, then 6 s to recharge). Hits from the front do half damage while you hold it.' });
   // ---------------- the picture: 4 beats x 2 facings ----------------
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
-  const GLY = [[[0,0],[0,1],[1,1],[0,2]],[[1,0],[0,1],[1,1],[1,2]],[[0,0],[1,0],[0,1],[0,2]],[[0,0],[1,1],[0,2]]];
-  function draw(beat, face) { const S = 34, c = mk(S, S), g = c.ctx, px = (x, y, col, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; }, cx = S / 2, cy = S / 2, Rr = 13, sx = 0.45;   // (Caleb) turned more
-    for (let y = -Rr; y <= Rr; y++) { const half = Math.sqrt(Math.max(0, Rr * Rr - y * y)); for (let k = 1; k <= 4; k++) px(cx - face * (half * sx + k), cy + y, k === 4 ? '#08050c' : k === 1 ? '#2a1a40' : '#160e24'); }   // its thick edge
-    for (let y = -Rr; y <= Rr; y++) for (let x = -Rr; x <= Rr; x++) { const fx = x / sx, d = Math.hypot(fx, y); if (d > Rr + 0.4) continue;
-      px(cx + x, cy + y, d > Rr - 1.2 ? '#0c0814' : d > Rr - 3.6 ? ((Math.round(Math.atan2(y, fx) * 6) % 2) ? '#4a2a78' : '#3e2266') : d > Rr - 4.4 ? '#140c22' : (fx * face + y < -5 ? '#3a2260' : fx * face + y > 7 ? '#1e1236' : '#2a1848')); }
-    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + 0.2, rx = cx + Math.cos(an) * (Rr - 2.3) * sx, ry = cy + Math.sin(an) * (Rr - 2.3); if (i % 2) px(rx, ry, '#9a7ad8'); else GLY[(i / 2) % 4].forEach(([u, v]) => px(rx + u - 0.5, ry + v - 1, '#8a6ac8', 0.9)); }
-    for (let a = 0; a < 24; a++) { const an = -2.5 + a * 0.06; px(cx + Math.cos(an) * (Rr - 0.6) * sx * face, cy + Math.sin(an) * (Rr - 0.6), '#7a58b8', 0.85); }
-    const k = 1.45 + beat * 0.3, H2 = [[-2, -2], [-1, -3], [1, -3], [2, -2], [-3, -1], [-2, -1], [-1, -1], [0, -2], [1, -1], [2, -1], [3, -1], [-3, 0], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [3, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3], [-3, -2], [3, -2], [0, -1]];
-    H2.forEach(([x, y]) => { const X = cx + Math.round(x * k * sx), Y = cy + Math.round(y * k); px(X, Y, (x + y) % 3 === 0 ? '#a01830' : y < 0 && x * face < 0 ? '#ff5070' : '#d02040'); px(X + face, Y, (x + y) % 3 === 0 ? '#801028' : '#c01838'); });
-    px(cx - face, cy - 3, '#ffb0c0'); px(cx - face * 2, cy - 3, '#ffd0d8'); px(cx + face, cy + 2, '#600a1a');
-    [[-1, 1], [1, 1], [-1, -1], [1, -1], [0, 1], [-1, 0], [1, 0]].forEach(([vx, vy]) => { let x = cx + vx * 3 * sx, y = cy + vy * 3; for (let q = 0; q < 7; q++) { x += vx * sx * (q % 2 ? 1 : 0.6); y += vy * (q % 2 ? 0.6 : 1); px(x, y, '#c02040', (0.35 + beat * 0.55) * (1 - q / 8)); } });
-    c.__noHD = true; return c; }
+  // (Caleb 2026-12-20) v3: tall oval of dark purple stone, 12 medium spikes all round (red-hot on a bash), a real heart beating in the middle
+  const AG = (() => {
+  const W = 64, H = 80, CX = 32, CY = 40, RX = 17, RY = 26;
+  const hsh = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  // the heart, in its own coordinates (x right, y down), about 16 wide and 22 tall
+  function heartPart(x, y) {
+    const seg = (ax, ay, bx, by, r) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), qx = ax + dx * t - x, qy = ay + dy * t - y; return Math.hypot(qx, qy) <= r; };
+    // vessels on top
+    if (seg(0.5, -5, 0, -10, 2.4) || seg(0, -10, 2.5, -13, 2.3) || seg(2.5, -13, 6, -13, 2.1) || seg(6, -13, 8, -10.5, 1.9) || seg(1.5, -12.5, 1, -15.5, 1) || seg(3.6, -13.4, 3.8, -16, 1) || seg(5.4, -13.2, 6, -15.6, 1)) return 'aorta';   /* the arch with its three branches */
+    if (seg(-1.5, -5, -4.5, -10, 1.9) || seg(-4.5, -10, -6.8, -10.8, 1.5)) return 'pulm';
+    if (seg(5, -5, 5.6, -11.5, 1.5)) return 'cava';
+    // the atria
+    if (Math.hypot(x - 4.2, y + 3.6) <= 3.6) return 'ra';
+    if (Math.hypot(x + 3.6, y + 3.8) <= 3.2) return 'la';
+    // the body: a rounded cone, apex at the bottom left
+    const a = -0.38, u = x * Math.cos(a) - (y - 2.5) * Math.sin(a), v = x * Math.sin(a) + (y - 2.5) * Math.cos(a);
+    const rx = 7.2 * (v > 0 ? 1 - 0.55 * Math.min(1, v / 8.5) : 1), ry = v > 0 ? 8.6 : 6.2;
+    if ((u / rx) ** 2 + (v / ry) ** 2 <= 1) return 'body';
+    return null;
+  }
+  const HC = { body: ['#ff7088', '#e0304c', '#b01c38', '#7a0e24'], ra: ['#f06080', '#c82848', '#981a36', '#6a0c22'], la: ['#e85878', '#c02444', '#901832', '#600a1e'],
+    aorta: ['#ffa0b4', '#f06a86', '#c84462', '#8a2a44'], pulm: ['#d870a8', '#b04888', '#86306a', '#5a1a48'], cava: ['#9a5a9a', '#74407a', '#542c5c', '#381a40'] };
+  function draw3(beat, face, hot) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), img = g.createImageData(W, H), D = img.data;
+    const put = (x, y, col, a) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const k = (y * W + x) * 4, A = a == null ? 1 : a, cc = typeof col === 'string' ? rgb(col) : col;
+      D[k] = D[k] * (1 - A) + cc[0] * A; D[k + 1] = D[k + 1] * (1 - A) + cc[1] * A; D[k + 2] = D[k + 2] * (1 - A) + cc[2] * A; D[k + 3] = Math.min(255, D[k + 3] + 255 * A); };
+    const sx = 0.78;   // turned a little: the face is squashed sideways
+    // the thick back edge, showing on the far side
+    for (let y = -RY; y <= RY; y++) { const half = RX * Math.sqrt(Math.max(0, 1 - (y / RY) ** 2)); for (let k = 1; k <= 4; k++) put(CX - face * (half * sx + k), CY + y, k === 4 ? '#08050c' : k === 1 ? '#2a1a40' : '#160e24'); }
+    // 12 spikes all round, behind the rim
+    for (let i = 0; i < 12; i++) { const an = -Math.PI / 2 + i / 12 * Math.PI * 2, bx = RX * Math.cos(an) * sx, by = RY * Math.sin(an); let nx = Math.cos(an) / (RX * sx), ny = Math.sin(an) / RY; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+      const L = 9, Wb = 3.4, tx = -ny, ty = nx;   /* in screen pixels: 12 thick spikes, one straight up and one straight down */
+      for (let yy = -L - 4; yy <= L + 4; yy++) for (let xx = -L - 4; xx <= L + 4; xx++) { const rx = xx, ry = yy, along = rx * nx + ry * ny, across = rx * tx + ry * ty;
+        if (along < -2 || along > L) continue; const wd = Wb * (1 - Math.max(0, along) / L); if (Math.abs(across) > wd + 0.2) continue;
+        const kk = Math.max(0, along) / L, litSide = (across * (ty >= 0 ? 1 : -1)) * face < 0, edge = Math.abs(across) > wd - 1;
+        let col; if (hot) col = kk > 0.72 ? '#ffe0e8' : kk > 0.4 ? '#ff5070' : litSide ? '#e02848' : '#a01430';
+        else col = kk > 0.78 ? '#c8b4f0' : edge ? (litSide ? '#8a6ac8' : '#120a1e') : litSide ? '#4e3282' : '#2a1846';
+        put(CX + bx + xx, CY + by + yy, col); } }
+    // the face: stone lit from the top left, a rim of blocks with faint runes, a few cracks
+    for (let y = -RY; y <= RY; y++) for (let xs = -RX; xs <= RX; xs++) { const x = xs / sx; if (Math.abs(x) > RX + 1) continue; const d = Math.hypot(x / RX, y / RY); if (d > 1.0) continue;
+      const lit = (-x * face * 0.5 - y * 0.7) / RY, n = hsh(Math.floor(x / 2), Math.floor(y / 2)) * 0.25 + hsh(x | 0, y) * 0.1;
+      let col;
+      if (d > 0.955) col = '#0c0814';
+      else if (d > 0.84) { const blk = Math.floor((Math.atan2(y / RY, x / RX) + Math.PI) / (Math.PI * 2) * 20), sh = (blk % 2 ? 0.08 : 0) + lit * 0.35 + n; col = sh > 0.32 ? '#5a3a8a' : sh > 0.16 ? '#4a2a78' : '#3a2064'; if (d > 0.93 && lit > 0.1) col = '#8a6ac8'; }
+      else if (d > 0.8) col = '#140c22';
+      else { const sh = lit * 0.45 + n; col = sh > 0.34 ? '#3e2468' : sh > 0.18 ? '#301c54' : sh > 0.02 ? '#26164a' : '#1c1038'; }
+      put(CX + xs, CY + y, col); }
+    // runes in the rim (faint)
+    const GLY = [[[0, 0], [0, 1], [1, 1], [0, 2]], [[1, 0], [0, 1], [1, 1], [1, 2]], [[0, 0], [1, 0], [0, 1], [0, 2]], [[0, 0], [1, 1], [0, 2]]];
+    for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2 + 0.3, rx = Math.cos(an) * RX * 0.9 * sx, ry = Math.sin(an) * RY * 0.9; GLY[i % 4].forEach(([u, v]) => put(CX + rx + u - 0.5, CY + ry + v - 1, '#a88ae0', 0.55 + beat * 0.3)); }
+    // cracks through the stone, glowing red inside with the beat
+    [[[-9, -14], [-6, -10], [-7, -6], [-4, -3]], [[8, 12], [5, 9], [6, 5], [3, 3]], [[-10, 10], [-6, 8], [-5, 4]], [[9, -12], [6, -9], [4, -6]], [[0, 17], [1, 13], [-1, 9]]].forEach((pts) => {
+      for (let s = 0; s < pts.length - 1; s++) { const [ax, ay] = pts[s], [bx, by] = pts[s + 1], L = Math.ceil(Math.hypot(bx - ax, by - ay)) * 2; for (let k = 0; k <= L; k++) { const x = ax + (bx - ax) * k / L, y = ay + (by - ay) * k / L; put(CX + x * sx, CY + y, '#0a0610'); put(CX + x * sx, CY + y, '#ff3050', 0.15 + beat * 0.55); } } });
+    // veins from the heart out into the stone
+    [[0.3, 1], [1.2, 1], [2.3, 0.8], [3.3, 1], [4.2, 0.9], [5.4, 1]].forEach(([an, len]) => { let x = Math.cos(an) * 6, y = Math.sin(an) * 8, a = an; for (let q = 0; q < 14 * len; q++) { a += (hsh(q, an * 10) - 0.5) * 0.6; x += Math.cos(a) * 0.8; y += Math.sin(a) * 0.8; if (Math.hypot(x / RX, y / RY) > 0.78) break; put(CX + x * sx, CY + y, '#b01838', (0.3 + beat * 0.6) * (1 - q / (16 * len))); } });
+    // the heart, beating: it swells a little and brightens
+    const k = 0.82 + beat * 0.12, hsx = 0.9;
+    for (let y = -16; y <= 14; y++) for (let x = -12; x <= 12; x++) { const part = heartPart(x * face / k / hsx * hsx, y / k); }
+    for (let py = -18; py <= 16; py++) for (let pxx = -12; pxx <= 12; pxx++) { const hx = (pxx / hsx) / k * face, hy = (py - 1) / k, part = heartPart(hx, hy); if (!part) continue;
+      const out = !heartPart(hx + 1 / k / hsx, hy) || !heartPart(hx - 1 / k / hsx, hy) || !heartPart(hx, hy + 1 / k) || !heartPart(hx, hy - 1 / k);
+      const pal = HC[part], lit = -hx * 0.09 - hy * 0.07 + hsh(Math.floor(hx), Math.floor(hy)) * 0.18 + beat * 0.25;
+      let col = out ? '#30060e' : lit > 0.55 ? pal[0] : lit > 0.15 ? pal[1] : lit > -0.3 ? pal[2] : pal[3];
+      if (!out && part === 'body' && Math.abs((hx - 0.5) - (hy - 1) * -0.28) < 0.5 && hy > -1 && hy < 9) col = '#6a0a1e';   /* the groove between the two sides */
+      if (!out && Math.hypot(hx + 2.5, hy + 0.5) < 1.1 && part === 'body') col = '#ffe0e8';                                     /* shine */
+      put(CX + pxx, CY + py, col); }
+    g.putImageData(img, 0, 0); return c; }
+  return { draw3, W, H }; })();
+  function draw(beat, face, hot) { const S = 80, c = mk(S, S), art = AG.draw3(beat, face, hot); c.ctx.drawImage(art, (S - AG.W) / 2, (S - AG.H) / 2); c.__noHD = true; return c; }   /* square, so every place that draws it keeps working */
   const PIC = { 1: [0, 0.33, 0.66, 1].map((b) => draw(b, 1)), '-1': [0, 0.33, 0.66, 1].map((b) => draw(b, -1)) };
-  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = true; c.ctx.drawImage(PIC[1][2], 0, 0, 16, 16); c.__noHD = true; return c; })();
+  const HOTPIC = { 1: [0, 0.33, 0.66, 1].map((b) => draw(b, 1, true)), '-1': [0, 0.33, 0.66, 1].map((b) => draw(b, -1, true)) };   /* (Caleb) the spikes glow red on a bash */
+  const ICON = (() => { const c = mk(16, 16); c.ctx.imageSmoothingEnabled = true; c.ctx.drawImage(PIC[1][2], 8, 0, 64, 80, 2, 0, 12.8, 16); c.__noHD = true; return c; })();
   const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   // (Caleb 2026-12-20: why can't you aim the shield) the shield turns to the mouse: drawn, bash, pulse and ghost all follow it
-  const OUT = 24;   // (Caleb 2026-12-20: my character is invisible) the shield is held well out in front, so the hero shows beside it
+  const OUT = 30;   // (Caleb 2026-12-20: my character is invisible) the shield is held well out in front, so the hero shows beside it
   const aimA = () => { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : null; return m ? Math.atan2(m.y - c.y, m.x - c.x) : ((P.face || 1) > 0 ? 0 : Math.PI); };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e) => (e.hitbox ? e.hitbox() : e), ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
@@ -48,7 +106,7 @@
       if (n === 'beat') [0, 0.14].forEach((d, i) => { const o = C.createOscillator(), g = C.createGain(), t0 = t + d; o.type = 'sine'; o.frequency.setValueAtTime(i ? 55 : 66, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.14); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(i ? 0.22 : 0.34, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);   /* (Caleb 2026-12-19) louder */ o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.22); });
     } catch (e) { /* only a sound */ } }
   // ---------------- left click: the bash ----------------
-  const FX = [], CRATERS = [], GHOSTS = []; let bashAt = -9, ghostT = 0, slam = null, slamCd = 0, perfectT = 0; let dash = null, bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0;
+  const FX = [], CRATERS = [], GHOSTS = []; let bashAt = -9, ghostT = 0, slam = null, slamCd = 0, perfectT = 0; let dash = null, bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0, beatPh = 0, beatLast = 0;
   const baseSwing = P.startSwing;
   P.startSwing = function () {
     if (!holding()) return baseSwing.apply(this, arguments);
@@ -117,8 +175,12 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
-    try { const f = P.face || 1, c = pc(), now = performance.now() / 1000, b = Math.max(beatShow, Math.max(0, Math.sin(now * 7)) ** 6), fr = PIC[f][Math.min(3, Math.round(b * 3))], s = (P.h * (P.scale ? P.scale() : 1)) / 26;
-      const G = 1.8, A1 = aimA(), f1 = Math.cos(A1) >= 0 ? 1 : -1, fr1 = PIC[f1][Math.min(3, Math.round(b * 3))]; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(c.x + Math.cos(A1) * OUT - cam.x), Math.round(c.y + Math.sin(A1) * OUT - cam.y + 1)); g.rotate(f1 > 0 ? A1 : A1 - Math.PI); g.drawImage(fr1, -17 * s * G, -17 * s * G, 34 * s * G, 34 * s * G); g.restore(); }   /* (Caleb 2026-12-19: more grand, then bigger still) 1.8x */ catch (e) { /* only a look */ }
+    try { const c = pc(), now = performance.now() / 1000, mx = P.maxHp ? P.maxHp() : 100, hurtK = 1 - Math.max(0, Math.min(1, (P.hp || 0) / mx));
+      beatPh += Math.min(0.1, now - (beatLast || now)) * (6.3 + hurtK * 9); beatLast = now;   /* (Caleb) the heart beats faster the more you're hurt */
+      const b = Math.max(beatShow, Math.max(0, Math.sin(beatPh)) ** 6), hot = now - bashAt < 0.6, heroH = P.h * (P.scale ? P.scale() : 1), D = heroH * 2.5 / 0.875;   /* 2.5 heroes tall, spikes included */
+      const A1 = aimA(), f1 = Math.cos(A1) >= 0 ? 1 : -1, fr1 = (hot ? HOTPIC : PIC)[f1][Math.min(3, Math.round(b * 3))]; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(c.x + Math.cos(A1) * OUT - cam.x), Math.round(c.y + Math.sin(A1) * OUT - cam.y + 1)); g.rotate(f1 > 0 ? A1 : A1 - Math.PI);
+      if (hot) { g.shadowColor = 'rgba(255,40,70,' + (0.9 * (1 - (now - bashAt) / 0.6)) + ')'; g.shadowBlur = 12; }
+      g.drawImage(fr1, -D / 2, -D / 2, D, D); g.restore(); }   /* (Caleb 2026-12-20) the new art */ catch (e) { /* only a look */ }
     return r;
   };
   const baseOver = RW.fx.drawOver;
