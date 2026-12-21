@@ -795,3 +795,20 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   the charge/cooldown cues and no aura flare on touch).
 - Next: sword parry / shuriken specials. Leviathan later: keep its look, just fix it.
 - 23:22 Caleb: the constellation tip always shown (not only on hover), obviously tied to its constellation.
+- 23:24-00:02 answers: bow right click = four combos (Orion homing+bursts, Scorpius sting+poison stars, Cassiopeia
+  freeze+shatter beams, Leo lion charge+roar), each its own colour; 3 s charge (weaker early), screen darkens, stars
+  appear, figure draws itself, choir + shake; falls from the sky, cinematic, screen shockwave; 5x, 15 s; comet = ~5
+  heavenly rods (through the rock above). Live. Arena: Rivals look (light grey grid, bright, ramps/platforms; same
+  layout), small pool, all bosses list, fight-back toggle (not below 1), damage log, others can join, upbeat music;
+  dummies instead of enemies (1/5/20); F9 opens the menu; only long cooldowns cleared; less idle shake.
+  Staff right click: less shake, a better full-charge sound.
+- 00:02 falling constellations: rods = crystal spear with a star core ("shooting star mod"); figure fills the screen;
+  stars leave long trails, the sky cracks open (deep space inside), growing rumble, zodiac target ring with symbol;
+  landing: stars explode one after another, lines flash and shatter like glass, a huge column of starlight, the figure
+  rises back and fades; each acts out its attack (Orion draws his bow then fires; Leo roars then charges; Scorpius
+  claws pinch then sting; Cassiopeia's throne slams, ice spreads, then beams); deep boom + long echo; ~5 s; you keep
+  playing; no camera moves.
+- Shield: after the jump, slam straight down like a meteor; crater scales with height up to 4x; rocks fly, screen
+  shockwave, enemies launched up, the heart pulses (heal); 2x slam damage; aggro mark = red horned skull; the cover
+  dome only when an ally is inside (both see it).
+- Character customization: some labels wrong (arms said long arms with pebble fists).
