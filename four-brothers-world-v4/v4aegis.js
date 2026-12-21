@@ -277,23 +277,52 @@
       return r; }; }
   // ---------------- (Caleb 2026-12-21) the slam, much cooler: rock pillars burst up round the crater, red cracks race out
   // along the floor, two heartbeat shockwave rings (lub-dub), and a dust cloud that hangs in the air
-  const SPIRES = [], RCRACKS = [], DUST = [], LAVA = []; RW.v4aegis_fx = { SPIRES, RCRACKS, DUST, LAVA };   /* for tests */
+  const SPIRES = [], RCRACKS = [], DUST = [], LAVA = [];
+  // ---------------- (Caleb 13:4x) pixel lava with physics like water: it spills from the crater, falls, runs sideways, finds
+  // the low places and pools; it never goes into blocks. White-hot, then orange, red, a dark crust, and gone after ~7 s.
+  const LG = 3, LCELLS = new Map(), LMAX = 1100;   /* chunky pixels */
+  const lsolid = (px, py) => { const F = RW.v3fine; if (F && F.on && F.cellSolid) { const C = TS / 3; return F.cellSolid(Math.floor(px / C), Math.floor(py / C)); } return WD.solid(Math.floor(px / TS), Math.floor(py / TS)); };
+  const lkey = (gx, gy) => gx * 100003 + gy;
+  function lavaSpill(x, fy, cs) { const n = Math.min(LMAX - LCELLS.size, Math.round(240 + cs * 120)), gx0 = Math.round(x / LG), gy0 = Math.round((fy - 2) / LG);
+    for (let k = 0; k < n; k++) { const sd = k % 2 ? 1 : -1, d = (6 + Math.random() * (10 + cs * 6)), gx = gx0 + sd * Math.round(d) + Math.round((Math.random() - 0.5) * 3), gy = gy0 - 1 - Math.round(Math.random() * (4 + (16 - Math.abs(d - 12)) * 0.4));   /* splashed out to both sides of the crater */ const key = lkey(gx, gy); if (LCELLS.has(key) || lsolid(gx * LG, gy * LG)) continue; LCELLS.set(key, { gx, gy, t: 0, life: 5 + Math.random() * 2.5, dir: Math.random() < 0.5 ? -1 : 1, rest: 0 }); } }
+  let lAcc = 0;
+  function lavaStep(dt) { if (!LCELLS.size) return; lAcc += dt; let steps = 0; while (lAcc > 1 / 90 && steps < 4) { lAcc -= 1 / 90; steps++;
+      const cells = [...LCELLS.values()].sort((a, b) => b.gy - a.gy);   /* the lowest first, like sand */
+      for (const c of cells) { const free = (gx, gy) => !LCELLS.has(lkey(gx, gy)) && !lsolid(gx * LG + 1, gy * LG + 1), move = (gx, gy) => { LCELLS.delete(lkey(c.gx, c.gy)); c.gx = gx; c.gy = gy; LCELLS.set(lkey(gx, gy), c); c.rest = 0; };
+        const visc = c.t / c.life;   /* thicker as it cools: it stops spreading */
+        if (free(c.gx, c.gy + 1)) move(c.gx, c.gy + 1);
+        else if (free(c.gx + c.dir, c.gy + 1)) move(c.gx + c.dir, c.gy + 1);
+        else if (free(c.gx - c.dir, c.gy + 1)) move(c.gx - c.dir, c.gy + 1);
+        else if (c.t < 2.2 && !free(c.gx, c.gy - 1) === true && LCELLS.has(lkey(c.gx, c.gy - 1)) && Math.random() < 0.6 - visc && free(c.gx + c.dir, c.gy)) move(c.gx + c.dir, c.gy);   /* (Caleb) thick: it only oozes sideways while hot and pushed by lava on top of it */
+        else if (c.t < 0.8 && Math.random() < 0.08 && free(c.gx + c.dir, c.gy)) move(c.gx + c.dir, c.gy);
+        else { c.dir = -c.dir; c.rest++; } } }
+    LCELLS.forEach((c, k) => { c.t += dt; if (c.t > c.life) LCELLS.delete(k); });
+    if (RW.fx.spawn && Math.random() < 0.5) { const arr = [...LCELLS.values()], c = arr[Math.floor(Math.random() * arr.length)]; if (c && c.t / c.life < 0.5 && !LCELLS.has(lkey(c.gx, c.gy - 1))) RW.fx.spawn({ x: c.gx * LG + 1, y: c.gy * LG, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 50, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.5 ? '#ffb040' : '#ff5020', add: true, kind: 'spark', size: 1, drag: 0.98 }); }   /* embers and bubbles popping off the top */
+    if (RW.fx.light && Math.random() < 0.3) { let sx = 0, sy = 0, n = 0; LCELLS.forEach((c) => { if (c.t / c.life < 0.6) { sx += c.gx; sy += c.gy; n++; } }); if (n) RW.fx.light(sx / n * LG, sy / n * LG, 1, 0.35, 0.12); } }
+  function lavaDraw(g, ox, oy) { if (!LCELLS.size) return; const now = performance.now() / 1000; g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    LCELLS.forEach((c) => { const h = 1 - c.t / c.life, top = !LCELLS.has(lkey(c.gx, c.gy - 1)), x = c.gx * LG + ox, y = c.gy * LG + oy;
+      let col; if (h > 0.8) col = '#fff0b0'; else if (h > 0.6) col = '#ffc040'; else if (h > 0.42) col = '#ff7a20'; else if (h > 0.25) col = '#d03a10'; else if (h > 0.12) col = '#7a1c0c'; else col = '#3a1410';
+      if (top && h > 0.25) { const fl = Math.sin(now * 9 + c.gx * 1.7) > 0.6; if (fl) col = h > 0.5 ? '#fff6d0' : '#ffb060'; }   /* the surface shimmers */
+      if (h < 0.06) g.globalAlpha = h / 0.06; g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), LG, LG); g.globalAlpha = 1; });
+    g.globalCompositeOperation = 'lighter'; LCELLS.forEach((c) => { const h = 1 - c.t / c.life; if (h < 0.45 || (c.gx + c.gy) % 3) return; g.fillStyle = 'rgba(255,110,40,' + 0.12 * h + ')'; g.fillRect(Math.round(c.gx * LG + ox) - 2, Math.round(c.gy * LG + oy) - 2, LG + 4, LG + 4); });   /* a soft glow */
+    g.restore(); } RW.v4aegis_fx = { SPIRES, RCRACKS, DUST, LAVA, LCELLS: () => LCELLS.size };   /* for tests */
   function slamFX(x, fy, cs, k) { const n = Math.round(4 + cs * 2);
     for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, d = (30 + (i >> 1) * 26) * (0.7 + cs * 0.3) * (0.85 + Math.random() * 0.3), px = x + sd * d; let gy = fy; for (let m = 0; m < 6 && !WD.solid(Math.floor(px / TS), Math.floor(gy / TS)); m++) gy += TS / 2; gy = Math.floor(gy / TS) * TS;
       const ptx = Math.floor(px / TS), hT = Math.ceil(60 / TS); let open = WD.solid(ptx, Math.floor(gy / TS)) && Math.abs(gy - fy) <= 2 * TS; for (let m = 1; m <= hT && open; m++) if (WD.solid(ptx, Math.floor(gy / TS) - m)) open = false;   /* (Caleb 13:1x) never inside walls: real floor with open air above */
       if (open) SPIRES.push({ x: px, y: gy, h: (26 + Math.random() * 22) * (0.8 + cs * 0.25) * (1 - (i >> 1) * 0.08), w: 7 + Math.random() * 5, t: -((i >> 1) * 0.05), seed: Math.random() * 99, hit: false }); }   /* rising one after another outward */
-    for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, br = i >= 8;   /* (Caleb 13:3x) more lava */ RCRACKS.push({ x: br ? x + sd * (30 + Math.random() * 60) * cs : x, y: fy, sd, L: (br ? 24 + Math.random() * 40 : 50 + Math.random() * 90) * Math.sqrt(cs), sl: br ? 0.5 + Math.random() * 0.7 : 0.08 + Math.random() * 0.45, t: 0, seed: Math.random() * 99, dl: br ? 0.15 + Math.random() * 0.2 : Math.random() * 0.1, w: br ? 1 : 2 }); }   /* (Caleb 13:0x) more red cracks, branching */
-    LAVA.push({ x, y: fy, r: 40 * Math.sqrt(cs), t: 0 });   /* a lava pool glowing in the crater, embers rising off it */
+    lavaSpill(x, fy, cs);   /* (Caleb 13:4x) pixel lava that flows like water */
     [0, 0.2].forEach((dl, j) => setTimeout(() => { try { RW.fx.ring && (RW.fx.ring(x, fy - 6, '#ff2848', (170 + j * 70) * Math.sqrt(cs), 0.6, 4), RW.fx.ring(x, fy - 6, '#ff90a8', (120 + j * 50) * Math.sqrt(cs), 0.5, 2)); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.18); RW.fx.flashC = '#ff2040'; } catch (e) { /* */ } }, dl * 1000));   /* lub-dub */
     for (let i = 0; i < 26 + cs * 10; i++) DUST.push({ x: x + (Math.random() - 0.5) * 110 * cs, y: fy - Math.random() * 30, vx: (Math.random() - 0.5) * 50, vy: -6 - Math.random() * 16, r: 8 + Math.random() * 14 * Math.sqrt(cs), l: 3 + Math.random() * 1.5, l0: 4.5 }); }
   { const bA2 = P.actions; P.actions = function (dt) { const r = bA2.apply(this, arguments); try {
       for (let i = SPIRES.length - 1; i >= 0; i--) { const q = SPIRES[i]; q.t += dt; if (q.t > 0 && !q.hit && q.t > 0.06) { q.hit = true; hv('crackLow', 0, 0.5); foes().forEach((e) => { const c = ctr(e); if (Math.abs(c.x - q.x) < q.w + c.r && c.y > q.y - q.h - c.r && c.y < q.y + 8) { hurt(e, Math.round(PULSE_DMG * 2), 8); if (!big(e) && !e.dummy && !e.harmless) e.vy = -460; } }); if (RW.fx.debris) RW.fx.debris(q.x, q.y - 3, ['#5a5560', '#3a3640', '#8a8490'], 5); } if (q.t > 1.6) SPIRES.splice(i, 1); }
+      lavaStep(dt);
       for (let i = RCRACKS.length - 1; i >= 0; i--) { RCRACKS[i].t += dt; if (RCRACKS[i].t > 5) RCRACKS.splice(i, 1); }
       for (let i = LAVA.length - 1; i >= 0; i--) { const q = LAVA[i]; q.t += dt; if (q.t < 3.5 && RW.fx.spawn && Math.random() < 0.6) RW.fx.spawn({ x: q.x + (Math.random() - 0.5) * q.r * 2, y: q.y - 2, vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 70, life: 0.8 + Math.random() * 0.6, color: Math.random() < 0.5 ? '#ffb040' : '#ff5020', add: true, kind: 'spark', size: 1, drag: 0.98 }); if (q.t < 4 && RW.fx.light) RW.fx.light(q.x, q.y - 6, 1, 0.35, 0.15); if (q.t > 5) LAVA.splice(i, 1); }
       for (let i = DUST.length - 1; i >= 0; i--) { const q = DUST[i]; q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.vy *= 0.97; q.r += dt * 4; if (q.l <= 0) DUST.splice(i, 1); }
     } catch (e) { /* */ } return r; }; }
   { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) { const r = bO.apply(this, arguments); try { const ox = -cam.x, oy = -cam.y;
       // red cracks racing out along the floor, glowing, then cooling
+      lavaDraw(g, ox, oy);
       LAVA.forEach((q) => { const heat = Math.max(0, 1 - q.t / 4), fade = q.t < 4.2 ? 1 : 1 - (q.t - 4.2) / 0.8, x = Math.round(q.x + ox), y = Math.round(q.y + oy), R = Math.round(q.r * Math.min(1, q.t / 0.2)); g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = fade;   /* lava in the crater */
         g.fillStyle = '#3a1008'; g.beginPath(); g.ellipse(x, y + 3, R + 3, 9, 0, 0, Math.PI * 2); g.fill();   /* (Caleb 13:15) a deeper, solid pool with a crust rim */
         g.fillStyle = heat > 0.05 ? 'rgb(' + Math.round(150 + 105 * heat) + ',' + Math.round(40 + 110 * heat) + ',' + Math.round(20 * heat) + ')' : '#2a1410'; g.beginPath(); g.ellipse(x, y + 3, R, 7, 0, 0, Math.PI * 2); g.fill();
