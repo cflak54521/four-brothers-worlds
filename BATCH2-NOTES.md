@@ -776,3 +776,4 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
   should do nothing at all. Next thing = finishing the shield, then the Leviathan: its attacks, its arena, a bit more
   visible and on your screen more, hitboxes especially need changing, 1/4 of the current health (Caleb 19:52).
 - 19:53 Caleb: fewer arrows in the star rain (now 60-160).
+- 19:54 Caleb: the constellation attacks need much more finesse; work on all that now and add it (sky darkens + stars appear, a giant constellation figure in the sky, bigger explosions, half-speed 0.5 s as it lands, real constellations).
