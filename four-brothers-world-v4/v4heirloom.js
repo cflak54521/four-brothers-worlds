@@ -175,7 +175,7 @@
   // the X: a cut down through the aim, then a cut back up across it
   const xAng = (prog) => (prog < 0.5 ? -1.95 + ease(prog * 2) * 2.2 : 0.25 - ease((prog - 0.5) * 2) * 2.2);
   function xMark(k) { try { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), r = SZ * 0.55;
-    FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * r, y: c.y - 4 + Math.sin(am) * r, a: am + (k ? -0.8 : 0.8) * (Math.cos(am) >= 0 ? 1 : -1), L: SZ * 0.75, t: 0, d: 0.4 }); } catch (e) { /* */ } }
+    FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * r, y: c.y - 4 + Math.sin(am) * r, a: am + (k ? -0.8 : 0.8) * (Math.cos(am) >= 0 ? 1 : -1), L: SZ * 0.6, t: 0, d: 0.6, z: k ? 1 : 0 }); } catch (e) { /* */ } }   /* z: the second cut passes in front of the first */
   const wantAt = (cb, prog) => (cb === 2 && xcut ? xAng(prog) : cb === 0 ? 0.6 - ease(prog) * 2.0 : cb === 2 ? -2.7 + ease(prog) ** 1.6 * 3.7 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 3 ? aimOff : 0);   /* rising slash, wide spin, overhead chop (from high behind to low in front) */
   // turn the swing so its middle points at the mouse (angles are in your hero's own frame, so they flip with facing)
   function aimFor(cb) { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), f = P.face || 1;
@@ -419,9 +419,19 @@
           g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 7; g.beginPath(); g.arc(x + ox, y + oy, SZ * 0.5, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
         { const fr = HELD_LF[Math.floor(performance.now() / 110) % RUNF]; g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 12; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
-      if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = (f.big ? 22 : 7) * (1 - kk * 0.6), ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy;   /* (Caleb) the X cross-slash: a bright tapered cut */
-        g.save(); g.globalCompositeOperation = 'lighter'; [[W * 1.8, 'rgba(150,90,255,' + 0.45 * (1 - kk) + ')'], [W, 'rgba(210,180,255,' + 0.8 * (1 - kk) + ')'], [W * 0.35, 'rgba(255,255,255,' + (1 - kk) + ')']].forEach(([w, col]) => {
-          g.fillStyle = col; g.beginPath(); g.moveTo(x0 - ca * L, y0 - sa * L); g.quadraticCurveTo(x0 + nx * w, y0 + ny * w, x0 + ca * L, y0 + sa * L); g.quadraticCurveTo(x0 - nx * w * 0.3, y0 - ny * w * 0.3, x0 - ca * L, y0 - sa * L); g.fill(); }); g.restore(); }
+      if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = (f.big ? 40 : 22) * (1 - kk * 0.5) * (f.z ? 1.1 : 0.85)   /* (Caleb) wide enough to read as a blade of light */, ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy, A = 1 - kk, bow = W * 1.3;
+        // (Caleb 15:01) a 3D X: each cut is a ribbon of light that twists as it goes (its lit front and darker back both show),
+        // thicker in the middle, with a bright bevelled edge on top and a soft shadow under it; the second cut passes in front
+        const N = 18, pts = []; for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, cx = x0 + ca * u * L + nx * bow * (1 - u * u), cy = y0 + sa * u * L + ny * bow * (1 - u * u), tw = Math.cos(u * 2.4 + 0.6 + kk * 2), w = W * Math.pow(1 - u * u, 0.6) * (0.35 + 0.65 * Math.abs(tw)); pts.push({ cx, cy, w, front: tw >= 0, u }); }
+        const ribbon = (dx, dy, fill) => { for (let i = 0; i < N; i++) { const p = pts[i], q = pts[i + 1]; g.fillStyle = fill(p, q, i); g.beginPath(); g.moveTo(p.cx + nx * p.w / 2 + dx, p.cy + ny * p.w / 2 + dy); g.lineTo(q.cx + nx * q.w / 2 + dx, q.cy + ny * q.w / 2 + dy); g.lineTo(q.cx - nx * q.w / 2 + dx, q.cy - ny * q.w / 2 + dy); g.lineTo(p.cx - nx * p.w / 2 + dx, p.cy - ny * p.w / 2 + dy); g.closePath(); g.fill(); } };
+        g.save(); g.globalCompositeOperation = 'source-over';
+        ribbon(4, 6, () => 'rgba(20,4,40,' + 0.28 * A + ')');   /* the shadow, down and to the side */
+        ribbon(0, 0, (p) => (p.front ? 'rgba(' + Math.round(150 + 60 * f.z) + ',110,255,' + 0.9 * A + ')' : 'rgba(70,30,140,' + 0.9 * A + ')'));   /* front face violet, back face deep */
+        ribbon(0, 0, (p) => { if (!p.front) return 'rgba(0,0,0,0)'; return 'rgba(235,220,255,' + 0.55 * A + ')'; });
+        for (let i = 0; i < N; i++) { const p = pts[i], q = pts[i + 1]; if (!p.front) continue; g.strokeStyle = 'rgba(255,255,255,' + A + ')'; g.lineWidth = Math.max(1, W * 0.18); g.beginPath(); g.moveTo(p.cx + nx * p.w / 2, p.cy + ny * p.w / 2); g.lineTo(q.cx + nx * q.w / 2, q.cy + ny * q.w / 2); g.stroke(); g.strokeStyle = 'rgba(40,10,90,' + 0.7 * A + ')'; g.lineWidth = Math.max(1, W * 0.1); g.beginPath(); g.moveTo(p.cx - nx * p.w / 2, p.cy - ny * p.w / 2); g.lineTo(q.cx - nx * q.w / 2, q.cy - ny * q.w / 2); g.stroke(); }   /* the bevel: a bright top edge, a dark under edge */
+        g.globalCompositeOperation = 'lighter'; const gl = g.createRadialGradient(x0 + nx * bow * 0.6, y0 + ny * bow * 0.6, 0, x0 + nx * bow * 0.6, y0 + ny * bow * 0.6, L * 0.9); gl.addColorStop(0, 'rgba(170,110,255,' + 0.35 * A + ')'); gl.addColorStop(1, 'rgba(120,60,255,0)'); g.fillStyle = gl; g.fillRect(x0 - L, y0 - L, L * 2, L * 2);   /* its light on the air */
+        if (f.z && kk < 0.4) { const sp = 1 - kk / 0.4; g.fillStyle = 'rgba(255,255,255,' + sp + ')'; g.fillRect(Math.round(x0) - 1, Math.round(y0) - 6, 2, 12); g.fillRect(Math.round(x0) - 6, Math.round(y0) - 1, 12, 2); }   /* a flash where the two cross */
+        g.restore(); }
       if (f.k === 'slash') { const kk = f.t / f.d, L = f.L * (0.5 + kk); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(235,220,255,' + (1 - kk) + ')'; g.lineWidth = 1.5 * (1 - kk) + 0.5; g.beginPath(); g.moveTo(f.x + ox - Math.cos(f.a) * L, f.y + oy - Math.sin(f.a) * L); g.lineTo(f.x + ox + Math.cos(f.a) * L, f.y + oy + Math.sin(f.a) * L); g.stroke();
         g.strokeStyle = 'rgba(150,90,255,' + 0.5 * (1 - kk) + ')'; g.lineWidth = 4 * (1 - kk); g.stroke(); g.globalCompositeOperation = 'source-over'; }
       if (f.k === 'pop') { const kk = f.t / f.d; g.globalCompositeOperation = 'lighter'; for (let q = 0; q < 5; q++) { const an = f.s + q * 1.2566, rr = 3 + kk * 14; star(g, f.x + ox + Math.cos(an) * rr, f.y + oy + Math.sin(an) * rr, 2 * (1 - kk) + 0.5, 1 - kk); } g.globalCompositeOperation = 'source-over'; }
@@ -438,5 +448,5 @@
     g.restore();
   }
 
-  RW.v4heirloom = { dbg: () => ({ combo, xcut, swing: P.swingT }), pics: () => ({ UP, HELD_L, DETAIL }), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Heirloom of the Drowned King: left click combo, hold right click to charge.'); }, ID, UP };
+  RW.v4heirloom = { xDbg: (k) => xMark(k), dbg: () => ({ combo, xcut, swing: P.swingT }), pics: () => ({ UP, HELD_L, DETAIL }), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Heirloom of the Drowned King: left click combo, hold right click to charge.'); }, ID, UP };
 })(window.RW);
