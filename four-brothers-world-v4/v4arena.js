@@ -34,6 +34,7 @@
     Object.assign(WD, { W: AW, H: AH, fg, bg, meta: Object.assign({}, save.meta, { v4forges: [], v4hall: null, v4arena: true, v3lairs: ((save.meta && save.meta.v3lairs) || []).map((l) => Object.assign({}, l, { x: PADX + 4 * ZW + ZW / 2, y: FLOOR - Math.min(24, (l.ry || 10) + 2) })) }),   /* the ring bosses' lairs, copied into the boss zone */ explored: new Uint8Array(AW * AH).fill(1), skyTop: new Int16Array(AW).fill(AH), plant: new Map(), wActive: new Set() });
     try { WD.recalcSky && WD.recalcSky(); } catch (e) { /* */ } if (WD.light) WD.light.w = 0;
     E.enemies = []; E.boss = null; E.drops = [];
+    const fl = P.flags || (P.flags = {}); save.introGM = fl.v3introGM; save.introSJ = fl.v3introSJ; fl.v3introGM = 1; fl.v3introSJ = 1;   /* no boss intro cutscenes in here (they freeze you); your own flags come back on the way out */
     IN = { save, t: 0, slow: false, spawned: ZONES.map(() => []), dmg: [], total: 0 };
     place((PADX + 4) * TS, FLOOR * TS - P.h - 1);
     fillZones(true); document.body.classList.add('v4arena'); panel(true); U && U.toast && U.toast('Training arena. Nothing can hurt you here, no cooldowns. Leave from the panel at the top.');
@@ -42,7 +43,7 @@
     if (!IN) return; const s = IN.save;
     Object.assign(WD, { W: s.W, H: s.H, fg: s.fg, bg: s.bg, meta: s.meta, explored: s.explored, skyTop: s.skyTop, plant: s.plant, wActive: s.wActive });
     try { WD.recalcSky && WD.recalcSky(); } catch (e) { /* */ } if (WD.light) WD.light.w = 0;
-    E.enemies = s.enemies || []; E.boss = s.boss || null; E.drops = s.drops || []; P.god = s.god;
+    E.enemies = s.enemies || []; E.boss = s.boss || null; E.drops = s.drops || []; P.god = s.god; if (P.flags) { P.flags.v3introGM = s.introGM; P.flags.v3introSJ = s.introSJ; }
     try { const had = new Set(); const scan = (o) => (o || []).forEach((it) => it && had.add(it.id)); scan(s.inv); Object.values(s.armor || {}).forEach((it) => it && had.add(it.id || it));
       const LEG = new Set((P.inv || []).concat(Object.values(P.armor || {})).map((it) => it && (it.id || it)).filter((id) => id && /^v4_(heirloom|runestaff|lastconst|aegis|crownhelm|heartrender)$/.test(id) && !had.has(id)));
       P.inv = s.inv; P.armor = s.armor; LEG.forEach((id) => P.add && P.add(id, 1)); U && U.dirty && U.dirty(); } catch (e) { /* */ }   /* the bag as it was, plus any legendaries you took in here */
@@ -93,16 +94,18 @@
       '<div style="color:#9aa;margin-top:3px">Last hits: ' + LOG.recent.map(([k, n, c]) => (c ? '<b style="color:#ffd070">' : '') + f(n) + (c ? '!</b>' : '')).join(', ') + '</div>'; }
   // bosses to call (Caleb: all of them, a list)
   function bossList() { const L = [['', '(choose)']]; Object.values(RW.SPECIES || {}).forEach((s) => { if (!s || s.status === 'cut') return; const boss = s.role === 'boss' || /^v3b_/.test(s.id) || s.isBoss; if (!boss || /_gk_|_hand|_part/.test(s.id)) return; L.push([s.id, s.name || s.id]); }); return L; }
+  let calling = false;
+  { const bS = E.spawnEnemy; E.spawnEnemy = function (id) { if (IN && !calling && /^v3b_/.test(String(id)) && !/_gk_/.test(String(id))) return null; return bS.apply(this, arguments); }; }   /* the lairs copied in here never wake a ring boss by themselves */
   function callBoss(id) { if (!IN || !id) return; const sp = RW.SPECIES[id]; if (!sp) return; const x = zx(4) + ZW * TS / 2, y = floorY - 12 * TS;
-    try { const e = E.spawnEnemy(id, x - (sp.art && sp.art.w || 40) / 2, y - (sp.art && sp.art.h || 40)); if (!e) { U && U.toast && U.toast('That boss can\'t come here.'); return; } e.v4arena = true; e.v4arenaBoss = true; e.v3summon = true; e.provoked = true; if (/^v3b_/.test(id)) { e.customDraw = true; e.isRingBoss = true; e.v3lair = id; }
-      if (sp.hp) e.hp = e.maxhp = sp.hp; U && U.toast && U.toast((sp.name || id) + ' is here.'); } catch (e) { U && U.toast && U.toast('That boss can\'t come here yet.'); } }
+    calling = true; try { const e = E.spawnEnemy(id, x - (sp.art && sp.art.w || 40) / 2, y - (sp.art && sp.art.h || 40)); if (!e) { U && U.toast && U.toast('That boss can\'t come here.'); return; } e.v4arena = true; e.v4arenaBoss = true; e.v3summon = true; e.provoked = true; if (/^v3b_/.test(id)) { e.customDraw = true; e.isRingBoss = true; e.v3lair = id; }
+      if (sp.hp) e.hp = e.maxhp = sp.hp; U && U.toast && U.toast((sp.name || id) + ' is here.'); } catch (e) { U && U.toast && U.toast('That boss can\'t come here yet.'); } finally { calling = false; } }
   // called bosses stay inside the arena (some ring bosses head for their real lair far away and would be dropped)
   if (E.behaviors) Object.keys(E.behaviors).forEach((k) => { const bB = E.behaviors[k]; if (typeof bB !== 'function') return; E.behaviors[k] = function (e) { const r = bB.apply(this, arguments);
     if (IN && e && e.v4arenaBoss) { const cx = zx(4) + ZW * TS / 2; if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) { e.x = cx; e.y = floorY - 12 * TS; } e.x = Math.max(3 * TS, Math.min((AW - 3) * TS - (e.w || 16), e.x)); e.y = Math.max(2 * TS, Math.min(floorY - (e.h || 16), e.y)); }
     return r; }; });
   function clearBosses() { E.enemies.filter((e) => e.v4arenaBoss).forEach((e) => { e.dead = true; }); E.enemies = E.enemies.filter((e) => !e.v4arenaBoss); }
   // keep saves on your real place and world; no map, no admin dummies saved from in here
-  const wrapSnap = () => { const G = RW.game; if (!G || !G.snapshot || G.__v4ar) return !!(G && G.__v4ar); G.__v4ar = true; const bSnap = G.snapshot; G.snapshot = function () { const s = bSnap.apply(this, arguments); try { if (IN) { const x = Math.round(IN.save.x), y = Math.round(IN.save.y); s.x = x; s.y = y; const key = WD.def && (WD.def.store || WD.def.id); if (s.pos && key) s.pos[key] = { x, y }; } } catch (e) { /* */ } return s; }; return true; };
+  const wrapSnap = () => { const G = RW.game; if (!G || !G.snapshot || G.__v4ar) return !!(G && G.__v4ar); G.__v4ar = true; const bSnap = G.snapshot; G.snapshot = function () { const s = bSnap.apply(this, arguments); try { if (IN) { const x = Math.round(IN.save.x), y = Math.round(IN.save.y); s.x = x; s.y = y; if (s.flags) { s.flags = Object.assign({}, s.flags, { v3introGM: IN.save.introGM, v3introSJ: IN.save.introSJ }); } const key = WD.def && (WD.def.store || WD.def.id); if (s.pos && key) s.pos[key] = { x, y }; } } catch (e) { /* */ } return s; }; return true; };
   if (!wrapSnap()) { const iv = setInterval(() => { if (wrapSnap()) clearInterval(iv); }, 200); }
   const bExp = WD.saveExplored; if (bExp) WD.saveExplored = function () { if (!IN) return bExp.apply(this, arguments); const cur = WD.explored; WD.explored = IN.save.explored; try { return bExp.apply(this, arguments); } finally { WD.explored = cur; } };
   const bMark = WD.markExplored; if (bMark) WD.markExplored = function () { if (IN) return; return bMark.apply(this, arguments); };
