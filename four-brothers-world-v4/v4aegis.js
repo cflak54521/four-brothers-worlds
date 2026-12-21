@@ -173,7 +173,7 @@
   // ---------------- hits from the front do half ----------------
   const baseHurt = P.hurt;
   P.hurt = function (d, dir, src) {
-    if (holding() && !P.dead && performance.now() / 1000 - bashAt < 0.3 && (!dir || Math.sign(dir) === -(P.face || 1))) {   // (Caleb 2026-12-20) a perfect block: no damage, and a counter
+    if (holding() && !P.dead && performance.now() / 1000 - bashAt < 0.5 /* (Caleb 2026-12-21 15:50) easier: 0.5 s (was 0.3) */ && (!dir || Math.sign(dir) === -(P.face || 1))) {   // (Caleb 2026-12-20) a perfect block: no damage, and a counter
       const c = pc(), f = P.face || 1; perfectT = 0.4; snd('bash'); hv('gong', 0, 0.9, 44);   /* (Caleb 12:47) a metal gong when you block */ RW.fx.shake && RW.fx.shake(5, 0.25); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.4); RW.fx.flashC = '#ffffff';
       RW.fx.text && RW.fx.text(c.x, P.y - 12, 'PERFECT BLOCK', '#ffd0e0', true); RW.fx.burst && RW.fx.burst(c.x + f * 16, c.y, ['#ffffff', '#ffb0c0', '#a070ff'], 40, 260, { add: true, kind: 'spark', life: 0.45 });
       if (RW.v4ripple) RW.v4ripple(c.x + f * 16, c.y, { shape: 'cone', a: f > 0 ? 0 : Math.PI, r: 140, d: 0.5, bend: true, push: true, power: 600 });

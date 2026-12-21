@@ -280,7 +280,7 @@
   P.actions = function (dt, m) {
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
-    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 2.5; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
+    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.6; parryCd = 1.2;   /* (Caleb 2026-12-21 15:50) easier to parry: 0.6 s window (was 0.35), 1.2 s wait (was 2.5) */ charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
     parryT -= dt; parryCd -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
