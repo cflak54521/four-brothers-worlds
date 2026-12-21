@@ -49,6 +49,7 @@
       g.fillStyle = '#3a2a18'; g.fillRect(-8, -2, 17, 2); g.restore();
       // damage per second over the last 3 s, and the last hit
       const L = LOG.get(e) || [], t0 = now - 3; while (L.length && L[0][0] < t0) L.shift(); const sum = L.reduce((a, q) => a + q[1], 0), span = L.length ? Math.max(1, now - L[0][0]) : 1, dps = L.length ? Math.round(sum / span) : 0;
+      e.__dps = dps; if (e.v4arena && e.v4group) return;   /* (this site) in the arena a group of dummies shows one combined number instead */
       g.font = '12px VT323, monospace'; g.textAlign = 'center'; const TY = by - 36 * (e.v4k || 1) - 8;   // (Caleb) bigger text
       const t1 = 'DPS ' + dps.toLocaleString() + (e.__last ? '  ·  last ' + Math.round(e.__last).toLocaleString() : '');
       g.fillStyle = '#0c0a10'; g.fillText(t1, bx + 1, TY + 1); g.fillStyle = '#ffe9b0'; g.fillText(t1, bx, TY);
