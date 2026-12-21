@@ -774,4 +774,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 19:55 answers: shield: carry more and jump higher; roof: jump till 5 blocks under the top, then crash back down.
   Water bug: water not filling a gap, by Stalagmere. Bow: when an enemy touches you holding the bow, sparks/flash ->
   should do nothing at all. Next thing = finishing the shield, then the Leviathan: its attacks, its arena, a bit more
-  visible and on your screen more, hitboxes especially need changing, half the current health.
+  visible and on your screen more, hitboxes especially need changing, 1/4 of the current health (Caleb 19:52).
+- 19:53 Caleb: fewer arrows in the star rain (now 60-160).

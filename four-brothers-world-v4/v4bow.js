@@ -141,8 +141,8 @@
     if (RW.v4ripple) { const bx = c.x + Math.cos(a) * 14, by = c.y + Math.sin(a) * 14; RW.v4ripple(bx, by, { r: 50 + k * 60, d: 0.4, bend: true, push: k > 0.5, power: 260 }); RW.v4ripple(bx, by, { r: 26 + k * 30, d: 0.25, bend: false, w: 1.3 }); }   // (Caleb 2026-12-20) a sonic boom as it fires
     snd('crack'); snd('whoosh', k); RW.fx.shake && RW.fx.shake(2 + k * 4, 0.2); spark(c.x + Math.cos(a) * 12, c.y + Math.sin(a) * 12, 16 + Math.round(k * 20), 160, 0.4); }
   // (Caleb 2026-12-20) after the comet, a real rain of star arrows over the whole area, not aimed: for crowds
-  function rainArea(cx, cy, k, dmg) { const n = Math.round(130 + 200 * k), half = (6 + 8 * k) * TS; RW.fx.shake && RW.fx.shake(1.5, 1.4);
-    for (let i = 0; i < n; i++) { const x = cx + (Math.random() * 2 - 1) * half, slant = (Math.random() - 0.3) * 90; STARS.push({ e: null, x: x - slant * 0.4, vx: slant, y0: cy - 300 - Math.random() * 80, ty: cy, wait: 0.2 + Math.random() * 1.5, t: 0, dmg: Math.max(1, Math.round(dmg * 0.03)), played: i % 6 !== 0 }); } }
+  function rainArea(cx, cy, k, dmg) { const n = Math.round(60 + 100 * k), half = (6 + 8 * k) * TS;   /* (Caleb) fewer arrows */ RW.fx.shake && RW.fx.shake(1.5, 1.4);
+    for (let i = 0; i < n; i++) { const x = cx + (Math.random() * 2 - 1) * half, slant = (Math.random() - 0.3) * 90; STARS.push({ e: null, x: x - slant * 0.4, vx: slant, y0: cy - 300 - Math.random() * 80, ty: cy, wait: 0.2 + Math.random() * 1.5, t: 0, dmg: Math.max(1, Math.round(dmg * 0.05)), played: i % 6 !== 0 }); } }
   function rain(e, dmg) { const q = ctr(e); rainArea(q.x, q.y, 0.5, dmg); }
   // ---------------- right click (Caleb 2026-12-20): a constellation of joined stars flies out; where it lands every star
   // explodes and its light flies on, homing in on enemies. Hold to add stars (5 to 12), let go to throw it.

@@ -37,7 +37,7 @@
   let fightAt = -99; const fightNow = () => { fightAt = performance.now() / 1000; };
   const fight = () => { const d = performance.now() / 1000 - fightAt; return d < 4 ? 1 : Math.max(0.3, 1 - (d - 4) / 1.5 * 0.7); };
   RW.v4fight = { now: fightNow, level: fight };
-  if (P.hurt) { const bH = P.hurt; P.hurt = function () { fightNow(); return bH.apply(this, arguments); }; }
+  // (Caleb 2026-12-20) being touched by an enemy no longer flares the weapon's aura (only your own attacks do)
   const pick = (a) => a[(Math.random() * a.length) | 0];
   const MAXP = 1800, spawn = (o) => { if ((FX.parts ? FX.parts.length : 0) < MAXP && FX.spawn) FX.spawn(o); };
   // sparks that fly in arcs and fall; glowing embers that float; smoke that rises and spreads; debris that drops
