@@ -105,6 +105,8 @@
       if (n === 'bash') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; s.connect(f); env(f, 0.25, 0.3); s.start(t); s.stop(t + 0.32); const o = C.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.25); env(o, 0.15, 0.3); o.start(t); o.stop(t + 0.32); const o2 = C.createOscillator(); o2.frequency.value = 660; env(o2, 0.02, 0.6); o2.start(t); o2.stop(t + 0.62); }
       if (n === 'beat') [0, 0.14].forEach((d, i) => { const o = C.createOscillator(), g = C.createGain(), t0 = t + d; o.type = 'sine'; o.frequency.setValueAtTime(i ? 55 : 66, t0); o.frequency.exponentialRampToValueAtTime(36, t0 + 0.14); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(i ? 0.22 : 0.34, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);   /* (Caleb 2026-12-19) louder */ o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.22); });
     } catch (e) { /* only a sound */ } }
+  // (Caleb 2026-12-21) heavy sound layers from v4heavy, with an optional delay in seconds
+  const hv = (n, dl, ...a) => { try { const H = RW.v4heavy; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; const C = AU.ctx; H.L[n](C, C.currentTime + (dl || 0), AU.sfxGain || AU.master, ...a); } catch (e) { /* only a sound */ } };
   // ---------------- left click: the bash ----------------
   const FX = [], CRATERS = [], GHOSTS = []; let bashAt = -9, ghostT = 0, slam = null, slamCd = 0, perfectT = 0; let dash = null, bashCd = 0, pulseT = 0, pulseHeld = 0, pulseCd = 0, beatShow = 0, beatPh = 0, beatLast = 0;
   const baseSwing = P.startSwing;
@@ -125,7 +127,7 @@
   function roofRoom(maxB) { const tx = Math.floor((P.x + P.w / 2) / TS); let ty = Math.floor(P.y / TS) - 1, n = 0; while (n < maxB + 6 && !(WD.solid && WD.solid(tx, ty))) { ty--; n++; } return n; }
   let SHOCK = null;
   function landSlam(x, fy, fall) { const k = Math.min(1.8, 0.6 + fall / 320), mx = P.maxHp ? P.maxHp() : 100, cs = 1 + 3 * Math.min(1, fall / (45 * TS));   /* (Caleb 23:57) the crater grows with the height, up to 4x */
-    snd('beat'); snd('bash'); RW.fx.shake && RW.fx.shake(10 * k + 4, 0.5); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.35); RW.fx.flashC = '#ffb0c0'; beatShow = 1;
+    snd('beat'); snd('bash'); hv('heavy', 0, 1.3); hv('gong', 0.02, 0.7, 41); hv('rumble', 0.3, 0.9, 3); hv('crackLow', 0.12, 1); hv('thud', 0.18, 0.9); slamFX(x, fy, cs, k);   /* (Caleb) deeper landing, and pillars, red cracks, heartbeat rings, hanging dust */ RW.fx.shake && RW.fx.shake(10 * k + 4, 0.5); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.35); RW.fx.flashC = '#ffb0c0'; beatShow = 1;
     P.hp = Math.min(mx, P.hp + mx * 0.1); RW.fx.text && RW.fx.text(x, fy - P.h - 8, '+' + Math.round(mx * 0.1), '#7ae07a');
     if (RW.v4ripple) { RW.v4ripple(x, fy, { shape: 'floor', r: 260 * k, d: 0.8, dust: true, rocks: true, bend: true, push: true, power: 520 }); RW.v4ripple(x, fy - 20, { r: 150 * k, d: 0.6, bend: true }); RW.v4ripple(x, fy, { shape: 'floor', r: 120 * k, d: 0.45, bend: false, w: 1.4 }); }
     CRATERS.push({ x, y: fy, t: 0, f: 1, seed: Math.random() * 99, big: k * cs }); if (CRATERS.length > 6) CRATERS.shift();
@@ -147,11 +149,12 @@
     { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use');
       if (rd && !slam && slamCd <= 0) { if (!P.ground) { slam = { st: 'down', t: 0, y0: P.y }; P.vx = 0; snd('bash'); slamHold = 0; }   /* from the air: straight down */
         else { slamHold += dt; const k = Math.min(1, slamHold / 2); RW.v4cue && RW.v4cue.charge(k); P.vx *= 0.8; if (Math.random() < 0.3 + k) { const c = pc(); RW.fx.burst && RW.fx.burst(c.x + (Math.random() - 0.5) * 20, P.y + P.h, ['#ffb0c0', '#a070ff'], 1, 60, { add: true, kind: 'spark', life: 0.4, grav: -200 }); } RW.fx.shake && RW.fx.shake(0.4 + k * 1.6, 0.06); } }
-      else if (!rd && slamHold > 0 && !slam && slamCd <= 0 && P.ground) { const k = Math.min(1, slamHold / 2); let H = 10 + 35 * k; const room = roofRoom(H + 5);   /* (Caleb) higher: 10 to 45 blocks; under a roof, up to 5 blocks below it, then down */ if (room < H + 5) H = Math.max(2, room - 5); slam = { st: 'up', t: 0, y0: P.y, ty: P.y - H * TS }; snd('bash'); RW.fx.shake && RW.fx.shake(3 + 4 * k, 0.2); slamHold = 0; }
+      else if (!rd && slamHold > 0 && !slam && slamCd <= 0 && P.ground) { const k = Math.min(1, slamHold / 2); let H = 10 + 35 * k; const room = roofRoom(H + 5);   /* (Caleb) higher: 10 to 45 blocks; under a roof, up to 5 blocks below it, then down */ if (room < H + 5) H = Math.max(2, room - 5); slam = { st: 'up', t: 0, y0: P.y, ty: P.y - H * TS }; snd('bash'); hv('suckLow', 0, 1.2); hv('whooshLow', 0.05, 1.3, 0.7); hv('rumble', 0, 0.6, 1.2);   /* (Caleb) the leap: air torn upward, the ground groaning */ RW.fx.shake && RW.fx.shake(3 + 4 * k, 0.2); slamHold = 0; }
       else if (!rd) slamHold = 0; }   // (Caleb) the leap: 8 to 30 blocks with the charge
     if (slam) { slam.t += dt; ghostT = Math.max(ghostT, 0.05);
       if (slam.st === 'up') { const left = P.y - slam.ty; P.vy = -Math.max(420, Math.min(1400, left * 7)); P.vx *= 0.9; if (left < 8 || slam.t > 1.6 || (slam.t > 0.15 && Math.abs(P.vy) < 1)) { slam.st = 'hang'; slam.ht = 0; P.vy = 0; } }
       if (slam.st === 'hang') { slam.ht += dt; P.vy = Math.min(P.vy, 40); if (slam.ht > 0.04) slam.st = 'down'; }   /* (Caleb 23:57) barely a pause: straight into the meteor */
+      if (slam.st === 'down' && !slam.roar) { slam.roar = true; hv('fallRoar', 0, 1.4, 0.9); hv('fallRoar', 0.08, 1, 0.8); }   /* (Caleb) a rising roar as it falls */
       if (slam.st === 'down') { P.vx = 0; P.vy = 0; const step = 1900 * dt, below = () => { const fy = P.y + P.h + 1; for (let x = P.x + 2; x <= P.x + P.w - 2; x += 4) if (WD.solid(Math.floor(x / TS), Math.floor(fy / TS))) return true; return WD.solid(Math.floor((P.x + P.w - 2) / TS), Math.floor(fy / TS)); };
         for (let m = 0; m < step; m += 3) { if (below()) { P.ground = true; break; } P.y += Math.min(3, step - m); }   /* moved straight down like a meteor, not left to fall */
         const c = pc(); if (RW.fx.burst) RW.fx.burst(c.x, P.y - 4, ['#fff0c0', '#ffb040', '#ff5020', '#c01010'], 8, 110, { add: true, kind: 'spark', life: 0.35, drag: 0.85 }); if (RW.fx.light) RW.fx.light(c.x, c.y, 1, 0.5, 0.6); slam.trail = (slam.trail || []).concat([[c.x, c.y]]).slice(-14); }
@@ -242,10 +245,11 @@
   { const bA = P.actions; P.actions = function (dt) { const r = bA.apply(this, arguments);
       try { const up = holding() && !P.dead && RW.game && RW.game.playing; sendT -= dt;
         if (N && N.send && N.transport) { if (up && sendT <= 0) { sendT = 0.25; const c = pc(); N.send({ k: 'aegis', x: Math.round(c.x), y: Math.round(c.y), a: Math.round(aimA() * 100) / 100, w: RW.world.def && RW.world.def.id }); } else if (!up && wasUp) N.send({ k: 'aegis', off: 1 }); }
+        if (up && !wasUp) { hv('clang', 0, 0.6, 62); hv('rumble', 0, 0.4, 0.8); }   /* (Caleb) raising the shield: a low clang, stone grinding */
         wasUp = up; } catch (e) { /* */ }
       return r; }; }
   // 75% less damage when an ally's shield covers you
-  { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
+  { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { hv('clang', 0, 0.5, 70); const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
   // taunt: enemies near a shield-holding ally chase them (only for that enemy's thinking: what it touches still hurts whoever it touches)
   const tauntOf = (e) => { const cs = liveCovers(); if (!cs.length) return null; const q = ctr(e); let best = null, bd = TAUNT_R; cs.forEach((c) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (d < bd) { bd = d; best = c; } }); return best; };
   if (E.behaviors) Object.keys(E.behaviors).forEach((k) => { const bB = E.behaviors[k]; if (typeof bB !== 'function') return; E.behaviors[k] = function (e) {
@@ -271,5 +275,33 @@
           g.fillStyle = '#200208'; g.globalAlpha = 0.7; g.fillRect(x0 - 1, y0 + 6, 9, 1); g.restore(); });
       } catch (e) { /* only a look */ }
       return r; }; }
+  // ---------------- (Caleb 2026-12-21) the slam, much cooler: rock pillars burst up round the crater, red cracks race out
+  // along the floor, two heartbeat shockwave rings (lub-dub), and a dust cloud that hangs in the air
+  const SPIRES = [], RCRACKS = [], DUST = [];
+  function slamFX(x, fy, cs, k) { const n = Math.round(4 + cs * 2);
+    for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, d = (30 + (i >> 1) * 26) * (0.7 + cs * 0.3) * (0.85 + Math.random() * 0.3), px = x + sd * d; let gy = fy; for (let m = 0; m < 6 && !WD.solid(Math.floor(px / TS), Math.floor(gy / TS)); m++) gy += TS / 2; gy = Math.floor(gy / TS) * TS;
+      SPIRES.push({ x: px, y: gy, h: (26 + Math.random() * 22) * (0.8 + cs * 0.25) * (1 - (i >> 1) * 0.08), w: 7 + Math.random() * 5, t: -((i >> 1) * 0.05), seed: Math.random() * 99, hit: false }); }   /* rising one after another outward */
+    for (let i = 0; i < 10; i++) { const sd = i % 2 ? 1 : -1; RCRACKS.push({ x, y: fy, sd, L: (60 + Math.random() * 90) * cs, t: 0, seed: Math.random() * 99, dl: Math.random() * 0.1 }); }
+    [0, 0.2].forEach((dl, j) => setTimeout(() => { try { RW.fx.ring && (RW.fx.ring(x, fy - 6, '#ff2848', (170 + j * 70) * Math.sqrt(cs), 0.6, 4), RW.fx.ring(x, fy - 6, '#ff90a8', (120 + j * 50) * Math.sqrt(cs), 0.5, 2)); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.18); RW.fx.flashC = '#ff2040'; } catch (e) { /* */ } }, dl * 1000));   /* lub-dub */
+    for (let i = 0; i < 26 + cs * 10; i++) DUST.push({ x: x + (Math.random() - 0.5) * 110 * cs, y: fy - Math.random() * 30, vx: (Math.random() - 0.5) * 50, vy: -6 - Math.random() * 16, r: 8 + Math.random() * 14 * Math.sqrt(cs), l: 3 + Math.random() * 1.5, l0: 4.5 }); }
+  { const bA2 = P.actions; P.actions = function (dt) { const r = bA2.apply(this, arguments); try {
+      for (let i = SPIRES.length - 1; i >= 0; i--) { const q = SPIRES[i]; q.t += dt; if (q.t > 0 && !q.hit && q.t > 0.06) { q.hit = true; hv('crackLow', 0, 0.5); foes().forEach((e) => { const c = ctr(e); if (Math.abs(c.x - q.x) < q.w + c.r && c.y > q.y - q.h - c.r && c.y < q.y + 8) { hurt(e, Math.round(PULSE_DMG * 2), 8); if (!big(e) && !e.dummy && !e.harmless) e.vy = -460; } }); if (RW.fx.debris) RW.fx.debris(q.x, q.y - 3, ['#5a5560', '#3a3640', '#8a8490'], 5); } if (q.t > 1.6) SPIRES.splice(i, 1); }
+      for (let i = RCRACKS.length - 1; i >= 0; i--) { RCRACKS[i].t += dt; if (RCRACKS[i].t > 3.5) RCRACKS.splice(i, 1); }
+      for (let i = DUST.length - 1; i >= 0; i--) { const q = DUST[i]; q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.vy *= 0.97; q.r += dt * 4; if (q.l <= 0) DUST.splice(i, 1); }
+    } catch (e) { /* */ } return r; }; }
+  { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) { const r = bO.apply(this, arguments); try { const ox = -cam.x, oy = -cam.y;
+      // red cracks racing out along the floor, glowing, then cooling
+      RCRACKS.forEach((q) => { const u = Math.min(1, Math.max(0, q.t - q.dl) / 0.35), heat = Math.max(0, 1 - q.t / 2.2), fade = q.t < 2.8 ? 1 : 1 - (q.t - 2.8) / 0.7; if (u <= 0) return; let x = q.x, y = q.y; const n = Math.round(q.L * u / 2);
+        g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = fade; for (let s2 = 0; s2 < n; s2++) { const h = Math.sin((q.seed + s2) * 12.9898) * 43758.5453 % 1; x += q.sd * 2; y = q.y + Math.round(Math.sin(s2 * 0.5 + q.seed) * 1.5 + h); g.fillStyle = heat > 0.03 ? 'rgb(255,' + Math.round(60 + 140 * heat * (1 - s2 / (n + 1))) + ',' + Math.round(40 * heat) + ')' : '#1a0c0c'; g.fillRect(Math.round(x + ox), Math.round(y + oy), 2, 1); }
+        if (heat > 0.05) { g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(q.x + ox, 0, x + ox, 0); gr.addColorStop(0, 'rgba(255,90,40,' + 0.35 * heat + ')'); gr.addColorStop(1, 'rgba(255,40,20,0)'); g.fillStyle = gr; g.fillRect(Math.min(q.x, x) + ox, q.y + oy - 4, Math.abs(x - q.x), 8); } g.restore(); });
+      // rock pillars: shoot up out of the floor, stand, then crumble back down
+      SPIRES.forEach((q) => { if (q.t <= 0) return; const up = Math.min(1, q.t / 0.12), down = q.t > 1.1 ? Math.min(1, (q.t - 1.1) / 0.5) : 0, h = Math.round(q.h * up * (1 - down)), x = Math.round(q.x + ox), y = Math.round(q.y + oy), w = Math.round(q.w); if (h < 2) return;
+        g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#4a4650'; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w * 0.6, y - h * 0.7); g.lineTo(x - 1, y - h); g.lineTo(x + w * 0.5, y - h * 0.75); g.lineTo(x + w, y); g.closePath(); g.fill();
+        g.fillStyle = '#6e6a76'; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w * 0.6, y - h * 0.7); g.lineTo(x - 1, y - h); g.lineTo(x - 1, y); g.closePath(); g.fill();   /* the lit side */
+        g.fillStyle = '#2c2a32'; for (let k = 0; k < 4; k++) g.fillRect(x - Math.round(w * 0.4) + k * 3, y - Math.round(h * (0.2 + k * 0.15)), 2, 1);   /* cracks in it */
+        if (q.t < 0.5) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,70,50,' + (0.6 * (1 - q.t / 0.5)) + ')'; g.fillRect(x - w, y - 2, w * 2, 2); } g.restore(); });
+      // the dust that hangs
+      DUST.forEach((q) => { const a = Math.min(1, (q.l0 - q.l) * 3) * Math.min(1, q.l / 1.5) * 0.28; g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.fillStyle = '#8a8078'; g.beginPath(); g.arc(Math.round(q.x + ox), Math.round(q.y + oy), q.r, 0, 6.283); g.fill(); g.restore(); });
+    } catch (e) { /* only a look */ } return r; }; }
   RW.v4aegis = { dbg: () => (slam ? { st: slam.st, t: +slam.t.toFixed(2), ty: Math.round(slam.ty || 0) } : { hold: +slamHold.toFixed(2), cd: +slamCd.toFixed(2) }), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Abyssal Aegis: left click to bash, right click to ground slam; bash just before a hit for a perfect block.'); }, ID };
 })(window.RW);
