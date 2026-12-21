@@ -729,3 +729,12 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Rune hall: weapon upgrades at the anvil: yes, go ahead.
 - 19:00-19:03 Caleb: the sword's throw at the sword's real size (done, wip); the normal swing's impact grander (done, wip);
   ALL legendary right clicks as grand as the staff's; the shield still needs much more work.
+- Answers 19:05: put live the facing fixes, star rain, full-size thrown sword, grander impacts. Shield: look (bigger, more
+  detail), bash, ground slam, blocking/perfect block, more mechanics; all these weapons should work better in the air (not
+  touching the ground); shield left click aimed above 90 degrees left or right gives weird white lines (bug). Shield slam
+  grand: pillars of stone burst up, a huge leap with a charge-up, the ground cracks in a wide circle. Sword right click:
+  keep the parry, make it grander. Blood Orbit: a giant blood heart forms while charging, the screen pulses red with the
+  heartbeat, blades become huge on release, a blood explosion at the end. Bow constellation: the sky goes dark and stars
+  appear, a giant constellation figure drawn in the sky, much bigger explosions, time slows as it lands, constellations
+  look much more like real stars. Charging (all weapons): the weapon glows brighter and shakes, a rising sound, a flash +
+  sound when full. Cooldowns: the weapon greys out until ready, a 'ready' chime and sparkle.
