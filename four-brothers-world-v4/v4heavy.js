@@ -16,17 +16,17 @@
   }
   const L = {
     // a sub drop you feel more than hear
-    sub(C, t, out, k = 1) { const { gain, osc } = kit(C, t, out); osc('sine', 62, 22, 1.6).connect(gain(0.5 * k, 1.7, 0.004)); },
+    sub(C, t, out, k = 1) { const { gain, osc } = kit(C, t, out); osc('sine', 46, 15, 2).connect(gain(0.7 * k, 2.1, 0.004)); osc('sine', 30, 13, 1.6).connect(gain(0.35 * k, 1.7, 0.01)); },
     // the rock itself groaning: low filtered noise with a slow swell
-    rumble(C, t, out, k = 1, d = 2) { const { gain, noise, filt } = kit(C, t, out); const f = filt('lowpass', 220, 70, d, 0.8); noise(d).connect(f); f.connect(gain(0.32 * k, d, 0.06)); },
+    rumble(C, t, out, k = 1, d = 2) { const { gain, noise, filt } = kit(C, t, out); const f = filt('lowpass', 150, 45, d, 0.8); noise(d).connect(f); f.connect(gain(0.32 * k, d, 0.06)); },
     // a heavy hit: a low thud with a short crunch
-    thud(C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out); osc('sine', 130, 38, 0.35).connect(gain(0.45 * k, 0.4, 0.002)); const f = filt('lowpass', 900, 150, 0.2); noise(0.22).connect(f); f.connect(gain(0.22 * k, 0.22, 0.001)); },
+    thud(C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out); osc('sine', 95, 26, 0.45).connect(gain(0.6 * k, 0.5, 0.002)); const f = filt('lowpass', 600, 100, 0.25); noise(0.22).connect(f); f.connect(gain(0.22 * k, 0.22, 0.001)); },
     // all three together: the world-ending one
     heavy(C, t, out, k = 1) { L.thud(C, t, out, k); L.sub(C, t, out, k); L.rumble(C, t + 0.05, out, 0.8 * k, 2.4); },
     // a bow string the size of a tree: deep twang and a thump
-    twangLow(C, t, out, k = 1) { const { gain, osc, filt } = kit(C, t, out); const f = filt('lowpass', 1200, 300, 0.3, 2); osc('triangle', 190, 72, 0.3).connect(f); osc('sawtooth', 95, 40, 0.3).connect(f); f.connect(gain(0.2 * k, 0.32, 0.002)); osc('sine', 70, 34, 0.2).connect(gain(0.3 * k, 0.22, 0.002)); },
+    twangLow(C, t, out, k = 1) { const { gain, osc, filt } = kit(C, t, out); const f = filt('lowpass', 800, 200, 0.35, 2); osc('triangle', 130, 50, 0.35).connect(f); osc('sawtooth', 65, 28, 0.35).connect(f); f.connect(gain(0.24 * k, 0.38, 0.002)); osc('sine', 52, 22, 0.3).connect(gain(0.42 * k, 0.32, 0.002)); },
     // something huge falling: a roar that drops in pitch
-    fallRoar(C, t, out, k = 1, d = 0.6) { const { gain, osc, noise, filt } = kit(C, t, out); const f = filt('bandpass', 700, 140, d, 1.4); noise(d).connect(f); f.connect(gain(0.16 * k, d, 0.05)); const lp = filt('lowpass', 300, 120, d); osc('sawtooth', 110, 45, d).connect(lp); lp.connect(gain(0.08 * k, d, 0.05)); },
+    fallRoar(C, t, out, k = 1, d = 0.6) { const { gain, osc, noise, filt } = kit(C, t, out); const f = filt('bandpass', 480, 90, d, 1.4); noise(d).connect(f); f.connect(gain(0.18 * k, d, 0.05)); const lp = filt('lowpass', 220, 80, d); osc('sawtooth', 75, 30, d).connect(lp); lp.connect(gain(0.08 * k, d, 0.05)); },
     // stone breaking, not glass
     stoneShatter(C, t, out, k = 1) { const { gain, noise, filt } = kit(C, t, out); for (let i = 0; i < 9; i++) { const d0 = t + Math.random() * 0.3, f = filt('bandpass', 250 + Math.random() * 1100, null, 0.1, 3, d0); noise(0.12, d0).connect(f); f.connect(gain(0.09 * k, 0.12, 0.002, d0)); } L.thud(C, t, out, 0.7 * k); },
     // a small low tick (instead of a bright one)
@@ -34,13 +34,13 @@
     // a crack of breaking rock
     crackLow(C, t, out, k = 1) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 1400, 400, 0.15, 1.2); noise(0.16).connect(f); f.connect(gain(0.22 * k, 0.16, 0.001)); L.thud(C, t, out, 0.6 * k); },
     // a deep rush of air
-    whooshLow(C, t, out, k = 1, d = 0.45) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 140, 420, d, 1.1); noise(d).connect(f); f.connect(gain(0.12 * k, d, d * 0.3)); },
+    whooshLow(C, t, out, k = 1, d = 0.45) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 90, 260, d, 1.1); noise(d).connect(f); f.connect(gain(0.15 * k, d, d * 0.3)); },
     // a great bell of stone and bronze, long and low
-    gong(C, t, out, k = 1, base = 55) { const { gain, osc, filt } = kit(C, t, out); [1, 2.02, 2.76, 4.07, 5.4].forEach((m, i) => { const lp = filt('lowpass', 1600, 400, 3); osc('sine', base * m, base * m * 0.995, 3.5 - i * 0.5).connect(lp); lp.connect(gain([0.3, 0.14, 0.1, 0.05, 0.03][i] * k, 3.6 - i * 0.5, 0.004)); }); L.thud(C, t, out, 0.5 * k); },
+    gong(C, t, out, k = 1, base = 55) { base *= 0.75; const { gain, osc, filt } = kit(C, t, out); [1, 2.02, 2.76, 4.07, 5.4].forEach((m, i) => { const lp = filt('lowpass', 1600, 400, 3); osc('sine', base * m, base * m * 0.995, 3.5 - i * 0.5).connect(lp); lp.connect(gain([0.3, 0.14, 0.1, 0.05, 0.03][i] * k, 3.6 - i * 0.5, 0.004)); }); L.thud(C, t, out, 0.5 * k); },
     // heavy metal on metal, low and ringing
-    clang(C, t, out, k = 1, base = 82) { const { gain, osc, noise, filt } = kit(C, t, out); [1, 2.32, 4.25, 6.63].forEach((m, i) => { osc(i % 2 ? 'triangle' : 'sine', base * m, base * m * 0.99, 1.8 - i * 0.3).connect(gain([0.22, 0.12, 0.07, 0.04][i] * k, 1.9 - i * 0.3, 0.002)); }); const f = filt('bandpass', 1800, 600, 0.08, 1); noise(0.08).connect(f); f.connect(gain(0.18 * k, 0.08, 0.001)); L.thud(C, t, out, 0.6 * k); },
+    clang(C, t, out, k = 1, base = 82) { base *= 0.75; const { gain, osc, noise, filt } = kit(C, t, out); [1, 2.32, 4.25, 6.63].forEach((m, i) => { osc(i % 2 ? 'triangle' : 'sine', base * m, base * m * 0.99, 1.8 - i * 0.3).connect(gain([0.22, 0.12, 0.07, 0.04][i] * k, 1.9 - i * 0.3, 0.002)); }); const f = filt('bandpass', 1800, 600, 0.08, 1); noise(0.08).connect(f); f.connect(gain(0.18 * k, 0.08, 0.001)); L.thud(C, t, out, 0.6 * k); },
     // a low chord of brass and choir, an octave down, with a sub under it
-    chordLow(C, t, out, k = 1, notes = [65.4, 98, 130.8, 164.8], d = 2) { const { gain, osc, filt } = kit(C, t, out); notes.forEach((fq, i) => [-6, 6].forEach((dt) => { const o = osc(i % 2 ? 'sawtooth' : 'triangle', fq, fq, d); o.detune.value = dt; const lp = filt('lowpass', 1400, 300, d); o.connect(lp); lp.connect(gain(0.04 * k, d, 0.08)); })); L.sub(C, t, out, 0.6 * k); },
+    chordLow(C, t, out, k = 1, notes = [65.4, 98, 130.8, 164.8], d = 2) { notes = notes.map((n2) => n2 * 0.75); const { gain, osc, filt } = kit(C, t, out); notes.forEach((fq, i) => [-6, 6].forEach((dt) => { const o = osc(i % 2 ? 'sawtooth' : 'triangle', fq, fq, d); o.detune.value = dt; const lp = filt('lowpass', 1400, 300, d); o.connect(lp); lp.connect(gain(0.04 * k, d, 0.08)); })); L.sub(C, t, out, 0.6 * k); },
     // air sucked in, low
     suckLow(C, t, out, k = 1) { const { gain, noise, filt } = kit(C, t, out); const f = filt('bandpass', 90, 700, 0.25, 1); noise(0.28).connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18 * k, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); f.connect(g); g.connect(out); },
   };
@@ -48,13 +48,13 @@
   // with a little cave echo (two quiet, darker repeats)
   let BUS = null, BUSC = null;
   function bus() { try { if (!AU || !AU.ctx) return null; const C = AU.ctx, out = AU.sfxGain || AU.master; if (BUS && BUSC === C) return BUS; BUSC = C;
-      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.Q.value = 0.5; lp2.type = 'lowpass'; lp2.frequency.value = 2600; inp.connect(lp); lp.connect(lp2); lp2.connect(out);
+      const inp = C.createGain(), lp = C.createBiquadFilter(), lp2 = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; lp.Q.value = 0.5;   /* (Caleb 13:2x) still deeper */ lp2.type = 'lowpass'; lp2.frequency.value = 1800; inp.connect(lp); lp.connect(lp2); lp2.connect(out);
       const dl = C.createDelay(1.5), fb = C.createGain(), wet = C.createGain(), dlp = C.createBiquadFilter(); dl.delayTime.value = 0.34; fb.gain.value = 0.32; wet.gain.value = 0.22; dlp.type = 'lowpass'; dlp.frequency.value = 650;
       lp2.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(out); BUS = inp; return BUS; } catch (e) { return null; } }
   // ---------------- (Caleb 12:47) the world-ending hit: a sub boom you feel, rock cracking and splitting, thunder rolling
   // on and on, and a low dark choir; it rings out 4 s and more
   L.worldEnd = function (C, t, out, k = 1) { const { gain, osc, noise, filt } = kit(C, t, out);
-    osc('sine', 54, 14, 5).connect(gain(0.95 * k, 5.2, 0.003)); osc('sine', 34, 12, 4).connect(gain(0.6 * k, 4.2, 0.01)); osc('triangle', 27, 13, 3).connect(gain(0.4 * k, 3.2, 0.02));   /* (Caleb 13:0x) a louder, deeper sub boom */
+    osc('sine', 44, 11, 5.5).connect(gain(1 * k, 5.7, 0.003)); osc('sine', 28, 10, 4.5).connect(gain(0.7 * k, 4.7, 0.01)); osc('triangle', 21, 10, 3.5).connect(gain(0.4 * k, 3.2, 0.02));   /* (Caleb 13:0x) a louder, deeper sub boom */
     [0, 0.08, 0.2, 0.36, 0.55, 0.8, 1.1, 1.5, 2.0, 2.6].forEach((d, i) => { const f = filt('bandpass', 200 + Math.random() * 600, 90, 0.6, 1.2, t + d); noise(0.6, t + d).connect(f); f.connect(gain((0.42 - i * 0.03) * k, 0.65, 0.002, t + d)); if (i % 3 === 0) L.stoneShatter(C, t + d, out, 0.6 * k); });   /* more rock splitting, crack after crack */
     { const f = filt('lowpass', 380, 50, 8); noise(8.2).connect(f); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); [[0.05, 0.55], [0.5, 0.3], [0.9, 0.46], [1.6, 0.24], [2.3, 0.38], [3.2, 0.2], [4.2, 0.3], [5.3, 0.14], [6.4, 0.18], [7.9, 0.0001]].forEach(([d, v]) => g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v * k), t + d)); f.connect(g); g.connect(out); }   /* (Caleb) longer thunder, rolling on and on */
     [55, 65.4, 82.4, 110].forEach((fq, i) => { const o = osc(i % 2 ? 'sawtooth' : 'triangle', fq, fq * 0.97, 4.5); const v1 = filt('bandpass', 420, 380, 4.5, 4), v2 = filt('bandpass', 780, 700, 4.5, 5); o.connect(v1); o.connect(v2); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03 * k, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.6); v1.connect(g); v2.connect(g); g.connect(out); });   /* (Caleb) less choir */
