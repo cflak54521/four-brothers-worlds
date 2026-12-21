@@ -100,7 +100,7 @@
   const css = document.createElement('style');
   css.textContent = '.v3trinket { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; } .v3trinket .chip[disabled] { opacity: .4; } .v3trinket .sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border: 1px solid #000; vertical-align: -1px; }';
   document.head.appendChild(css);
-  const paint = (canvas, id) => { const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); if (id) g.drawImage(A.icon(id), 0, 0); };
+  const paint = (canvas, id) => { const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.restore();   /* (this site, Caleb 2026-12-21) clear the whole picture: a bigger slot kept the last item's picture underneath */  if (id) g.drawImage(A.icon(id), 0, 0); };
   const baseRender = U.renderInv;
   U.renderInv = function () {
     const r = baseRender.apply(this, arguments);

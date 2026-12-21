@@ -13,7 +13,7 @@
   const U = RW.ui, P = RW.player, CH = RW.chests; if (!U || !P || !CH || !U.openChest) return;
   const SIZE = 60, HOT = 10, TS = RW.TILE || 16;
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const paint = (c, id) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); if (id) try { g.drawImage(RW.art.icon(id), 0, 0); } catch (e) { /* no icon */ } };
+  const paint = (c, id) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.restore();   /* (this site, Caleb 2026-12-21) clear the whole picture: a bigger slot kept the last item's picture underneath */  if (id) try { g.drawImage(RW.art.icon(id), 0, 0); } catch (e) { /* no icon */ } };
   const locked = () => ((P.flags = P.flags || {}).v4locked = P.flags.v4locked || []);
   let at = null;   // { x, y, key } of the open chest
   const keyOf = (x, y) => (typeof x === 'string' ? x : x + ',' + y);
