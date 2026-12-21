@@ -61,7 +61,7 @@
   function orbStart() { ORB.on = true; ORB.t = 0; ORB.a = 0; ORB.n = 4; ORB.beatT = 0; ORB.hit.clear(); snd('beat'); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.6, floor: P.y + P.h }); FX.shake && FX.shake(2, 0.15); }
   const orbR = () => (34 + (ORB.n - 4) * 3) * (1 + 0.12 * Math.max(0, 1 - ((ORB.t % 0.65) / 0.18)));   // (Caleb) the ring pulses out with each heartbeat
   function orbPos(k) { const c = pc(), a = ORB.a + k * 6.283 / ORB.n, grow = Math.min(1, ORB.t / 0.25), R = orbR(); return { x: c.x + Math.cos(a) * R * grow, y: c.y + Math.sin(a) * R * 0.8 * grow, a }; }
-  function orbStep(dt) { ORB.cd -= dt; if (!ORB.on) return; ORB.t += dt; ORB.a += dt * (9 + Math.min(1, ORB.t) * 5 + ORB.n * 0.9);   // spins faster as more blades join
+  function orbStep(dt) { ORB.cd -= dt; if (holding() && RW.v4cue) RW.v4cue.cool(ORB.cd, 8); if (!ORB.on) return; if (RW.v4cue) RW.v4cue.charge(Math.min(1, (ORB.n - 4) / (MAXB - 4))); ORB.t += dt; ORB.a += dt * (9 + Math.min(1, ORB.t) * 5 + ORB.n * 0.9);   // spins faster as more blades join
     const n0 = ORB.n; ORB.n = Math.min(MAXB, 4 + Math.floor(ORB.t / 0.5)); if (ORB.n > n0) { snd('ting'); spark(pc().x, pc().y); if (ORB.n === MAXB) { snd('thrum'); ORB.flash = 0.35; FX.flashA = Math.max(FX.flashA || 0, 0.25); FX.flashC = '#ffb0bc'; FX.shake && FX.shake(3, 0.2); WAVES.push({ x: pc().x, y: pc().y, t: 0, d: 0.7, floor: P.y + P.h }); } }
     ORB.flash = Math.max(0, (ORB.flash || 0) - dt);
     ORB.beatT -= dt; if (ORB.beatT <= 0) { ORB.beatT = 0.65; snd('beat'); }

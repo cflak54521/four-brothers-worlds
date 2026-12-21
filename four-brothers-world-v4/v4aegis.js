@@ -74,7 +74,7 @@
     if (holding() && !P.dead && !blocked) { try { P.face = Math.cos(aimA()) >= 0 ? 1 : -1; } catch (e) { /* */ } }
     // (Caleb 2026-12-20) right click: GROUND SLAM. Leap up, then slam down: a huge clear shockwave along the floor (big rings),
     // enemies hurt and thrown back, rocks and dust, a crater; the heart beats and heals you 10% on landing. 1.2 s before the next.
-    slamCd -= dt; perfectT = Math.max(0, perfectT - dt);
+    slamCd -= dt; perfectT = Math.max(0, perfectT - dt); if (holding() && RW.v4cue) RW.v4cue.cool(slamCd, 1.2);
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) I.__v4eat = true;
     if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('use') && !slam && slamCd <= 0) { slam = { st: P.ground ? 'up' : 'down', t: 0, y0: P.y }; if (P.ground) P.vy = -600; snd('bash'); }   // about 8 blocks up
     if (slam) { slam.t += dt; ghostT = Math.max(ghostT, 0.05);

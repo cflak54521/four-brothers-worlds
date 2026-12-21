@@ -100,7 +100,7 @@
     if (k0 < 1 && k >= 1) { snd('ready'); snd('bell', 82); RW.fx.flash && RW.fx.flash('#b48aff', 0.2); }
     c.crk = (c.crk || 0) - 1 / 60; if (k > 0.2 && c.crk <= 0) { c.crk = 0.5 - 0.4 * k + Math.random() * 0.3; snd('crackle', k); } }
   function chargeStep(dt, down) { const c = CIRCLES.find((q) => q.charging); if (!c) return;
-    if (down && holding() && !P.dead) { const k0 = c.ch / MAXC; c.ch = Math.min(MAXC, c.ch + dt); const k = c.ch / MAXC; chargeSounds(c, k0, k);
+    if (down && holding() && !P.dead) { const k0 = c.ch / MAXC; c.ch = Math.min(MAXC, c.ch + dt); const k = c.ch / MAXC; chargeSounds(c, k0, k); RW.v4cue && RW.v4cue.charge(k);
       if (c.py0 == null) c.py0 = P.y; const ty = c.py0 - (6 + 12 * k); if (Math.abs(P.x - (c.px0 == null ? (c.px0 = P.x) : c.px0)) < 40) { P.y += (ty - P.y) * Math.min(1, dt * 5); P.vy = 0; }   /* (Caleb) the hero floats up a little */
       if (!c.rocks) c.rocks = []; if (c.rocks.length < 6 + k * 18 && Math.random() < dt * (4 + k * 14)) c.rocks.push({ x: c.x + (Math.random() - 0.5) * R10 * 2.4 * (c.sc || 1), y: c.y - 2, top: c.y - 12 - Math.random() * (20 + 50 * k), w: 2 + Math.floor(Math.random() * 3), h: 2 + Math.floor(Math.random() * 2), ph: Math.random() * 6, vy: 0 });   /* rocks lift off the floor */
       c.rocks.forEach((q) => { q.y += (q.top - q.y) * Math.min(1, dt * 1.5); q.ph += dt * 2; }); c.t = Math.min(1.0, c.t + dt); c.rot += dt * (0.6 + k * 4); c.sc = 0.7 + 0.6 * k; c.glow = 0.35 * k; humSet(k);
@@ -145,7 +145,7 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, now = performance.now() / 1000, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking();
-    pillarCd -= dt;
+    pillarCd -= dt; if (holding() && RW.v4cue) RW.v4cue.cool(pillarCd, PILLAR_CD);   // (Caleb) the staff greys out until the pillar is ready
     if (holding() && I && I.act && !blocked && !P.dead) {
       if (I.act('attack')) { castT -= dt; if (castT <= 0) { castT = 0.24; cast(now); } } else castT = 0;
       if (I.actHit && I.actHit('use') && !CIRCLES.some((q) => q.charging)) circle(); if (I.act('use')) I.__v4eat = true;

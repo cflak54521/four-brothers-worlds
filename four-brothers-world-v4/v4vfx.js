@@ -196,6 +196,21 @@
   [oA, oB, oM, oG].forEach((c) => { c.width = c.height = OS; });   // resized to the screen's scale when drawn
   const xA = oA.getContext('2d', { willReadFrequently: true }), xB = oB.getContext('2d', { willReadFrequently: true }), xM = oM.getContext('2d'), xG = oG.getContext('2d');
   let inOutline = false;
+  // (Caleb 2026-12-20) charging and cooldowns made obvious, for every legendary: the weapons report here each frame.
+  //  * charging: the weapon glows brighter and shakes, a rising tone; when full, a flash and a chord.
+  //  * the special on cooldown: the weapon is greyed out; when it's ready again, a chime and a sparkle.
+  const CUE = { k: 0, kt: 0, full: false, cool: 0, coolT: 0, wasCool: false, hum: null };
+  function cueTone(k) { try { const AU = RW.audio; if (!AU || !AU.ctx) return; const C = AU.ctx; if (k <= 0) { if (CUE.hum) { const h = CUE.hum; CUE.hum = null; h.g.gain.setTargetAtTime(0.0001, C.currentTime, 0.04); setTimeout(() => { try { h.o.stop(); h.o2.stop(); } catch (e) { /* */ } }, 300); } return; }
+      if (!CUE.hum) { const o = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o2.type = 'sine'; g.gain.value = 0.0001; o.connect(g); o2.connect(g); g.connect(AU.sfxGain || AU.master); o.start(); o2.start(); CUE.hum = { o, o2, g }; }
+      const t = C.currentTime; CUE.hum.o.frequency.setTargetAtTime(220 + k * 660, t, 0.05); CUE.hum.o2.frequency.setTargetAtTime(331 + k * 990, t, 0.05); CUE.hum.g.gain.setTargetAtTime(AU.muted ? 0 : 0.008 + k * 0.022, t, 0.05); } catch (e) { /* */ } }
+  function cueSnd(n) { try { const AU = RW.audio; if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+      const notes = n === 'full' ? [523, 659, 784, 1047] : [1319, 1976]; notes.forEach((f, i) => { const o = C.createOscillator(), g = C.createGain(), d = n === 'full' ? 0 : i * 0.07; o.type = n === 'full' ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(n === 'full' ? 0.04 : 0.035, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + (n === 'full' ? 0.9 : 0.5)); o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + 1); }); } catch (e) { /* */ } }
+  RW.v4cue = {
+    charge(k) { const now = performance.now(); k = Math.max(0, Math.min(1, k || 0)); if (k >= 1 && !CUE.full) { CUE.full = true; cueSnd('full'); FX.flash && FX.flash('#ffffff', 0.22); try { const c = pc(); FX.burst && FX.burst(c.x + (P.face || 1) * 9, c.y, ['#ffffff', '#e8f0ff', '#ffe8a0'], 22, 160, { add: true, kind: 'spark', life: 0.5, drag: 0.9 }); } catch (e) { /* */ } } if (k < 1) CUE.full = false; CUE.k = k; CUE.kt = now; cueTone(k); },
+    cool(left, total) { CUE.cool = left > 0 ? Math.min(1, left / (total || 1)) : 0; CUE.coolT = performance.now(); }, state: () => CUE };
+  setInterval(() => { const now = performance.now(); if (now - CUE.kt > 150 && CUE.k > 0) { CUE.k = 0; CUE.full = false; cueTone(0); } if (now - CUE.coolT > 300) CUE.cool = 0;
+    const cooling = CUE.cool > 0; if (CUE.wasCool && !cooling && now - CUE.coolT < 400) { cueSnd('ready'); try { const c = pc(); FX.burst && FX.burst(c.x + (P.face || 1) * 9, c.y - 4, ['#ffffff', '#cfe8ff'], 16, 110, { add: true, kind: 'spark', life: 0.45, drag: 0.9 }); } catch (e) { /* */ } } CUE.wasCool = cooling; }, 50);
+  const oC = document.createElement('canvas'), xC = oC.getContext('2d');
   function weaponOutline(g, cam, th) {
     if (inOutline || !E.drawPlayer || th.k === 'crown' || (th.s <= 1 && !th.el)) return; inOutline = true; const soft = th.s <= 1 ? 0.5 : 1;   // (Caleb) element weapons get a fainter edge
     try { const fc = { x: Math.round(P.x + P.w / 2 - OS / 2), y: Math.round(P.y + P.h / 2 - OS / 2) }, look = P.look;
@@ -210,8 +225,13 @@
       // the glow: the weapon's shape in its colour, blurred thick and soft
       xG.setTransform(1, 0, 0, 1, 0, 0); xG.clearRect(0, 0, W, W); xG.globalCompositeOperation = 'source-over'; xG.drawImage(oM, 0, 0); xG.globalCompositeOperation = 'source-in'; xG.fillStyle = 'rgb(' + th.rgb + ')'; xG.fillRect(0, 0, W, W); xG.globalCompositeOperation = 'source-over';
       const dx = fc.x - cam.x, dy = fc.y - cam.y, pulse = 0.75 + 0.25 * Math.sin(performance.now() / 260);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(4px)'; g.globalAlpha = 0.9 * pulse * soft; g.drawImage(oG, dx, dy, OS, OS); g.filter = 'blur(1.5px)'; g.globalAlpha = 0.7 * soft; g.drawImage(oG, dx, dy, OS, OS); g.filter = 'none'; g.restore();
-      g.save(); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(oM, dx, dy, OS, OS); g.restore();   // the weapon itself, fully lit
+      const ck = CUE.k, jx = ck > 0 ? Math.round((Math.random() - 0.5) * (1 + ck * 3)) : 0, jy = ck > 0 ? Math.round((Math.random() - 0.5) * (1 + ck * 3)) : 0, boost = 1 + ck * 1.6 + (CUE.full ? 0.6 : 0);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(4px)'; g.globalAlpha = Math.min(1, 0.9 * pulse * soft * boost); g.drawImage(oG, dx + jx, dy + jy, OS, OS); if (ck > 0) g.drawImage(oG, dx + jx, dy + jy, OS, OS); g.filter = 'blur(1.5px)'; g.globalAlpha = Math.min(1, 0.7 * soft * boost); g.drawImage(oG, dx + jx, dy + jy, OS, OS); g.filter = 'none'; g.restore();
+      g.save(); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.drawImage(oM, dx + jx, dy + jy, OS, OS);   // the weapon itself, fully lit (shaking while it charges)
+      if (ck > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * ck + (CUE.full ? 0.25 : 0); g.drawImage(oM, dx + jx, dy + jy, OS, OS); }   // brighter as it charges
+      if (CUE.cool > 0 && ck <= 0) { if (oC.width !== oM.width) { oC.width = oM.width; oC.height = oM.height; } xC.globalCompositeOperation = 'source-over'; xC.clearRect(0, 0, oC.width, oC.height); xC.drawImage(oM, 0, 0); xC.globalCompositeOperation = 'source-atop'; xC.fillStyle = '#56565e'; xC.fillRect(0, 0, oC.width, oC.height);
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.8; g.drawImage(oC, dx, dy, OS, OS); }   // greyed out until the special is ready
+      g.restore();
     } catch (e) { /* only a look */ } finally { inOutline = false; } }
   function extrasOver(g, cam) { cam0 = cam; try { const th0 = theme(); if (th0 && !P.dead && !(th0.s <= 1 && level() !== 'full')) weaponOutline(g, cam, th0); } catch (e) { /* */ } XS.hands = null; const th = theme(); if (!th || P.dead || th.s <= 1) return; const c = pc(), FI = fight(), rgb = th.rgb; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1;
     { const hx = (th.k === 'crown' ? c.x : c.x + (P.face || 1) * 9) - cam.x, hy = (th.k === 'crown' ? P.y - 4 : c.y) - cam.y, R = 14, gw = g.createRadialGradient(hx, hy, 0, hx, hy, R);   // a soft halo round the weapon itself

@@ -201,12 +201,12 @@
   const baseActions = P.actions;
   P.actions = function (dt) {
     const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(), down = holding() && I && I.act && !blocked && !P.dead && I.act('attack');
-    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); shimmerSet(ch > 0 ? Math.min(1, ch / 3) : 0);   // (Caleb 2026-12-20: brought back) a burst each second while charging
+    if (down) { holdT += dt; const ch = Math.max(0, holdT - 0.2); if (ch > 0 && RW.v4cue) RW.v4cue.charge(Math.min(1, ch / 3)); shimmerSet(ch > 0 ? Math.min(1, ch / 3) : 0);   // (Caleb 2026-12-20: brought back) a burst each second while charging
       const b = Math.floor(ch); if (ch > 0 && b > lastBurst && b <= 3) { lastBurst = b; snd('burst', b); const c = pc(), a = aim(); spark(c.x + Math.cos(a) * 10, c.y + Math.sin(a) * 10, 18 + b * 10, 120 + b * 50, 0.5); RW.fx.shake && RW.fx.shake(1 + b, 0.1); } }
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
     else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
-    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; } else if (rWas) { if (holding() && rCd <= 0) { throwCons(Math.min(20, 5 + Math.floor(Math.max(0, rHold - 0.15) / 3 * 15)));   /* 5 to 20 stars over 3 s */ rCd = 6; }   /* 6 s between throws (Caleb) */ rHold = 0; } rWas = !!rd; }
+    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0 && RW.v4cue) RW.v4cue.charge(Math.min(1, Math.max(0, rHold - 0.15) / 3)); } else if (rWas) { if (holding() && rCd <= 0) { throwCons(Math.min(20, 5 + Math.floor(Math.max(0, rHold - 0.15) / 3 * 15)));   /* 5 to 20 stars over 3 s */ rCd = 6; }   /* 6 s between throws (Caleb) */ rHold = 0; } rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, 6); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
