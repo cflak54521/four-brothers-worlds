@@ -73,6 +73,18 @@
   }
   const size = (c, w, h) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c.getContext('2d'); };
 
+  // (Caleb 2026-12-21) the world never generates a pool hanging over open air (it would flood what is below): under every
+  // run of 3 or more water blocks with air beneath, a floor of the rock beside it is laid. Streams 1 or 2 wide stay: those are
+  // the waterfalls. Runs once on the generated world, so it holds for every world, old saves too (your own digging stays).
+  ['rock'].forEach((id) => { const def = RW.WORLDS && RW.WORLDS[id]; if (!def || !def.generate || def.__v4seal) return; def.__v4seal = true; const base = def.generate;
+    def.generate = function () { const gen = base.apply(this, arguments); try { seal(gen); } catch (e) { console.warn('water seal', e); } return gen; }; });
+  function seal(gen) { const T2 = RW.T, Wd = gen.W, H = gen.fg.length / Wd, fg = gen.fg, TL = RW.TILES; let n = 0;
+    for (let y = 1; y < H - 2; y++) { let x = 0; while (x < Wd) { if (fg[y * Wd + x] !== T2.water) { x++; continue; } let x2 = x; while (x2 + 1 < Wd && fg[y * Wd + x2 + 1] === T2.water) x2++;
+        if (x2 - x + 1 >= 3) for (let k = x; k <= x2; k++) { const b = (y + 1) * Wd + k; if (fg[b] !== T2.air) continue;
+          let rock = T2.stone; for (let r = 1; r < 6; r++) { const c = [(y + 1) * Wd + k - r, (y + 1) * Wd + k + r, (y + 2) * Wd + k].find((q) => q >= 0 && q < fg.length && TL[fg[q]] && TL[fg[q]].solid && TL[fg[q]].key !== 'bedrock'); if (c != null) { rock = fg[c]; break; } }
+          fg[b] = rock; n++; }
+        x = x2 + 1; } }
+    if (n) console.log('water floors laid:', n); }
   const bDraw = WD.drawWater;
   WD.drawWater = function (g, cam, vw, vh, time) {
     const r = bDraw.apply(this, arguments);
