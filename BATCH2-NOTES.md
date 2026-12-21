@@ -727,3 +727,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - Auras: the flat-bottom ones (rely less on the ground), brighter, more particles, different per weapon: show options first.
 - Bow left-click charge: the rain from the sky much much more arrows, not completely accurate, like rain, for crowd control.
 - Rune hall: weapon upgrades at the anvil: yes, go ahead.
+- 19:00-19:03 Caleb: the sword's throw at the sword's real size (done, wip); the normal swing's impact grander (done, wip);
+  ALL legendary right clicks as grand as the staff's; the shield still needs much more work.
