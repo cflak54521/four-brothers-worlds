@@ -447,6 +447,7 @@
         b.onmouseleave = () => { if (key === 'move') RW.v3hoverMove = false; if (b.__prev && liveLook && key === 'move' && parse(liveLook.shape).move === k && b.__prev !== liveLook.shape && !b.__clicked) liveLook.shape = b.__prev; b.__prev = null; };
         box.append(b); });
       Array.from(box.children).forEach((b) => b.addEventListener('click', () => { b.__clicked = true; setTimeout(() => (b.__clicked = false), 50); }));
+      r.__paint = paint;   // (this site, Caleb 2026-12-21) repainted while the creator is open, so the lit chip always matches the look (Randomize, switching heroes)
       after.after(r); setTimeout(paint, 60); return r;
     };
     const r1 = mkRow('Body', BODIES, 'body', bodyRow);
@@ -457,6 +458,7 @@
     bodyRow.remove();
   }
   new MutationObserver(() => { const dyn = document.getElementById('c-dyn'); if (dyn && !dyn.querySelector('[data-v3row]')) patchCreator(); }).observe(document.body, { childList: true, subtree: true });
+  setInterval(() => { const dyn = document.getElementById('c-dyn'); if (!dyn || !dyn.offsetParent) return; document.querySelectorAll('[data-v3row]').forEach((r) => { try { r.__paint && r.__paint(); } catch (e) { /* */ } }); }, 250);   // (this site)
   // the creator's picture uses the sharp frames too
   const pv = document.getElementById('preview');
   if (pv) { const pg = pv.getContext('2d'), raw = pg.drawImage; pg.drawImage = function (img) { if (img && img.__hd2 && arguments.length === 5) { const a = Array.from(arguments); a[0] = img.__hd2; return raw.apply(this, a); } return raw.apply(this, arguments); }; }
