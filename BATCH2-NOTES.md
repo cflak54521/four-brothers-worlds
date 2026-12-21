@@ -760,3 +760,5 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 19:35 test arena from F9: all zones side by side (flat stone, platforms at heights, a pool, walls); scenarios: 1 / 5 /
   20 enemies, flying enemies, a real boss, admin dummies in a row (sizes); enemies harmless; extras: DPS readout, give all
   legendaries, reset arena, slow-motion toggle; back: F9 button returns you to where you were.
+- 19:45 answers: sword combo live; crown click-shockwave fix live; staff orbs: less screen shake and the void beam even
+  more powerful, then live. Arena: 400 wide, plain grey test blocks, slow-mo half speed, flying admin dummies, the biggest boss.
