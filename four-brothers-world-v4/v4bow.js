@@ -267,10 +267,10 @@
     if (!SB.whole && SB.lit.size >= SBN) { SB.whole = true; snd('thrum', 2.2); RW.fx.shake && RW.fx.shake(2, 0.3); const G = sbGeo(); RW.fx.ring && RW.fx.ring(G.cx, G.cy, '#cfe0ff', G.H2 * 0.9, 0.5, 2); }
     if (SB.st === 'pull') { SB.pt += dt; SB.pull = Math.min(1, SB.pt / 0.35); if (SB.pt >= 0.12 && !SB.shot) { SB.shot = true; sbShoot(); } if (SB.pt >= 0.6) { SB.st = 'gone'; sbBreak(); } }
     else if (!SB.st && !(holding() && rHold > 0)) { sbBreak(); } }
-  function sbShoot() { const G = sbGeo(), a = G.a, c0 = pc(), o = { x: c0.x + Math.cos(a) * 20, y: c0.y + Math.sin(a) * 20 },   /* leaves from your bow, not from inside the rock behind you */ D = SHOT_DMG * 2 * POWER * SB.pow; snd('deep', 0.5); snd('whoosh', 0); RW.fx.shake && RW.fx.shake(4, 0.25); RW.fx.flash && RW.fx.flash('#ffffff', 0.25);
+  function sbShoot() { const G = sbGeo(), a = G.a, c0 = pc(), o = { x: c0.x + Math.cos(a) * 20, y: c0.y + Math.sin(a) * 20 },   /* leaves from your bow, not from inside the rock behind you */ D = SHOT_DMG * 2 * POWER * SB.pow * SBK; snd('deep', 0.5); snd('whoosh', 0); RW.fx.shake && RW.fx.shake(4, 0.25); RW.fx.flash && RW.fx.flash('#ffffff', 0.25);
     SBSHOT.push({ key: SB.key, x: o.x, y: o.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420,   /* (Caleb) slower so you can see it */ t: 0, hit: new Set(), D, k: SB.pow, tr: [], st: 'fly' }); }
-  function sbBreak() { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; const G = sbGeo(), D = SHOT_DMG * 2 * POWER * (SB.pow || 0.3) * 0.35;   /* (Caleb: A) it breaks into falling stars that hurt what they land on */
-    [...SB.lit].forEach((i, n) => { const q = G.at(...SBP.all[i]); STARS.push({ x: q.x, y0: q.y, ty: pc().y + 4 * TS, vx: (Math.random() - 0.5) * 80, wait: n * 0.025, dmg: Math.round(D), t: 0 }); });
+  function sbBreak() { try { RW.v4heavy && RW.v4heavy.L.choirOff(); } catch (e) { /* */ } if (!SB) return; const G = sbGeo(), D = SHOT_DMG * 2 * POWER * (SB.pow || 0.3) * 0.35 * SBK;   /* (Caleb: A) it breaks into falling stars that hurt what they land on */
+    [...SB.lit].forEach((i, n) => { const q = G.at(...SBP.all[i]); STARS.push({ x: q.x, y0: q.y, ty: pc().y + 4 * TS, vx: (Math.random() - 0.5) * 80, wait: n * 0.025, dmg: Math.round(D), t: 0, sb: true }); });
     if (SB.lit.size) snd('shatter'); SB = null; }
   function sbStepShots(dt) { for (let i = SBSHOT.length - 1; i >= 0; i--) { const s2 = SBSHOT[i]; s2.t += dt;
       if (s2.st === 'fly') { const n = 6; for (let k = 0; k < n && s2.st === 'fly'; k++) { s2.x += s2.vx * dt / n; s2.y += s2.vy * dt / n; s2.tr.push([s2.x, s2.y]); if (s2.tr.length > 26) s2.tr.shift();
@@ -348,7 +348,11 @@
     g.strokeStyle = 'rgba(' + T3.hi + ',' + 0.8 * al + ')'; g.lineWidth = 1.2 + sc * 0.3; C.ln.forEach(([i, j]) => { g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[j][0], pts[j][1]); g.stroke(); });
     pts.forEach(([px, py], i) => star(px, py, (0.9 + 0.25 * sc) * (1 + 0.3 * Math.sin(tnow * 9 + i)), al, 1)); }
   const FXK = { orion: 1, scorpius: 1, cassiopeia: 1, leo: 1.3 };   /* (Caleb) the four about equally strong: tuned by test */
-  const POWER = 5;   /* (Caleb 23:25) five times stronger than before */
+  const POWER = 5;
+  // (Caleb 2026-12-21 16:2x) the held right click was doing 200k+ damage a second: "much much much weaker". About a twelfth,
+  // and no more than 8 of its falling stars can hit the same enemy within 2 s.
+  const SBK = 0.08;
+  function sbCap(e) { const now = performance.now(); if (!e.__v4sbT || now - e.__v4sbT > 2000) { e.__v4sbT = now; e.__v4sbN = 0; } e.__v4sbN++; return e.__v4sbN > 8; }   /* (Caleb 23:25) five times stronger than before */
   let D = SHOT_DMG * 2;
   // stunned or frozen enemies skip their turn (the shield file uses the same one; only wrapped once)
   { const bUE = E.updateEnemies; if (bUE && !E.__v4stunWrap) { E.__v4stunWrap = 1; E.updateEnemies = function (dt) { const L = E.enemies || [], out = []; for (let i = L.length - 1; i >= 0; i--) { const e = L[i]; if (e && e.__stun > 0 && !e.dead) { e.__stun -= dt || 0.016; e.vx = 0; out.push(e); L.splice(i, 1); } }
@@ -405,7 +409,7 @@
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; if (s.wait > 0) { s.wait -= dt; continue; } if (!s.played) { s.played = true; snd('whistle'); } s.t += dt;
       if (s.y == null) s.y = s.y0; s.x += (s.vx || 0) * dt; s.y += 900 * dt; if (Math.random() < 0.25 && RW.fx.light) RW.fx.light(s.x, s.y, 0.2, 0.28, 0.6);
       const e = foes().find((f) => inBox(f, s.x, s.y, 2)), ground = WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS)) || s.y > s.ty + 30 * TS;
-      if (e || ground) { if (e) { hurt(e, s.dmg, 1); if (s.green) e.poison = Math.max(e.poison || 0, 3); } if (Math.random() < 0.08) snd('boom'); spark(s.x, s.y, e ? 8 : 4, 110, 0.35); if (e && RW.v4ripple && Math.random() < 0.3) RW.v4ripple(s.x, s.y, { r: 16, d: 0.3, bend: false });   /* each lands where it falls: rain, not aimed */ STARS.splice(i, 1); } }
+      if (e || ground) { if (e && !(s.sb && sbCap(e))) { hurt(e, s.dmg, 1); if (s.green) e.poison = Math.max(e.poison || 0, 3); } if (Math.random() < 0.08) snd('boom'); spark(s.x, s.y, e ? 8 : 4, 110, 0.35); if (e && RW.v4ripple && Math.random() < 0.3) RW.v4ripple(s.x, s.y, { r: 16, d: 0.3, bend: false });   /* each lands where it falls: rain, not aimed */ STARS.splice(i, 1); } }
     for (let i = RODS.length - 1; i >= 0; i--) { const r = RODS[i]; if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) snd('whistle'); continue; }
       if (r.e && !r.e.dead) { const q = ctr(r.e); r.x += (q.x + r.off - r.x) * Math.min(1, dt * 12); r.ty = q.y; }   /* it follows its enemy */
       let hit = null, ground = false; for (let k = 0; k < 6 && !hit && !ground; k++) { r.y += r.vy * dt / 6; hit = foes().find((f) => inBox(f, r.x, r.y, 4)); ground = (r.y > r.ty - 8 && WD.solid(Math.floor(r.x / TS), Math.floor(r.y / TS))) || r.y > r.ty + 30 * TS;   /* (Caleb) they go through the rock above */ }
@@ -431,7 +435,7 @@
     else if (wasDown) { const ch = Math.max(0, holdT - 0.2); shimmerSet(0); if (holding()) { if (ch >= 0.35) comet(Math.min(3, ch)); else shoot(); } holdT = 0; lastBurst = 0; }
     else { shimmerSet(0); holdT = 0; lastBurst = 0; if (holding() && I && I.actHit && !blocked && !P.dead && I.actHit('attack')) shoot(); }   // (Caleb 2026-12-20) a very quick click (down and up between frames) still shoots
     wasDown = !!down;
-    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0) { const kq = Math.min(1, Math.max(0, rHold - 0.15) / CHARGE); if (RW.v4cue) RW.v4cue.charge(kq); if (rHold > 0.15) sbCharge(kq); if (RW.fx.shake && kq > 0) RW.fx.shake(0.2 + kq * 0.8, 0.1); } } else if (rWas) { if (holding() && rCd <= 0 && SB && SB.whole && !SB.st) { sbRelease(1); rCd = consCd(); rCdMax = rCd; } else if (SB && !SB.st) sbBreak();   /* (Caleb) let go early: it only breaks into falling stars */ rHold = 0; }   /* (Caleb 01:06) the star bow, in place of the falling constellation */ rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, rCdMax); }
+    { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use'); if (rd) { I.__v4eat = true; rHold += dt; if (rCd <= 0) { const kq = Math.min(1, Math.max(0, rHold - 0.15) / CHARGE); if (RW.v4cue) RW.v4cue.charge(kq); if (rHold > 0.15) sbCharge(kq); if (RW.fx.shake && kq > 0) RW.fx.shake(0.2 + kq * 0.8, 0.1); } } else if (rWas) { if (holding() && rCd <= 0 && SB && SB.whole && !SB.st) { sbRelease(1); rCd = consCd(); rCdMax = rCd; } else if (SB && !SB.st) { sbBreak(); rCd = Math.max(rCd, 1.5); rCdMax = Math.max(rCdMax, 1.5); }   /* (Caleb) let go early: it only breaks into falling stars (now with a short wait, so it can't be spammed) */ rHold = 0; }   /* (Caleb 01:06) the star bow, in place of the falling constellation */ rWas = !!rd; if (holding() && RW.v4cue) RW.v4cue.cool(rCd, rCdMax); }
     try { step(dt); } catch (e) { /* next frame */ }
     return baseActions.apply(this, arguments);
   };
