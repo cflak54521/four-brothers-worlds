@@ -754,3 +754,9 @@ NEXT (old list): preview settings + gems, then pixel minimap, see-through hotbar
 - 19:30 answers: water feels fine, no look change. Staff: 5 orbs per cast, chain = a beam of void light. Shuriken left
   click: bounce between more enemies. Blood heart: behind the hero, huge. Bow slow-mo: half speed for 0.5 s. Real
   constellations: all of them (real ones).
+- 19:33 sword combo: three different swings then the throw (done on wip: rising slash, wide spin, heavy overhead chop
+  that shocks the ground, throw) -> Caleb: show me first.
+- 19:34 bug: with nothing equipped, clicking empty air or hitting a block spawns a coloured shockwave.
+- 19:35 test arena from F9: all zones side by side (flat stone, platforms at heights, a pool, walls); scenarios: 1 / 5 /
+  20 enemies, flying enemies, a real boss, admin dummies in a row (sizes); enemies harmless; extras: DPS readout, give all
+  legendaries, reset arena, slow-motion toggle; back: F9 button returns you to where you were.
