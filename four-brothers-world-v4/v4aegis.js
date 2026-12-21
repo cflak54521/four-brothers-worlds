@@ -49,7 +49,7 @@
     for (let y = -RY; y <= RY; y++) { const half = RX * Math.sqrt(Math.max(0, 1 - (y / RY) ** 2)); for (let k = 1; k <= 4; k++) put(CX - face * (half * sx + k), CY + y, k === 4 ? '#08050c' : k === 1 ? '#2a1a40' : '#160e24'); }
     // 12 spikes all round, behind the rim
     for (let i = 0; i < 12; i++) { const an = -Math.PI / 2 + i / 12 * Math.PI * 2, bx = RX * Math.cos(an) * sx, by = RY * Math.sin(an); let nx = Math.cos(an) / (RX * sx), ny = Math.sin(an) / RY; const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
-      const L = 9, Wb = 3.4, tx = -ny, ty = nx;   /* in screen pixels: 12 thick spikes, one straight up and one straight down */
+      const L = 6, Wb = 2.6, tx = -ny, ty = nx;   /* in screen pixels: 12 thick spikes, one straight up and one straight down */
       for (let yy = -L - 4; yy <= L + 4; yy++) for (let xx = -L - 4; xx <= L + 4; xx++) { const rx = xx, ry = yy, along = rx * nx + ry * ny, across = rx * tx + ry * ty;
         if (along < -2 || along > L) continue; const wd = Wb * (1 - Math.max(0, along) / L); if (Math.abs(across) > wd + 0.2) continue;
         const kk = Math.max(0, along) / L, litSide = (across * (ty >= 0 ? 1 : -1)) * face < 0, edge = Math.abs(across) > wd - 1;
@@ -222,9 +222,9 @@
   };
   // ---------------- shield up: cover allies behind you, taunt enemies (Caleb 2026-12-20) ----------------
   // Each player's game runs its own enemies, so while you hold the shield your game tells the others where you are and
-  // where you aim. On their games: if they stand within 6 blocks behind you they take half damage, and their enemies
+  // where you aim. On their games: if they stand within 6 blocks behind you they take 75% less damage, and their enemies
   // within 20 blocks of you chase you instead of them. Taunted enemies show a small red heart.
-  const COVER_R = 6 * TS, TAUNT_R = 20 * TS, COVER_CUT = 0.5, COVERS = new Map(); let sendT = 0, wasUp = false;
+  const COVER_R = 6 * TS, TAUNT_R = 20 * TS, COVER_CUT = 0.75, COVERS = new Map(); let sendT = 0, wasUp = false;
   const N = RW.net;
   if (N && N.on) N.on('aegis', (m) => { if (m.off) COVERS.delete(m.f); else if (Number.isFinite(m.x) && Number.isFinite(m.y)) COVERS.set(m.f, { x: m.x, y: m.y, a: +m.a || 0, w: m.w, at: performance.now() }); });
   RW.v4aegis_cover = COVERS;   /* for tests */
@@ -235,7 +235,7 @@
         if (N && N.send && N.transport) { if (up && sendT <= 0) { sendT = 0.25; const c = pc(); N.send({ k: 'aegis', x: Math.round(c.x), y: Math.round(c.y), a: Math.round(aimA() * 100) / 100, w: RW.world.def && RW.world.def.id }); } else if (!up && wasUp) N.send({ k: 'aegis', off: 1 }); }
         wasUp = up; } catch (e) { /* */ }
       return r; }; }
-  // half damage when an ally's shield covers you
+  // 75% less damage when an ally's shield covers you
   { const bH = P.hurt; P.hurt = function (d) { const q = !holding() && coveredBy(); if (q && d > 0) { const a = Array.prototype.slice.call(arguments); a[0] = Math.max(1, Math.round(d * (1 - COVER_CUT))); const c = pc(); RW.fx.text && Math.random() < 0.5 && RW.fx.text(c.x, P.y - 14, 'COVERED', '#ffb0c0'); return bH.apply(this, a); } return bH.apply(this, arguments); }; }
   // taunt: enemies near a shield-holding ally chase them (only for that enemy's thinking: what it touches still hurts whoever it touches)
   const tauntOf = (e) => { const cs = liveCovers(); if (!cs.length) return null; const q = ctr(e); let best = null, bd = TAUNT_R; cs.forEach((c) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (d < bd) { bd = d; best = c; } }); return best; };
@@ -243,12 +243,18 @@
     const t = e && !e.friendly && !e.harmless ? tauntOf(e) : null; if (!t) return bB.apply(this, arguments);
     e.__taunt = performance.now() + 400; const ox = P.x, oy = P.y; P.x = t.x - P.w / 2; P.y = t.y - P.h / 2;
     try { return bB.apply(this, arguments); } finally { P.x = ox; P.y = oy; } }; });
-  // the red hearts: over enemies taunted on this game, and (for you, holding the shield) over enemies within 20 blocks
+  // the red hearts: over enemies taunted on this game, and (for you, holding the shield) over enemies chasing you
+  // the cover: a faint pink dome behind the shield, on your screen and on your allies' screens
   { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) { const r = bO.apply(this, arguments);
       try { const now = performance.now(), up = holding() && !P.dead, c = pc(), beat = 1 + 0.25 * Math.max(0, Math.sin(now / 1000 * 7)) ** 6;
+        const dome = (x, y, a) => { g.save(); g.globalCompositeOperation = 'lighter'; const X = x - cam.x, Y = y - cam.y, back = a + Math.PI, gr = g.createRadialGradient(X, Y, COVER_R * 0.2, X, Y, COVER_R);
+          gr.addColorStop(0, 'rgba(255,120,160,0)'); gr.addColorStop(0.75, 'rgba(255,120,160,0.05)'); gr.addColorStop(1, 'rgba(255,150,180,0.14)'); g.fillStyle = gr; g.beginPath(); g.moveTo(X, Y); g.arc(X, Y, COVER_R, back - Math.PI / 2, back + Math.PI / 2); g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(255,170,200,' + (0.18 + 0.08 * Math.sin(now / 1000 * 7)) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(X, Y, COVER_R, back - Math.PI / 2, back + Math.PI / 2); g.stroke(); g.restore(); };
+        if (up) dome(c.x, c.y, aimA()); liveCovers().forEach((q) => dome(q.x, q.y, q.a));   /* (Caleb) see who you cover */
         const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
         (E.enemies || []).concat(E.boss && !E.boss.dead ? [E.boss] : []).forEach((e) => { if (e.dead || e.friendly || e.dummy) return; const q = ctr(e);
-          if (!((e.__taunt || 0) > now || (up && Math.hypot(q.x - c.x, q.y - c.y) < TAUNT_R))) return;
+          const dd = Math.hypot(q.x - c.x, q.y - c.y), chasing = up && dd < TAUNT_R && (dd < 3 * TS || ((e.vx || 0) * (c.x - q.x) > 0 && Math.abs(e.vx || 0) > 5) || ((e.vy || 0) * (c.y - q.y) > 0 && Math.abs(e.vy || 0) > 20));   /* (Caleb) only enemies actually chasing you */
+          if (!((e.__taunt || 0) > now || chasing)) return;
           const x0 = Math.round(q.x - cam.x - 3), y0 = Math.round(e.y - cam.y - 12); g.save(); g.globalAlpha = 0.9;
           HEART.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] === '#') { g.fillStyle = yy === 1 && xx < 3 ? '#ff8098' : '#e01838'; g.fillRect(x0 + xx, y0 + yy - (beat > 1.1 ? 1 : 0), 1, 1); } });
           g.fillStyle = '#300610'; g.globalAlpha = 0.6; g.fillRect(x0, y0 + 6, 7, 1); g.restore(); });
