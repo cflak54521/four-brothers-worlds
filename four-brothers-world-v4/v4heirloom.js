@@ -123,6 +123,10 @@
   // ---------------- its own quiet sounds (Caleb: not overwhelming) ----------------
   const AU = RW.audio; let hum = null;
   function snd(n) { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master;
+      if (n === 'parry') {   /* (Caleb) a big parry: a metal clang, a bright chord, a deep boom under it */
+        [523, 1046, 1568, 2349, 3136].forEach((fq, k) => { const o = C.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = fq * (1 + (k % 2) * 0.003); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 / (k + 1), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4 - k * 0.15); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.5); });
+        [392, 494, 587, 784].forEach((fq) => { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t + 0.05); f.frequency.exponentialRampToValueAtTime(600, t + 1.8); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.linearRampToValueAtTime(0.03, t + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); o.connect(f); f.connect(g); g.connect(out); o.start(t + 0.05); o.stop(t + 2.1); });
+        { const o = C.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.7); const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.45, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.85); } return; }
       const env = (node, v, dur, att) => { const g = C.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); node.connect(g); g.connect(out); return g; };
       // (Caleb 2026-12-18) deeper, heavier: low air rush + a sub thump under every swing, a heavy body hit
       if (n === 'whoosh') { const s = C.createBufferSource(); s.buffer = AU.noiseBuf; const f = C.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(140, t); f.frequency.exponentialRampToValueAtTime(420, t + 0.32); s.connect(f); env(f, 0.13, 0.4, 0.08); s.start(t); s.stop(t + 0.42);
@@ -297,6 +301,14 @@
       RW.fx.text(c.x, P.y - 10, 'PARRY', '#e0ccff', true); RW.fx.flashA = 0.45; RW.fx.flashC = '#cbb4ff'; RW.fx.shake(2, 0.15); RW.audio && RW.audio.sfx('crystal');
       foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
       slowT = 0.6; fastT = 1.5; noCharge = false;   // for 1.5 s the Zenith swords come twice as fast
+      // (Caleb 2026-12-21) grander: time slows a moment, a huge counter-slash toward the mouse, rings of light, a big sound
+      try { RW.v4slow && RW.v4slow(0.35, 0.45); snd('parry'); RW.fx.flashA = 0.6; RW.fx.flashC = '#ffffff'; RW.fx.shake(6, 0.35);
+        RW.fx.ring && RW.fx.ring(c.x, c.y, '#ffffff', 260, 0.7, 5); RW.fx.ring && RW.fx.ring(c.x, c.y, '#ffd890', 180, 0.55, 3);
+        const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
+        FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
+        foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+          if (dd < R + q.r && Math.abs(da) < 1.1) { hurt(e, RW.ITEMS[ID].dmg * 8, 14); RW.fx.text && RW.fx.text(q.x, q.y - 18, 'COUNTER', '#fff0c0', true); } });
+        if (RW.v4ripple) RW.v4ripple(c.x, c.y, { r: 200, d: 0.6, bend: true, push: true, power: 500 }); } catch (e2) { /* only a look */ }
       return; }
     return baseHurt.apply(this, arguments);
   };
@@ -407,7 +419,7 @@
           g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 7; g.beginPath(); g.arc(x + ox, y + oy, SZ * 0.5, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
         { const fr = HELD_LF[Math.floor(performance.now() / 110) % RUNF]; g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 12; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
-      if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = 7 * (1 - kk * 0.6), ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy;   /* (Caleb) the X cross-slash: a bright tapered cut */
+      if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = (f.big ? 22 : 7) * (1 - kk * 0.6), ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy;   /* (Caleb) the X cross-slash: a bright tapered cut */
         g.save(); g.globalCompositeOperation = 'lighter'; [[W * 1.8, 'rgba(150,90,255,' + 0.45 * (1 - kk) + ')'], [W, 'rgba(210,180,255,' + 0.8 * (1 - kk) + ')'], [W * 0.35, 'rgba(255,255,255,' + (1 - kk) + ')']].forEach(([w, col]) => {
           g.fillStyle = col; g.beginPath(); g.moveTo(x0 - ca * L, y0 - sa * L); g.quadraticCurveTo(x0 + nx * w, y0 + ny * w, x0 + ca * L, y0 + sa * L); g.quadraticCurveTo(x0 - nx * w * 0.3, y0 - ny * w * 0.3, x0 - ca * L, y0 - sa * L); g.fill(); }); g.restore(); }
       if (f.k === 'slash') { const kk = f.t / f.d, L = f.L * (0.5 + kk); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(235,220,255,' + (1 - kk) + ')'; g.lineWidth = 1.5 * (1 - kk) + 0.5; g.beginPath(); g.moveTo(f.x + ox - Math.cos(f.a) * L, f.y + oy - Math.sin(f.a) * L); g.lineTo(f.x + ox + Math.cos(f.a) * L, f.y + oy + Math.sin(f.a) * L); g.stroke();
