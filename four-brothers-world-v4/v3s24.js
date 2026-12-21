@@ -29,6 +29,7 @@
   function render() {
     box.innerHTML = ''; box.append(el('h3', 'Test menu (F9)'));
     box.append(row(el('button', (P.god ? 'God mode: ON' : 'God mode: off'), () => { P.god = !P.god; render(); }), el('button', (P.noclip ? 'Noclip: ON' : 'Noclip: off'), () => { P.noclip = !P.noclip; render(); say(P.noclip ? 'Noclip: WASD to fly, Shift for fast' : 'Noclip off'); }), el('button', 'Full heal', () => { P.hp = P.maxhp || P.hp; if (P.stamina != null) P.stamina = 999; }), el('button', 'Reveal map', () => { if (WD.explored) WD.explored.fill(1); if (RW.v3map) { const m = RW.v3map.state(); if (m) { m.img = null; } } say('Map revealed'); })));
+    if (RW.v4arena) box.append(row(el('button', RW.v4arena.inside() ? 'Leave the training arena' : 'Training arena (no damage, no cooldowns)', () => { if (RW.v4arena.inside()) RW.v4arena.leave(); else RW.v4arena.enter(); render(); })));   // (this site)
     if (RW.v4heirloom) box.append(row(el('button', 'Legendary sword: Heirloom of the Drowned King', () => { RW.v4heirloom.give(); })));   // (this site)
     if (RW.v4staff) box.append(row(el('button', 'Legendary staff: Staff of the Drowned King', () => { RW.v4staff.give(); })));   // (this site)
     if (RW.v4bow) box.append(row(el('button', 'Legendary bow: The Last Constellation', () => { RW.v4bow.give(); })));   // (this site)

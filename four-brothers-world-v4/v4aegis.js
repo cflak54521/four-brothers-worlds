@@ -134,12 +134,12 @@
   function pulse() { const c = pc(), mx = P.maxHp ? P.maxHp() : 100; P.hp = Math.min(mx, P.hp + mx * 0.05); RW.fx.text && RW.fx.text(c.x, P.y - 8, '+' + Math.round(mx * 0.05), '#7ae07a'); snd('beat'); beatShow = 1; const PA = aimA(); if (RW.v4ripple) RW.v4ripple(c.x + Math.cos(PA) * 10, c.y + Math.sin(PA) * 10, { r: 120, d: 0.55, bend: false, w: 0.75 });   /* (Caleb) no screen-bend: aimed up it tore into white lines */ FX.push({ k: 'pulse', t: 0, x: c.x + Math.cos(PA) * 10, y: c.y + Math.sin(PA) * 10, hit: new Set(), floor: P.y + P.h }); }
   const baseActions = P.actions;
   P.actions = function (dt) {
-    const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); bashCd -= dt; pulseCd -= dt; beatShow = Math.max(0, beatShow - dt * 3);
+    const I = RW.input, blocked = RW.ui && RW.ui.blocking && RW.ui.blocking(); bashCd -= dt; if (RW.v4noCd) bashCd = Math.min(bashCd, 0); pulseCd -= dt; if (RW.v4noCd) pulseCd = Math.min(pulseCd, 0); beatShow = Math.max(0, beatShow - dt * 3);
     if (holding() && !P.dead && !blocked) { try { P.face = Math.cos(aimA()) >= 0 ? 1 : -1; } catch (e) { /* */ } }
     // (Caleb 2026-12-20) right click: GROUND SLAM. Leap up, then slam down: a huge clear shockwave along the floor (big rings),
     // enemies hurt and thrown back, rocks and dust, a crater; the heart beats and heals you 10% on landing. 1.2 s before the next.
     if (dash) { dash.t -= dt; if (dash.t <= 0 || P.dead) dash = null; else { P.vx = dash.ux * 880; if (Math.abs(dash.uy) > 0.3) P.vy = dash.uy * (dash.uy < 0 ? 560 : 420); } }
-    slamCd -= dt; perfectT = Math.max(0, perfectT - dt); if (holding() && RW.v4cue) RW.v4cue.cool(slamCd, 1.2);
+    slamCd -= dt; if (RW.v4noCd) slamCd = Math.min(slamCd, 0); perfectT = Math.max(0, perfectT - dt); if (holding() && RW.v4cue) RW.v4cue.cool(slamCd, 1.2);
     if (holding() && I && I.act && !blocked && !P.dead && I.act('use')) I.__v4eat = true;
     { const rd = holding() && I && I.act && !blocked && !P.dead && I.act('use');
       if (rd && !slam && slamCd <= 0) { if (!P.ground) { slam = { st: 'down', t: 0, y0: P.y }; P.vx = 0; snd('bash'); slamHold = 0; }   /* from the air: straight down */
