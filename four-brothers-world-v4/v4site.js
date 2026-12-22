@@ -305,6 +305,9 @@ body:has(.modal:not(.hidden-ui)) #v3minibtn{visibility:hidden}
   // count the canvases the game makes and how many pixels they hold (Safari has a limit)
   try { const list = []; const bc = document.createElement.bind(document); document.createElement = function (t) { const el = bc.apply(document, arguments); if (String(t).toLowerCase() === 'canvas') { list.push(new WeakRef(el)); if (list.length > 20000) list.splice(0, 5000); } return el; };
     window.__v4cv = { get n() { return list.filter((w) => w.deref()).length; }, area: () => list.reduce((a, w) => { const c = w.deref(); return a + (c ? c.width * c.height : 0); }, 0) }; } catch (e) { /* no counting */ }
+  // (Caleb 2026-12-21) if the browser runs out of room for pictures, give back the painted ground and try again before giving up
+  try { const Pr = CanvasRenderingContext2D.prototype, gi = Pr.getImageData; Pr.getImageData = function (x, y, w, h) { try { return gi.apply(this, arguments); } catch (e) { if (!e || e.name === 'SecurityError' || e.name === 'IndexSizeError' || e instanceof TypeError) throw e;
+        try { const F = window.RW && RW.v3fine; if (F && F.chunks) { F.chunks.forEach((c) => { if (c && c.cv) c.cv.width = c.cv.height = 0; }); F.chunks.clear(); } } catch (e2) { /* */ } return gi.apply(this, arguments); } }; } catch (e) { /* the plain one */ }
   const bw = console.warn, be = console.error;
   console.warn = function () { add('warn', arguments); return bw.apply(console, arguments); };
   console.error = function () { add('error', arguments); return be.apply(console, arguments); };
