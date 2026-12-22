@@ -1,0 +1,3 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// what the bow looks like in the real hotbar and bag
+(async () => { const G = await require('./arena.js')({ width: 1920, height: 1080 }), p = G.p; await p.evaluate(() => { const P = RW.player; P.inv[0] = { id: 'v4_lastconst', n: 1 }; P.inv[1] = { id: 'v4_heirloom', n: 1 }; P.inv[2] = { id: 'v4_aegis', n: 1 }; P.inv[3] = { id: 'v4_heartrender', n: 1 }; P.sel = 3; RW.ui.dirty && RW.ui.dirty(); }); await p.waitForTimeout(1200); await p.screenshot({ path: 'm/bar3.png', clip: { x: 700, y: 980, width: 520, height: 90 } }); await p.keyboard.press('e'); await p.waitForTimeout(1200); await p.screenshot({ path: 'm/bag.png' }); console.log(G.errs); await G.close(); })();
