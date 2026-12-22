@@ -204,7 +204,7 @@
         // (Caleb 2026-12-18) drawn from the rock's body, not the shoulder: its own frame, centred on the body, facing your way
         this.save(); const vs = (RW.view && RW.view.scale) || 1, f = p.face || 1, sc = opts.scale || 1, bx = p.x + p.w / 2, by = p.y + p.h * 0.58;
         this.setTransform(vs, 0, 0, vs, 0, 0); this.translate(bx - Math.round(cam.x), by - Math.round(cam.y)); this.scale(f * sc, sc); this.rotate(want + Math.PI / 4);
-        const st = p === P && swinging ? (combo === 2 && xcut ? 1 + 0.3 * Math.sin(((prog * 2) % 1) * Math.PI) : 1 + (combo === 1 ? 0.4 : combo === 2 ? 0.3 : 0.22) * Math.sin(prog * Math.PI)) : 1;   // the X: each cut stretches a little   // the blade stretches mid-swing (like the Ark)
+        const st = p === P && swinging ? (combo === 2 && xcut ? 1 + 0.3 * Math.sin(((prog * 2) % 1) * Math.PI) : 1 + (combo === 1 ? 0.1 : combo === 2 ? 0.3 : 0.07) /* (this site, Caleb 22:30) less stretch, so the tip that cuts the air stays on the screen */ * Math.sin(prog * Math.PI)) : 1;   // the X: each cut stretches a little   // the blade stretches mid-swing (like the Ark)
         if (st !== 1) { this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); }
         if (p === P) hand = { x: bx, y: by, sc, f, st };
         // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top

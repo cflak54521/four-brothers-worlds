@@ -117,9 +117,9 @@
   }
   // (Caleb 2026-12-20) an orb that hits bursts (2 blocks round), then a beam of void light jumps on to 2 more enemies
   const BEAMS = [], CHAINS = [];
-  function orbBoom(x, y, first) { snd('pop'); RW.fx.ring && RW.fx.ring(x, y, PALE, 32, 0.3, 2); RW.fx.light && RW.fx.light(x, y, 0.9, 0.6, 1.4);
+  function orbBoom(x, y, first) { snd('pop'); if (RW.v4sbeam) { RW.v4sbeam.boom(x, y); RW.fx.shake && RW.fx.shake(1.6, 0.1); hvS('thud', 0, 0.5); } RW.fx.ring && RW.fx.ring(x, y, PALE, 32, 0.3, 2); RW.fx.light && RW.fx.light(x, y, 0.9, 0.6, 1.4);
     for (let k = 0; k < 18; k++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 160; PARTS.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, l: 0.55, g: k % 3 === 0 ? k % GLY.length : -1 }); }
-    foes().forEach((e) => { if (e === first) return; const c = ctr(e); if (Math.hypot(c.x - x, c.y - y) < 2 * TS + (c.r || 0)) hurt(e, Math.round(ORB_DMG * 0.6), 2); });
+    foes().forEach((e) => { if (e === first) return; const c = ctr(e); if (Math.hypot(c.x - x, c.y - y) < (RW.v4sbeam ? 4 : 2) * TS + (c.r || 0)) hurt(e, Math.round(ORB_DMG * 0.6), 2);   /* (Caleb 22:30) a bigger explosion */ });
     CHAINS.push({ from: first, x, y, left: 2, t: 0.08, hit: new Set([first]) }); }
   function chainStep(dt) {
     for (let i = CHAINS.length - 1; i >= 0; i--) { const ch = CHAINS[i]; ch.t -= dt; if (ch.t > 0) continue;
@@ -288,7 +288,7 @@
       // the orbs of rune light, their trails and their glyphs
       // (Caleb 2026-12-20: projectiles much more visible, the glow shaped like the projectile) a bigger orb with its rune inside,
       // a tapering tail along its path, and a glow that follows their shapes
-      if (RW.v4sbeam) ORBS.forEach((q) => RW.v4sbeam.orb(g, q, ox, oy)); else ORBS.forEach((q) => { const x = Math.round(q.x + ox), y = Math.round(q.y + oy); g.save(); g.shadowColor = MID; g.shadowBlur = 10; g.lineCap = 'round';
+      if (RW.v4sbeam) { RW.v4sbeam.booms(g, ox, oy); ORBS.forEach((q) => RW.v4sbeam.orb(g, q, ox, oy)); } else ORBS.forEach((q) => { const x = Math.round(q.x + ox), y = Math.round(q.y + oy); g.save(); g.shadowColor = MID; g.shadowBlur = 10; g.lineCap = 'round';
         for (let k = 1; k < q.tr.length; k++) { const u = k / q.tr.length; g.globalAlpha = 0.75 * u; g.strokeStyle = k > q.tr.length - 3 ? PALE : MID; g.lineWidth = 0.6 + 4 * u; g.beginPath(); g.moveTo(q.tr[k - 1][0] + ox, q.tr[k - 1][1] + oy); g.lineTo(q.tr[k][0] + ox, q.tr[k][1] + oy); g.stroke(); }
         g.globalAlpha = 1; g.shadowBlur = 16; g.fillStyle = DEEP; g.beginPath(); g.arc(x + 0.5, y + 0.5, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = MID; g.beginPath(); g.arc(x + 0.5, y + 0.5, 6.5, 0, Math.PI * 2); g.fill(); g.fillStyle = PALE; g.beginPath(); g.arc(x + 0.5, y + 0.5, 4.2, 0, Math.PI * 2); g.fill();   /* (Caleb) bigger and brighter */
         g.shadowBlur = 0; g.fillStyle = '#fff'; GLY[q.g].forEach(([u, v]) => g.fillRect(x - 1 + u, y - 1 + Math.round(v * 0.75), 1, 1)); g.restore(); glow(x, y, 28, 0.8); });
