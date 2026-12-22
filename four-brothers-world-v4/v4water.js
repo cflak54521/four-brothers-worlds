@@ -104,7 +104,7 @@
       if (!(RW.v3perf && RW.v3perf.mode)) {   // gentle wobble (off in Performance mode)
         const path = new Path2D(); let top = 1e9, bot = -1e9;
         for (let my = 61; my < MH; my++) { let run = -1; for (let mx = 0; mx <= MW; mx++) { const w = mx < MW && wet[my * MW + mx]; if (w && run < 0) run = mx; if (!w && run >= 0) { path.rect(run * C + ox, my * C + oy, (mx - run) * C, C); run = -1; top = Math.min(top, my * C + oy); bot = Math.max(bot, (my + 1) * C + oy); } } }
-        if (bot > top) { const m = g.getTransform(), cv = g.canvas, H = 3; g.save(); g.clip(path);
+        if (bot > top) { const m = g.getTransform(), y9 = Math.max(0, Math.floor(top)), cv = (RW.v4snap && RW.v4snap(g.canvas, 0, m.d * y9 + m.f, g.canvas.width, m.d * (Math.min(vh, bot) - y9 + 3))) || g.canvas, H = 3;   /* (this site, 12-22: lag) the screen is copied once, not once a strip */ g.save(); g.clip(path);
           for (let y = Math.max(0, Math.floor(top)); y < Math.min(vh, bot); y += H) { const off = Math.round(Math.sin((y + cam.y) * 0.09 + t * 2.2) * 1.2); if (!off) continue;
             g.drawImage(cv, 0, m.d * y + m.f, cv.width, Math.max(1, m.d * H), -m.e / m.a + off, y, cv.width / m.a, H); }   // a strip of what's already drawn, nudged sideways
           g.restore(); }
