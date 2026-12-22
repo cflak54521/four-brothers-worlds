@@ -1,6 +1,6 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // Stalagmere (this site, Caleb 2026-12-19): the summoner's legendary crown-helm, Crown of the Drowned King.
-//  * Worn in the head slot: a small bone crown with a beating heart gem, sitting on the cap. Always there while worn.
+//  * Worn in the head slot: a small black crown with purple edges and a beating heart gem, a plain black circle behind it, sitting on the cap. Always there while worn.
 //  * Its helper: a crown of 12 blades in abyss purple, turning round you on a tilted ring (the back ones pass behind you).
 //    When an enemy comes within 3 blocks, the nearest blades dart out, strike, and come back, leaving trails.
 //  * It gets the full set of weapon effects too (v4vfx.js).
@@ -9,11 +9,11 @@
   'use strict';
   const P = RW.player, E = RW.ent, A = RW.art, R = RW.register, FX = RW.fx;
   if (!P || !E || !A || !R || !R.item) return;
-  const ID = 'v4_crownhelm', TS = RW.TILE || 16, DMG = 100 /* (Caleb 2026-12-20) */, REACH = 3 * TS, WEAK_R = 8 * TS, WEAK = 0.4, N = 12, VIO = '180,120,255';
+  const ID = 'v4_crownhelm', TS = RW.TILE || 16, DMG = 40 /* (Caleb 2026-12-21 23:45) weak: the blades are mostly for blocking (was 100) */, REACH = 3 * TS, WEAK_R = 8 * TS, WEAK = 0.4, N = 12, VIO = '180,120,255';
   R.item({ id: ID, name: 'Crown of the Drowned King', kind: 'armor', stack: 1, slot: 'head', def: 6, tier: 'legend', v4own: true, icon: { s: 'helm', a: '#d8d0bc', b: '#c02040' },
-    desc: 'Legendary summoner crown. Wear it: a crown of 12 abyss blades turns round you and strikes anything that comes within 3 blocks.' });
+    desc: 'Legendary summoner crown. Wear it: 12 blades turn round you. They cut down shots that come close and strike anything within 3 blocks.' });
   const ICON = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    r(2, 9, 12, 4, '#d8d0bc'); r(2, 12, 12, 1, '#a89e88'); [[2, 2], [5, 3], [7, 5], [10, 3], [13, 2]].forEach(([x, h], i) => { r(x, 9 - h, 1 + (i === 2 ? 1 : 0), h, '#e8e0cc'); r(x, 9 - h, 1, 1, '#ffffff'); }); r(7, 9, 2, 3, '#c02040'); r(7, 9, 1, 1, '#ff7090'); c.__noHD = true; return c; })();
+    r(1, 8, 14, 6, '#9a5aff'); r(2, 9, 12, 4, '#140a28'); r(2, 12, 12, 1, '#07030e'); [[2, 2], [5, 3], [7, 5], [10, 3], [13, 2]].forEach(([x, h], i) => { r(x - 1, 8 - h, 3 + (i === 2 ? 1 : 0), h + 1, '#9a5aff'); }); [[2, 2], [5, 3], [7, 5], [10, 3], [13, 2]].forEach(([x, h], i) => { r(x, 9 - h, 1 + (i === 2 ? 1 : 0), h, '#1e1038'); r(x, 9 - h, 1, 1, '#dcc0ff'); }); r(7, 9, 2, 3, '#c02040'); r(7, 9, 1, 1, '#ff7090'); c.__noHD = true; return c; })();
   const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
   const wearing = () => !!(P.armor && P.armor.head === ID);
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
@@ -21,19 +21,16 @@
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   const AU = RW.audio;
   function snd() { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1400 + Math.random() * 300, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.16); } catch (e) { /* only a sound */ } }
-  // ---------------- the big crown (Caleb 2026-12-21, 23:24): four sizes to pick from, RW.v4crown.size = 1..4 ----------------
-  // Painted by the pixel for each size, not blown up: a band of old bone with studs and carved runes, five tall points with a dark gem in
-  // each, and the beating heart in front. Behind it a simple black circle (with a thin violet edge, or it could not be seen in dark caves).
-  let SIZE = 2; const SZS = [[18, 12, 9, 0], [32, 20, 17, 2], [52, 32, 28, 10], [84, 50, 45, 20]], PIC = {};   // width, height, the circle's size, how high it floats
-  const RUNES = ['010111010010', '110101110100', '101111101000', '111010010111', '100110101011'];
-  function paint(n) { if (PIC[n]) return PIC[n]; const [W, H] = SZS[n - 1], c = document.createElement('canvas'); c.width = W + 2; c.height = H + 2; const g = c.getContext('2d'), p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x) + 1, Math.round(y) + 1, Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }, bh = Math.max(4, Math.round(H * 0.32)), by = H - bh, B2 = ['#4a4236', '#7d725e', '#a89e88', '#d8d0bc', '#f2ecdc', '#ffffff'];
+  // ---------------- the big crown (Caleb 2026-12-21, 23:45): small, on the head, black with purple edges ----------------
+  // Painted by the pixel: a black band and five black points with bright purple edges, and the beating heart in front. Behind it a simple black circle (with a thin violet edge, or it could not be seen in dark caves).
+  const SIZE = 1, SZS = [[19, 13, 11, 0]], PIC = {};   // width, height, the circle's size, how high it floats
+  function paint(n) { if (PIC[n]) return PIC[n]; const [W, H] = SZS[n - 1], c = document.createElement('canvas'); c.width = W + 2; c.height = H + 2; const g = c.getContext('2d'), p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x) + 1, Math.round(y) + 1, Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }, bh = Math.max(4, Math.round(H * 0.32)), by = H - bh, B2 = ['#07030e', '#0c0618', '#140a28', '#1e1038', '#2c1850', '#dcc0ff'];
     // the points: the middle one tallest, the outer ones leaning out
-    [[-1, 0.62], [-0.52, 0.8], [0, 1], [0.52, 0.8], [1, 0.62]].forEach(([u, k], i) => { const h = (H - bh) * k, bw = Math.max(3, W * 0.2), cx = W / 2 + u * (W / 2 - bw / 2); for (let y = 0; y <= h; y++) { const v = y / h, w = Math.max(1, bw * (1 - v) ** 0.75 + (Math.abs(v - 0.62) < 0.07 && W > 24 ? 2 : 0)), x = cx + u * v * W * 0.07 - w / 2; for (let q = 0; q < Math.round(w); q++) { const s = q / Math.max(1, w - 1); p(x + q, by - y, 1, 1, B2[v > 0.93 ? 5 : s < 0.2 ? 4 : s < 0.55 ? 3 : s < 0.82 ? 2 : 1]); } } if (W > 24) { const r = Math.max(1, Math.round(W / 40)); p(cx + u * 0.18 * W * 0.07 * 5 - r - 0.5 + (i === 2 ? 0 : 0), by - h * 0.3 - r, r * 2 + 1, r * 2 + 1, '#1a0830'); p(cx + u * 0.18 * W * 0.07 * 5 - r - 0.5, by - h * 0.3 - r, r, r, '#9a5aff'); } });
+    [[-1, 0.62], [-0.52, 0.8], [0, 1], [0.52, 0.8], [1, 0.62]].forEach(([u, k], i) => { const h = (H - bh) * k, bw = Math.max(3, W * 0.2), cx = W / 2 + u * (W / 2 - bw / 2); for (let y = 0; y <= h; y++) { const v = y / h, w = Math.max(1, bw * (1 - v) ** 0.75 + (Math.abs(v - 0.62) < 0.07 && W > 24 ? 2 : 0)), x = cx + u * v * W * 0.07 - w / 2; for (let q = 0; q < Math.round(w); q++) { const s = q / Math.max(1, w - 1); p(x + q, by - y, 1, 1, B2[v > 0.93 ? 5 : s < 0.2 ? 4 : s < 0.55 ? 3 : s < 0.82 ? 2 : 1]); } } });
     // the band, rounded like a drum: lit on the left, dark on the right, with a rim above and below
     for (let x = 0; x < W; x++) { const u = x / (W - 1), sag = Math.round(Math.sin(u * Math.PI) * H * 0.05), s = 1 - Math.abs(u - 0.32) * 1.25; for (let y = 0; y < bh - 1; y++) p(x, by + y + sag * 0 + 0, 1, 1, B2[y === 0 ? (s > 0.5 ? 5 : 3) : y === bh - 2 ? 1 : s > 0.75 ? 4 : s > 0.45 ? 3 : s > 0.2 ? 2 : 1]); p(x, by + bh - 1, 1, 1, B2[0]); }
-    if (bh >= 7) { const w = bh >= 13 ? 2 : 1, n = Math.floor((W * 0.36) / (4 * w)); for (let q = 0; q < n * 2; q++) { const k = q % n, x0 = q < n ? W * 0.07 + k * 4 * w : W * 0.61 + k * 4 * w, y0 = by + Math.round((bh - 4 * w) / 2) - 1, r = RUNES[q % 5]; for (let i = 0; i < 12; i++) if (r[i] === '1') p(x0 + (i % 3) * w, y0 + Math.floor(i / 3) * w, w, w, '#5a2a9a'); } }
     // the outline
-    const im = g.getImageData(0, 0, c.width, c.height), D = im.data, on = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && D[(y * c.width + x) * 4 + 3] > 0, E2 = []; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) E2.push((y * c.width + x) * 4); E2.forEach((k) => { D[k] = 20; D[k + 1] = 10; D[k + 2] = 28; D[k + 3] = 255; }); g.putImageData(im, 0, 0); c.__noHD = true; return (PIC[n] = c); }
+    const im = g.getImageData(0, 0, c.width, c.height), D = im.data, on = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && D[(y * c.width + x) * 4 + 3] > 0, E2 = []; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) E2.push((y * c.width + x) * 4); E2.forEach((k) => { D[k] = 154; D[k + 1] = 90; D[k + 2] = 255; D[k + 3] = 255; }); g.putImageData(im, 0, 0); c.__noHD = true; return (PIC[n] = c); }
   const disc = (g, x, y, r, col) => { g.fillStyle = col; for (let v = -Math.ceil(r); v <= r; v++) { const w = Math.sqrt(Math.max(0, r * r - v * v)); if (w >= 0.5) g.fillRect(Math.round(x - w), y + v, Math.round(w * 2), 1); } };
   const headTop = (p) => p.y + p.h - p.h * (P.scale ? P.scale() : 1);
   function drawCrown(g, ox, oy, part) { const n = SIZE, [W, H, R, F] = SZS[n - 1], t = performance.now() / 1000, c = pc(), x = Math.round(c.x + ox), bob = F ? Math.round(Math.sin(t * 2) * (F > 5 ? 2 : 1)) : 0, base = Math.round(headTop(P) + oy + 3 - F + bob), top = base - H;
@@ -104,5 +101,5 @@
   FX.drawOver = function (g, cam) { const r = bOver2.apply(this, arguments); if (!wearing() || P.dead) return r; g.save(); try { const t = performance.now() / 1000; g.globalCompositeOperation = 'lighter';
       foes().forEach((e) => { if (!weakNear(e)) return; const b = boxOf(e), x = Math.round(b.x + b.w / 2 - cam.x), y = Math.round(b.y - 6 - cam.y + Math.sin(t * 3 + b.x) * 1.2); g.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4); g.fillStyle = 'rgb(' + VIO + ')'; [[0, 0], [-1, -1], [1, -1], [-2, -2], [2, -2], [0, 2], [-1, 1], [1, 1], [-2, 0], [2, 0]].forEach(([dx, dy]) => g.fillRect(x + dx, y + dy, 1, 1)); });   /* a little downward chevron: weakened */
     } catch (e) { /* only a look */ } finally { g.restore(); } return r; };
-  RW.v4crown = { set size(n) { SIZE = Math.max(1, Math.min(4, n | 0)); }, get size() { return SIZE; }, give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
+  RW.v4crown = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
 })(window.RW);
