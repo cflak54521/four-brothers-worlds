@@ -9,7 +9,8 @@ exports.film = async function (p, out, secs, acts, fps, vf) { fps = fps || 30;
     for (const s of u) if (!ff.stdin.write(Buffer.from(s, 'base64'))) await new Promise((k) => ff.stdin.once('drain', k)); }
   ff.stdin.end(); await done; };
 // helpers in the page: stand in a zone, aim at a world offset, hold buttons
-exports.setup = (p) => p.evaluate(() => { const M = RW.input.mouse, cv = document.getElementById('game'); window.__aim = null;
+exports.setup = async (p) => { await setup0(p); await p.waitForTimeout(400); };
+const setup0 = (p) => p.evaluate(() => { const M = RW.input.mouse, cv = document.getElementById('game'); window.__aim = null;
   window.__setAim = (dx, dy) => { __aim = [dx, dy]; }; const mw = RW.mouseWorld; RW.mouseWorld = () => (__aim ? { x: RW.player.x + 6 + __aim[0], y: RW.player.y + 12 + __aim[1] } : mw());
   window.__btn = (b, on) => { if (on) RW.input.press('Mouse' + b); else RW.input.release('Mouse' + b); };
   window.__zone = (z, off) => { const P = RW.player; P.x = (8 + z * 64 + (off || 4)) * 16; P.y = 70 * 16 - P.h - 1; P.vx = P.vy = 0; RW.cam.x = P.x - RW.view.w / 2; RW.cam.y = P.y - RW.view.h / 2; }; const C2 = CanvasRenderingContext2D.prototype, ft = C2.fillText; const cv2 = document.getElementById('game').getContext('2d'), f2 = cv2.fillText; cv2.fillText = function (x) { if (/DPS|Total|Talk/.test(x)) return; return f2.apply(this, arguments); }; __freeze(); });
