@@ -105,7 +105,7 @@
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v4own: true, v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, huge and heavy. Left click: a four-part combo aimed at the mouse (a rising slash, a wide circle swing, a black X that flies forward and splits the ground, then a throw on a starlight chain). The first two swings cut the air, and the cut snaps shut. Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry; your next swing hits three times as hard. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, huge and heavy. Left click: a four-part combo aimed at the mouse (a rising slash, a wide circle swing, a black X that flies forward and splits the ground, then a throw on a starlight chain). The first two swings cut the air, and the cut snaps shut. Right click: a dash to the mouse, as black smoke, that leaves a line of cuts (6 s wait). Press both mouse buttons together to parry; your next swing hits three times as hard. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -155,7 +155,7 @@
   const RUNEFX = [], RUNECH = ['ᚱ', 'ᚦ', 'ᛟ', 'ᚨ', 'ᛉ', 'ᛞ', 'ᚹ', 'ᛗ', 'ᛝ', 'ᛇ'];   // (Caleb 2026-12-18) little glowing runes off the blade
   const baseSwing = P.startSwing;
   P.startSwing = function () {
-    if (holding() && parryT > 0) return;
+    if (holding() && (parryT > 0 || (RW.v4sw && RW.v4sw.dashing))) return;
     // the snap: click again while the blade is out and it bursts where it is, in a blast of stars, and is back in your hand
     if (holding() && throwing()) { const f = FXS.find((q) => q.k === 'throw'); if (f && !f.snapped && f.t > 0.12 && RW.input && RW.input.actHit && RW.input.actHit('attack')) snap(f); return; }   /* a fresh click, not just holding */
     const before = P.swingT; const r = baseSwing.apply(this, arguments);
@@ -280,7 +280,7 @@
   };
 
   // ---------------- right click: charge and release ----------------
-  let charge = 0, flashed = false, zenT = 0, fastT = 0, zenN = 0, parryT = 0, parryCd = 0, slowT = 0, noCharge = false;
+  let charge = 0, flashed = false, zenT = 0, fastT = 0, zenN = 0, parryT = 0, parryCd = 0, slowT = 0, noCharge = false, useT = 0, useDone = false;
   const lvlOf = (c) => (c >= 2 ? 3 : c >= 1.33 ? 2 : c >= 0.6 ? 1 : 0);
   const baseActions = P.actions;
   P.actions = function (dt, m) {
@@ -293,6 +293,7 @@
     // the mouse and back on its own slightly different oval
     fastT -= dt;
     if (noCharge) { if (!(on && I.act('use'))) noCharge = false; }
+    else if (RW.v4sw && RW.v4sw.dash) { /* (this site, Caleb 23:24) right click is the dash now; a blink of waiting, so pressing both buttons is still a parry */ if (on && I.act('use')) { I.__v4eat = true; if (!useDone && !I.act('attack')) { useT += dt; if (useT > 0.06) { useDone = true; RW.v4sw.dash(); } } } else { if (on && useT > 0 && !useDone) RW.v4sw.dash(); useT = 0; useDone = false; } }
     else if (on && I.act('use')) { I.__v4eat = true; zenT -= dt; if (zenT <= 0) { zenT += fastT > 0 ? 0.05 : 0.09; zen(); } }
     else zenT = 0;
     if (!holding()) { charge = 0; flashed = false; }
