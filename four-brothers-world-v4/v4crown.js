@@ -21,11 +21,34 @@
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   const AU = RW.audio;
   function snd() { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1400 + Math.random() * 300, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.16); } catch (e) { /* only a sound */ } }
+  // ---------------- the big crown (Caleb 2026-12-21, 23:24): four sizes to pick from, RW.v4crown.size = 1..4 ----------------
+  // Painted by the pixel for each size, not blown up: a band of old bone with studs and carved runes, five tall points with a dark gem in
+  // each, and the beating heart in front. Behind it a simple black circle (with a thin violet edge, or it could not be seen in dark caves).
+  let SIZE = 2; const SZS = [[18, 12, 9, 0], [32, 20, 17, 2], [52, 32, 28, 10], [84, 50, 45, 20]], PIC = {};   // width, height, the circle's size, how high it floats
+  const RUNES = ['010111010010', '110101110100', '101111101000', '111010010111', '100110101011'];
+  function paint(n) { if (PIC[n]) return PIC[n]; const [W, H] = SZS[n - 1], c = document.createElement('canvas'); c.width = W + 2; c.height = H + 2; const g = c.getContext('2d'), p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x) + 1, Math.round(y) + 1, Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }, bh = Math.max(4, Math.round(H * 0.32)), by = H - bh, B2 = ['#4a4236', '#7d725e', '#a89e88', '#d8d0bc', '#f2ecdc', '#ffffff'];
+    // the points: the middle one tallest, the outer ones leaning out
+    [[-1, 0.62], [-0.52, 0.8], [0, 1], [0.52, 0.8], [1, 0.62]].forEach(([u, k], i) => { const h = (H - bh) * k, bw = Math.max(3, W * 0.2), cx = W / 2 + u * (W / 2 - bw / 2); for (let y = 0; y <= h; y++) { const v = y / h, w = Math.max(1, bw * (1 - v) ** 0.75 + (Math.abs(v - 0.62) < 0.07 && W > 24 ? 2 : 0)), x = cx + u * v * W * 0.07 - w / 2; for (let q = 0; q < Math.round(w); q++) { const s = q / Math.max(1, w - 1); p(x + q, by - y, 1, 1, B2[v > 0.93 ? 5 : s < 0.2 ? 4 : s < 0.55 ? 3 : s < 0.82 ? 2 : 1]); } } if (W > 24) { const r = Math.max(1, Math.round(W / 40)); p(cx + u * 0.18 * W * 0.07 * 5 - r - 0.5 + (i === 2 ? 0 : 0), by - h * 0.3 - r, r * 2 + 1, r * 2 + 1, '#1a0830'); p(cx + u * 0.18 * W * 0.07 * 5 - r - 0.5, by - h * 0.3 - r, r, r, '#9a5aff'); } });
+    // the band, rounded like a drum: lit on the left, dark on the right, with a rim above and below
+    for (let x = 0; x < W; x++) { const u = x / (W - 1), sag = Math.round(Math.sin(u * Math.PI) * H * 0.05), s = 1 - Math.abs(u - 0.32) * 1.25; for (let y = 0; y < bh - 1; y++) p(x, by + y + sag * 0 + 0, 1, 1, B2[y === 0 ? (s > 0.5 ? 5 : 3) : y === bh - 2 ? 1 : s > 0.75 ? 4 : s > 0.45 ? 3 : s > 0.2 ? 2 : 1]); p(x, by + bh - 1, 1, 1, B2[0]); }
+    if (bh >= 7) { const w = bh >= 13 ? 2 : 1, n = Math.floor((W * 0.36) / (4 * w)); for (let q = 0; q < n * 2; q++) { const k = q % n, x0 = q < n ? W * 0.07 + k * 4 * w : W * 0.61 + k * 4 * w, y0 = by + Math.round((bh - 4 * w) / 2) - 1, r = RUNES[q % 5]; for (let i = 0; i < 12; i++) if (r[i] === '1') p(x0 + (i % 3) * w, y0 + Math.floor(i / 3) * w, w, w, '#5a2a9a'); } }
+    // the outline
+    const im = g.getImageData(0, 0, c.width, c.height), D = im.data, on = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && D[(y * c.width + x) * 4 + 3] > 0, E2 = []; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (!on(x, y) && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) E2.push((y * c.width + x) * 4); E2.forEach((k) => { D[k] = 20; D[k + 1] = 10; D[k + 2] = 28; D[k + 3] = 255; }); g.putImageData(im, 0, 0); c.__noHD = true; return (PIC[n] = c); }
+  const disc = (g, x, y, r, col) => { g.fillStyle = col; for (let v = -Math.ceil(r); v <= r; v++) { const w = Math.sqrt(Math.max(0, r * r - v * v)); if (w >= 0.5) g.fillRect(Math.round(x - w), y + v, Math.round(w * 2), 1); } };
+  const headTop = (p) => p.y + p.h - p.h * (P.scale ? P.scale() : 1);
+  function drawCrown(g, ox, oy, part) { const n = SIZE, [W, H, R, F] = SZS[n - 1], t = performance.now() / 1000, c = pc(), x = Math.round(c.x + ox), bob = F ? Math.round(Math.sin(t * 2) * (F > 5 ? 2 : 1)) : 0, base = Math.round(headTop(P) + oy + 3 - F + bob), top = base - H;
+    if (part === 'back') { const cy = Math.round(base - H * 0.55); disc(g, x, cy, R + 1.5, '#4a2a80'); disc(g, x, cy, R, '#000000'); return; }
+    g.drawImage(paint(n), x - Math.round(W / 2) - 1, top - 1); const bh = Math.max(4, Math.round(H * 0.32)), r = Math.max(1, Math.round(W / 15)), b = Math.max(0, Math.sin(t * 6)) ** 4, hy = base - Math.round(bh / 2), hr = r + (b > 0.5 && r > 1 ? 1 : 0); g.save(); g.globalCompositeOperation = 'lighter'; { const q = g.createRadialGradient(x, hy, 0, x, hy, 6 + r * 3 + b * 5); q.addColorStop(0, 'rgba(255,60,90,' + (0.5 + b * 0.4) + ')'); q.addColorStop(1, 'rgba(255,60,90,0)'); g.fillStyle = q; const z = 6 + r * 3 + b * 5; g.fillRect(x - z, hy - z, z * 2, z * 2); } g.restore(); disc(g, x, hy, hr + 1, '#3a0814'); disc(g, x, hy, hr, b > 0.5 ? '#ff4a70' : '#c02040'); g.fillStyle = '#ffb0c0'; g.fillRect(x - Math.ceil(hr / 2), hy - Math.ceil(hr / 2), Math.max(1, Math.round(hr / 2)), Math.max(1, Math.round(hr / 2))); }
+
+  // thin cuts the blades leave in the air (Caleb 23:24), and shots they stop
+  const CUTS = []; function cutAt(x, y, a, L) { if (CUTS.length > 40) CUTS.shift(); CUTS.push({ x, y, a, L, t: performance.now() / 1000 }); }
+  function drawCuts(g, ox, oy) { const t = performance.now() / 1000; for (let i = CUTS.length - 1; i >= 0; i--) { const u = (t - CUTS[i].t) / 0.4; if (u > 1 || u < 0) { CUTS.splice(i, 1); continue; } const q = CUTS[i], c = Math.cos(q.a), k = Math.sin(q.a), l = q.L * Math.min(1, u * 8); g.save(); g.globalAlpha = 1 - u; [[u < 0.25 ? 4 : 3, '#9a5aff'], [u < 0.25 ? 2 : 1, '#ffffff']].forEach(([w, col]) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(q.x + ox - c * l, q.y + oy - k * l); g.lineTo(q.x + ox + c * l, q.y + oy + k * l); g.stroke(); }); g.restore(); } }
+
   // ---------------- the blades ----------------
   const B = []; for (let i = 0; i < N; i++) B.push({ i, st: 'orbit', t: 0, x: 0, y: 0, cd: Math.random() * 0.3, tr: [] });
   let spin = 0, pickT = 0;
   // (Caleb 2026-12-19) the ring floats above your head, wider, and the blades are larger
-  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2, top = P.y + P.h - P.h * (P.scale ? P.scale() : 1); return { x: c.x + Math.cos(a) * 30, y: top - 16 + Math.sin(a) * 7, a, front: Math.sin(a) > 0 }; };
+  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2, top = P.y + P.h - P.h * (P.scale ? P.scale() : 1); const [W, H, , F] = SZS[SIZE - 1], rx = Math.max(30, W * 0.5 + 20); return { x: c.x + Math.cos(a) * rx, y: top + 3 - F - H * 0.5 + Math.sin(a) * rx * 0.26, a, front: Math.sin(a) > 0 }; };
   const bUp = E.updateShots;
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
@@ -35,11 +58,13 @@
       if (pickT <= 0) { pickT = 0.09; const near = foes().filter((e) => { const q = ctr(e); return Math.hypot(q.x - c.x, q.y - c.y) < REACH + q.r; });
         if (near.length) { const e = near[(Math.random() * near.length) | 0], q = ctr(e), free = B.filter((b) => b.st === 'orbit' && b.cd <= 0).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
           if (free) { free.st = 'go'; free.t = 0; free.tgt = e; free.sx = free.x; free.sy = free.y; } } }
+      // (Caleb 23:24) they block shots for you: the nearest free blade cuts down any shot that comes close
+      (E.shots || []).forEach((q) => { if (q.owner !== 'e' || q.v4cut || q.warn > 0 || Math.hypot(q.x - c.x, q.y - c.y) > 62) return; const free = B.filter((b) => b.st === 'orbit' && b.cd <= 0).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (!free) return; q.v4cut = 1; q.life = 0; q.dmg = 0; cutAt(q.x, q.y, Math.atan2(q.vy, q.vx) + 1.2, 15); RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#c8a8ff', '#8a5ae0'], 8, 140, { kind: 'spark', life: 0.3 }); snd(); free.tr = [[free.x, free.y], [(free.x + q.x) / 2, (free.y + q.y) / 2]]; free.st = 'back'; free.t = 0; free.bx = q.x; free.by = q.y; free.x = q.x; free.y = q.y; });
       B.forEach((b) => { const o = ringAt(b, c); b.front = o.front; b.cd -= dt;
         if (b.st === 'orbit') { b.x = o.x; b.y = o.y; b.ang = o.a + Math.PI / 2; b.tr.length = 0; return; }
         b.tr.push([b.x, b.y]); if (b.tr.length > 8) b.tr.shift(); b.t += dt;
         if (b.st === 'go') { const q = b.tgt && !b.tgt.dead ? ctr(b.tgt) : { x: b.sx, y: b.sy }, u = Math.min(1, b.t / 0.16); const side = Math.sign(q.x - c.x) || 1, bow = Math.sin(u * Math.PI), nx = b.sx + (q.x - b.sx) * u + side * bow * 22, ny = b.sy + (q.y - b.sy) * u - bow * 18;   /* (Caleb 2026-12-20) the blade swings out round you, not through you */ b.ang = Math.atan2(ny - b.y, nx - b.x); b.x = nx; b.y = ny; b.front = true;
-          if (u >= 1) { if (b.tgt && !b.tgt.dead) { const n = Math.round(DMG * (P.dmgMul ? P.dmgMul() : 1) * (0.9 + Math.random() * 0.2)); E.damage(b.tgt, n, Math.sign(q.x - c.x) || 1, 2, Math.random() < 0.08, '#c8a8ff'); snd(); } b.st = 'back'; b.t = 0; b.bx = b.x; b.by = b.y; } }
+          if (u >= 1) { if (b.tgt && !b.tgt.dead) { const n = Math.round(DMG * (P.dmgMul ? P.dmgMul() : 1) * (0.9 + Math.random() * 0.2)); E.damage(b.tgt, n, Math.sign(q.x - c.x) || 1, 2, Math.random() < 0.08, '#c8a8ff'); snd(); cutAt(q.x, q.y, Math.random() * Math.PI, 16 + q.r); } b.st = 'back'; b.t = 0; b.bx = b.x; b.by = b.y; } }
         else { const u = Math.min(1, b.t / 0.22); { const side = Math.sign(b.bx - c.x) || 1, bow = Math.sin(u * Math.PI); b.x = b.bx + (o.x - b.bx) * u + side * bow * 22; b.y = b.by + (o.y - b.by) * u - bow * 18; } b.ang = Math.atan2(o.y - b.y, o.x - b.x) + Math.PI; if (u >= 1) { b.st = 'orbit'; b.cd = 0.35; } } });
       if (FX.light) FX.light(c.x, c.y - 10, 0.25, 0.15, 0.4);
     } catch (e) { /* next frame */ }
@@ -51,15 +76,13 @@
     for (let k = -4; k <= 5; k++) { g.fillStyle = k > 3 ? '#ffffff' : back ? '#5a3a8a' : k > 0 ? '#c8a8ff' : '#8a5ae0'; g.fillRect(x + dx * k, y + dy * k, 1, 1); if (k < 3 && k > -2) { g.fillStyle = back ? '#3a2260' : '#6a3ab0'; g.fillRect(Math.round(x + dx * k - dy), Math.round(y + dy * k + dx), 1, 1); } }
     g.fillStyle = '#d8d0bc'; g.fillRect(Math.round(x - dx * 5 - dy * 1.5), Math.round(y - dy * 5 + dx * 1.5), 1, 1); g.fillRect(Math.round(x - dx * 5 + dy * 1.5), Math.round(y - dy * 5 - dx * 1.5), 1, 1); g.globalAlpha = 1; }
   const bUnder = FX.drawUnder;
-  FX.drawUnder = function (g, cam) { try { if (wearing() && !P.dead) B.forEach((b) => { if (!b.front && b.st === 'orbit') blade(g, b.x - cam.x, b.y - cam.y, b.ang, true); }); } catch (e) { /* only a look */ } return bUnder.apply(this, arguments); };
+  FX.drawUnder = function (g, cam) { try { if (wearing() && !P.dead) drawCrown(g, -Math.round(cam.x), -Math.round(cam.y), 'back'); if (wearing() && !P.dead) B.forEach((b) => { if (!b.front && b.st === 'orbit') blade(g, b.x - cam.x, b.y - cam.y, b.ang, true); }); } catch (e) { /* only a look */ } return bUnder.apply(this, arguments); };
   // the crown itself, drawn on your cap (the game's own helmet is not drawn under it)
   const bDP = E.drawPlayer;
-  E.drawPlayer = function (g, cam, p) {
+  E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !wearing()) return bDP.apply(this, arguments);
     const keep = P.armor.head; P.armor.head = null; let r; try { r = bDP.apply(this, arguments); } finally { P.armor.head = keep; }
-    try { const c = pc(), h = P.h * (P.scale ? P.scale() : 1), x = Math.round(c.x - 5 - cam.x), y = Math.round(P.y + P.h - h - cam.y - 3), t = performance.now() / 1000, rr = (a, b, w, hh, col) => { g.fillStyle = col; g.fillRect(x + a, y + b, w, hh); };
-      rr(0, 0, 10, 2, '#d8d0bc'); rr(0, 1, 10, 1, '#a89e88'); [0, 2, 5, 7, 9].forEach((k, i) => { const hh = i === 2 ? 3 : i % 2 ? 2 : 1; rr(k, -hh, 1, hh, '#e8e0cc'); rr(k, -hh, 1, 1, '#ffffff'); });
-      const b = Math.max(0, Math.sin(t * 6)) ** 4; rr(4, 0, 2, 2, '#c02040'); rr(4, 0, 1, 1, b > 0.5 ? '#ffb0c0' : '#ff7090'); } catch (e) { /* only a look */ }
+    try { if (!opts || !opts.dead) drawCrown(g, -Math.round(cam.x), -Math.round(cam.y), 'front'); } catch (e) { /* only a look */ }
     return r;
   };
   const bOver = FX.drawOver;
@@ -69,8 +92,7 @@
         B.forEach((b) => { b.tr.forEach(([x, y], k) => { g.globalAlpha = (k + 1) / b.tr.length * 0.6; g.fillStyle = 'rgb(' + VIO + ')'; g.fillRect(Math.round(x + ox), Math.round(y + oy), 1, 1); }); });
         B.forEach((b) => { if (!b.front && b.st === 'orbit') return; const gr = g.createRadialGradient(b.x + ox, b.y + oy, 0, b.x + ox, b.y + oy, 7); gr.addColorStop(0, 'rgba(' + VIO + ',0.45)'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(b.x + ox - 7, b.y + oy - 7, 14, 14); });
         g.globalCompositeOperation = 'source-over'; B.forEach((b) => { if (!b.front && b.st === 'orbit') return; blade(g, b.x + ox, b.y + oy, b.ang, false); });
-        // the heart gem's glow
-        const c = pc(), h = P.h * (P.scale ? P.scale() : 1), t = performance.now() / 1000, bt = Math.max(0, Math.sin(t * 6)) ** 4, gx = c.x + ox, gy = P.y + P.h - h + oy - 2; g.globalCompositeOperation = 'lighter'; const g2 = g.createRadialGradient(gx, gy, 0, gx, gy, 5 + bt * 5); g2.addColorStop(0, 'rgba(255,60,90,' + (0.5 + bt * 0.4) + ')'); g2.addColorStop(1, 'rgba(255,60,90,0)'); g.fillStyle = g2; g.fillRect(gx - 10, gy - 10, 20, 20);
+        g.globalAlpha = 1; drawCuts(g, ox, oy);
         g.restore(); } } catch (e) { /* only a look */ }
     return r;
   };
@@ -82,5 +104,5 @@
   FX.drawOver = function (g, cam) { const r = bOver2.apply(this, arguments); if (!wearing() || P.dead) return r; g.save(); try { const t = performance.now() / 1000; g.globalCompositeOperation = 'lighter';
       foes().forEach((e) => { if (!weakNear(e)) return; const b = boxOf(e), x = Math.round(b.x + b.w / 2 - cam.x), y = Math.round(b.y - 6 - cam.y + Math.sin(t * 3 + b.x) * 1.2); g.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4); g.fillStyle = 'rgb(' + VIO + ')'; [[0, 0], [-1, -1], [1, -1], [-2, -2], [2, -2], [0, 2], [-1, 1], [1, 1], [-2, 0], [2, 0]].forEach(([dx, dy]) => g.fillRect(x + dx, y + dy, 1, 1)); });   /* a little downward chevron: weakened */
     } catch (e) { /* only a look */ } finally { g.restore(); } return r; };
-  RW.v4crown = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
+  RW.v4crown = { set size(n) { SIZE = Math.max(1, Math.min(4, n | 0)); }, get size() { return SIZE; }, give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
 })(window.RW);
