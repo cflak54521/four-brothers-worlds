@@ -7,7 +7,7 @@
 (function (RW) {
   'use strict';
   const cv = document.getElementById('game'); if (!cv) return; const g = cv.getContext('2d'), N = CanvasRenderingContext2D.prototype, G2 = CanvasGradient.prototype, TAU = Math.PI * 2;
-  let on = false, m = [1, 0, 0, 1, 0, 0], stack = [], subs = [], cur = null, pure = true, nr = 0;
+  let on = false, want = false, m = [1, 0, 0, 1, 0, 0], stack = [], subs = [], cur = null, pure = true, nr = 0;
   const n = {}; ['beginPath', 'rect', 'fill', 'stroke', 'fillRect', 'strokeRect', 'clip', 'drawImage', 'setTransform', 'createRadialGradient', 'createLinearGradient', 'save', 'restore'].forEach((k) => { n[k] = N[k].bind(g); });
   const axis = () => m[1] === 0 && m[2] === 0, X = (x, y) => m[0] * x + m[2] * y + m[4], Y = (x, y) => m[1] * x + m[3] * y + m[5], native = () => n.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
 
@@ -34,8 +34,9 @@
   function halo(draw) { const b = g.shadowBlur; if (!(b > 0)) return false; const c = rgba(String(g.shadowColor)); g.shadowBlur = 0; if (c && c[3] > 0 && !(g.shadowOffsetX || g.shadowOffsetY)) { const f = g.fillStyle, a = g.globalAlpha; g.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; [[0.75, 0.16], [0.35, 0.3]].forEach(([w, al]) => { g.globalAlpha = a * c[3] * al; draw(Math.max(1, Math.round(b * w))); }); g.fillStyle = f; g.globalAlpha = a; } return b; }
 
   // ---------------- the canvas's own commands ----------------
+  const SM = Object.getOwnPropertyDescriptor(N, 'imageSmoothingEnabled'), sm = (v) => SM.set.call(g, v);
   const O = {
-    save() { stack.push(m.slice()); n.save(); }, restore() { if (stack.length) m = stack.pop(); n.restore(); },
+    save() { const q = m.slice(); q.push(want); stack.push(q); n.save(); }, restore() { if (stack.length) { m = stack.pop(); want = m.pop(); } n.restore(); },
     translate(x, y) { m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; N.translate.call(g, x, y); },
     scale(x, y) { m[0] *= x; m[1] *= x; m[2] *= y; m[3] *= y; N.scale.call(g, x, y); },
     rotate(a) { const c = Math.cos(a), s = Math.sin(a), [A, B, C, D] = m; if (a) { m[0] = A * c + C * s; m[1] = B * c + D * s; m[2] = C * c - A * s; m[3] = D * c - B * s; } N.rotate.call(g, a); },
@@ -60,12 +61,13 @@
     createRadialGradient(a, b, c, d, e, f) { const gr = n.createRadialGradient(a, b, c, d, e, f); return on ? wrapG(gr, Math.max(c, f)) : gr; },
     createLinearGradient(a, b, c, d) { const gr = n.createLinearGradient(a, b, c, d); return on ? wrapG(gr, Math.hypot(c - a, d - b) / 2) : gr; },
     // a picture with a blurry shadow gets a flat outline of the shadow's colour
-    drawImage(im) { if (!on || !(g.shadowBlur > 0)) return n.drawImage.apply(null, arguments); const b = g.shadowBlur, a = arguments, F = 20000, al = g.globalAlpha, e = Math.max(1, Math.round(b / 7)); g.shadowBlur = 0; if (axis() && m[0] > 0) { const arg = Array.prototype.slice.call(a), k = arg.length > 6 ? 5 : 1; arg[k] -= F / m[0]; g.globalAlpha = al * 0.5; [[e, 0], [-e, 0], [0, e], [0, -e]].forEach(([x, y]) => { g.shadowOffsetX = F + x; g.shadowOffsetY = y; n.drawImage.apply(null, arg); }); g.globalAlpha = al; } g.shadowOffsetX = g.shadowOffsetY = 0; n.drawImage.apply(null, a); g.shadowBlur = b; },
+    drawImage(im) { if (on && want) { const a = arguments, k = a.length, dw = k > 5 ? a[7] : k > 3 ? a[3] : 0, sw = k > 5 ? a[3] : im.width; if (dw && Math.abs(dw * m[0]) + Math.abs(dw * m[1]) >= sw * 3) { sm(true); n.drawImage.apply(null, a); sm(false); return; } }   // a small sheet blown up a lot (the cave's light, mist): this one stays soft, or it would turn into big squares
+      if (!on || !(g.shadowBlur > 0)) return n.drawImage.apply(null, arguments); const b = g.shadowBlur, a = arguments, F = 20000, al = g.globalAlpha, e = Math.max(1, Math.round(b / 7)); g.shadowBlur = 0; if (axis() && m[0] > 0) { const arg = Array.prototype.slice.call(a), k = arg.length > 6 ? 5 : 1; arg[k] -= F / m[0]; g.globalAlpha = al * 0.5; [[e, 0], [-e, 0], [0, e], [0, -e]].forEach(([x, y]) => { g.shadowOffsetX = F + x; g.shadowOffsetY = y; n.drawImage.apply(null, arg); }); g.globalAlpha = al; } g.shadowOffsetX = g.shadowOffsetY = 0; n.drawImage.apply(null, a); g.shadowBlur = b; },
   };
   Object.keys(O).forEach((k) => { g[k] = O[k]; });
   // pictures are never smoothed in the pixel look
-  { const d = Object.getOwnPropertyDescriptor(N, 'imageSmoothingEnabled'); Object.defineProperty(g, 'imageSmoothingEnabled', { configurable: true, get() { return d.get.call(g); }, set(v) { d.set.call(g, on ? false : v); } });
-    const W = RW.world, b = W.drawBackdrop; W.drawBackdrop = function () { const was = on; on = !!(RW.v3pixMode && RW.v3pixMode()) && RW.v4px.use; if (on) { const t = g.getTransform(); m = [t.a, t.b, t.c, t.d, t.e, t.f]; if (stack.length > 200) stack = []; d.set.call(g, false); } else if (was) d.set.call(g, false); if (was !== on) O.beginPath(); return b.apply(this, arguments); }; }
+  { const d = SM; Object.defineProperty(g, 'imageSmoothingEnabled', { configurable: true, get() { return on ? want : d.get.call(g); }, set(v) { want = !!v; d.set.call(g, on ? false : v); } });
+    const W = RW.world, b = W.drawBackdrop; W.drawBackdrop = function () { const was = on; on = !!(RW.v3pixMode && RW.v3pixMode()) && RW.v4px.use; if (on) { const t = g.getTransform(); m = [t.a, t.b, t.c, t.d, t.e, t.f]; if (stack.length > 200) stack = []; want = false; d.set.call(g, false); } else if (was) d.set.call(g, false); if (was !== on) O.beginPath(); return b.apply(this, arguments); }; }
   // a picture made with soft edges, turned into whole pixels: its see-through part in k steps
   function hard(c, k) { const x = c.getContext('2d'), im = x.getImageData(0, 0, c.width, c.height), D = im.data; k = k || 1; for (let i = 3; i < D.length; i += 4) D[i] = Math.round(Math.round(D[i] / 255 * k) / k * 255); x.putImageData(im, 0, 0); return c; }
   RW.v4px = { use: true, hard, get on() { return on; } };

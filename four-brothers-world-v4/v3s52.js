@@ -21,6 +21,9 @@
   const reapply = () => { try { RW.v2hdApply && RW.v2hdApply(true); } catch (e) { /* ignore */ } };
   // particles
   if (RW.fx && RW.fx.burst) { const bB = RW.fx.burst; RW.fx.burst = function (x, y, cols, n) { if (PF.particles === 'off') return; if (PF.particles === 'fewer') { const a = Array.prototype.slice.call(arguments); a[3] = Math.max(1, Math.round((n || 1) * 0.35)); if (Math.random() < 0.3 && (n || 1) <= 3) return; return bB.apply(this, a); } return bB.apply(this, arguments); }; }
+  // (this site, Caleb 2026-12-21 23:10) Legendary effects, medium or low: fewer sparks from every legendary you hold, not only the sword and staff
+  const legCut = () => { if (PF.leg !== 'medium' && PF.leg !== 'low') return 1; const h = RW.player.held && RW.player.held(); return h && h.tier === 'legend' ? (PF.leg === 'low' ? 0.25 : 0.55) : 1; };
+  if (RW.fx && RW.fx.spawn) { const bS = RW.fx.spawn; RW.fx.spawn = function () { const k = legCut(); if (k < 1 && Math.random() > k) return; return bS.apply(this, arguments); }; }
   // glows: Simple drops faint extra lights
   if (RW.fx && RW.fx.light) { const bL = RW.fx.light; RW.fx.light = function (x, y, r, g, b) { if (PF.glows === 'simple' && (r || 0) + (g || 0) + (b || 0) < 0.12) return; /* (this site, Caleb 2026-12-19: Performance mode was too dark) only the faintest lights are skipped now */ return bL.apply(this, arguments); }; }
   // the F3 meter
