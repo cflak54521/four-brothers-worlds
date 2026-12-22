@@ -28,7 +28,7 @@
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
   const inBox = (e, x, y, pad) => { const b = boxOf(e, x, y); return x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad; };
-  function hurt(e, d) { const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, 2, c, '#ff5a6a'); }
+  function hurt(e, d) { const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); e.v4hrT = performance.now(); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, 2, c, '#ff5a6a'); }
   // ---------------- sounds ----------------
   const AU = RW.audio; let whir = null;
   // (this site, Caleb 2026-12-21 15:49) every Heartrender sound redone: wet slicing throws, meaty thunks on hits, a wet fleshy
@@ -95,10 +95,10 @@
   const HB = { on: false, k: 0, beat: 0, rings: [], release: 0, veins: null }, POOLS = [], SPLATS = [], BTRAIL = [];
   // (Caleb 2026-12-21) pixel blood that flows like the lava: drops fly and fall; where they land they join a grid of blood
   // that runs down, spreads, pools in low places and never goes into blocks; it darkens as it dries, and slows enemies in it
-  const BG = 3, BCELLS = new Map(), BMAX = 1400, DROPS = [];
+  const BG = 3, BCELLS = new Map(), BMAX = 2000, DROPS = [];
   const bsolid = (px, py) => { const F = RW.v3fine; if (F && F.on && F.cellSolid) { const C = TS / 3; return F.cellSolid(Math.floor(px / C), Math.floor(py / C)); } return WD.solid(Math.floor(px / TS), Math.floor(py / TS)); };
   const bkey = (gx, gy) => gx * 100003 + gy;
-  function bloodDrop(x, y, vx, vy) { if (DROPS.length < 500) DROPS.push({ x, y, vx, vy, t: 0 }); }
+  function bloodDrop(x, y, vx, vy) { if (DROPS.length < 800) DROPS.push({ x, y, vx, vy, t: 0 }); }
   function bloodStep(dt) {
     for (let i = DROPS.length - 1; i >= 0; i--) { const d = DROPS[i]; d.t += dt; d.vy += 900 * dt; const nx = d.x + d.vx * dt, ny = d.y + d.vy * dt;
       if (bsolid(nx, ny) || d.t > 3) { const gx = Math.round(d.x / BG), gy = Math.round(d.y / BG); if (BCELLS.size < BMAX && !BCELLS.has(bkey(gx, gy)) && !bsolid(gx * BG + 1, gy * BG + 1)) BCELLS.set(bkey(gx, gy), { gx, gy, t: 0, life: 9 + Math.random() * 4, dir: Math.random() < 0.5 ? -1 : 1 }); DROPS.splice(i, 1); continue; }
@@ -178,7 +178,7 @@
     bloodStep(dt);
     for (let i = POOLS.length - 1; i >= 0; i--) { const q = POOLS[i]; q.t += dt; if (q.t > 8) { POOLS.splice(i, 1); continue; } foes().forEach((e) => { const b = boxOf(e); if (b.x + b.w > q.x - q.r && b.x < q.x + q.r && Math.abs(b.y + b.h - q.y) < 10) { const k = (e.boss || E.boss === e) ? 0.9 : 0.55; e.vx = (e.vx || 0) * k; e.v4slowT = 0.2; } }); }   /* the pools slow enemies */
     for (let i = SPLATS.length - 1; i >= 0; i--) { SPLATS[i].t += dt; if (SPLATS[i].t > 12) SPLATS.splice(i, 1); }
-    HB.beat = Math.max(0, HB.beat - dt * 2.5); HB.release = Math.max(0, HB.release - dt * 2); for (let i = HB.rings.length - 1; i >= 0; i--) { HB.rings[i].t += dt; if (HB.rings[i].t > 0.9) HB.rings.splice(i, 1); } if (!ORB.on) HB.on = false;
+    HB.beat = Math.max(0, HB.beat - dt * 2.5); HB.release = Math.max(0, HB.release - dt * (RW.v4hg ? 1.3 : 2)); for (let i = HB.rings.length - 1; i >= 0; i--) { HB.rings[i].t += dt; if (HB.rings[i].t > 0.9) HB.rings.splice(i, 1); } if (!ORB.on) HB.on = false;
     for (let i = TR.length - 1; i >= 0; i--) { TR[i].t += dt; if (TR[i].t > 0.3) TR.splice(i, 1); }
     for (let i = AFT.length - 1; i >= 0; i--) { AFT[i].t += dt; if (AFT[i].t > 0.22) AFT.splice(i, 1); }
     whirSet(STARS.length > 0 || FANGS.length > 0 || ORB.on);

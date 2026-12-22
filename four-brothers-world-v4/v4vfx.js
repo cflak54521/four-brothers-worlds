@@ -102,7 +102,7 @@
         { const fy = floorBelow(x, y); if (fy != null && fy - y < 40) dust(x, fy, Math.round((big ? 10 : 4) * Math.max(0.5, S))); }
         if (!quick) { flash(x, y, th, big ? 1 : 0.6); if (FX.shake) FX.shake((big ? 3 : 1.2) * Math.min(1, S), 0.09); }
         if (crit && S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.2); FX.flashC = th.c[2]; }
-        if ((e.dead || e.hp <= 0) && !killSeen.has(e)) { killSeen.add(e);
+        if ((e.dead || e.hp <= 0) && !killSeen.has(e) && !(e.v4hrT && now - e.v4hrT < 250 && RW.v4hg)) {   /* (this site) the Heartrender's kills burst into blood instead, v4heartgore.js */ killSeen.add(e);
           sparks(x, y, th, Math.round(110 * S), 520 * Math.sqrt(S), 160); embers(x, y, th, Math.round(40 * S), 140); smoke(x, y, Math.round(14 * S)); debris(x, y, Math.round(18 * S)); { const fy = floorBelow(x, y); if (fy != null) dust(x, fy, Math.round(22 * Math.max(0.5, S))); } RIP.push({ x, y, r: 120 * Math.min(1.4, S), t: 0, d: 0.6 });
           if (th.k !== 'flame') ripple(x, y, { r: th.k === 'small' ? 50 : 80, d: 0.6, bend: true });
           flash(x, y, th, 1.5 * Math.min(1, S)); if (S > 1) { FX.flashA = Math.max(FX.flashA || 0, 0.3); FX.flashC = th.c[1]; } if (FX.shake) FX.shake(5 * Math.min(1, S), 0.3);
