@@ -15,7 +15,7 @@
   const ID = 'v4_runestaff', TS = RW.TILE || 16, VIO = '170,110,255', PALE = '#efe4ff', MID = '#b48aff', DEEP = '#6a30d0';
   const ORB_DMG = 200 /* (Caleb 2026-12-21 22:05) 3 bigger black orbs instead of 5, each stronger */, CAST_MANA = 4, PILLAR_DMG = 2600 /* used only if no charge; charged: 800 to 4000 */, PILLAR_MANA = 40, PILLAR_CD = 30 /* (Caleb 22:05) 30 s at full charge, less for a short one */, R10 = 5 * TS;
   R.item({ id: ID, name: 'Staff of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: ORB_DMG, spd: 0.25, knock: 3, reach: 20, tier: 'legend', v4own: true, v3glowc: '#9a6aff', icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary mage staff. Left click (hold): orbs of rune light that fly where you aim and curve onto enemies. Right click: a rune circle on the floor, then a pillar of void light (6 s). Uses mana.' });
+    desc: 'Legendary mage staff. Left click (hold): big black orbs that curve onto enemies and explode. Hold right click: a rune circle, then a black hole and a black beam that pulls enemies in (up to 30 s wait). Uses mana.' });
   // ---------------- the pictures ----------------
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
   const ICON = (() => { const c = mk(16, 16), g = c.ctx, p = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
