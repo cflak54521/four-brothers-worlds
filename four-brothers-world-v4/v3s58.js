@@ -135,7 +135,8 @@
   const bDraw = WD.drawWater;
   WD.drawWater = function (g, cam, vw, vh, time) {
     const r = bDraw.apply(this, arguments);
-    if (!F.on || !lv || (RW.v3zoom && RW.v3zoom.far())) return r;
+    if (WD.v4dry || !F.on || !lv ||   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
+      (RW.v3zoom && RW.v3zoom.far())) return r;
     const wc = WD.def.waterColor || [26, 92, 140], hi = '170,228,245', ox = -Math.round(cam.x), oy = -Math.round(cam.y);
     const tx0 = Math.floor(cam.x / TS) - 1, tx1 = Math.ceil((cam.x + vw) / TS) + 1, ty0 = Math.floor(cam.y / TS) - 1, ty1 = Math.ceil((cam.y + vh) / TS) + 1;
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;

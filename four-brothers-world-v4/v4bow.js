@@ -15,7 +15,7 @@
   const ID = 'v4_lastconst', TS = RW.TILE || 16, BLUE = '90,140,255', ICE = '#cfe0ff';
   const SHOT_DMG = 140, FULL_DMG = 2600, STAR_K = 0.18;
   R.item({ id: ID, name: 'The Last Constellation', kind: 'weapon', stack: 1, power: 1, dmg: SHOT_DMG, spd: 0.3, knock: 2, reach: 20, tier: 'legend', v4own: true, v3glowc: '#6a8aff', icon: { s: 'bow', a: '#1a2a6a', b: '#cfe0ff' },
-    desc: 'Legendary bow. Click for a shot of starlight. Hold to charge up to 3 s, then release a comet that pierces every enemy (stops at walls); every enemy it pierces calls down its own set of rods. Hold right click: shooting stars build a giant star bow in your hands, which shoots a random constellation.' });
+    desc: 'Legendary bow. Click, or hold to keep shooting: every arrow that hits calls three beams of light down from the sky. Hold right click: stars fly in and draw a giant bow made of the night sky. Let go to shoot a constellation that pierces everything and blows up where you aim. The giant bow needs 30 s to come back.' });
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.ctx = c.getContext('2d'); return c; };
   const px = (g, x, y, c, a) => { g.globalAlpha = a == null ? 1 : a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), 1, 1); g.globalAlpha = 1; };
   // the bow, drawn upright (string on the left, wings bowing right); 14 x 30
@@ -211,8 +211,8 @@
   let ON_PICK = null; const setPick = (i) => { if (i === pickI) return; pickI = i; try { localStorage.setItem('v4_consPick', pickI); } catch (er) { /* */ } snd('tick', 0.5); if (ON_PICK) ON_PICK(); };
   const WHEEL_ON = false;   /* (Caleb 2026-12-21) the constellation wheel is scratched: not shown, and scrolling works as normal again */
   window.addEventListener('wheel', (e) => { if (!WHEEL_ON || !holding() || !(RW.game && RW.game.playing) || (RW.ui && RW.ui.blocking && RW.ui.blocking())) return; e.preventDefault(); e.stopPropagation(); setPick((pickI + (e.deltaY > 0 ? 1 : ORDER.length - 1)) % ORDER.length); }, { capture: true, passive: false });   /* (Caleb) with the bow out, the scroll wheel picks the constellation (number keys still change the hotbar) */
-  const consCd = () => 15;   /* (Caleb 23:25) 15 s after a throw */
-  const CHARGE = 3;   /* (Caleb) 3 s to full; let go early for a weaker one */
+  const consCd = () => 30;   /* (Caleb 2026-12-21 20:25) "30 seconds, but much stronger" (it was 15) */
+  const CHARGE = 6;   /* (this site, Caleb 2026-12-21 20:25) "slower and more dramatic": it was 3 */     /* (Caleb) 3 s to full; let go early for a weaker one */
   const starR = (m) => Math.max(0.7, 2.6 - m * 0.45);   // brighter stars are bigger
   // a time warp for slow motion: every animation frame is told a slower clock for a moment
   let warp = { scale: 1, until: 0, v: null, last: null };
@@ -366,7 +366,7 @@
   const POWER = 5;
   // (Caleb 2026-12-21 16:2x) the held right click was doing 200k+ damage a second: "much much much weaker". About a twelfth,
   // and no more than 8 of its falling stars can hit the same enemy within 2 s.
-  const SBK = 0.2;   /* (Caleb 2026-12-21 19:27) "right click should be stronger": 2.5 times the 0.08 it was cut to */
+  const SBK = 0.6;   /* (Caleb 2026-12-21) cut to 0.08, then "right click should be stronger" (0.2), then "30 seconds, but much stronger" (three times that) */
   function sbCap(e) { const now = performance.now(); if (!e.__v4sbT || now - e.__v4sbT > 2000) { e.__v4sbT = now; e.__v4sbN = 0; } e.__v4sbN++; return e.__v4sbN > 8; }   /* (Caleb 23:25) five times stronger than before */
   let D = SHOT_DMG * 2;
   // stunned or frozen enemies skip their turn (the shield file uses the same one; only wrapped once)

@@ -410,7 +410,7 @@
 
   // ---------------- glowing water: a soft moving shimmer over the water of a biome that has it (Sunken Lagoon) ----------------
   if (WD.drawWater) { const bd = WD.drawWater; WD.drawWater = function (g, cam, vw, vh, time) {
-    const r = bd.apply(this, arguments);
+    const r = bd.apply(this, arguments); if (WD.v4dry) return r;   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     try { const m = WD.meta, list = m && m.v4biomes; if (list && WD.def && WD.def.id === 'rock') {
       const ox = -Math.round(cam.x), oy = -Math.round(cam.y), cw = vw, chh = vh, x0 = Math.floor(cam.x / TS) - 1, y0 = Math.floor(cam.y / TS) - 1, x1 = x0 + Math.ceil(cw / TS) + 2, y1 = y0 + Math.ceil(chh / TS) + 2;
       list.forEach((b) => { const d = B[b.id]; if (!d || !d.water || b.x + b.rx < x0 || b.x - b.rx > x1 || b.y + b.ry < y0 || b.y - b.ry > y1) return;
