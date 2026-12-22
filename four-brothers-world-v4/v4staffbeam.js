@@ -21,7 +21,8 @@
   // ---------------- what it does ----------------
   const holeY = (c) => c.y - HOLE; let duck = null;
   function quiet(on) { try { const A = RW.audio; if (!A || !A.ctx || !A.music) return; const t = A.ctx.currentTime; if (on && duck == null) { duck = A.music.gain.value; A.music.gain.setTargetAtTime(0.0001, t, 0.15); } else if (!on && duck != null) { A.music.gain.setTargetAtTime(duck, t, 0.8); duck = null; } } catch (e) { /* only a sound */ } }
-  function step(c, dt, hurt) { const k = c.kk != null ? c.kk : (c.ch || 0) / 9, H = half(k); if (c.charging) return;
+  function step(c, dt, hurt) { const k = c.kk != null ? c.kk : (c.ch || 0) / 9, H = half(k); { const end = c.end || 1.9, a = c.charging ? 0.5 * k : c.t > end ? cl(1 - (c.t - end) / 1.5, 0, 1) : 1; if (RW.fx.light) for (let i = -3; i <= 3; i++) for (let j = 0; j < 2; j++) RW.fx.light(c.x + i * 78, c.y - 24 - j * 84, 0.34 * a, 0.26 * a, 0.5 * a); }   // (Caleb 22:09) a faint purple light, so the blocks round it can be seen
+    if (c.charging) return;
     if (!c.hit) { c.fl = c.fl || []; if (!c.q1) { c.q1 = 1; quiet(true); }
       if (c.fl.length < (20 + 46 * k) * lv() && Math.random() < dt * 60) c.fl.push({ x: c.x + (Math.random() - 0.5) * (260 + 180 * k), y: (c.gy || c.y) - 2, vy: -8, s: 2 + Math.floor(Math.random() * 5), p: Math.random() * 9 });
       const left = 1.15 - c.t; foes().forEach((e) => { if (e.isBoss || e === E.boss || e.sp === 'v4_dummy') return; const q = ctr(e), dx = c.x - q.x; if (Math.abs(dx) < 220 && Math.abs(q.y - c.y) < 150) { e.__stun = Math.max(e.__stun || 0, 0.12); e.vy = 0; if (q.y > c.y - 62) e.y -= (16 + 26 * (1 - cl(left, 0, 1))) * dt; e.v4float = 1; } }); }
