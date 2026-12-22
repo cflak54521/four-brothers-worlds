@@ -113,8 +113,9 @@
   }
   // any whole-block change made the old way makes that block whole again
   { const bs = WD.setTile; WD.setTile = function (x, y, t) {
-    const r = bs.apply(this, arguments);
-    if (F.on && WD.inb(x, y)) { const i = y * WD.W + x; if (!F.internal && WD.sub[i]) { WD.sub[i] = 0; WD.sub2[i] = 0; queue(i); } changed(x, y); }
+    const old = WD.inb(x, y) ? TL()[WD.fg[y * WD.W + x]] : null; const r = bs.apply(this, arguments);
+    if (F.on && WD.inb(x, y)) { const i = y * WD.W + x; if (!F.internal && WD.sub[i]) { WD.sub[i] = 0; WD.sub2[i] = 0; queue(i); }
+      const now = TL()[WD.fg[i]]; if (F.internal && old && now && !old.solid && !now.solid && !WD.sub[i] && F.onChange) { try { F.onChange(x, y); } catch (e) { /* water only */ } } else changed(x, y); }   /* (this site, 12-22: lag) water turning to air or back changes no rock, so the rock round it isn't painted again */
     return r; }; }
   { const ba = WD.applyRemote; WD.applyRemote = function (i) {
     const r = ba.apply(this, arguments);
@@ -615,7 +616,7 @@
     if (!F.on || far() || !WD.sub) return bTiles.apply(this, arguments);
     const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
     const k0 = Math.floor(cam.x / CW), k1 = Math.floor((cam.x + vw) / CW), j0 = Math.floor(cam.y / CW), j1 = Math.floor((cam.y + vh) / CW);
-    budget = 6;   // at most a few new chunks a frame (the rest next frame)
+    budget = 3;   /* (this site, 12-22: lag) 3, not 6 */   // at most a few new chunks a frame (the rest next frame)
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) {
       const key = k + ',' + j; let c = chunks.get(key);

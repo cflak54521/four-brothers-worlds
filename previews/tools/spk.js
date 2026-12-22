@@ -1,0 +1,5 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// after a full slam in a real cave: does every spike stand on ground? (runs the slam several times in different spots)
+const s = require('fs').readFileSync('agcave.js', 'utf8'), i = s.indexOf(' await F.film('), j = s.indexOf("console.log('errors'", i);
+require('fs').writeFileSync('spk_run.js', s.slice(0, i) + ` console.log(await p.evaluate(() => { const P = RW.player, sol = RW.v4aegisApi.solid, out = []; for (let k = 0; k < 4; k++) { __setAim(130, 0); __step(40, 25); __btn(2, true); __step(150, 25); __btn(2, false); let n = 0; while (!RW.v4ag.dbg().SPIKE && n++ < 300) __step(1, 25); const r = []; for (const w of [6, 14, 30, 60]) { __step(w, 16.667); const L = RW.v4ag.spikeList().filter((q) => q.t > 0); r.push(L.length + ' up, ' + L.filter((q) => ![-4, 0, 4].some((d) => sol(q.x + d, q.y + 2))).length + ' in the air'); } out.push(r.join(' | ')); __step(300, 25); __setAim(k % 2 ? -150 : 150, 0); __btn(0, true); __step(2, 25); __btn(0, false); __step(120, 25); } return out; })); ` + s.slice(j));
+require('./spk_run.js');

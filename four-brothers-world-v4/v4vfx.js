@@ -296,11 +296,14 @@
     if (branch) for (let b = 0; b < 2; b++) { const [bx, by] = pts[2 + b * 2]; bolt(g, bx, by, bx + (rnd() - 0.5) * 30, by + rnd() * 20, rnd(), rgb, a * 0.6, false); } }
   const blooms = {}; function BLOOM(rgb) { if (blooms[rgb]) return blooms[rgb]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.15, 'rgba(' + rgb + ',0.7)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (blooms[rgb] = c); }
   // heat shimmer: the picture already drawn is shifted in thin rows, a little, so the air seems to ripple
+  // (this site, 12-22: "it lags") the screen is copied once and the rows are cut from that copy; before, every row copied the whole screen
+  let SHC = null; const snap = (cv, x, y, w, h) => { if (!SHC) { SHC = document.createElement('canvas'); } if (SHC.width !== cv.width || SHC.height !== cv.height) { SHC.width = cv.width; SHC.height = cv.height; } const k = SHC.getContext('2d'); x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y)); w = Math.min(cv.width - x, Math.ceil(w) + 1); h = Math.min(cv.height - y, Math.ceil(h) + 1); if (w < 1 || h < 1) return null; k.globalCompositeOperation = 'copy'; k.imageSmoothingEnabled = false; k.save(); k.beginPath(); k.rect(x, y, w, h); k.clip(); k.drawImage(cv, x, y, w, h, x, y, w, h); k.restore(); return SHC; };
+  RW.v4snap = snap;
   function shimmer(g, x, y, w, h, amp, t) { const cw = g.canvas.width, ch = g.canvas.height; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (x + w < 0 || y + h < 0 || x > cw || y > ch) return;
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cw, x + w), y1 = Math.min(ch, y + h); if (x1 - x0 < 4 || y1 - y0 < 4) return;
     const tr = g.getTransform ? g.getTransform() : null; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85;
     const sx = tr ? tr.a : 1, sy = tr ? tr.d : 1, ex = tr ? tr.e : 0, ey = tr ? tr.f : 0;
-    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(g.canvas, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
+    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; const src = snap(g.canvas, x0 * sx + ex, y0 * sy + ey, (x1 - x0) * sx, (y1 - y0) * sy); if (!src) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(src, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
