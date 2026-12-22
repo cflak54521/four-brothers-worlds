@@ -93,7 +93,7 @@
   const GHOST = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(190,140,255,0.75)'; c.ctx.fillRect(0, 0, N, N); return c; })();
 
   const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand (old size)
-  const SZ = 248, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body; (2026-12-20) bigger and longer still; (2026-12-21 21:05) twice as big again (it was 124), and it reaches twice as far
+  const SZ = 208 /* (this site, Caleb 12-22 15:29) a little smaller, it was 248 */, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body; (2026-12-20) bigger and longer still; (2026-12-21 21:05) twice as big again (it was 124), and it reaches twice as far
   const RUNF = 42; const HELD_LF = [];   // the stream of runes, one loop (frames of 2 px each); (this site) each frame is painted when it is first shown
   // twice the picture first, with clean pixel edges (each pixel looks at its neighbours), so the giant sword stays sharp
   const twice = (src) => { const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), o = mk(w * 2, h * 2), im = o.ctx.createImageData(w * 2, h * 2), q = new Uint32Array(im.data.buffer), at = (x, y) => p[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y), a = at(x, y - 1), b = at(x + 1, y), l = at(x - 1, y), e = at(x, y + 1), k = y * 2 * w * 2 + x * 2, df = a !== e && l !== b; q[k] = df && l === a ? a : c; q[k + 1] = df && a === b ? b : c; q[k + w * 2] = df && l === e ? l : c; q[k + w * 2 + 1] = df && e === b ? b : c; } o.ctx.putImageData(im, 0, 0); return o; };
@@ -292,8 +292,8 @@
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
     fastT -= dt;
-    if (noCharge) { if (!(on && I.act('use'))) noCharge = false; }
-    else if (RW.v4sw && RW.v4sw.dash) { /* (this site, Caleb 23:24) right click is the dash now; a blink of waiting, so pressing both buttons is still a parry */ if (on && I.act('use')) { I.__v4eat = true; if (!useDone && !I.act('attack')) { useT += dt; if (useT > 0.06) { useDone = true; RW.v4sw.dash(); } } } else { if (on && useT > 0 && !useDone) RW.v4sw.dash(); useT = 0; useDone = false; } }
+    if (noCharge) { if (RW.v4sw && RW.v4sw.cancel) RW.v4sw.cancel(); if (!(on && I.act('use'))) noCharge = false; }
+    else if (RW.v4sw && RW.v4sw.dash) { /* (this site, Caleb 23:24) right click is the dash now; a blink of waiting, so pressing both buttons is still a parry */ /* (Caleb 12-22 15:20) hold it to charge */ if (on && I.act('use')) { I.__v4eat = true; if (I.act('attack')) { RW.v4sw.cancel(); useT = -9; } else { useT += dt; if (useT > 0.06) RW.v4sw.hold(dt); } } else { if (on && useT > 0) { if (RW.v4sw.charging) RW.v4sw.release(); else if (useT <= 0.06) RW.v4sw.dash(0); } else RW.v4sw.cancel(); useT = 0; } }
     else if (on && I.act('use')) { I.__v4eat = true; zenT -= dt; if (zenT <= 0) { zenT += fastT > 0 ? 0.05 : 0.09; zen(); } }
     else zenT = 0;
     if (!holding()) { charge = 0; flashed = false; }
@@ -400,10 +400,12 @@
     try { draw(g, -Math.round(cam.x), -Math.round(cam.y)); } catch (e) { /* only a look */ }
     return r;
   };
+  // (this site, 12-22: lag) each floating rune with its halo is painted once
+  const RPIC = {}, runePic = (ch) => { if (RPIC[ch]) return RPIC[ch]; const c = mk(28, 28), k = c.ctx; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = 'bold 11px serif'; const put = (x, y, col, a) => { const t = mk(28, 28), q = t.ctx; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = k.font; q.fillStyle = col; q.fillText(ch, 14, 14); if (RW.v4px) RW.v4px.hard(t, 1); k.globalAlpha = a; k.drawImage(t, x, y); }; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y]) => put(x, y, '#b88cff', 0.5)); put(0, 0, '#e1cdff', 1); c.__noHD = true; return (RPIC[ch] = c); };
   function draw(g, ox, oy) {
-    if (RUNEFX.length) { const now = performance.now(); g.save(); g.globalCompositeOperation = 'lighter'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 11px serif'; g.shadowColor = '#b88cff'; g.shadowBlur = 8;
+    if (RUNEFX.length) { const now = performance.now(); g.save(); g.globalCompositeOperation = 'lighter';
       for (let i = RUNEFX.length - 1; i >= 0; i--) { const r = RUNEFX[i]; if (!r.b) r.b = now; const a = (now - r.b) / 1000; if (a > 0.9) { RUNEFX.splice(i, 1); continue; }
-        const al = a < 0.12 ? a / 0.12 : 1 - (a - 0.12) / 0.78; g.fillStyle = 'rgba(225,205,255,' + al.toFixed(3) + ')'; g.fillText(r.ch, r.x + ox, r.y + r.vy * a + oy); }
+        const al = a < 0.12 ? a / 0.12 : 1 - (a - 0.12) / 0.78; g.globalAlpha = al; g.drawImage(runePic(r.ch), Math.round(r.x + ox) - 14, Math.round(r.y + r.vy * a + oy) - 14); }
       g.restore(); }
     if (parryT > 0 && holding() && RW.v4sw) RW.v4sw.shield(g, ox, oy, parryT); else if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
     if (!FXS.length && !(charge > 0)) return;
@@ -427,7 +429,7 @@
             if (q % 4 === 2) star(g, px + ox, py + oy, 2.5, tw); }
           g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 7; g.beginPath(); g.arc(x + ox, y + oy, SZ * 0.5, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
-        { const fr = heldAt(Math.floor(performance.now() / 110) % RUNF); g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 12; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
+        { const fr = heldAt(Math.floor(performance.now() / 110) % RUNF); g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.drawImage(glowed(Math.floor(performance.now() / 110) % RUNF), -SZ / 2 - GP, -SZ / 2 - GP);   /* (this site, 12-22: lag) its halo is painted once */ g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
       if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = (f.big ? 40 : 22) * (1 - kk * 0.5) * (f.z ? 1.1 : 0.85)   /* (Caleb) wide enough to read as a blade of light */, ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy, A = 1 - kk, bow = W * 1.3;
         // (Caleb 15:01) a 3D X: each cut is a ribbon of light that twists as it goes (its lit front and darker back both show),
         // thicker in the middle, with a bright bevelled edge on top and a soft shadow under it; the second cut passes in front

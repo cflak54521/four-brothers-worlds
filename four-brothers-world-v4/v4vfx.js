@@ -79,15 +79,16 @@
       const k = (o.pull ? -1 : 1) * pw * (1 - dd / q.r * 0.5); e.vx = (e.vx || 0) + dx / dd * k; e.vy = (e.vy || 0) + dy / dd * k - (o.pull ? 0 : 120); }); }
     return q; }
   RW.v4ripple = ripple;
+  let BENT = 0;   /* (this site, 12-22: lag) the air bends for the 3 newest ripples at most */
   function drawRipples(g, cam, t) { const ox = -cam.x, oy = -cam.y;
-    CLR.forEach((q) => { const a = Math.min(1, q.t / q.d), e = 1 - (1 - a) * (1 - a), rr = q.r * (0.1 + 0.9 * e), k = 1 - a, x = q.x + ox, y = q.y + oy; if (rr < 2) return;
+    CLR.slice().reverse().forEach((q) => { const a = Math.min(1, q.t / q.d), e = 1 - (1 - a) * (1 - a), rr = q.r * (0.1 + 0.9 * e), k = 1 - a, x = q.x + ox, y = q.y + oy; if (rr < 2) return;
       const path = () => { g.beginPath(); if (q.shape === 'floor') g.ellipse(x, y, rr, rr * 0.22, 0, Math.PI, 0); else if (q.shape === 'cone') g.arc(x, y, rr, q.a - 0.7, q.a + 0.7); else g.arc(x, y, rr, 0, Math.PI * 2); };
       g.save(); g.lineCap = 'round';
       g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(0,0,0,' + (0.18 * k * q.w).toFixed(3) + ')'; g.lineWidth = 3; g.save(); g.translate(0, 0); const r0 = rr; rr > 4 && (g.beginPath(), q.shape === 'floor' ? g.ellipse(x, y, r0 - 3, (r0 - 3) * 0.22, 0, Math.PI, 0) : q.shape === 'cone' ? g.arc(x, y, r0 - 3, q.a - 0.7, q.a + 0.7) : g.arc(x, y, r0 - 3, 0, Math.PI * 2), g.stroke()); g.restore();
       g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(235,245,255,' + (0.45 * k * q.w).toFixed(3) + ')'; g.lineWidth = 1.5; path(); g.stroke();
       g.strokeStyle = 'rgba(235,245,255,' + (0.12 * k * q.w).toFixed(3) + ')'; g.lineWidth = 5; path(); g.stroke();
       g.restore();
-      if (q.bend && shimmerOn() && k > 0.1) { const hh = q.shape === 'floor' ? rr * 0.3 : rr; shimmer(g, x - rr, y - hh, rr * 2, q.shape === 'floor' ? hh : hh * 2, 1.8 * k, t); } }); }
+      if (q.bend && shimmerOn() && k > 0.1 && ++BENT <= 3) { const hh = q.shape === 'floor' ? rr * 0.3 : rr; shimmer(g, x - rr, y - hh, rr * 2, q.shape === 'floor' ? hh : hh * 2, 1.8 * k, t); } }); }
   // ---------------- every hit, every kill ----------------
   let lastHit = 0; const bDmg = E.damage;
   E.damage = function (e, n, dir, kn, crit) {
@@ -297,20 +298,21 @@
   const blooms = {}; function BLOOM(rgb) { if (blooms[rgb]) return blooms[rgb]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.15, 'rgba(' + rgb + ',0.7)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (blooms[rgb] = c); }
   // heat shimmer: the picture already drawn is shifted in thin rows, a little, so the air seems to ripple
   // (this site, 12-22: "it lags") the screen is copied once and the rows are cut from that copy; before, every row copied the whole screen
+  let SHF = null;   /* the copy all of this frame's wobbles share */
   let SHC = null; const snap = (cv, x, y, w, h) => { if (!SHC) { SHC = document.createElement('canvas'); } if (SHC.width !== cv.width || SHC.height !== cv.height) { SHC.width = cv.width; SHC.height = cv.height; } const k = SHC.getContext('2d'); x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y)); w = Math.min(cv.width - x, Math.ceil(w) + 1); h = Math.min(cv.height - y, Math.ceil(h) + 1); if (w < 1 || h < 1) return null; k.globalCompositeOperation = 'copy'; k.imageSmoothingEnabled = false; k.save(); k.beginPath(); k.rect(x, y, w, h); k.clip(); k.drawImage(cv, x, y, w, h, x, y, w, h); k.restore(); return SHC; };
   RW.v4snap = snap;
   function shimmer(g, x, y, w, h, amp, t) { const cw = g.canvas.width, ch = g.canvas.height; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (x + w < 0 || y + h < 0 || x > cw || y > ch) return;
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cw, x + w), y1 = Math.min(ch, y + h); if (x1 - x0 < 4 || y1 - y0 < 4) return;
     const tr = g.getTransform ? g.getTransform() : null; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85;
     const sx = tr ? tr.a : 1, sy = tr ? tr.d : 1, ex = tr ? tr.e : 0, ey = tr ? tr.f : 0;
-    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; const src = snap(g.canvas, x0 * sx + ex, y0 * sy + ey, (x1 - x0) * sx, (y1 - y0) * sy); if (!src) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(src, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
+    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; const src = SHF || (SHF = snap(g.canvas, 0, 0, cw, ch)); if (!src) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(src, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);
     try { extrasOver(g, cam); } catch (e) { /* only a look */ }
     try { const th = theme(), t = performance.now() / 1000, ox = -cam.x, oy = -cam.y;
-      try { drawRipples(g, cam, t); } catch (e) { /* only a look */ }
-      if (shimmerOn()) RIP.slice(0, 3).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
+      SHF = null; BENT = 0; try { drawRipples(g, cam, t); } catch (e) { /* only a look */ }
+      if (shimmerOn() && BENT < 3) RIP.slice(-2).forEach((q) => { const a = q.t / q.d, rr = q.r * (0.2 + 0.8 * a); shimmer(g, q.x + ox - rr, q.y + oy - rr, rr * 2, rr * 2, 2.2 * (1 - a), t); });
       if (th && th.s > 1 && !P.dead && shimmerOn() && !(RW.v4arena && RW.v4arena.inside())) shimmer(g, P.x + ox - 8, P.y + oy - 26, P.w + 16, 26, 0.9, t);   // heat rising above you (this site: not in the arena, where it looks like shaking)
       g.save(); g.globalCompositeOperation = 'source-over'; DUST.forEach((q) => { const a = Math.min(1, q.l / q.m) * 0.35; g.globalAlpha = a; g.fillStyle = '#8a8070'; g.beginPath(); g.arc(q.x + ox, q.y + oy, q.r, 0, Math.PI * 2); g.fill(); }); g.restore(); g.globalAlpha = 1;
       g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';

@@ -25,20 +25,22 @@
       if (!this.canvas || this.canvas.id !== 'game' || maxW != null || typeof this.fillStyle !== 'string' || !on() || !Number.isFinite(x) || !Number.isFinite(y)) return bFill.apply(this, arguments);
       const s = String(txt); if (!s) return;
       const m = this.getTransform(), sc = Math.max(1, Math.hypot(m.a, m.b)), al = this.textAlign, bl = this.textBaseline;
-      const key = this.font + '|' + this.fillStyle + '|' + s + '|' + sc.toFixed(2) + '|' + al + '|' + bl + '|' + this.direction;
+      // (this site, 12-22: lag) text that fades: the letters are painted once and only drawn fainter, not painted again for every step of the fade
+      const fa = /^rgba\((\d+, \d+, \d+), ([\d.]+)\)$/.exec(this.fillStyle), col = fa ? 'rgb(' + fa[1] + ')' : this.fillStyle, ga = this.globalAlpha;
+      const key = this.font + '|' + col + '|' + s + '|' + sc.toFixed(2) + '|' + al + '|' + bl + '|' + this.direction;
       let it = CACHE.get(key);
       if (!it) {
         const mt = this.measureText(s), fpx = parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [0, 12])[1]) || 12, pad = 3;
         const asc = mt.actualBoundingBoxAscent || fpx, desc = mt.actualBoundingBoxDescent || fpx * 0.3, left = mt.actualBoundingBoxLeft || 0, right = mt.actualBoundingBoxRight || mt.width;
         const w = Math.ceil((left + right + pad * 2) * sc), h = Math.ceil((asc + desc + pad * 2) * sc), c = mk(w, h), g = c.getContext('2d');
-        g.scale(sc, sc); g.font = this.font; g.fillStyle = this.fillStyle; g.textAlign = al; g.textBaseline = bl; g.direction = this.direction;
+        g.scale(sc, sc); g.font = this.font; g.fillStyle = col; g.textAlign = al; g.textBaseline = bl; g.direction = this.direction;
         bFill.call(g, s, left + pad, asc + pad);
         const d = g.getImageData(0, 0, w, h), D = d.data; for (let i = 3; i < D.length; i += 4) D[i] = D[i] >= 110 ? 255 : 0;   // every pixel fully on or off
         g.putImageData(d, 0, 0);
         it = { c, ox: left + pad, oy: asc + pad, sc }; CACHE.set(key, it); if (CACHE.size > 600) CACHE.delete(CACHE.keys().next().value);
       }
       const sm = this.imageSmoothingEnabled; this.imageSmoothingEnabled = false;
-      this.drawImage(it.c, x - it.ox, y - it.oy, it.c.width / it.sc, it.c.height / it.sc);
+      if (fa) this.globalAlpha = ga * +fa[2]; this.drawImage(it.c, x - it.ox, y - it.oy, it.c.width / it.sc, it.c.height / it.sc); if (fa) this.globalAlpha = ga;
       this.imageSmoothingEnabled = sm;
     } catch (e) { try { return bFill.apply(this, arguments); } catch (e2) { /* only a look */ } }
   };

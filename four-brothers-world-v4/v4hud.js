@@ -180,13 +180,15 @@
     mpC.style.right = 'auto'; mpC.style.left = Math.round(58.5 * CS - mpC.offsetWidth / 2) + 'px'; mpC.style.bottom = Math.round(19.5 * CS - mpC.offsetHeight / 2) + 'px';
     return true;
   }
-  let lt = performance.now(), pt = 0;
+  // (this site, 12-22: lag) the gems are painted 25 times a second, not on every frame, and their place is checked twice a second: this cost 5 ms on every frame of the game
+  let lt = performance.now(), pt = 0, plT = 9, was = false;
   function frame(now) {
-    const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt;
-    const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering);
+    if (now - lt < 38 && now >= lt) { requestAnimationFrame(frame); return; }
+    const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt; plT += dt;
+    const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering); if (on !== was) { was = on; plT = 9; }
     const magic = on && P.spells && P.spells.length > 0;
     hpC.style.display = corner.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
-    if (on && place()) {
+    if (on && (plT < 0.5 || (place() && ((plT = 0), true)))) {
       const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0); hurt(st.hp, hp); tickS(st.hp, dt);
       const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
       const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
