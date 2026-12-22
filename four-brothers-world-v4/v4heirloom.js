@@ -287,7 +287,8 @@
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
     if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.6; parryCd = 1.2;   /* (Caleb 2026-12-21 15:50) easier to parry: 0.6 s window (was 0.35), 1.2 s wait (was 2.5) */ charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
-    parryT -= dt; parryCd -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
+    { const w = parryCd > 0; parryCd -= dt; if (w && parryCd <= 0 && holding() && RW.v4sw) RW.v4sw.ready(); }   /* (this site) a glint when you can parry again */
+    parryT -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
     fastT -= dt;
@@ -308,7 +309,7 @@
       foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
       slowT = 0.6; fastT = 1.5; noCharge = false;   // for 1.5 s the Zenith swords come twice as fast
       // (Caleb 2026-12-21) grander: time slows a moment, a huge counter-slash toward the mouse, rings of light, a big sound
-      try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
+      try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(src); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
         const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
         FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
         foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;

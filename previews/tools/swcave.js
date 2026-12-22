@@ -1,4 +1,3 @@
-// © 2026 Isaac Flake. All Rights Reserved.
 const { open } = require('./sitegame.js'), F = require('./film.js');
 (async () => { const G = await open({ width: 1920, height: 1080 }); const p = G.p;
  await p.waitForFunction(() => window.RW && RW.world && RW.world.fg && !(window.V4Load && V4Load.covering), null, { timeout: 90000 }); await p.waitForTimeout(1500);
