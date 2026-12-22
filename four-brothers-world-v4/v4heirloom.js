@@ -93,16 +93,19 @@
   const GHOST = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(190,140,255,0.75)'; c.ctx.fillRect(0, 0, N, N); return c; })();
 
   const HELD_S = shrink(HELD, 46, 46); HELD_S.__noHD = true;   // in the hand (old size)
-  const SZ = 124, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body; (2026-12-20) bigger and longer still
-  const RUNF = 42; const HELD_LF = Array.from({ length: RUNF }, (_, k) => k).map((k) => { const c = shrink(diag(128, 0.84, true, DETAIL(k)), SZ, SZ); c.__noHD = true; return c; });   // the stream of runes, one loop (frames of 2 px each)
-  const HELD_L = HELD_LF[0];
+  const SZ = 248, HX = 0.44 - 0.14 * SZ, HY = -0.44 - 0.86 * SZ;   // (Caleb 2026-12-18) twice as large, the grip on the body; (2026-12-20) bigger and longer still; (2026-12-21 21:05) twice as big again (it was 124), and it reaches twice as far
+  const RUNF = 42; const HELD_LF = [];   // the stream of runes, one loop (frames of 2 px each); (this site) each frame is painted when it is first shown
+  // twice the picture first, with clean pixel edges (each pixel looks at its neighbours), so the giant sword stays sharp
+  const twice = (src) => { const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), o = mk(w * 2, h * 2), im = o.ctx.createImageData(w * 2, h * 2), q = new Uint32Array(im.data.buffer), at = (x, y) => p[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y), a = at(x, y - 1), b = at(x + 1, y), l = at(x - 1, y), e = at(x, y + 1), k = y * 2 * w * 2 + x * 2, df = a !== e && l !== b; q[k] = df && l === a ? a : c; q[k + 1] = df && a === b ? b : c; q[k + w * 2] = df && l === e ? l : c; q[k + w * 2 + 1] = df && e === b ? b : c; } o.ctx.putImageData(im, 0, 0); return o; };
+  const heldAt = (k) => { if (HELD_LF[k]) return HELD_LF[k]; const src = twice(DETAIL(k)), c = mk(SZ, SZ), z = 0.84 * SZ / 128 / 2; c.ctx.imageSmoothingEnabled = true; c.ctx.imageSmoothingQuality = 'high'; c.ctx.translate(SZ * 0.14, SZ * 0.86); c.ctx.rotate(Math.PI / 4); c.ctx.scale(z, z); c.ctx.translate(-PX * 2, -PY * 2); c.ctx.drawImage(src, 0, 0); src.width = src.height = 0; c.__noHD = true; return (HELD_LF[k] = c); };
+  const HELD_L = heldAt(0);
   const UP_S = shrink(UP, 48, 48); UP_S.__noHD = true;          // thrown
   const GHOST_S = shrink(GHOST, 48, 48); GHOST_S.__noHD = true; // ghost swords
   const GHOST_B = (() => { const c = mk(N, N); c.ctx.drawImage(UP, 0, 0); c.ctx.globalCompositeOperation = 'source-atop'; c.ctx.fillStyle = 'rgba(50,70,210,0.8)'; c.ctx.fillRect(0, 0, N, N); return shrink(c, 48, 48); })();   // deep blue afterimages
 
   // ---------------- the item ----------------
   R.item({ id: ID, name: 'Heirloom of the Drowned King', kind: 'weapon', stack: 1, power: 1, dmg: 230, spd: 0.34, knock: 8, reach: 46, tier: 'legend', v4own: true, v3glowc: GLOW, icon: { s: 'sword', a: '#7a5ad8', b: '#16121e' },
-    desc: 'Legendary. 230 damage, fast, strong knockback. Left click: a four-part combo aimed at the mouse (a rising slash, a wide circle swing, a heavy overhead chop that shakes the ground, then a throw on a starlight chain). Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry. Its hits heal you a little.' });
+    desc: 'Legendary. 230 damage, huge and heavy. Left click: a four-part combo aimed at the mouse (a rising slash, a wide circle swing, a black X that flies forward and splits the ground, then a throw on a starlight chain). The first two swings cut the air, and the cut snaps shut. Hold right click for a stream of ghost swords like the Zenith; they loop out to the mouse and back. Press both mouse buttons together to parry; your next swing hits three times as hard. Its hits heal you a little.' });
   const baseIcon = A.icon;
   A.icon = function (id) { if (id === ID) { if (A.icons) A.icons[ID] = SMALL; return SMALL; } return baseIcon.apply(this, arguments); };
   if (A.icons) A.icons[ID] = SMALL;
@@ -115,7 +118,7 @@
   const ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   let healPool = 0;
   function hurt(e, d, kn) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
-    E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 5, c, GLOW); healPool += n * 0.05;
+    e.v4swT = performance.now(); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 5, c, GLOW); healPool += n * 0.05;
     // (Caleb) a slash mark across the enemy and a small star burst
     const q = ctr(e); FXS.push({ k: 'slash', t: 0, d: 0.2, x: q.x, y: q.y, a: Math.random() * Math.PI, L: 10 + q.r }); FXS.push({ k: 'pop', t: 0, d: 0.35, x: q.x, y: q.y, s: Math.random() * 6 }); }
   const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -162,10 +165,11 @@
       xcut = combo === 2;   /* (Caleb 2026-12-21) the X cross-slash every time, on the ground too */
       if (combo === 2 && !xcut) { P.swingT = P.swingDur = P.swingDur * 1.25; P.vx += (P.face || 1) * 60; chopDone = false; }   // 3: the heavy overhead chop
       if (xcut) { P.swingT = P.swingDur = P.swingDur * 1.15; chopDone = true; xHalf = false; xMark(0); }   // 3 in the air: an X, two quick cuts (down, then up)
+      if (combo < 3) P.swingT = P.swingDur = P.swingDur * 1.6;   /* (Caleb 2026-12-21 21:05, 21:45) a sword this big: slower and heavier */ RW.v4sw && RW.v4sw.start(combo, P.swingDur);
       aimOff = aimFor(combo);   // (Caleb) each swing is centred on the mouse
-      snd(combo === 1 || combo === 2 ? 'whoosh' : 'swish');
+      if (combo === 3 || !RW.v4sw) snd('swish');   /* (this site) the swings have their own sounds in v4sword.js */
       if (combo === 1) { P.vx += (P.face || 1) * 90;   /* 2: the wide spin */   /* (Caleb) a small step forward */ P.swingT = P.swingDur = P.swingDur * 1.35; /* (Caleb 2026-12-18) no ring, no needles, no bolts any more */ }
-      if (combo === 3) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.75, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
+      if (combo === 3) { const m = RW.mouseWorld ? RW.mouseWorld() : { x: pc().x + P.face * 150, y: pc().y }, c = pc(), a = Math.atan2(m.y - (c.y - 6), m.x - c.x); FXS.push({ k: 'throw', t: 0, d: 0.95, a, hits: new Map(), chainT: 0 }); P.swingT = P.swingDur = 0.25; RW.audio && RW.audio.sfx('swing'); }
     }
     return r;
   };
@@ -174,7 +178,7 @@
   let aimOff = 0;
   // the X: a cut down through the aim, then a cut back up across it
   const xAng = (prog) => (prog < 0.5 ? -1.95 + ease(prog * 2) * 2.2 : 0.25 - ease((prog - 0.5) * 2) * 2.2);
-  function xMark(k) { try { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), r = SZ * 0.55;
+  function xMark(k) { try { if (RW.v4sw) { if (k) { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }; RW.v4sw.second(Math.atan2(m.y - (c.y - 4), m.x - c.x)); } return; }   /* (this site) the 3D X lives in v4sword.js */ const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), r = SZ * 0.55;
     FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * r, y: c.y - 4 + Math.sin(am) * r, a: am + (k ? -0.8 : 0.8) * (Math.cos(am) >= 0 ? 1 : -1), L: SZ * 0.6, t: 0, d: 0.6, z: k ? 1 : 0 }); } catch (e) { /* */ } }   /* z: the second cut passes in front of the first */
   const wantAt = (cb, prog) => (cb === 2 && xcut ? xAng(prog) : cb === 0 ? 0.6 - ease(prog) * 2.0 : cb === 2 ? -2.7 + ease(prog) ** 1.6 * 3.7 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 3 ? aimOff : 0);   /* rising slash, wide spin, overhead chop (from high behind to low in front) */
   // turn the swing so its middle points at the mouse (angles are in your hero's own frame, so they flip with facing)
@@ -200,15 +204,14 @@
         // (Caleb 2026-12-18) drawn from the rock's body, not the shoulder: its own frame, centred on the body, facing your way
         this.save(); const vs = (RW.view && RW.view.scale) || 1, f = p.face || 1, sc = opts.scale || 1, bx = p.x + p.w / 2, by = p.y + p.h * 0.58;
         this.setTransform(vs, 0, 0, vs, 0, 0); this.translate(bx - Math.round(cam.x), by - Math.round(cam.y)); this.scale(f * sc, sc); this.rotate(want + Math.PI / 4);
-        const preStretch = this.getTransform();
         const st = p === P && swinging ? (combo === 2 && xcut ? 1 + 0.3 * Math.sin(((prog * 2) % 1) * Math.PI) : 1 + (combo === 1 ? 0.4 : combo === 2 ? 0.3 : 0.22) * Math.sin(prog * Math.PI)) : 1;   // the X: each cut stretches a little   // the blade stretches mid-swing (like the Ark)
         if (st !== 1) { this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); }
         if (p === P) hand = { x: bx, y: by, sc, f, st };
-        if (p === P && swinging) { const now = this.getTransform(); this.setTransform(preStretch); trail(this, prog); this.setTransform(now); }   // the trail under the blade, unstretched
         // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top
         SMOOTH(this, true); const near = RW.v4levNear ? RW.v4levNear() : 0;
-        this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, HELD_LF[Math.floor(performance.now() / 110) % RUNF], HX, HY, SZ, SZ); this.shadowBlur = 0;
-        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, HELD_LF[Math.floor(performance.now() / 110) % RUNF], HX, HY, SZ, SZ);
+        if (p === P) LATE = { bx, by, sc, f, want, st, swinging, prog, near };   /* (this site, Caleb 2026-12-21) your own blade is drawn after the cave's darkness (lateBlade), so it shines in the dark */
+        else { this.shadowColor = 'rgba(170,110,255,0.9)'; this.shadowBlur = 14; raw.call(this, heldAt(Math.floor(performance.now() / 110) % RUNF), HX, HY, SZ, SZ); this.shadowBlur = 0;
+        this.globalCompositeOperation = 'lighter'; this.globalAlpha = 0.45 + 0.4 * near; raw.call(this, heldAt(Math.floor(performance.now() / 110) % RUNF), HX, HY, SZ, SZ); }
         this.restore();
         // it lights the cave around it, and throws sparks and stars off the blade as it swings
         if (p === P && RW.fx) { const ta = want, tl = SZ * 0.95 * st * sc, tx = bx + f * Math.cos(ta) * tl, ty = by + Math.sin(ta) * tl, mx = bx + f * Math.cos(ta) * tl * 0.5, my = by + Math.sin(ta) * tl * 0.5;
@@ -231,6 +234,9 @@
     g.save(); if (lean) { const vs = (RW.view && RW.view.scale) || 1, fx = (p.x + p.w / 2 - cam.x) * 1, fy = (p.y + p.h - cam.y) * 1; g.translate(fx, fy); g.rotate(lean); g.translate(-fx, -fy); void vs; }
     try { return baseDP.apply(this, arguments); } finally { g.drawImage = raw; g.restore(); }
   };
+  // your own blade, after the darkness and the water; its soft halo is painted once per frame of the runes, not every time
+  let LATE = null; const GLOWED = [], GP = 24; const glowed = (k) => { if (GLOWED[k]) return GLOWED[k]; const c = mk(SZ + GP * 2, SZ + GP * 2); c.ctx.shadowColor = 'rgba(170,110,255,0.9)'; c.ctx.shadowBlur = 14; c.ctx.drawImage(heldAt(k), GP, GP); c.__noHD = true; return (GLOWED[k] = c); };
+  function lateBlade(g, ox, oy) { const q = LATE; LATE = null; if (!q || P.dead || !holding()) return; const k = Math.floor(performance.now() / 110) % RUNF; g.save(); g.translate(q.bx + ox, q.by + oy); g.scale(q.f * q.sc, q.sc); g.rotate(q.want + Math.PI / 4); if (q.swinging) trail(g, q.prog); if (q.st !== 1) { g.rotate(-Math.PI / 4); g.scale(q.st, 1); g.rotate(Math.PI / 4); } SMOOTH(g, true); g.drawImage(glowed(k), HX - GP, HY - GP); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45 + 0.4 * q.near; g.drawImage(heldAt(k), HX, HY, SZ, SZ); g.restore(); }
   const trailPos = []; let lastTrail = 0;
   // a soft arc behind the blade, from where the swing started to where the blade is now (in the blade's own frame the
   // blade points at -45 degrees, so the arc is drawn back from there by however far it has swept)
@@ -256,7 +262,7 @@
     if (!holding()) return baseHits.apply(this, arguments);
     if (combo === 3 || !hand || !(P.swingT > 0)) return;
     const prog = 1 - P.swingT / P.swingDur, a = wantAt(combo, prog), h = RW.ITEMS[ID], dx = hand.f * Math.cos(a), dy = Math.sin(a);
-    if (combo === 2 && xcut && !xHalf && prog >= 0.5) { xHalf = true; P.swingHit && P.swingHit.clear && P.swingHit.clear(); xMark(1); snd('swish'); }   /* the second cut of the X hits again */
+    if (combo === 2 && xcut && !xHalf && prog >= 0.5) { xHalf = true; P.swingHit && P.swingHit.clear && P.swingHit.clear(); xMark(1); }   /* the second cut of the X hits again */
     if (combo === 2 && !chopDone && prog > 0.8) { chopDone = true; const tl = SZ * 0.9 * (hand.sc || 1), tx = hand.x + dx * tl, ty = hand.y + dy * tl;   /* (Caleb) the overhead chop shakes the ground where it lands */
       RW.fx.shake(6, 0.3); snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.18); RW.fx.flashC = '#d8c8ff';
       if (RW.v4ripple) { RW.v4ripple(tx, ty, { shape: 'floor', r: 110, d: 0.55, dust: true, rocks: true, bend: false, push: true, power: 380 }); RW.v4ripple(tx, ty - 10, { r: 60, d: 0.4, bend: false, w: 1.2 }); }
@@ -264,8 +270,8 @@
       foes().forEach((e) => { const q = ctr(e); if (Math.hypot(q.x - tx, q.y - ty) < 4 * (RW.TILE || 16) + (q.r || 0) && !P.swingHit.has(e)) { P.swingHit.add(e); hurt(e, h.dmg * 4, h.knock); } }); }
     foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
       for (let d = 6; d <= SZ * 1.05 * (hand.st || 1); d += 5) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
-        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 5, h.knock);   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ const q = ctr(e), big = combo === 1 || combo === 2;   /* (Caleb 2026-12-20) a grander impact: a cross of light, a shock ring, a flash, heavier shake and sound, more sparks */
-          RW.fx.shake(big ? 5 : 3.5, big ? 0.22 : 0.16); snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, big ? 0.22 : 0.14); RW.fx.flashC = '#d8c8ff';
+        if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 11 * (RW.v4sw ? RW.v4sw.mul : 1), h.knock);   /* (Caleb 2026-12-21 21:45) way stronger, and 3x after a parry */   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ const q = ctr(e), big = combo === 1 || combo === 2;   /* (Caleb 2026-12-20) a grander impact: a cross of light, a shock ring, a flash, heavier shake and sound, more sparks */
+          RW.fx.shake(big ? 3 : 2.2, big ? 0.22 : 0.16);   /* (Caleb 21:45) only a little shake */ snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, big ? 0.22 : 0.14); RW.fx.flashC = '#d8c8ff';
           RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], big ? 60 : 40, big ? 320 : 260, { add: true, kind: 'spark', life: 0.6, drag: 0.9 });
           const c = pc(), sa = Math.atan2(q.y - (c.y - 4), q.x - c.x); FXS.push({ k: 'slash', x: q.x, y: q.y, a: sa + Math.PI / 2, L: big ? 46 : 34, t: 0, d: 0.28 }); FXS.push({ k: 'slash', x: q.x, y: q.y, a: sa + Math.PI / 2 + 1.1, L: big ? 30 : 22, t: 0, d: 0.22 });
           FXS.push({ k: 'pop', x: q.x, y: q.y, s: Math.random() * 6, t: 0, d: 0.45 });
@@ -280,7 +286,7 @@
   P.actions = function (dt, m) {
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
-    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.35; parryCd = 2.5; charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
+    if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.6; parryCd = 1.2;   /* (Caleb 2026-12-21 15:50) easier to parry: 0.6 s window (was 0.35), 1.2 s wait (was 2.5) */ charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
     parryT -= dt; parryCd -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
@@ -297,13 +303,12 @@
   const baseHurt = P.hurt;
   P.hurt = function (d, dir, src) {
     if (parryT > 0 && holding() && !P.dead) { parryT = 0; parryCd = 0.4; P.invulnT = Math.max(P.invulnT || 0, 0.8); const c = pc();
-      RW.fx.ring && RW.fx.ring(c.x, c.y, '#b88cff', 110, 0.5, 4); RW.fx.ring && RW.fx.ring(c.x, c.y, '#efe4ff', 70, 0.3, 2); RW.fx.burst(c.x, c.y, ['#9a5aff', '#efe4ff', '#6a30d0'], 40, 260, { add: true, kind: 'spark', life: 0.5, drag: 0.93 });
-      RW.fx.text(c.x, P.y - 10, 'PARRY', '#e0ccff', true); RW.fx.flashA = 0.45; RW.fx.flashC = '#cbb4ff'; RW.fx.shake(2, 0.15); RW.audio && RW.audio.sfx('crystal');
+      RW.fx.burst(c.x, c.y, ['#9a5aff', '#efe4ff', '#6a30d0'], 40, 260, { add: true, kind: 'spark', life: 0.5, drag: 0.93 });
+      RW.fx.text(c.x, P.y - 10, 'PARRY', '#e0ccff', true); RW.fx.flashA = 0.15; RW.fx.flashC = '#8a50ff'; RW.fx.shake(2, 0.15); RW.audio && RW.audio.sfx('crystal');
       foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
       slowT = 0.6; fastT = 1.5; noCharge = false;   // for 1.5 s the Zenith swords come twice as fast
       // (Caleb 2026-12-21) grander: time slows a moment, a huge counter-slash toward the mouse, rings of light, a big sound
-      try { RW.v4slow && RW.v4slow(0.35, 0.45); snd('parry'); RW.fx.flashA = 0.6; RW.fx.flashC = '#ffffff'; RW.fx.shake(6, 0.35);
-        RW.fx.ring && RW.fx.ring(c.x, c.y, '#ffffff', 260, 0.7, 5); RW.fx.ring && RW.fx.ring(c.x, c.y, '#ffd890', 180, 0.55, 3);
+      try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
         const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
         FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
         foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
@@ -340,7 +345,7 @@
   // 6 void bolts from the wide swing: they fly toward the mouse first, in a fan, then home in
   function bolts() { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 100, y: c.y }, am = Math.atan2(m.y - c.y + 6, m.x - c.x); for (let i = 0; i < 6; i++) { const a = am + (i - 2.5) * 0.16; FXS.push({ k: 'bolt', t: -i * 0.03, life: 1.6, x: c.x, y: c.y - 6, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, tg: null, tr: [] }); } }
   // the thrown blade: a set 170 px toward the mouse, then back to your hand
-  function throwPos(f, k) { const c = pc(), out = k < 0.5 ? 1 - (1 - k * 2) ** 2 : 1 - ((k - 0.5) * 2) ** 2; return [c.x + Math.cos(f.a) * out * 170, c.y - 6 + Math.sin(f.a) * out * 170]; }
+  function throwPos(f, k) { const c = pc(), out = k < 0.5 ? 1 - (1 - k * 2) ** 2 : 1 - ((k - 0.5) * 2) ** 2; return [c.x + Math.cos(f.a) * out * 300, c.y - 6 + Math.sin(f.a) * out * 300]; }
   // (Caleb) one set oval, long toward where you aimed and thin sideways: it starts at your hand and passes through the
   // spot you aimed at; every ghost follows it, evenly spaced
   function ghostPos(f, k) { const c = pc(), hx = c.x, hy = c.y - 8; const dx0 = f.tx - hx, dy0 = f.ty - hy, len0 = Math.hypot(dx0, dy0) || 1, len = Math.min(300, Math.max(140, len0)), ux = dx0 / len0, uy = dy0 / len0;
@@ -388,6 +393,8 @@
   const baseOver = RW.fx.drawOver;
   RW.fx.drawOver = function (g, cam) {
     const r = baseOver.apply(this, arguments);
+    try { lateBlade(g, -Math.round(cam.x), -Math.round(cam.y)); } catch (e) { /* only a look */ }
+    try { if (RW.v4sw) RW.v4sw.draw(g, -Math.round(cam.x), -Math.round(cam.y)); } catch (e) { /* only a look */ }
     try { draw(g, -Math.round(cam.x), -Math.round(cam.y)); } catch (e) { /* only a look */ }
     return r;
   };
@@ -396,7 +403,7 @@
       for (let i = RUNEFX.length - 1; i >= 0; i--) { const r = RUNEFX[i]; if (!r.b) r.b = now; const a = (now - r.b) / 1000; if (a > 0.9) { RUNEFX.splice(i, 1); continue; }
         const al = a < 0.12 ? a / 0.12 : 1 - (a - 0.12) / 0.78; g.fillStyle = 'rgba(225,205,255,' + al.toFixed(3) + ')'; g.fillText(r.ch, r.x + ox, r.y + r.vy * a + oy); }
       g.restore(); }
-    if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
+    if (parryT > 0 && holding() && RW.v4sw) RW.v4sw.shield(g, ox, oy, parryT); else if (parryT > 0 && holding()) { const c = pc(); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,150,255,' + (0.4 + parryT) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.x + ox, c.y + oy, 20, -1.2, 1.2); g.stroke(); g.restore(); }
     if (!FXS.length && !(charge > 0)) return;
     const c = pc(); g.save(); g.imageSmoothingEnabled = true;
     if (charge > 0) { const k = charge / 2, gr = g.createRadialGradient(c.x + ox, c.y - 8 + oy, 1, c.x + ox, c.y - 8 + oy, 14 + k * 30); gr.addColorStop(0, 'rgba(170,110,255,' + (0.15 + k * 0.35) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(c.x + ox - 50, c.y + oy - 60, 100, 100); g.globalCompositeOperation = 'source-over'; }
@@ -418,7 +425,7 @@
             if (q % 4 === 2) star(g, px + ox, py + oy, 2.5, tw); }
           g.globalCompositeOperation = 'source-over'; }
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(150,90,255,0.35)'; g.lineWidth = 7; g.beginPath(); g.arc(x + ox, y + oy, SZ * 0.5, sp - 1.4, sp); g.stroke(); g.globalCompositeOperation = 'source-over';
-        { const fr = HELD_LF[Math.floor(performance.now() / 110) % RUNF]; g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 12; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
+        { const fr = heldAt(Math.floor(performance.now() / 110) % RUNF); g.save(); SMOOTH(g, true); g.translate(x + ox, y + oy); g.rotate(sp); g.shadowColor = 'rgba(170,110,255,0.9)'; g.shadowBlur = 12; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(fr, -SZ / 2, -SZ / 2, SZ, SZ); g.restore(); } }   /* (Caleb 2026-12-20) the thrown sword is the sword's real size, spinning */
       if (f.k === 'xcut') { const kk = Math.min(1, f.t / f.d), grow = Math.min(1, f.t / 0.07), L = f.L * grow, W = (f.big ? 40 : 22) * (1 - kk * 0.5) * (f.z ? 1.1 : 0.85)   /* (Caleb) wide enough to read as a blade of light */, ca = Math.cos(f.a), sa = Math.sin(f.a), nx = -sa, ny = ca, x0 = f.x + ox, y0 = f.y + oy, A = 1 - kk, bow = W * 1.3;
         // (Caleb 15:01) a 3D X: each cut is a ribbon of light that twists as it goes (its lit front and darker back both show),
         // thicker in the middle, with a bright bevelled edge on top and a soft shadow under it; the second cut passes in front
@@ -448,5 +455,6 @@
     g.restore();
   }
 
+  RW.v4swApi = { SZ, UP, pc, foes, ctr, hurt, snd, holding, dmg: () => RW.ITEMS[ID].dmg, blade: () => { if (!holding() || !(P.swingT > 0) || !hand) return null; const prog = 1 - P.swingT / P.swingDur; return { combo, prog, a: wantAt(combo, prog), at: (q) => wantAt(combo, q), x: hand.x, y: hand.y, f: hand.f, st: hand.st || 1 }; } };   /* (this site) shared with v4sword.js */
   RW.v4heirloom = { xDbg: (k) => xMark(k), dbg: () => ({ combo, xcut, swing: P.swingT }), pics: () => ({ UP, HELD_L, DETAIL }), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Heirloom of the Drowned King: left click combo, hold right click to charge.'); }, ID, UP };
 })(window.RW);
