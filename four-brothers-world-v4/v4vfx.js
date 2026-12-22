@@ -21,7 +21,7 @@
     v4_heirloom: { k: 'flame', c: ['#ffffff', '#efe4ff', '#b88cff', '#7a3aff', '#3a1a8a'], rgb: '170,110,255', glyph: '#efe4ff', s: 1.6 },
     v4_runestaff: { k: 'rune', c: ['#ffffff', '#efe4ff', '#c8a8ff', '#9a5aff', '#5a2ab0'], rgb: '180,120,255', glyph: '#e0d0ff', s: 1.6 },
     v4_lastconst: { k: 'stars', c: ['#ffffff', '#e0ecff', '#9ab8ff', '#5a7aff', '#1a2a6a'], rgb: '110,160,255', glyph: '#ffffff', s: 1.6 },
-    v4_aegis: { k: 'ward', c: ['#ffffff', '#ffd0d8', '#ff5070', '#b84aff', '#5a1030'], rgb: '255,70,110', glyph: '#ffb0c0', s: 1.6 },
+    v4_aegis: { k: 'ward', c: ['#fff0c0', '#ffc050', '#ff7a20', '#8a5ac8', '#3a1408'], rgb: '255,120,40', glyph: '#ffc890', s: 1.6 },
     v4_heartrender: { k: 'blood', c: ['#ffffff', '#ffe0e4', '#ff3a50', '#c01020', '#5a0810'], rgb: '255,50,70', glyph: '#ffe0e4', s: 1.6 } };
   const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
     lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
@@ -166,9 +166,9 @@
       const pts = []; for (let k = 0; k < 7; k++) { const a = t * 0.35 + k * 0.898, r = 30 + 6 * Math.sin(k * 2.7); pts.push([cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r]); }
       g.strokeStyle = col(0.22); g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke();
       pts.forEach(([x, y], k) => { const tw = 0.5 + 0.5 * Math.sin(t * 5 + k * 1.9), L = 3 + tw * 4; g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * tw).toFixed(3) + ')'; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); g.fillStyle = col(0.45 * tw); g.fillRect(Math.round(x - L), Math.round(y), Math.round(L * 2), 1); g.fillRect(Math.round(x), Math.round(y - L), 1, Math.round(L * 2)); }); }
-    else if (S > 1 && K === 'ward') {   // the shield: a shell of hexagons round you, pieces flickering in and out
-      for (let k = 0; k < 14; k++) { const a = k * 0.449 + t * 0.3, hx = cx + Math.cos(a) * 28, hy = cy + Math.sin(a) * 34, on = 0.5 + 0.5 * Math.sin(t * 3 + k * 1.3); if (on < 0.25) continue;
-        g.strokeStyle = col(0.45 * on); g.fillStyle = col(0.07 * on); g.lineWidth = 1; g.beginPath(); for (let v = 0; v < 6; v++) { const b = v * 1.047 + 0.52, px = hx + Math.cos(b) * 6, py = hy + Math.sin(b) * 6; v ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.fill(); g.stroke(); } }
+    else if (S > 1 && K === 'ward') {   // (this site, Caleb 12-22) the shield: no more hexagons; splinters of purple stone hang round you, lava-hot on one side, and embers rise
+      for (let k = 0; k < 7; k++) { const a = k * 0.898 + t * 0.35, r = 27 + 4 * Math.sin(k * 2.7 + t), hx = Math.round(cx + Math.cos(a) * r), hy = Math.round(cy + Math.sin(a) * (r + 5) + Math.sin(t * 2 + k) * 2), h2 = 3 + k % 3; g.fillStyle = '#0c0717'; g.fillRect(hx - 2, hy - h2, 4, h2 * 2); g.fillStyle = '#66459a'; g.fillRect(hx - 1, hy - h2 + 1, 1, h2 * 2 - 2); g.fillStyle = k % 2 ? '#ff9a24' : '#452b70'; g.fillRect(hx, hy - h2 + 1, 1, h2 * 2 - 2); }
+      for (let k = 0; k < 8; k++) { const u = (t * (0.35 + k * 0.05) + k * 0.37) % 1; g.globalAlpha = 1 - u; g.fillStyle = k % 2 ? '#ffc050' : '#ff7a20'; g.fillRect(Math.round(cx + Math.sin(k * 5.1 + u * 3) * 24), Math.round(cy + 18 - u * 52), 1, 1 + (k % 2)); } g.globalAlpha = 1; }
     else if (S > 1 && K === 'blood') {   // the Heartrender: a heartbeat; two thumps send out round red rings, then a rest
       const ph = (t % 1.1); [[0, 1], [0.22, 0.7]].forEach(([d, s2]) => { const q = (ph - d) / 0.6; if (q < 0 || q > 1) return; g.strokeStyle = col(0.5 * (1 - q) * s2); g.lineWidth = 3 * (1 - q) + 1; g.beginPath(); g.ellipse(cx, cy + 2, 16 + q * 26, 20 + q * 30, 0, 0, 6.283); g.stroke(); });
       const beat = Math.max(0, 1 - ph / 0.15) + 0.7 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.12); g.fillStyle = col(0.18 * beat); g.beginPath(); g.ellipse(cx, cy + 2, 20, 26, 0, 0, 6.283); g.fill(); }
