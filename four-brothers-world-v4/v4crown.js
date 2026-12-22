@@ -101,5 +101,5 @@
   FX.drawOver = function (g, cam) { const r = bOver2.apply(this, arguments); if (!wearing() || P.dead) return r; g.save(); try { const t = performance.now() / 1000; g.globalCompositeOperation = 'lighter';
       foes().forEach((e) => { if (!weakNear(e)) return; const b = boxOf(e), x = Math.round(b.x + b.w / 2 - cam.x), y = Math.round(b.y - 6 - cam.y + Math.sin(t * 3 + b.x) * 1.2); g.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4); g.fillStyle = 'rgb(' + VIO + ')'; [[0, 0], [-1, -1], [1, -1], [-2, -2], [2, -2], [0, 2], [-1, 1], [1, 1], [-2, 0], [2, 0]].forEach(([dx, dy]) => g.fillRect(x + dx, y + dy, 1, 1)); });   /* a little downward chevron: weakened */
     } catch (e) { /* only a look */ } finally { g.restore(); } return r; };
-  RW.v4crown = { give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
+  RW.v4crown = { pic: () => paint(SZS.length) /* (this site) its biggest picture, for v4legend.js */, give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('Crown of the Drowned King: wear it (head slot) and its 12 blades guard you.'); }, ID, wearing };
 })(window.RW);

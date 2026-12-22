@@ -269,5 +269,5 @@
     return r;
   };
   RW.v4hrApi = { foes, ctr, boxOf, hurt, pc, snd, HR, hv, drop: bloodDrop, SPLATS, BCELLS, BG, bkey, ORB, HB, HEART };   /* (this site) shared with v4heartgore.js */
-  RW.v4heartrender = { ORB, hr: (n, v) => HR(n, v), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Heartrender: click to throw a fan of 3; every 5th throw bursts into fangs. Right click: Blood Orbit.'); }, ID };
+  RW.v4heartrender = { pic: () => HUGE /* (this site) for v4legend.js */, ORB, hr: (n, v) => HR(n, v), give() { P.add(ID, 1); RW.ui && RW.ui.dirty && RW.ui.dirty(); RW.ui && RW.ui.toast && RW.ui.toast('The Heartrender: click to throw a fan of 3; every 5th throw bursts into fangs. Right click: Blood Orbit.'); }, ID };
 })(window.RW);
