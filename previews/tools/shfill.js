@@ -1,0 +1,6 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// a picture sheet of the finished shield, and of its lava filling up again after a slam
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1500, height: 480 } }); await p.setContent('<body style="margin:0;background:#17141f"><canvas id=c width=1500 height=480></canvas>'); await p.addScriptTag({ content: fs.readFileSync('/home/claude/four-brothers-worlds/four-brothers-world-v4/v4aegisart.js', 'utf8') });
+ await p.evaluate(() => { const g = document.getElementById('c').getContext('2d'); g.imageSmoothingEnabled = false; const A = RW.v4aegisArt, d = (x, y, k, ...a) => { const c = A.draw(4, ...a); g.drawImage(c, x, y, c.width * k, c.height * k); }; g.fillStyle = '#e8dcc8'; g.font = '20px monospace'; d(10, 10, 5, 0.6, 1, false, 1, 1); [0.05, 0.3, 0.6, 0.85, 1].forEach((f, i) => { d(420 + i * 215, 60, 4, 0.5, 1, false, 0.66, f); g.fillText(['just slammed', 'filling', 'filling', 'almost', 'ready'][i], 440 + i * 215, 340); }); g.fillText('the lava cools, then fills up again while you wait for the next slam', 440, 400); });
+ await p.screenshot({ path: 'out/molten-shield.png' }); await b.close(); })().catch((e) => { console.error(e); process.exit(1); });

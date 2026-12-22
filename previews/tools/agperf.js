@@ -1,0 +1,5 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// where the shield slam's frame time goes, second by second
+const F = require('./film.js');
+(async () => { const G = await require('./arena.js')({ width: 1920, height: 1080 }); const p = G.p; await F.setup(p);
+ console.log(await p.evaluate(() => { const P = RW.player, out = [], rt = () => new Date().getTime(); P.inv[0] = { id: 'v4_aegis', n: 1 }; P.sel = 0; __zone(0, 8); __setAim(150, -6); __step(300, 25); const t = (nm, n) => { const a = rt(); __step(n, 16.667); out.push(nm + ' ' + ((rt() - a) / n).toFixed(1) + ' ms'); }; t('holding', 60); __btn(2, true); __step(84, 25); __btn(2, false); t('leap', 30); let n = 0; while (!(RW.v4ag && RW.v4ag.dbg().SPIKE) && !(!RW.v4ag && RW.v4aegis_fx.DUST.length) && n++ < 200) __step(1, 25); for (let i = 0; i < 6; i++) t('after landing +' + i * 0.5, 30); out.push('dust ' + RW.v4aegis_fx.DUST.length + ' lava ' + RW.v4aegis_fx.LCELLS()); return out; }), G.errs); await G.close(); })().catch((e) => { console.error(e); process.exit(1); });
