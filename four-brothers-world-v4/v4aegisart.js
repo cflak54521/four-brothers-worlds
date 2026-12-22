@@ -1,7 +1,7 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// Stalagmere (this site, Caleb 2026-12-22): "redo it". New pictures for The Abyssal Aegis, four to pick from.
-//  Each is modelled as a height map (how far every spot sticks out), lit from the top left, then cut down to a few flat colours,
-//  so it is real pixel art with a real shape. RW.v4aegisArt.draw(style 1..4, beat 0..1, face 1/-1, hot) gives a picture.
+// Stalagmere (this site, Caleb 2026-12-22): "redo it". The Abyssal Aegis's new picture, his pick: "the molten rock shield but more lava".
+//  It is modelled as a height map (how far every spot sticks out), lit from the top left, then cut down to a few flat colours,
+//  so it is real pixel art with a real shape. RW.v4aegisArt.draw(4, beat 0..1, face 1/-1, hot, size, how full of lava 0..1) gives a picture.
 (function (RW) {
   'use strict';
   const W = 76, H = 88, CX = 38, CY = 44, SQ = 0.84, TAU = Math.PI * 2;
@@ -13,29 +13,7 @@
   // a tapering bent limb (horns, spikes, teeth): how far inside, along a line of points
   const limb = (pts, r0, r1) => (x, y) => { let b = -1e9; const n = pts.length - 1; for (let i = 0; i < n; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax, dy = by - ay, t = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); b = Math.max(b, mix(r0, r1, (i + t) / n) - Math.hypot(x - ax - dx * t, y - ay - dy * t)); } return b; };
   const seg = (pts) => (x, y) => { let d = 1e9; for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax, dy = by - ay, t = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - dx * t, y - ay - dy * t)); } return d; };
-  const GLY = [['x.', 'xx', '.x', 'x.'], ['.x', 'x.', 'xx', '.x'], ['xx', 'x.', '.x', 'xx'], ['x.', '.x', 'xx', 'x.'], ['xx', '.x', 'x.', '.x']];
   const S = {};
-  // ---------------- 1: the void eye: a tall crowned tower shield of black iron, and something looking out of it ----------------
-  { const out = poly([[0, -39], [5, -31], [12, -37], [15, -28], [24, -31], [22, -16], [24, -4], [21, 11], [13, 26], [0, 40]]), lid = (x, y) => { const u = y / 17; if (Math.abs(u) >= 1) return -Math.abs(y) + 17; return 10 * (1 - u * u) ** 0.8 - Math.abs(x); };
-    const cr = [seg([[13, -21], [10, -15], [12, -9]]), seg([[-15, 9], [-10, 14], [-11, 20], [-6, 25]]), seg([[-15, -18], [-11, -13], [-12, -7]]), seg([[14, 8], [11, 14], [6, 22]])];
-    S[1] = { at(x, y, b) { const d = out(x, y); if (d < 0) return null; const e = lid(x, y + 1); let h, m = 'slate', glow = null;
-        if (d < 5.5) { h = 3 + 3.4 * Math.sin(Math.min(1, d / 5.5) * Math.PI) ** 0.7; m = 'iron'; } else h = 2.2 + 0.1 * d + (hs(Math.floor(x / 3), Math.floor(y / 4)) - 0.5) * 0.5;
-        if (e > -4.5 && e <= 0 && d >= 5) { h = 3 + 3.2 * Math.sin((e + 4.5) / 4.5 * Math.PI) ** 0.8; m = 'iron'; }
-        if (e > 0) { const r = Math.hypot(x, (y + 1) * 0.82), open = mix(1.3, 3.2, b), slit = open * Math.sqrt(Math.max(0, 1 - ((y + 1) / 12.5) ** 2)); if (Math.abs(x) < slit) glow = '#000000'; else if (Math.abs(x) < slit + 1.1) glow = '#f2e4ff'; else if (r < 8.6) { const st = hs(Math.floor(Math.atan2(y + 1, x) * 7), 3); glow = r > 7.4 ? '#3a1478' : st > 0.62 ? '#d09cff' : st > 0.3 ? '#9a50f0' : '#6a2cc4'; } else glow = e < 1.6 ? '#0a0512' : '#1a0c30'; if (e < 2.2 && y < -1) glow = '#0a0512'; if (Math.hypot(x + 3.8, y + 6) < 1.3) glow = '#ffffff'; }
-        if (!glow && m === 'slate') for (const c of cr) { const q = c(x, y); if (q < 0.7) glow = b > 0.4 ? '#c08aff' : '#8446d8'; else if (q < 1.7) h -= 1.4; } return { h, m, glow }; }, runes: { n: 12, out, depth: 2.9 } }; }
-  // ---------------- 2: the Leviathan's skull on black iron, with long horns and teeth round the edge ----------------
-  { const plate = poly([[0, -31], [10, -30], [21, -24], [23, -8], [20, 9], [12, 25], [0, 38]]), horn = limb([[9, -20], [17, -25], [25, -31], [29, -40]], 5, 0.4), horn2 = limb([[17, -9], [25, -12], [31, -20]], 3.6, 0.3), teeth = []; for (let i = 0; i < 6; i++) teeth.push(limb([[8.2 - i * 0.95, 6.5 + i * 4], [14.6 - i * 1.15, 12.5 + i * 4.1]], 2.3, 0.1));
-    const skull = poly([[0, -27], [8, -26], [15, -19], [17, -10], [13, -3], [12, 4], [9, 11], [7, 22], [4, 29], [0, 31]]), eye = (x, y) => { const X = Math.abs(x) - 8.4, Y = y + 8, u = X * 0.85 - Y * 0.53, v = X * 0.53 + Y * 0.85; return Math.min(1 - Math.hypot(u / 5.6, v / 3.4), (v + 1.7) / 3); }, nose = (x, y) => 1 - Math.hypot((Math.abs(x) - 2.6 + (y - 17) * 0.12) / 1.25, (y - 17) / 3.4);
-    const crk = [seg([[4, -26], [2, -20], [5, -15], [3, -11]]), seg([[-9, -24], [-7, -19], [-10, -16]])];
-    S[2] = { at(x, y, b) { const X = Math.abs(x), d = plate(x, y), s = skull(x, y), h1 = Math.max(horn(X, y), horn2(X, y)); let t = -1e9; if (s < 0) teeth.forEach((q) => { t = Math.max(t, q(X, y)); });
-        if (s >= 0) { const ey = eye(x, y), no = nose(x, y); if (ey > 0) return { h: 0, m: 'bone', glow: ey > 0.62 ? (b > 0.3 ? '#ffd0c0' : '#ff7a60') : ey > 0.36 ? '#ff2a30' : ey > 0.16 ? '#80081a' : '#120206' }; if (no > 0) return { h: 0, m: 'bone', glow: no > 0.4 ? '#0a0206' : '#1e0a0c' };
-          let h = 6 + 4.6 * Math.sqrt(cl(s / 9, 0, 1)); h += 2.6 * Math.exp(-((x / 2.4) ** 2)) * sm(-24, -4, y); h += 3 * Math.exp(-(((ey + 0.25) / 0.22) ** 2)) * (y < -7 ? 1.3 : 0.5); h -= 1.6 * Math.exp(-(((X - 6.4 + (y - 8) * 0.12) / 1.5) ** 2)) * sm(2, 9, y); let g = null; crk.forEach((c) => { const q = c(x, y); if (q < 0.6) g = '#2a1c18'; }); if (y > 23 && X < 0.7) g = '#3c2e28'; return { h, m: 'bone', glow: g }; }
-        if (t > 0) return { h: 6 + 2 * Math.sqrt(t), m: 'bone' }; if (h1 > 0) return { h: 5 + 1.9 * Math.sqrt(h1 * 2) + 0.7 * Math.sin((X + y * -1) * 1.5), m: 'horn' };
-        if (d < 0) return null; let h = d < 4.5 ? 2.5 + 2.8 * Math.sin(d / 4.5 * Math.PI) ** 0.7 : 1.4; return { h, m: d < 4.5 ? 'iron' : 'slate', glow: d > 4.5 && s > -2.2 ? '#050308' : null }; }, runes: { n: 10, out: plate, depth: 2.3 } }; }
-  // ---------------- 3: the black hole: eight broken plates of black stone hanging in the air round a hole in the world ----------------
-  { const N = 8; S[3] = { at(x, y, b) { const Y = y * 0.74, r = Math.hypot(x, Y), a = Math.atan2(Y, x) + Math.PI / 2, k = Math.round(a / TAU * N), da = a - k / N * TAU, id = ((k % N) + N) % N, main = id % 2 === 0, pull = mix(1.4, 0, b), rin = 13.6 + pull * 0.6, tip = Math.abs(da) * r, w = main ? 8.4 : 6.2, L = (main ? 29.5 : 25.5) + pull;
-        if (r > rin && r < L) { const u = (r - rin) / (L - rin), half = w * (main ? (u < 0.45 ? 0.72 + 0.62 * u : 1 * (1 - (u - 0.45) / 0.55) ** 0.85) : (u < 0.55 ? 0.75 + 0.45 * u : 1 - (u - 0.55) / 0.45 * 0.75)), e = Math.min(half - tip, r - rin, (L - r) * 0.9); if (e > 0) { let h = 2.4 + 3.4 * Math.sqrt(cl(e / 4, 0, 1)) + (hs(Math.floor(x / 3), Math.floor(y / 3)) - 0.5) * 0.5, g = null; if (Math.abs(da * r) < 0.55 && u > 0.12 && u < 0.72) g = b > 0.4 ? '#d8b0ff' : '#9658ea'; if (r - rin < 1.3) g = '#b070ff'; return { h, m: 'iron', glow: g }; } }
-        if (r < 13) { const sw = a * 3 + r * 0.75; if (r < 7.6 - b) return { h: 0, m: 'slate', glow: '#000000' }; if (r < 8.8 - b) return { h: 0, m: 'slate', glow: '#fbf2ff' }; if (r < 10) return { h: 0, m: 'slate', glow: Math.sin(sw) > 0.1 ? '#d09aff' : '#9a50f0' }; return { h: 0, m: 'slate', glow: Math.sin(sw) > 0.35 ? '#6a2cc4' : r < 11.6 ? '#2c1058' : Math.sin(sw) > -0.4 ? '#160830' : null, thin: Math.sin(sw) <= -0.4 && r >= 11.6 }; } return null; }, side: 4 }; }
   // ---------------- 4: molten rock (Caleb 12:56: his pick, "but more lava"): a slab of purple stone split open from the middle. A pool of lava
   // with crust floating on it, wide cracks and thin ones, lava running down and dripping off the bottom, stone spikes all round ----------------
   { const slab = poly([[0, -30], [9, -31], [17, -23], [18, -11], [20, 0], [17, 12], [11, 24], [0, 32]]), spk = [[0, -28, 0, -42, 4.6], [10, -28, 17, -39, 4], [17, -17, 28, -25, 4], [19, -3, 31, -5, 4.2], [17, 11, 28, 17, 3.8], [10, 23, 17, 33, 3.8], [0, 29, 0, 43, 4.8]].map(([ax, ay, bx, by, r]) => limb([[ax, ay], [bx, by]], r, 0.2));
@@ -65,8 +43,6 @@
       const hh = (X, Y, d) => { const r = at(X, Y); return r && !r.thin ? (r.glow === '#000000' ? d : r.h) : d - 3.2; }, dx = (hh(x + 1, y, q.h) - hh(x - 1, y, q.h)) / 2, dy = (hh(x, y + 1, q.h) - hh(x, y - 1, q.h)) / 2, n = Math.hypot(dx, dy, 1.25), l = (dx * 0.52 + dy * 0.68 + 1.25 * 0.5) / n;   // light from the top left, whichever way it faces
       const edge = !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1), R = RAMP[q.m]; let v = cl(Math.floor((l + 0.32) * 4.3 + (hs(x, y) - 0.5) * 0.35), 0, 5); if (edge) v = l > 0.62 ? 4 : 0; let col = rgb(R[v]);
       if (hot && q.m !== 'bone') col = [Math.min(255, col[0] * 1.5 + 46), col[1] * 0.85 + 10, col[2] * 0.45];   /* red-hot stone in the dash */ if (!cold && q.near != null && q.near < 3.6) { const w = (1 - q.near / 3.6) * (0.4 + 0.35 * beat); col = [mix(col[0], 214, w), mix(col[1], 62, w), mix(col[2], 26, w)]; } put(x, y, col); }
-    // runes cut into its rim, glowing
-    if (s.runes && z === 1) for (let i = 0; i < s.runes.n; i++) { const an = (i + 0.5) / s.runes.n * TAU, ux = Math.cos(an), uy = Math.sin(an); let r = 8; while (r < 46 && s.runes.out(ux * r, uy * r * 1.35) > s.runes.depth) r += 0.5; const X = Math.round(CX + ux * r * SQ * face), Y = Math.round(CY + uy * r * 1.35), q = at(X, Y); if (!q || q.m !== 'iron') continue; GLY[i % 5].forEach((row, v) => { for (let u = 0; u < 2; u++) if (row[u] === 'x' && (at(X - 1 + u, Y - 2 + v) || {}).m === 'iron') put(X - 1 + u, Y - 2 + v, hot ? '#ffd0d8' : (hs(i, Math.round(beat * 3)) > 0.5 ? '#e8d4ff' : '#b47cff')); }); }
     g.putImageData(im, 0, 0); c.ctx = g; c.__noHD = true; return c; }
-  RW.v4aegisArt = { draw, W, H, names: ['Void eye', 'Leviathan skull', 'Black hole', 'Molten rock'] };
+  RW.v4aegisArt = { draw, W, H };
 })(window.RW = window.RW || {});
