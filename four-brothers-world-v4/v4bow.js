@@ -366,7 +366,7 @@
   const POWER = 5;
   // (Caleb 2026-12-21 16:2x) the held right click was doing 200k+ damage a second: "much much much weaker". About a twelfth,
   // and no more than 8 of its falling stars can hit the same enemy within 2 s.
-  const SBK = 0.08;
+  const SBK = 0.2;   /* (Caleb 2026-12-21 19:27) "right click should be stronger": 2.5 times the 0.08 it was cut to */
   function sbCap(e) { const now = performance.now(); if (!e.__v4sbT || now - e.__v4sbT > 2000) { e.__v4sbT = now; e.__v4sbN = 0; } e.__v4sbN++; return e.__v4sbN > 8; }   /* (Caleb 23:25) five times stronger than before */
   let D = SHOT_DMG * 2;
   // stunned or frozen enemies skip their turn (the shield file uses the same one; only wrapped once)
@@ -462,6 +462,7 @@
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
     if (SB && SB.whole) return r;   /* (Caleb 01:3x) your bow hides: you are holding the star bow */
+    if (RW.v4sb) { try { RW.v4sb.drawSmall(g, -cam.x, -cam.y, performance.now() / 1000, SB ? Math.max(0, 1 - 1.5 * SB.lit.size / SB.N) : 1); } catch (e) { /* only a look */ } return r; }   /* (this site, Caleb 2026-12-21 19:27) the small bow: a plain little version of the star bow */
     let fadeOn = false; const fk = SB ? Math.max(0, 1 - SB.lit.size / (SB.N || SBN)) : 1;   /* (Caleb 01:4x) your own bow fades out as the star bow builds */
     if (fk < 0.999) { try { const pd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'); Object.defineProperty(g, 'globalAlpha', { configurable: true, get() { return pd.get.call(g) / Math.max(0.001, fk); }, set(v) { pd.set.call(g, v * fk); } }); fadeOn = true; g.globalAlpha = 1; } catch (e) { fadeOn = false; } }
     try { const c = pc(), a = SB && SB.ang != null ? SB.ang : aim(), h = P.h * (P.scale ? P.scale() : 1), now = performance.now(), t = now / 1000, ch = Math.max(0, holdT - 0.2), draw = SB ? 1 : RW.v4sb ? RW.v4sb.pull() : Math.min(1, ch / 0.3),   /* (Caleb 01:2x) held drawn the whole time */ k = down() ? Math.min(1, ch / 3) : 0, full = down() && ch >= 3;
