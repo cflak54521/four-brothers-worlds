@@ -63,7 +63,7 @@
   function rocks(g, c, ox, oy, t) { (c.fl || []).forEach((q) => { const X = Math.round(q.x + ox), Y = Math.round(q.y + oy + Math.sin(q.p * 3) * 1.5), s = q.s; g.fillStyle = '#0a0812'; g.fillRect(X - 1, Y, s + 2, s); g.fillRect(X, Y - 1, s, s + 2); g.fillStyle = '#4a4458'; g.fillRect(X, Y, s, s); g.fillStyle = '#7a7488'; g.fillRect(X, Y, Math.max(1, s - 1), 1); g.fillStyle = C[4]; g.fillRect(X, Y + s - 1, s, 1); }); }
   function draw(g, c, ox, oy, now, FADE) { const k = c.kk != null ? c.kk : (c.ch || 0) / 9, end = c.end || 1.9, u = c.t, st = cur, W = pre(k); g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     const p = c.charging ? 0 : cl((u - (1.15 - W)) / W, 0, 1), out = cl((u - end) / FADE, 0, 1), dk = c.charging ? 0.4 * k : c.hit ? 0.86 * (1 - out) : 0.4 * k + (0.88 - 0.4 * k) * ez(p * 1.8);
-    if (dk > 0) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = dk; g.fillStyle = '#04010a'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+    if (dk > 0 && RW.v4dark) RW.v4dark.veil(g, Math.round(ox), Math.round(oy), dk, '#04010a', C[4]); else if (dk > 0) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = dk; g.fillStyle = '#04010a'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
     if (c.charging) { g.restore(); return; }
     const x = c.x + ox, hy = holeY(c) + oy, H = half(k), life = c.hit ? (u < end ? 1 : Math.max(0, 1 - out * 1.7) ** 1.5) : 1, slam = c.hit ? cl(1 - (u - 1.15) / 0.3, 0, 1) : 0, R = H * 0.62 * (c.hit ? (1 + 0.25 * slam) * (1 - ez(out * 1.4) * 0.999) : ez(p * 1.15) * (p > 0.9 ? 1 - 0.45 * (p - 0.9) / 0.1 : 1));   // it draws in just before it lets go
     if (!c.hit) { // light and dust bent into it
