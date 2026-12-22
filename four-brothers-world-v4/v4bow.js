@@ -551,7 +551,7 @@
     const r = baseOver.apply(this, arguments);
     try { g.save(); g.globalCompositeOperation = 'lighter'; const ox = -cam.x, oy = -cam.y, t = performance.now() / 1000;
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || BLUE) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || BLUE) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
-      if (holding() && !P.dead) { const c = pc(), a = aim(), tw = 0.5 + 0.2 * Math.sin(t * 3); glow(c.x + Math.cos(a) * 10 + ox, c.y + Math.sin(a) * 10 + oy, 26, 0.32 * tw); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.18, 0.26, 0.5); }
+      if (holding() && !P.dead && !(RW.v4sb && SB)) { const c = pc(), a = aim(), tw = 0.5 + 0.2 * Math.sin(t * 3); glow(c.x + Math.cos(a) * 10 + ox, c.y + Math.sin(a) * 10 + oy, 26, 0.32 * tw); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.18, 0.26, 0.5); }
       // the charge: brighter with each second, a big flare at each burst
       if (down() && !P.dead) { const ch = Math.max(0, holdT - 0.2), c = pc(), a = aim(), x = c.x + Math.cos(a) * 12 + ox, y = c.y + Math.sin(a) * 12 + oy, b = Math.floor(Math.min(3, ch)), fl = Math.max(0, 1 - (ch % 1) / 0.3) * (ch >= 1 ? 1 : 0);
         glow(x, y, 8 + b * 8 + fl * 26, 0.2 + b * 0.18 + fl * 0.45, '200,220,255'); if (RW.fx.light) RW.fx.light(c.x, c.y, 0.2 + b * 0.12, 0.25 + b * 0.15, 0.5 + b * 0.2);
