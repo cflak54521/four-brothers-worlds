@@ -15,7 +15,7 @@
   const darkFill = (g, cam) => { const a = arena(); if (!a) return; g.save(); g.fillStyle = 'rgba(1,2,7,0.82)'; g.beginPath(); g.ellipse(a.cx - Math.round(cam.x), a.cy - Math.round(cam.y), a.rx + 40, a.ry + 40, 0, 0, 6.283); g.fill(); g.restore(); };
   const inner = WD.drawWater;
   WD.drawWater = function (g, cam) {
-    if (!inRock() || !arena()) return inner.apply(this, arguments);
+    if (!inRock() || !arena() || (RW.world && RW.world.v4dry)) return inner.apply(this, arguments);   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     pend = { g, cam }; let r;
     try { r = inner.apply(this, arguments); } finally { if (pend) { pend = null; if (!(E.boss && E.boss.sp === LEV)) darkFill(g, cam); } }
     return r;

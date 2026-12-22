@@ -6058,6 +6058,7 @@ window.RW = window.RW || {};
   // surface is a moving wave that runs smoothly across blocks, water spilling over an edge is drawn as a
   // falling stream, and plants or crystals sitting in water are drawn under it.
   WD.drawWater = function (g, cam, vw, vh, time) {
+    if (WD.v4dry) return;   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     const T = RW.T, TL = RW.TILES;
     const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS);
     const tx1 = Math.ceil((cam.x + vw) / TS), ty1 = Math.ceil((cam.y + vh) / TS);
@@ -11237,7 +11238,7 @@ window.RW = window.RW || {};
 <script src="v3s37.js?v=38de9aa4e9"></script>
 <script src="v3s38.js?v=4e6ea3b19b"></script>
 <script src="v3s39.js?v=6021ebc193"></script>
-<script src="v3s40.js?v=0202355db2"></script>
+<script src="v3s40.js?v=194b1b610f"></script>
 <script src="v3s41.js?v=c9067fcbe7"></script>
 <script src="v3s42.js?v=12599acdf0"></script>
 <script src="v3s43.js?v=9fe15b3aab"></script>
@@ -11255,7 +11256,7 @@ window.RW = window.RW || {};
 <script src="v3s55.js?v=8cc8b6e222"></script>
 <script src="v3s56.js?v=5cb91ebf9c"></script>
 <script src="v3s57.js?v=843ca77c79"></script>
-<script src="v3s58.js?v=4c98e0719d"></script>
+<script src="v3s58.js?v=480fea916b"></script>
 <script src="v3s59.js?v=aaf84b7da7"></script>
 <script src="v3s60.js?v=f7abf71910"></script>
 <script src="v3s61.js?v=4c59a3aa00"></script>
@@ -11271,9 +11272,9 @@ window.RW = window.RW || {};
 <script src="v4worlds.js?v=0ef4689e8a"></script>
 <script src="v4armour.js?v=5d5a69d6d6"></script>
 <script src="v4beasts.js?v=1632eb8c10"></script>
-<script src="v4water.js?v=3612f4e72b"></script>
+<script src="v4water.js?v=02cc5a2741"></script>
 <script src="v4falls.js?v=09562c4f4e"></script>
-<script src="v4biomes.js?v=9b7862c4d2"></script>
+<script src="v4biomes.js?v=fe82b0bd21"></script>
 <script src="v4runes.js?v=782d878983"></script><!-- (this site) the new rune system -->
 <script src="v4runequest.js?v=4d175a9eca"></script><!-- (this site) rune quests, the ancestor's voice, tablets, the Runes window -->
 <script src="v4guardians.js?v=041cf0b78f"></script><!-- (this site) the gem guardians as gem serpents -->
@@ -11282,14 +11283,15 @@ window.RW = window.RW || {};
 <script src="v4heavy.js?v=a38a493e59"></script><!-- (this site) heavy sounds for all the legendary weapons -->
 <script src="v4heirloom.js?v=b638e3e704"></script><!-- (this site) the legendary sword, to test from F9 -->
 <script src="v4staff.js?v=252d716a6a"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4bow.js?v=f1e38ab199"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4bow.js?v=48cf734a51"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4starbow.js?v=9ac974961c"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4arrows.js?v=b540775840"></script><!-- (this site) arrows, the Fletcher's Table, the ammo slot -->
 <script src="v4aegis.js?v=2f3d493323"></script><!-- (this site) the legendary shield, to test from F9 -->
 <script src="v4crown.js?v=dbbcf80b83"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
 <script src="v4heartrender.js?v=cf77dd2c3b"></script><!-- (this site) the legendary shuriken, to test from F9 -->
 <script src="v4vfx.js?v=c60e0a5905"></script><!-- (this site) extra effects on all the weapons -->
 <script src="v4dummy.js?v=e6acb08250"></script><!-- (this site) training dummy that never dies (F9) -->
-<script src="v4leghelp.js?v=cf5e528c4f"></script><!-- (this site) what each legendary's attacks do -->
+<script src="v4leghelp.js?v=cbea212355"></script><!-- (this site) what each legendary's attacks do -->
 <script src="v4chest.js?v=f4b3b46a32"></script><!-- (this site) chests open under the bag, like Terraria -->
 <script src="v4minis.js?v=e64f9eee4d"></script>
 <script src="v4forges.js?v=71df36991b"></script><!-- (this site) the rune forges and the Stalagmere hall -->

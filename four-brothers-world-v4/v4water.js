@@ -87,7 +87,7 @@
     if (n) console.log('water floors laid:', n); }
   const bDraw = WD.drawWater;
   WD.drawWater = function (g, cam, vw, vh, time) {
-    const r = bDraw.apply(this, arguments);
+    const r = bDraw.apply(this, arguments); if (WD.v4dry) return r;   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     try {
       if ((RW.v3perf && RW.v3perf.water === 'simple') || (RW.v3zoom && RW.v3zoom.far()) || !WD.fg) return r;
       const t = time || performance.now() / 1000, C = scan(cam, vw, vh), ox = cx0 * C - cam.x, oy = cy0 * C - cam.y;
