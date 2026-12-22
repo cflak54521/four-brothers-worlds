@@ -283,7 +283,8 @@
   // the picture in the bag and hotbar: the same smooth bow, small
   function icon() { const c = mk(16, 16), g = c.ctx, L = LOOK, dot = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }, pts = []; for (let i = 0; i <= 40; i++) { const u = i / 20 - 1, a = u * 1.25, x = 2 + 10.6 * Math.cos(a) * 0.98, y = 13.4 - 0.2 - (10.6 * Math.sin(a) * 0.5 + 6.2); pts.push([x, y, u]); }
     const rot = ([x, y]) => { const X = x - 8, Y = y - 7.4, q = Math.SQRT1_2; return [Math.round(7.5 + (X * q + Y * q) * 1.12), Math.round(7.8 + (-X * q + Y * q) * 1.12)]; }, P2 = pts.map(rot); P2.forEach(([x, y]) => { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([a, b]) => dot(x + a, y + b, L.pal[1])); }); const A = P2[0], Z = P2[40]; for (let i = 0; i <= 14; i++) dot(Math.round(A[0] + (Z[0] - A[0]) * i / 14), Math.round(A[1] + (Z[1] - A[1]) * i / 14), L.pal[4]); P2.forEach(([x, y], i) => dot(x, y, i % 7 === 3 ? '#ffffff' : L.pal[i % 3 ? 5 : 4])); const h = P2[20]; dot(h[0], h[1], '#ffffff'); dot(h[0] + 1, h[1], L.pal[6]); dot(h[0], h[1] - 1, L.pal[6]); c.__noHD = true; return c; }
-  try { const ic = icon(), A = RW.art, b0 = A.icon; A.icon = function (id) { return id === 'v4_lastconst' ? ic : b0.apply(this, arguments); }; if (A.icons) A.icons.v4_lastconst = ic; } catch (e) { /* the old picture */ }
+  try { const ic = icon(), A = RW.art; if (RW.v4bowIcon) { const big = RW.v4bowIcon.draw(); ic.__big48 = big; ic.__hd2 = big; ic.__v3px = true; }   /* (this site, Caleb 12-22) the big picture for the bag and hotbar, 48 x 48 */
+    const b0 = A.icon; A.icon = function (id) { return id === 'v4_lastconst' ? ic : b0.apply(this, arguments); }; if (A.icons) A.icons.v4_lastconst = ic; } catch (e) { /* the old picture */ }
 
   const N = RW.v4sb = { LOOK,  key: null, charge, release, step, broke, stepAll, shot, draw, drawSmall, pull: () => HOLD.pull, KEYS };
 })(window.RW);
