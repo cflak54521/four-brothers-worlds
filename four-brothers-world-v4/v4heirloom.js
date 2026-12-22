@@ -97,7 +97,7 @@
   const RUNF = 42; const HELD_LF = [];   // the stream of runes, one loop (frames of 2 px each); (this site) each frame is painted when it is first shown
   // twice the picture first, with clean pixel edges (each pixel looks at its neighbours), so the giant sword stays sharp
   const twice = (src) => { const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer), o = mk(w * 2, h * 2), im = o.ctx.createImageData(w * 2, h * 2), q = new Uint32Array(im.data.buffer), at = (x, y) => p[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y), a = at(x, y - 1), b = at(x + 1, y), l = at(x - 1, y), e = at(x, y + 1), k = y * 2 * w * 2 + x * 2, df = a !== e && l !== b; q[k] = df && l === a ? a : c; q[k + 1] = df && a === b ? b : c; q[k + w * 2] = df && l === e ? l : c; q[k + w * 2 + 1] = df && e === b ? b : c; } o.ctx.putImageData(im, 0, 0); return o; };
-  const heldAt = (k) => { if (HELD_LF[k]) return HELD_LF[k]; const src = twice(DETAIL(k)), c = mk(SZ, SZ), z = 0.84 * SZ / 128 / 2; c.ctx.imageSmoothingEnabled = true; c.ctx.imageSmoothingQuality = 'high'; c.ctx.translate(SZ * 0.14, SZ * 0.86); c.ctx.rotate(Math.PI / 4); c.ctx.scale(z, z); c.ctx.translate(-PX * 2, -PY * 2); c.ctx.drawImage(src, 0, 0); src.width = src.height = 0; c.__noHD = true; return (HELD_LF[k] = c); };
+  const heldAt = (k) => { if (HELD_LF[k]) return HELD_LF[k]; const src = twice(DETAIL(k)), c = mk(SZ, SZ), z = 0.84 * SZ / 128 / 2; c.ctx.imageSmoothingEnabled = true; c.ctx.imageSmoothingQuality = 'high'; c.ctx.translate(SZ * 0.14, SZ * 0.86); c.ctx.rotate(Math.PI / 4); c.ctx.scale(z, z); c.ctx.translate(-PX * 2, -PY * 2); c.ctx.drawImage(src, 0, 0); src.width = src.height = 0; if (RW.v4px) RW.v4px.hard(c, 1); /* (this site, Caleb 22:39) whole pixels only */ c.__noHD = true; return (HELD_LF[k] = c); };
   const HELD_L = heldAt(0);
   const UP_S = shrink(UP, 48, 48); UP_S.__noHD = true;          // thrown
   const GHOST_S = shrink(GHOST, 48, 48); GHOST_S.__noHD = true; // ghost swords
@@ -204,7 +204,7 @@
         // (Caleb 2026-12-18) drawn from the rock's body, not the shoulder: its own frame, centred on the body, facing your way
         this.save(); const vs = (RW.view && RW.view.scale) || 1, f = p.face || 1, sc = opts.scale || 1, bx = p.x + p.w / 2, by = p.y + p.h * 0.58;
         this.setTransform(vs, 0, 0, vs, 0, 0); this.translate(bx - Math.round(cam.x), by - Math.round(cam.y)); this.scale(f * sc, sc); this.rotate(want + Math.PI / 4);
-        const st = p === P && swinging ? (combo === 2 && xcut ? 1 + 0.3 * Math.sin(((prog * 2) % 1) * Math.PI) : 1 + (combo === 1 ? 0.4 : combo === 2 ? 0.3 : 0.22) * Math.sin(prog * Math.PI)) : 1;   // the X: each cut stretches a little   // the blade stretches mid-swing (like the Ark)
+        const st = p === P && swinging ? (combo === 2 && xcut ? 1 + 0.3 * Math.sin(((prog * 2) % 1) * Math.PI) : 1 + (combo === 1 ? 0.1 : combo === 2 ? 0.3 : 0.07) /* (this site, Caleb 22:30) less stretch, so the tip that cuts the air stays on the screen */ * Math.sin(prog * Math.PI)) : 1;   // the X: each cut stretches a little   // the blade stretches mid-swing (like the Ark)
         if (st !== 1) { this.rotate(-Math.PI / 4); this.scale(st, 1); this.rotate(Math.PI / 4); }
         if (p === P) hand = { x: bx, y: by, sc, f, st };
         // the blade, much larger, glowing: a soft violet halo, the sword, then a bright glowing copy on top
@@ -235,7 +235,7 @@
     try { return baseDP.apply(this, arguments); } finally { g.drawImage = raw; g.restore(); }
   };
   // your own blade, after the darkness and the water; its soft halo is painted once per frame of the runes, not every time
-  let LATE = null; const GLOWED = [], GP = 24; const glowed = (k) => { if (GLOWED[k]) return GLOWED[k]; const c = mk(SZ + GP * 2, SZ + GP * 2); c.ctx.shadowColor = 'rgba(170,110,255,0.9)'; c.ctx.shadowBlur = 14; c.ctx.drawImage(heldAt(k), GP, GP); c.__noHD = true; return (GLOWED[k] = c); };
+  let LATE = null; const GLOWED = [], GP = 24; const glowed = (k) => { if (GLOWED[k]) return GLOWED[k]; const c = mk(SZ + GP * 2, SZ + GP * 2); c.ctx.shadowColor = 'rgba(170,110,255,0.9)'; c.ctx.shadowBlur = 14; c.ctx.drawImage(heldAt(k), GP, GP); if (RW.v4px) RW.v4px.hard(c, 5); c.__noHD = true; return (GLOWED[k] = c); };
   function lateBlade(g, ox, oy) { const q = LATE; LATE = null; if (!q || P.dead || !holding()) return; const k = Math.floor(performance.now() / 110) % RUNF; g.save(); g.translate(q.bx + ox, q.by + oy); g.scale(q.f * q.sc, q.sc); g.rotate(q.want + Math.PI / 4); if (q.swinging) trail(g, q.prog); if (q.st !== 1) { g.rotate(-Math.PI / 4); g.scale(q.st, 1); g.rotate(Math.PI / 4); } SMOOTH(g, true); g.drawImage(glowed(k), HX - GP, HY - GP); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45 + 0.4 * q.near; g.drawImage(heldAt(k), HX, HY, SZ, SZ); g.restore(); }
   const trailPos = []; let lastTrail = 0;
   // a soft arc behind the blade, from where the swing started to where the blade is now (in the blade's own frame the
@@ -287,7 +287,8 @@
     const I = RW.input; const on = holding() && I && I.act;
     // parry: both buttons at once
     if (on && I.act('attack') && I.act('use') && (I.actHit('attack') || I.actHit('use')) && parryCd <= 0) { parryT = 0.6; parryCd = 1.2;   /* (Caleb 2026-12-21 15:50) easier to parry: 0.6 s window (was 0.35), 1.2 s wait (was 2.5) */ charge = 0; flashed = false; noCharge = true; RW.audio && RW.audio.sfx('swing'); }
-    parryT -= dt; parryCd -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
+    { const w = parryCd > 0; parryCd -= dt; if (w && parryCd <= 0 && holding() && RW.v4sw) RW.v4sw.ready(); }   /* (this site) a glint when you can parry again */
+    parryT -= dt; if (RW.v4noCd && parryCd > 1) parryCd = 0;   /* arena: long waits cleared, click cooldowns kept */
     // (Caleb: exactly like the Zenith, for now) hold right click: swords stream out one after another, each looping out to
     // the mouse and back on its own slightly different oval
     fastT -= dt;
@@ -308,7 +309,7 @@
       foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
       slowT = 0.6; fastT = 1.5; noCharge = false;   // for 1.5 s the Zenith swords come twice as fast
       // (Caleb 2026-12-21) grander: time slows a moment, a huge counter-slash toward the mouse, rings of light, a big sound
-      try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
+      try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(src); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
         const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
         FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
         foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
