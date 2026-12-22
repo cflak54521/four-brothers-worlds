@@ -325,8 +325,8 @@
     return q;
   }
   // 3.30: the boulder only changes with the look and the eye state, so it is painted once per set of frames, not 94 times
-  let memoLook = null, memo = {};
-  function boulderMemo(look, P0, es) { if (memoLook !== look) { memoLook = look; memo = {}; } const k = es || 'open'; return memo[k] || (memo[k] = boulder(look, P0, es)); }
+  const memos = new WeakMap();   /* (this site) one memo for each look: poses are painted as they're needed now, so looks take turns */
+  function boulderMemo(look, P0, es) { let memo = memos.get(look); if (!memo) { memo = {}; memos.set(look, memo); } const k = es || 'open'; return memo[k] || (memo[k] = boulder(look, P0, es)); }
   function frameHD(look, frame) {
     const P0 = parse(look.shape), C = A.rockColors(look), q = pose(P0.move, frame);
     const c = mk(56, 72), g = c.ctx, B = boulderMemo(look, P0, q.eyes), G = 71;
@@ -352,16 +352,28 @@
   }
   const flipC = (cv) => { const o = mk(cv.width, cv.height); o.ctx.translate(cv.width, 0); o.ctx.scale(-1, 1); o.ctx.drawImage(cv, 0, 0); return o; };
   const half = (hd) => { const o = mk(hd.width / 2, hd.height / 2); const d = hd.ctx.getImageData(0, 0, hd.width, hd.height).data, od = o.ctx.createImageData(o.width, o.height); for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++) { let best = 0, bi = 0; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = ((y * 2 + ay) * hd.width + x * 2 + ax) * 4; if (d[i + 3] > best) { best = d[i + 3]; bi = i; } } const o4 = (y * o.width + x) * 4; od.data[o4] = d[bi]; od.data[o4 + 1] = d[bi + 1]; od.data[o4 + 2] = d[bi + 2]; od.data[o4 + 3] = d[bi + 3]; } o.ctx.putImageData(od, 0, 0); return o; };
+  // (this site, Caleb 2026-12-21: "the game just completely broke") every look used to paint all 94 poses, four pictures each,
+  // and keep them: a dozen townsfolk made 4,500 pictures and Safari ran out of room. Now a pose is painted the first time it
+  // is shown. The list still acts like a normal one: map gives another list that waits, and forEach reaches each pose when
+  // it is painted (once for each piece of code that asks, however often it asks).
+  A.lazyFrames = function lazy(n, make) {
+    const arr = new Array(n), have = new Array(n), hooks = new Map();
+    const get = (i) => { if (!have[i]) { const v = make(i); have[i] = v; hooks.forEach((fn) => fn(v, i, arr)); } return have[i]; };
+    for (let i = 0; i < n; i++) Object.defineProperty(arr, i, { get: () => get(i), set: (v) => { have[i] = v; }, enumerable: true, configurable: true });
+    Object.defineProperty(arr, 'map', { value: (fn) => lazy(n, (i) => fn(get(i), i, arr)) });
+    Object.defineProperty(arr, 'forEach', { value: (fn) => { hooks.set(String(fn), fn); for (let i = 0; i < n; i++) if (have[i]) fn(have[i], i, arr); } });
+    return arr;
+  };
   const cache = {};
   A.rockSprites = function (look) {
     look = look || A.DEFAULT_LOOK;
     const key = JSON.stringify(look); if (cache[key]) return cache[key];
-    const frames = [];
-    for (let f = 0; f < 94; f++) {
-      const r = frameHD(look, f), lo = half(r.c); lo.hand = r.hand; lo.__hd2 = r.c;
+    const lk = Object.assign({}, look);   /* (this site) its own copy: the creator changes looks in place */
+    const frames = A.lazyFrames(94, (f) => {
+      const r = frameHD(lk, f), lo = half(r.c); lo.hand = r.hand; lo.__hd2 = r.c;
       const fl = flipC(lo); fl.hand = r.hand; fl.__hd2 = flipC(r.c);
-      frames.push([lo, fl]);
-    }
+      return [lo, fl];
+    });
     cache[key] = frames; return frames;
   };
   A.rockFrame = (look, f) => A.rockSprites(look)[f][0];

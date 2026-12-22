@@ -85,7 +85,7 @@
     RW.v3pix = function (g, fn, opts) {
       opts = opts || {};
       const v = RW.view, W = Math.ceil(v.w) + 2, H = Math.ceil(v.h) + 2;
-      if (!off || off.width !== W || off.height !== H) off = make(W, H);
+      if (!off || off.width < W || off.height < H) { const w0 = off ? off.width : 0, h0 = off ? off.height : 0; if (off) off.width = off.height = 0; off = make(Math.max(W, w0), Math.max(H, h0)); }   /* (this site) only ever grows: a zooming camera made a new full-screen picture every frame */
       const o = off.ctx; o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H); dirty = false;
       try { fn(o); } catch (e) { console.warn('pixel layer', e); }
       if (!dirty) return;                                                  // nothing drawn: nothing to do
@@ -94,7 +94,7 @@
         for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (!a) continue; if (a >= 110) d[i] = 255; else if (a < 36) d[i] = 0; }
         o.putImageData(img, 0, 0);
       }
-      g.save(); g.imageSmoothingEnabled = false; if (opts.add) g.globalCompositeOperation = 'lighter'; g.drawImage(off, 0, 0); g.restore();
+      g.save(); g.imageSmoothingEnabled = false; if (opts.add) g.globalCompositeOperation = 'lighter'; g.drawImage(off, 0, 0, W, H, 0, 0, W, H); g.restore();
     };
   }
 

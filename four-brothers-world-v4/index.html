@@ -11203,7 +11203,7 @@ window.RW = window.RW || {};
 <script src="v3s3.js?v=5478850906"></script>
 <script src="v3s4.js?v=56a6cfe58a"></script>
 <script src="v3s5.js?v=744250c82d"></script>
-<script src="v3s6.js?v=76e1a43e9f"></script>
+<script src="v3s6.js?v=d6331388d7"></script>
 <script src="v3s7.js?v=5539af28da"></script>
 <script src="v3s8.js?v=9c8c372b64"></script>
 <script src="v3s9.js?v=454ad40039"></script>
@@ -11234,7 +11234,7 @@ window.RW = window.RW || {};
 <script src="v3s34.js?v=e9e6af8912"></script>
 <script src="v3s35.js?v=978af4e0f5"></script>
 <script src="v3s36.js?v=4db872f6a6"></script>
-<script src="v3s37.js?v=3b4d755852"></script>
+<script src="v3s37.js?v=38de9aa4e9"></script>
 <script src="v3s38.js?v=4e6ea3b19b"></script>
 <script src="v3s39.js?v=6021ebc193"></script>
 <script src="v3s40.js?v=0202355db2"></script>
@@ -11254,14 +11254,14 @@ window.RW = window.RW || {};
 <script src="v3s54.js?v=90ef86743a"></script>
 <script src="v3s55.js?v=8cc8b6e222"></script>
 <script src="v3s56.js?v=5cb91ebf9c"></script>
-<script src="v3s57.js?v=2ffb96b80b"></script>
+<script src="v3s57.js?v=843ca77c79"></script>
 <script src="v3s58.js?v=4c98e0719d"></script>
 <script src="v3s59.js?v=aaf84b7da7"></script>
 <script src="v3s60.js?v=f7abf71910"></script>
 <script src="v3s61.js?v=4c59a3aa00"></script>
 <script src="v3s62.js?v=87ae0b2fd2"></script>
 <script src="v4load.js?v=558624b2b7"></script>
-<script src="v4site.js?v=aa0f7148da"></script>
+<script src="v4site.js?v=e7ffaf6dc0"></script>
 <script src="v4sky.js?v=98ebae5b9e"></script>
 <script src="v4bag.js?v=05f763a460"></script>
 <script src="v4craft.js?v=18abc649c0"></script>
@@ -11638,6 +11638,9 @@ window.RW = window.RW || {};
     requestAnimationFrame(frame);
   }
 
+  // (this site, Caleb 2026-12-21) one bad picture used to stop the game for good: the next frame is only asked for at the end of
+  // this one. Now an error costs that one frame, and the game carries on.
+  { const f0 = frame; frame = function (now) { try { f0(now); } catch (e) { console.error(e); for (let k = 0; k < 24; k++) g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; try { RW.input.endFrame(); } catch (e2) { /* */ } requestAnimationFrame(frame); } }; }
   // ---------------- boot ----------------
   // the first time a new version runs, keep a spare copy of the save from the version before (rw4_save_backup_<version>)
   function backupOnUpdate() {

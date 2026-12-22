@@ -492,10 +492,10 @@
   // ---------------- drawing ----------------
   const hexRgb = (hx) => { hx = String(hx || '#777'); return [parseInt(hx.slice(1, 3), 16) || 0, parseInt(hx.slice(3, 5), 16) || 0, parseInt(hx.slice(5, 7), 16) || 0]; };
   const pals = new Map();
+  let scr = null; const read16 = (src) => { if (!scr) { scr = document.createElement('canvas'); scr.width = scr.height = 16; } const g = scr.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, 16, 16); if (src) g.drawImage(src, 0, 0); return g.getImageData(0, 0, 16, 16).data; };   /* (this site) one small picture used again and again, not a new one each time */
   function palFrom(src, key) {
     if (pals.has(key)) return pals.get(key);
-    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); if (src) g.drawImage(src, 0, 0);
-    const d = g.getImageData(0, 0, 16, 16).data, cols = [];
+    const d = read16(src), cols = [];
     for (let i = 0; i < 256; i++) if (d[i * 4 + 3] > 200) cols.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
     cols.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
     const q = (f) => cols[Math.floor(f * (cols.length - 1))] || [90, 90, 90];
@@ -505,7 +505,7 @@
   const palT = (id) => palFrom(A.tiles[id] && A.tiles[id][0], 't' + id);
   const palW = (w) => palFrom(A.walls[w] && A.walls[w][0], 'w' + w);
   const builtPx = new Map();
-  function builtPal(id, v) { const k = id + ':' + v; let p = builtPx.get(k); if (p) return p; const src = A.tiles[id] && (A.tiles[id][v] || A.tiles[id][0]); const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); if (src) g.drawImage(src, 0, 0); p = g.getImageData(0, 0, 16, 16).data; builtPx.set(k, p); return p; }
+  function builtPal(id, v) { const k = id + ':' + v; let p = builtPx.get(k); if (p) return p; const src = A.tiles[id] && (A.tiles[id][v] || A.tiles[id][0]); p = read16(src); builtPx.set(k, p); return p; }
   // pixel edges of small block k along a line of 16 pixels: 0, 6, 11, 16
   const E0 = [0, 6, 11, 16];
   function paint(ccx, ccy) {
@@ -623,7 +623,7 @@
       g.drawImage(c.cv, k * CW + ox, j * CW + oy);
     }
     g.imageSmoothingEnabled = sm;
-    if (chunks.size > 400) { chunks.forEach((c, key) => { const [k, j] = key.split(',').map(Number); if (k < k0 - 4 || k > k1 + 4 || j < j0 - 4 || j > j1 + 4) chunks.delete(key); }); }
+    if (chunks.size > 260) {   /* (this site) 260, not 400, and their memory is given back at once */ chunks.forEach((c, key) => { const [k, j] = key.split(',').map(Number); if (k < k0 - 4 || k > k1 + 4 || j < j0 - 4 || j > j1 + 4) { chunks.delete(key); if (c.cv) c.cv.width = c.cv.height = 0; } }); }
     // everything else the old way (plants, chains, objects, kelp...), with the blocks and walls in view hidden
     const W = WD.W, fg = WD.fg, bg = WD.bg, AIR = T().air, sw = [];
     const tx0 = Math.max(0, Math.floor(cam.x / TS) - 3), tx1 = Math.min(W - 1, Math.ceil((cam.x + vw) / TS) + 3), ty0 = Math.max(0, Math.floor(cam.y / TS) - 3), ty1 = Math.min(WD.H - 1, Math.ceil((cam.y + vh) / TS) + 3);
