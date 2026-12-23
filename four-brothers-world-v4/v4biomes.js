@@ -307,6 +307,7 @@
       // a different order every world, so when a layer is too full it isn't always the same biome left out
       const reps = RW.v4hugeOn && RW.v4hugeOn() ? 4 : 1;   // (Caleb 2026-12-18) Huge worlds: each biome can turn up to 4 times
       const order = [].concat(...Array.from({ length: reps }, () => LIST)); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      if (RW.v4grandOn && RW.v4grandOn()) { const gr = Object.values(B).filter((b) => b.grand); for (let i = gr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [gr[i], gr[j]] = [gr[j], gr[i]]; } order.unshift(...gr); }   // (this site) v4grand.js: the huge caverns are placed first
       order.forEach((b) => {
         const ch = b.chance[0] + rnd() * (b.chance[1] - b.chance[0]); if (rnd() > ch && !window.__v4allBiomes) return; // this world doesn't have it
         const [y0, y1] = band(b.layer), rx = Math.round(b.w / 2), ry = Math.min(Math.round(b.h / 2), Math.floor((y1 - y0) / 2) - 2); if (ry < 20) return;
@@ -319,9 +320,9 @@
           const ZN = [['caves', 'r_shell'], ['r_coral'], ['r_kelp'], ['r_heat'], ['r_bone'], ['r_void']][b.layer], zAt = (RW.WORLDS.rock && RW.WORLDS.rock.zoneAt) || null;
           if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 0.95 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) { why.zone++; continue; } }
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
-          const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater }; b.build(ctx);
-          const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
-          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [] }); ok = true; break;
+          const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater, setBg: (x, y, w) => { if (out.bg && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = w; } }; b.build(ctx);
+          const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg && !b.grand) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
+          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [], floor: ctx.floor }); ok = true; break;
         }
         if (!ok && window.__v4allBiomes) console.warn('v4biomes: no room for ' + b.id, JSON.stringify(why));
       });
@@ -339,7 +340,7 @@
       const a = baseAmb ? baseAmb.apply(this, arguments) : 0.035, m = WD.meta; tintNow = null;
       const list = m && m.v4biomes; if (!list) return a;
       for (let i = 0; i < list.length; i++) { const b = list[i]; if (Math.abs(x - b.x) > b.rx || Math.abs(y - b.y) > b.ry) continue; const q = ((x - b.x) / b.rx) ** 2 + ((y - b.y) / b.ry) ** 2; if (q >= 1) continue;
-        const d = B[b.id]; if (!d || !d.amb) continue; const k = 1 - q * q; tintNow = d.tint; return Math.max(a, d.amb * k); }
+        const d = B[b.id]; if (!d || !d.amb) continue; const k = d.grand ? 1 - q ** 5 : 1 - q * q; tintNow = d.tint; return Math.max(a, d.amb * k); }
       return a; };
     Object.defineProperty(def, 'ambientColor', { configurable: true, get() { return tintNow || baseCol; }, set(v) { /* keep */ } });
   }

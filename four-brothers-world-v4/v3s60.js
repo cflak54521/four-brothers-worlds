@@ -44,7 +44,7 @@
   function build(kx, ky) {
     const list = [], c0 = kx * CT * 3, r0 = ky * CT * 3;
     for (let cy = r0; cy < r0 + CT * 3; cy++) for (let cx = c0; cx < c0 + CT * 3; cx++) {
-      const id = F.cellAt(cx, cy); if (id === -1 || !F.isNat(id)) continue;
+      const id = F.cellAt(cx, cy); if (id === -1 || !F.isNat(id) || RW.TILES[id].v4art) continue;
       if (F.effShape && F.effShape(cx, cy)) continue;
       const tx = Math.floor(cx / 3), ty = Math.floor(cy / 3), j = jOf(tx, ty), h = H(cx, cy, 6100), h2 = H(cx, cy, 6101);
       if (op(cx, cy - 1)) {   // a floor
