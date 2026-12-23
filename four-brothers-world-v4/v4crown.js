@@ -46,7 +46,7 @@
   const B = []; for (let i = 0; i < N; i++) B.push({ i, st: 'orbit', t: 0, x: 0, y: 0, cd: Math.random() * 0.3, tr: [] });
   let spin = 0, pickT = 0;
   // (Caleb 2026-12-19) the ring floats above your head, wider, and the blades are larger
-  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2, top = P.y + P.h - P.h * (P.scale ? P.scale() : 1); const [W, H, , F] = SZS[SIZE - 1], rx = Math.max(30, W * 0.5 + 20); if (RW.v4regalia) return { x: c.x + Math.cos(a) * 40, y: P.y + P.h - 9 + Math.sin(a) * 8, a, front: Math.sin(a) > 0 };   /* (this site, Caleb 12-22) a wide ring low round you, so the helm's face stays free */ return { x: c.x + Math.cos(a) * rx, y: top + 3 - F - H * 0.5 + Math.sin(a) * rx * 0.26, a, front: Math.sin(a) > 0 }; };
+  const ringAt = (b, c) => { const a = spin + b.i / N * Math.PI * 2, top = P.y + P.h - P.h * (P.scale ? P.scale() : 1); const [W, H, , F] = SZS[SIZE - 1], rx = Math.max(30, W * 0.5 + 20); if (RW.v4regalia) return { x: c.x + Math.cos(a) * 45, y: P.y + P.h - 9 + Math.sin(a) * 9, a, front: Math.sin(a) > 0 };   /* (this site, Caleb 12-22) a wide ring low round you, so the helm's face stays free */ return { x: c.x + Math.cos(a) * rx, y: top + 3 - F - H * 0.5 + Math.sin(a) * rx * 0.26, a, front: Math.sin(a) > 0 }; };
   const bUp = E.updateShots;
   E.updateShots = function (dt) {
     const r = bUp.apply(this, arguments);
@@ -59,7 +59,7 @@
       // (Caleb 23:24) they block shots for you: the nearest free blade cuts down any shot that comes close
       (E.shots || []).forEach((q) => { if (q.owner !== 'e' || q.v4cut || q.warn > 0 || Math.hypot(q.x - c.x, q.y - c.y) > 62) return; const free = B.filter((b) => b.st === 'orbit' && b.cd <= 0).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (!free) return; q.v4cut = 1; q.life = 0; q.dmg = 0; cutAt(q.x, q.y, Math.atan2(q.vy, q.vx) + 1.2, 15); RW.fx.burst && RW.fx.burst(q.x, q.y, ['#ffffff', '#c8a8ff', '#8a5ae0'], 8, 140, { kind: 'spark', life: 0.3 }); snd(); free.tr = [[free.x, free.y], [(free.x + q.x) / 2, (free.y + q.y) / 2]]; free.st = 'back'; free.t = 0; free.bx = q.x; free.by = q.y; free.x = q.x; free.y = q.y; });
       B.forEach((b) => { const o = ringAt(b, c); b.front = o.front; b.cd -= dt;
-        if (b.st === 'orbit') { b.x = o.x; b.y = o.y; b.ang = RW.v4regalia ? Math.atan2(Math.cos(o.a) * 8, -Math.sin(o.a) * 40) : o.a + Math.PI / 2; b.tr.length = 0; return; }
+        if (b.st === 'orbit') { b.x = o.x; b.y = o.y; b.ang = RW.v4regalia ? Math.atan2(Math.cos(o.a) * 9, -Math.sin(o.a) * 45) : o.a + Math.PI / 2; b.tr.length = 0; return; }
         b.tr.push([b.x, b.y]); if (b.tr.length > 8) b.tr.shift(); b.t += dt;
         if (b.st === 'go') { const q = b.tgt && !b.tgt.dead ? ctr(b.tgt) : { x: b.sx, y: b.sy }, u = Math.min(1, b.t / 0.16); const side = Math.sign(q.x - c.x) || 1, bow = Math.sin(u * Math.PI), nx = b.sx + (q.x - b.sx) * u + side * bow * 22, ny = b.sy + (q.y - b.sy) * u - bow * 18;   /* (Caleb 2026-12-20) the blade swings out round you, not through you */ b.ang = Math.atan2(ny - b.y, nx - b.x); b.x = nx; b.y = ny; b.front = true;
           if (u >= 1) { if (b.tgt && !b.tgt.dead) { const n = Math.round(DMG * (P.dmgMul ? P.dmgMul() : 1) * (0.9 + Math.random() * 0.2)); E.damage(b.tgt, n, Math.sign(q.x - c.x) || 1, 2, Math.random() < 0.08, '#c8a8ff'); snd(); cutAt(q.x, q.y, Math.random() * Math.PI, 16 + q.r); } b.st = 'back'; b.t = 0; b.bx = b.x; b.by = b.y; } }

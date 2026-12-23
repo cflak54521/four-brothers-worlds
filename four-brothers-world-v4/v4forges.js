@@ -355,9 +355,10 @@
     const f = winF, Th = TH[f.kind], Q = RQ(), S = RS(); panel.innerHTML = ''; if (!Q || !S) return;
     const n = S.lvl() + 1, L = S.lvl();
     const t = el('div', 'ft', Th.name.toUpperCase()); t.style.color = Th.rune; t.style.textShadow = '0 0 10px ' + rgba(Th.glow, 0.8); panel.append(t);
-    const tabs = el('div', 'tabs'); [['wake', 'Wake'], ['up', 'Upgrade ' + ups() + '/5']].forEach(([k, s]) => { const b = el('button', 'btn small' + (tabF === k ? ' primary' : ''), s); b.type = 'button'; b.onclick = () => { tabF = k; render(); }; tabs.append(b); }); panel.append(tabs);
+    const tabs = el('div', 'tabs'); [['wake', 'Wake'], ['up', 'Upgrade ' + ups() + '/5']].concat(RW.v4altarfix && Th.li ? [['altar', 'Altar part']] : []).forEach(([k, s]) => { const b = el('button', 'btn small' + (tabF === k ? ' primary' : ''), s); b.type = 'button'; b.onclick = () => { tabF = k; render(); }; tabs.append(b); }); panel.append(tabs);
     const line = (txt, ok) => el('div', ok ? 'ok' : 'no', (ok ? '+ ' : '- ') + txt);
-    if (tabF === 'wake') {
+    if (tabF === 'altar' && RW.v4altarfix && Th.li) RW.v4altarfix.forgeTab(panel, Th.li, el, line, render, () => strike(true));   /* (this site, Caleb 12-22) one part of the broken altar is forged in each layer */
+    else if (tabF === 'wake' || tabF === 'altar') {
       if (n > S.MAX) { panel.append(el('div', 'label', 'You carry every rune there is.')); }
       else if (!serves(f, n)) { const at = forges().find((q) => serves(q, n)); panel.append(el('div', 'label', 'This forge wakes the ' + S.RUNES[Th.runes[0]].n + ' to ' + S.RUNES[Th.runes[1]].n + ' runes. Your next rune, ' + S.RUNES[n].n + ', wakes at the ' + (at ? TH[at.kind].name : 'another forge') + '.')); }
       else if (Q.cur() && Q.cur().k === 'bring' && Q.state().r === n) { const cq = Q.cur(), ok = Q.needOf(cq).every(([id, k]) => P.count(id) >= k); panel.append(el('div', 'label', 'Your ancestors asked for:'));
