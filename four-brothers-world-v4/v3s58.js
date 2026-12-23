@@ -35,7 +35,7 @@
   // a still whole water block (or a wet block's still part) next to a gap breaks into small-block water
   let melts = 0;
   function melt(tx, ty) {
-    if (melts > 60 || !WD.inb(tx, ty)) return; const i = ty * WD.W + tx, id = WD.fg[i];
+    if (!WD.inb(tx, ty) || melts > (Math.abs(tx * TS - RW.player.x) < 900 && Math.abs(ty * TS - RW.player.y) < 600 ? 160 : 40)) return;   /* (this site) water near you goes first */ const i = ty * WD.W + tx, id = WD.fg[i];
     if (id === T().water) {
       melts++; F.internal++; try { WD.setTile(tx, ty, T().air); } finally { F.internal--; }
       for (let b = 0; b < 9; b++) { const k = (ty * 3 + ((b / 3) | 0)) * CW + tx * 3 + b % 3; lv[k] = 8; act.add(k); }
@@ -55,9 +55,10 @@
   let tickT = 0;
   function step() {
     melts = 0;
-    const list = Array.from(act); act.clear(); list.sort((a, b) => b - a);   // bottom rows first
+    // (this site, Caleb 2026-12-22 22:38) water near you moves every step; water far away only every 8th, so it can't use up the work the water you see needs
+    let list = Array.from(act); act.clear(); if (list.length > 300 && tickN % 8) { const px = RW.player.x / C, py = RW.player.y / C, near = []; for (const k of list) { if (Math.abs(k % CW - px) < 240 && Math.abs(((k / CW) | 0) - py) < 160) near.push(k); else act.add(k); } list = near; } list.sort((a, b) => b - a);   // bottom rows first
     const touched = new Set(); let moves = 0;
-    const put = (k, v) => { lv[k] = v; act.add(k); const cx = k % CW, cy = (k / CW) | 0; touched.add(((cy / 3) | 0) * WD.W + ((cx / 3) | 0)); };
+    const put = (k, v) => { if (v < lv[k] && lv[k - CW]) act.add(k - CW); /* (this site) what stood on it falls after it */ lv[k] = v; act.add(k); const cx = k % CW, cy = (k / CW) | 0; touched.add(((cy / 3) | 0) * WD.W + ((cx / 3) | 0)); };
     for (const k of list) {
       if (moves > 6000) { act.add(k); continue; }
       const cx = k % CW, cy = (k / CW) | 0;
@@ -82,15 +83,18 @@
         for (const q of order) put(q, avg + (rem > 0 ? (rem--, 1) : 0));
         moves++;
         L = lv[k];
-      } else if (L === 1 && roomAt(cx, cy + 1) === 0 && Math.random() < 0.08) { put(k, 0); continue; }   // a thin film dries up
+      } else if (L === 1 && roomAt(cx, cy + 1) === 0 && at(cx - 1, cy) < 1 && at(cx + 1, cy) < 1 /* (this site) only a lone drop */ && Math.random() < 0.08) { put(k, 0); continue; }   // a thin film dries up
       // levelling out: a unit goes along the surface to the lowest spot within 16 small blocks either way (pools go flat fast)
       if (L >= 2) for (const dir of ((cx + tickN) & 1 ? [1, -1] : [-1, 1])) {
         let mk = -1, mv = L - 1;
-        for (let j = 1; j <= 16; j++) { const x = cx + dir * j, v = at(x, cy); if (v < 0 || v === 9) break; if (roomAt(x, cy + 1) > 0) { mk = cy * CW + x; mv = -1; break; } if (v < mv) { mv = v; mk = cy * CW + x; } }
+        for (let j = 1; j <= 16; j++) { const x = cx + dir * j, v = at(x, cy); if (v < 0 || v === 9) break; if (roomAt(x, cy + 1) > 0) { if (roomAt(x, cy) > 1) { mk = cy * CW + x; mv = -1; } break; }   /* (this site, Caleb 2026-12-22) only if it has room: a full spot was given 9 or 10 of 8, counted as a whole block of water, and stood in the air as a little tower for ever */ if (v < mv) { mv = v; mk = cy * CW + x; } }
         if (mk >= 0 && mv <= L - 2) { const m = mv < 0 ? Math.min(2, L) : Math.min(2, (L - mv) >> 1); put(mk, lv[mk] + m); L -= m; put(k, L); moves++; if (L < 2) break; }
       }
     }
-    // full blocks turn back into whole water; finished blocks are saved
+    finish(touched);
+  }
+  // full blocks turn back into whole water; finished blocks are saved
+  function finish(touched) {
     touched.forEach((i) => {
       const tx = i % WD.W, ty = (i / WD.W) | 0, id = WD.fg[i]; let full = true, any = false;
       for (let b = 0; b < 9; b++) { const cx = tx * 3 + b % 3, cy = ty * 3 + ((b / 3) | 0); if (F.cellAt(cx, cy) !== -1) continue; const v = lv[cy * CW + cx]; if (v) any = true; if (v < 8) full = false; }
@@ -103,6 +107,29 @@
     });
   }
   let tickN = 0;
+  // ---------------- (this site, Caleb 2026-12-22 22:38: "make waters surface even out") every body of water levels out ----------------
+  // A body is all the water that hangs together (whole blocks and small blocks). Its highest surface spots give to its lowest ones, a little each time, until the whole surface is flat;
+  // also from one side of a wall to the other, if they are joined below. When it is flat it stops, so still water costs nothing. A sea or a big lake is endless: its own level is the right one.
+  const BIG = 2600, pend = new Set();   /* pend: pools that are not flat yet, remembered until they are */
+  function level() {
+    const W3 = WD.W, wt = T().water, px = RW.player.x / C, py = RW.player.y / C, seen = new Set(); let bodies = 0; const t0 = performance.now();
+    const own = Array.from(pend); pend.clear(); const seeds = own.concat(Array.from(act)), s0 = seeds.length ? own.length && Math.random() < 0.7 ? Math.floor(Math.random() * own.length) : Math.floor(Math.random() * seeds.length) : 0; for (let si = 0; si < seeds.length; si++) { const seed = seeds[(si + s0) % seeds.length]; /* a new place to start each time, so every pool gets its turn */ if (seen.has(seed) || !lv[seed] || Math.abs(seed % CW - px) > 260 || Math.abs(((seed / CW) | 0) - py) > 170) continue; if (++bodies > 24 || performance.now() - t0 > 4) { let c = 0; for (let z = si; z < seeds.length && c < 600; z++) { const k = seeds[(z + s0) % seeds.length]; if (lv[k] && !seen.has(k)) { pend.add(k); c++; } } own.forEach((k) => { if (!seen.has(k) && lv[k]) pend.add(k); }); break; }   /* no time left: the others keep their place in the queue */
+      // gather it: whole blocks as one piece (numbered below zero), small blocks one by one
+      const q = [seed], top = [], cells = []; seen.add(seed); let moving = false, n = 0, big = false; const push = (k) => { if (!seen.has(k)) { seen.add(k); q.push(k); } };
+      while (q.length) { const k = q.pop(); if (++n > BIG) { big = true; break; }
+        if (k < 0) { const i = -k - 1, tx = i % W3, ty = (i / W3) | 0; [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => { const X = tx + dx, Y = ty + dy; if (!WD.inb(X, Y)) return; if (WD.fg[Y * W3 + X] === wt) { push(-(Y * W3 + X) - 1); return; } for (let b = 0; b < 3; b++) { const cx = dx ? X * 3 + (dx < 0 ? 2 : 0) : X * 3 + b, cy = dy ? Y * 3 + (dy < 0 ? 2 : 0) : Y * 3 + b, v = at(cx, cy); if (v > 0 && v < 9) push(cy * CW + cx); if (dy < 0 && v === 0) top.push([cx, ty * 3, ty * 24, true]); if (dy > 0 && v >= 0 && v < 8) moving = true; if (dx && v === 0) moving = true; } }); continue; }
+        const cx = k % CW, cy = (k / CW) | 0, v = lv[k], up = at(cx, cy - 1), dn = roomAt(cx, cy + 1); cells.push(k); if (dn > 0) moving = true; else if (up === 0 || (up < 0 && v < 8)) top.push([cx, cy, cy * 8 + 8 - v, false]);   /* full and shut in by rock: neither gives nor takes */
+        [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => { const w = at(cx + dx, cy + dy); if (w === 9) { const i = (((cy + dy) / 3) | 0) * W3 + (((cx + dx) / 3) | 0); if (WD.fg[i] === wt) push(-i - 1); } else if (w > 0 && (dy === 0 || v === 8 || w === 8)) push((cy + dy) * CW + cx + dx); }); }
+      if (top.length < 2) continue; top.sort((a, b) => a[2] - b[2]); const touched = new Set(), mark = (cx, cy) => touched.add(((cy / 3) | 0) * W3 + ((cx / 3) | 0));
+      const give = (o, m) => { if (at(o[0], o[1]) === 9) melt((o[0] / 3) | 0, (o[1] / 3) | 0); const k = o[1] * CW + o[0]; if (lv[k] < m) return false; lv[k] -= m; act.add(k); if (lv[k - CW]) act.add(k - CW); mark(o[0], o[1]); return true; }, take = (o, m) => { const v = at(o[0], o[1]); let cy = o[1]; if (v >= 8) cy--; const a = at(o[0], cy); if (a < 0 || a > 8 - m) return false; const k = cy * CW + o[0]; lv[k] += m; act.add(k); mark(o[0], cy); return true; };
+      if (big) { // an endless water: the level most of its whole blocks have. Lumps above it sink in, dips fill up
+        const cnt = {}; top.forEach((o) => { if (o[3]) cnt[o[2]] = (cnt[o[2]] || 0) + 1; }); const H = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (!(H >= 0)) continue; top.forEach((o) => { if (o[3] || o[2] === H) return; const d = o[2] - H; if (d > 0 && d < 60) take(o, Math.min(4, d, 8 - (at(o[0], o[1]) >= 8 ? 0 : lv[o[1] * CW + o[0]]))); else if (d < 0) give(o, Math.min(4, -d, lv[o[1] * CW + o[0]])); }); finish(touched); continue; }
+      let a = 0, b = top.length - 1, did = 0; melts = 0; while (a < b && did < 500 && melts < 40) { const hi = top[a], lo = top[b], d = lo[2] - hi[2]; if (d < 2) break; const v = at(hi[0], hi[1]), w = at(lo[0], lo[1]), m = Math.max(1, Math.min(4, d >> 1, v === 9 ? 8 : v, w >= 8 ? 8 : 8 - w)); if (!give(hi, m)) { a++; continue; } if (take(lo, m)) { did++; a++; } else lv[hi[1] * CW + hi[0]] += m; b--; }
+      // flat but for a hair: make it truly flat, and let it rest
+      if (!did && !moving && top[top.length - 1][2] - top[0][2] <= 1) { let c0 = 0; top.forEach((o) => { if (o[2] === top[0][2]) c0++; }); const whole = top.find((o) => o[3]), H = whole ? whole[2] : c0 * 2 >= top.length ? top[0][2] : top[top.length - 1][2]; top.forEach((o) => { if (o[2] < H) give(o, 1); else if (o[2] > H) take(o, 1); }); cells.forEach((k) => { act.delete(k); if (lv[k - CW] && roomAt(k % CW, (k / CW) | 0) > 0) act.add(k - CW); }); top.forEach((o) => act.delete(o[1] * CW + o[0])); }
+      else if (did || (moving && top[top.length - 1][2] - top[0][2] > 1)) { let n2 = 0; for (let z = cells.length - 1; z >= 0 && n2 < 4; z -= Math.max(1, cells.length >> 2)) if (lv[cells[z]]) { pend.add(cells[z]); n2++; } }
+      if (touched.size) finish(touched); } }
+  F.levelWater = level;
   // ---------------- saving: each block's 9 levels packed into one number ----------------
   const dirty = new Set(); let saveT = 0;
   function dirtyW(i) { dirty.add(i); }
@@ -121,7 +148,7 @@
     if (!F.on) return bFlow.apply(this, arguments);
     if (!ensure()) return; WD.wActive && WD.wActive.clear();
     if (RW.net && RW.net.transport && RW.sync && !RW.sync.auth) return;   // the player who runs the world moves its water
-    tickT -= dt; if (tickT <= 0) { tickT = 0.05; tickN++; if (act.size) step(); }
+    tickT -= dt; if (tickT <= 0) { tickT = 0.05; tickN++; if (act.size) step(); if (tickN % 2 && (act.size || pend.size)) level(); }
     flushSaves(dt);
   };
   if (WD.looseWater) { const bL = WD.looseWater; WD.looseWater = function () { if (F.on) return; return bL.apply(this, arguments); }; }
