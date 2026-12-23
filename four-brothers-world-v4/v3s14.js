@@ -155,7 +155,7 @@
       raw.set('v3_rings@w' + id, 1); // new worlds have the rings around the Heart Chamber (v3s22)
       raw.set('v3_layers2@w' + id, 1); // 3.43: and layers 20% taller each one down
       raw.set('v3_fine@w' + id, 1); // 3.44: and small blocks (v3s57)
-      if (size !== 'small') { raw.set('v4_big@w' + id, 1); raw.set('v4_arena@w' + id, 1); raw.set('v4_grand@w' + id, 1); /* (this site, 2026-12-22) grand biomes */ } if (size === 'huge') raw.set('v4_huge@w' + id, 1); raw.set('v4_size@w' + id, size);   // (this site) Small keeps the old normal size /* (this site, Caleb 2026-12-17) mini-boss arenas */ // (this site, Caleb 2026-12-12) and twice as wide, deep layers 1.5x taller
+      if (size !== 'small') { raw.set('v4_big@w' + id, 1); raw.set('v4_arena@w' + id, 1); raw.set('v4_grand@w' + id, RW.v4grandNew || 0); /* (this site, 2026-12-22) grand biomes */ } if (size === 'huge') raw.set('v4_huge@w' + id, 1); raw.set('v4_size@w' + id, size);   // (this site) Small keeps the old normal size /* (this site, Caleb 2026-12-17) mini-boss arenas */ // (this site, Caleb 2026-12-12) and twice as wide, deep layers 1.5x taller
       play(id);
     }));
     b.append(mk);

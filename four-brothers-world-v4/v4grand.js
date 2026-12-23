@@ -11,7 +11,12 @@
 (function (RW) {
   'use strict';
   const BIO = RW.v4biomes, F = RW.v3fine, A = RW.art, WD = RW.world, R = RW.register, P = RW.player, T = RW.T, TS = RW.TILE || 16; if (!BIO || !F || !WD || !R) return;
-  RW.v4grandOn = () => { const N = RW.net; if (N && N.transport === 'p2p' && !N.isHost && RW.v4grandHost != null) return !!RW.v4grandHost; if (window.__v4grand) return true; const w = RW.v3slots && RW.v3slots.world; return !!(w && RW.store.get('v4_grand@w' + w, 0)); };
+  // a world is made again from its seed every time it is loaded, so each world remembers WHICH SET of grand biomes it was made with.
+  // Never change how a set that is live is built. More biomes = a new set, for new worlds.
+  const SETS = { 1: ['plains', 'cherrygrove', 'lilylake'], 2: ['plains', 'cherrygrove', 'lilylake', 'mushforest', 'weepforest', 'jellysky'] };
+  RW.v4grandNew = 2;   // the set new worlds get (the live game: 1)
+  RW.v4grandOn = () => { const N = RW.net; if (N && N.transport === 'p2p' && !N.isHost && RW.v4grandHost != null) return +RW.v4grandHost || 0; if (window.__v4grand) return +window.__v4grand || RW.v4grandNew; const w = RW.v3slots && RW.v3slots.world; return w ? +RW.store.get('v4_grand@w' + w, 0) || 0 : 0; };
+  RW.v4grandSet = () => SETS[RW.v4grandOn()] || [];
   const addTile = (d) => { if (T[d.key] != null) return T[d.key]; const id = RW.TILES.length; RW.TILES.push(Object.assign({}, d, { id })); T[d.key] = id; return id; };
   const addWall = (key, colors, art) => { if (RW.W[key] != null) return RW.W[key]; const id = RW.WALLS.length; RW.WALLS.push({ key, colors, v4art: !!art }); RW.W[key] = id; return id; };
   const block = (key, name, a, b, desc) => R.item({ id: key, name, kind: 'place', place: key, stack: 99, icon: { s: 'block', a, b }, desc });

@@ -307,7 +307,7 @@
       // a different order every world, so when a layer is too full it isn't always the same biome left out
       const reps = RW.v4hugeOn && RW.v4hugeOn() ? 4 : 1;   // (Caleb 2026-12-18) Huge worlds: each biome can turn up to 4 times
       const order = [].concat(...Array.from({ length: reps }, () => LIST)); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-      if (RW.v4grandOn && RW.v4grandOn()) { const gr = Object.values(B).filter((b) => b.grand && (!window.__v4onlyGrand || b.id === window.__v4onlyGrand)), pick = [];   // (this site) v4grand.js: the huge caverns are placed first
+      if (RW.v4grandOn && RW.v4grandOn()) { const gr = RW.v4grandSet().map((id) => B[id]).filter((b) => b && (!window.__v4onlyGrand || b.id === window.__v4onlyGrand)), pick = [];   // (this site) v4grand.js: the huge caverns are placed first
         // (Caleb 2026-12-23) each world has some of them, not the same ones: about half of each layer's (Huge worlds: all)
         for (let L2 = 0; L2 < 6; L2++) { const q = gr.filter((b) => b.layer === L2); for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } pick.push(...q.slice(0, reps > 1 ? q.length : Math.ceil(q.length * 0.5))); } order.unshift(...pick); }
       order.forEach((b) => {
