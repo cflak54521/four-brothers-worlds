@@ -547,9 +547,9 @@
               // materials sprinkle into each other where they meet
               let cid = id, dcx = cx, dcy = cy;
               const nb = [[0, -1, ly], [0, 1, ch - 1 - ly], [-1, 0, lx], [1, 0, cw - 1 - lx]];
-              for (let n = 0; n < 4; n++) { const [dx, dy, dist] = nb[n]; if (dist > 2) continue; const v = M(cx + dx, cy + dy); if (v === -1 || v === id || !natK[v] || TLL[v].v4art || TLL[id].v4art) continue; if (H(wx, wy, 71 + n) < (dist === 0 ? 0.45 : dist === 1 ? 0.25 : 0.1)) { cid = v; dcx = cx + dx; dcy = cy + dy; break; } }
+              for (let n = 0; n < 4; n++) { const [dx, dy, dist] = nb[n]; if (dist > 2) continue; const v = M(cx + dx, cy + dy); if (v === -1 || v === id || !natK[v] || TLL[v].v4art || t.v4art) continue; if (H(wx, wy, 71 + n) < (dist === 0 ? 0.45 : dist === 1 ? 0.25 : 0.1)) { cid = v; dcx = cx + dx; dcy = cy + dy; break; } }
               c = colAt(cid, dcx, dcy, lx, ly, cw, ch, wx, wy);
-              if (TLL[id].v4art) c = (F.artBlock && F.artBlock(id, tx, ty, cx, cy, lx, ly, cw, ch, wx, wy)) || c;   // (this site) v4grand.js
+              if (t.v4art) c = (F.artBlock && F.artBlock(id, tx, ty, cx, cy, lx, ly, cw, ch, wx, wy)) || c;   // (this site) v4grand.js
               else if (F.moss) c = F.moss(c, tx, ty, cx, cy, lx, ly, cw, ch, up, dn, lf, rt, wx, wy, shp);   // v3s60: moss on exposed faces
             }
             const outer = (up && ly === 0) || (dn && ly === ch - 1) || (lf && lx === 0) || (rt && lx === cw - 1);
@@ -573,7 +573,7 @@
           }
         }
         const w = WD.bg[i]; let r = 0, gg = 0, b = 0, a = 0;
-        const aw = w && F.artWall && RW.WALLS[w].v4art ? F.artWall(tx, ty, cx, cy, lx, ly, cw, ch) : undefined;   // (this site) v4grand.js: giant stems
+        const aw = w && F.artWall && RW.WALLS[w] && RW.WALLS[w].v4art ? F.artWall(tx, ty, cx, cy, lx, ly, cw, ch) : undefined;   // (this site) v4grand.js: giant stems
         if (aw) { r = aw[0]; gg = aw[1]; b = aw[2]; a = 255; } else if (w && A.walls[w] && aw !== 0) {
           const p = palW(w), k = Math.floor(H(cx, cy, 91) * 4), n = vn(wx / 30, wy / 30, 93);
           let c = H(wx, wy, 95) < 0.08 ? p.d : H(wx, wy, 96) > 0.94 ? p.l : p.m;

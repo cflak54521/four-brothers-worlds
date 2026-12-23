@@ -66,7 +66,7 @@
         const x = CX(cx) - X, y = CX(cy), z = (q.y - y) / H, hw = hwAt(y) || 1, e = x / hw, sp = spot(x + 60, y); if (sp >= 0 && z > 0.12 && Math.abs(e) < 0.94) return e > 0.45 && sp > 0 ? C[2][sp - 1] : C[2][sp];
         const s = 1.5 + z * 2.5 - e * 1.15 + (n01(cx / 5, cy / 3, 1) - 0.5) * 1.5 + (BAY[(cy & 3) * 4 + (cx & 3)] / 16 - 0.5) * 0.5; return C[1][cl(Math.round(s), 0, 5)]; };
       const ax = (y) => q.x + 0.5 + q.lean * cl((q.f - y) / q.h, 0, 1) ** 2, sw = Math.max(0.8, q.r * 0.15), sh = (y) => { const u = cl((q.f - y) / q.h, 0, 1); return sw * (1 + 1.1 * (1 - u) ** 6 + 0.3 * u ** 5 - 0.12 * Math.sin(u * 3)); }, ry = q.y + gd + q.h * 0.14;
-      const wall = (cx, cy) => { const y = CX(cy), x = CX(cx), c0 = ax(y), h = sh(y), e = (x - c0) / h; if (q.r > 8 && y > ry && y < ry + 1.7) { const k = (y - ry) / 1.7, w2 = h * (1.25 + 0.75 * k), f = (x - c0) / w2; if (Math.abs(f) < 1 && !(k > 0.62 && (cx % 3 + 3) % 3 === 0)) return STEM[cl(Math.round(4.8 - k * 1.2 - f * 1.1), 0, 5)]; }   // a ragged skirt under the cap
+      const wall = (cx, cy) => { const y = CX(cy), x = CX(cx), c0 = ax(y), h = sh(y), e = (x - c0) / h; if (q.r > 8 && y > ry && y < ry + 1.4) { const k = (y - ry) / 1.4, w2 = h * (1.15 + 0.35 * k), f = (x - c0) / w2; if (Math.abs(f) < 1 && !(k > 0.76 && (cx & 1))) return STEM[cl(Math.round(4.8 - k * 1.2 - f * 1.1), 0, 5)]; }   // a ragged skirt under the cap
         if (Math.abs(e) >= 1) return null; const ring = Math.abs(((y + e * e * 0.8) % 3.1) - 1.2) < 0.17 ? -0.9 : 0, s = 3 - e * 1.7 + ring + (n01(cx / 1.3, cy / 14, 2) - 0.5) * 1.5 - (y < q.y + gd + 1.5 ? 1 : 0); return STEM[cl(Math.round(s), 0, 5)]; };
       return { cap, gill, wall, H, gd, ax, sh, ids, col: capCol, inside: (cx, cy) => cap(cx, cy) || gill(cx, cy) }; };
     // a shelf mushroom growing out sideways: flat on top, thinner toward its tip
@@ -92,7 +92,7 @@
         for (let k = 0; k < 90 && M.length < 22; k++) tryM(X0 + 12 + Math.floor(rnd() * (n - 24)), 8 + Math.floor(rnd() * 13), 5 + Math.floor(rnd() * 5), cols[Math.floor(rnd() * 5)], Math.round((rnd() - 0.5) * 5));
         M.sort((a, b) => b.r - a.r).forEach((q) => { const C = t[q.col], S = shape(q, [C.m, C.g]), x0 = q.x + q.lean, ok = (x, y) => open(x, y) && air(x, y), any = (x, y, fn) => { for (let b = 0; b < 9; b++) if (fn(x * 3 + b % 3, y * 3 + ((b / 3) | 0))) return true; return false; };
           // the stem is back wall: you can walk past it, and take it down with a hammer
-          for (let y = q.y; y <= q.f; y++) { const c0 = S.ax(y + 0.5), h = S.sh(y + 0.5) * 2 + 2; for (let x = Math.floor(c0 - h); x <= c0 + h; x++) if (any(x, y, S.wall)) { setBg(x, y, w.stem); WART.set(near(x, y), S); } }
+          for (let y = q.y; y <= q.f + 9; y++) { const c0 = S.ax(y + 0.5), h = S.sh(y + 0.5) * 2 + 2; for (let x = Math.floor(c0 - h); x <= c0 + h; x++) if ((y <= q.f || open(x, y)) && any(x, y, S.wall)) { setBg(x, y, w.stem); WART.set(near(x, y), S); } }
           // the cap: a dome of blocks with a glowing underside
           for (let y = Math.floor(q.y - S.H - 1); y <= q.y + S.gd + 1; y++) for (let x = x0 - q.r - 1; x <= x0 + q.r + 1; x++) if (ok(x, y) && any(x, y, S.inside)) { set(x, y, any(x, y, S.cap) ? C.m : C.g); ART.set(near(x, y), S); }
           for (let x = x0 - q.r + 1; x < x0 + q.r; x++) { let y = q.y; while (ART.get(near(x, y)) === S) y++; if (ok(x, y) && ok(x, y + 1) && S.gill(x * 3 + 1, y * 3 - 1) && rnd() < 0.42) set(x, y, q.col === 'red' ? t.hang : t.hangV); }
