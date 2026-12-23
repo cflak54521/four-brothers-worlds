@@ -6065,7 +6065,7 @@ window.RW = window.RW || {};
     const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS);
     const tx1 = Math.ceil((cam.x + vw) / TS), ty1 = Math.ceil((cam.y + vh) / TS);
     const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
-    const wc = WD.def.waterColor || [26, 92, 140];
+    const own = RW.v4waterMix ? RW.v4waterMix() : null, wc = own ? own.c : WD.def.waterColor || [26, 92, 140], wa = own ? own.a : 1;   // (this site) a grand biome can have clearer water of its own (v4grand.js)
     const hi = WD.def.waterColor ? '255,150,160' : '170,228,245';
     const isW = (x, y) => WD.get(x, y) === T.water;
     const wetDecor = (x, y) => { const t = TL[WD.get(x, y)]; return !!t.decor && !t.solid && t.key !== 'air' && (isW(x, y - 1) || (isW(x - 1, y) && isW(x + 1, y))); };
@@ -6073,7 +6073,7 @@ window.RW = window.RW || {};
     // (3.29, McKay OK'd editing this for lag) deep cells are drawn in runs: a row of neighbouring cells at the same depth
     // gets its four bands as four wide fillRects instead of four per cell; colour strings are made once per depth
     const simpleW = !!(RW.v3perf && RW.v3perf.water === 'simple');
-    const rip = [], bandCol = [], runFlush = (y, x0, x1, d) => { if (x0 < 0) return; const a0 = 0.34 + Math.min(d, 6) * 0.045, sx = x0 * TS + ox, sy = y * TS + oy, w = (x1 - x0 + 1) * TS;
+    const rip = [], bandCol = [], runFlush = (y, x0, x1, d) => { if (x0 < 0) return; const a0 = (0.34 + Math.min(d, 6) * 0.045) * wa, sx = x0 * TS + ox, sy = y * TS + oy, w = (x1 - x0 + 1) * TS;
       if (simpleW) { const k = d * 4 + 1; g.fillStyle = bandCol[k] || (bandCol[k] = `rgba(${wc[0]},${wc[1]},${wc[2]},${(a0 + 0.012).toFixed(3)})`); g.fillRect(sx, sy, w, 16); return; }   // (this site) Settings > Performance: simple water
       for (let b = 0; b < 4; b++) { const k = d * 4 + b; g.fillStyle = bandCol[k] || (bandCol[k] = `rgba(${wc[0]},${wc[1]},${wc[2]},${(a0 + b * 0.012).toFixed(3)})`); g.fillRect(sx, sy + b * 4, w, 4); } };
     for (let y = ty0; y <= ty1; y++) { let rx0 = -1, rx1 = -1, rd = -1; for (let x = tx0; x <= tx1 + 1; x++) {
@@ -11258,7 +11258,7 @@ window.RW = window.RW || {};
 <script src="v3s55.js?v=8cc8b6e222"></script>
 <script src="v3s56.js?v=5cb91ebf9c"></script>
 <script src="v3s57.js?v=37c5823957"></script>
-<script src="v3s58.js?v=414d43de1c"></script>
+<script src="v3s58.js?v=ed9f8eddf3"></script>
 <script src="v3s59.js?v=aaf84b7da7"></script>
 <script src="v3s60.js?v=12c2bd7d1d"></script>
 <script src="v3s61.js?v=4c59a3aa00"></script>
@@ -11316,7 +11316,7 @@ window.RW = window.RW || {};
 <script src="v4pixtext.js?v=8507b6c4db"></script><!-- (this site) more natural light, scarier fights -->
 <script src="v4wetvis.js?v=818115ae08"></script><!-- (this site) the hero and weapons stay clear underwater -->
 <script src="v4arena.js?v=be6d94faa7"></script><!-- (this site) the training arena (F9) -->
-<script src="v4grand.js?v=0ee8d0ed17"></script><!-- (this site) grand biomes: huge caverns made of blocks -->
+<script src="v4grand.js?v=71e32e71cd"></script><!-- (this site) grand biomes: huge caverns made of blocks -->
 <script src="v4tp.js?v=22b28d4923"></script><!-- (this site) F9: a Teleport tab with a search -->
 <script src="v4pix.js?v=0cb7fbca9c"></script><!-- (this site) everything on the game canvas in whole pixels -->
 <script>/* js/engine/main.js */
