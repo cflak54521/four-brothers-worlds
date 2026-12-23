@@ -1,0 +1,21 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// the secret altar room in a real new world: finds the wall, films it, breaks it, falls in, the first visit, walks about, goes back up
+const { open } = require('./sitegame.js'), F = require('./film.js'); const FAST = process.argv[2] === 'find';
+(async () => { const G = await open({ width: 1920, height: 1080 }); const p = G.p; p.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().startsWith('Canvas2D')) console.log('LOG', m.text().slice(0, 300)); });
+ await p.waitForFunction(() => window.RW && RW.world && RW.world.fg && !(window.V4Load && V4Load.covering), null, { timeout: 90000 }); await p.waitForTimeout(1500);
+ const click = (t) => p.evaluate((t) => { const b = [...document.querySelectorAll('button')].find((q) => q.offsetParent && q.textContent.trim().startsWith(t)); if (!b) return 'no ' + t; b.click(); return 'ok ' + t; }, t);
+ await p.evaluate(() => { RW.audio.muted = true; }); for (const t of ['Play', 'Create a new character', 'Start your adventure', 'Create world']) { await click(t); await p.waitForTimeout(800); }
+ await p.waitForFunction(() => RW.game.playing && !(window.V4Load && V4Load.covering), null, { timeout: 150000 }); await p.waitForTimeout(2500); await p.keyboard.press('F9'); await p.waitForTimeout(400); console.log(await click('God mode')); await p.waitForTimeout(500); await p.keyboard.press('F9'); await p.waitForTimeout(3000);
+ console.log(await p.evaluate(() => { const A = RW.v4altar, S = A.state, W = RW.world, t0 = performance.now(), q = A.find(); return JSON.stringify([S, 'find took ' + Math.round(performance.now() - t0) + ' ms', 'size', W.W, W.H, 'seed', W.meta.seed, 'crack', A.CRACK, 'depth of layer', RW.v3ringsLib.TOP, S && [0, 1, 2, 3].map((j) => W.get(S.x + S.side, S.y - j))]); }));
+ if (FAST) { await G.close(); return; }
+ await p.evaluate(() => { const S = RW.v4altar.state, P = RW.player, TS = 16; P.x = (S.x - S.side * 2) * TS; P.y = (S.y + 1) * TS - P.h - 1; P.vx = P.vy = 0; P.face = S.side; RW.cam.x = P.x - 240; RW.cam.y = P.y - 135; }); await p.waitForTimeout(2500); await p.waitForFunction(() => !(window.V4Load && V4Load.covering), null, { timeout: 60000 }); await p.waitForTimeout(3000); await F.setup(p); await p.evaluate(() => { const S = RW.v4altar.state; __setAim(S.side * 60, -10); RW.ent.enemies = []; __step(80, 25); });
+ console.log('room painted ahead: ' + await p.evaluate(() => RW.v4altarArt.ready('broken')));
+ const side = await p.evaluate(() => RW.v4altar.state.side), k = side > 0 ? 'd' : 'a';
+ await p.evaluate(() => { window.__key = (d) => { const f = (c, t) => window.dispatchEvent(new KeyboardEvent(t, { code: c, key: c.slice(-1).toLowerCase(), bubbles: true })); f('KeyA', 'keyup'); f('KeyD', 'keyup'); f('Space', 'keyup'); if (d) f(d > 0 ? 'KeyD' : 'KeyA', 'keydown'); if (Math.abs(d) > 1) f('Space', 'keydown'); }; });
+ await F.film(p, 'out/altar-enter.mp4', 30, [[2.5, 'const S = RW.v4altar.state; RW.player.breakTile(S.x + S.side, S.y - 1)'], [3.4, '__key(' + 2 * side + ')'], [4.4, '__key(' + side + ')'], [6.2, '__key(0)'], [15.5, '__key(1)'], [23.5, '__key(-1)'], [26, '__key(0)']], 30);
+ console.log(await p.evaluate(() => JSON.stringify([RW.v4altar.inside(), RW.player.x, RW.player.y, RW.v4altar.IN && { look: RW.v4altar.IN.look, awake: RW.v4altar.IN.awake, eye: RW.v4altar.IN.eye, land: RW.v4altar.IN.land }])));
+ await p.evaluate(() => { __step(20, 25); const c = () => RW.player.x + RW.player.w / 2 - 13 * 16; for (let n = 0; n < 60 && Math.abs(c()) > 34; n++) { __key(c() > 0 ? -1 : 1); __step(10, 25); } }); await F.film(p, 'out/altar-leave.mp4', 9, [[0.45, '__key(0)']], 30);
+ console.log(await p.evaluate(() => { const S = RW.v4altar.state, P = RW.player; return JSON.stringify(['inside', RW.v4altar.inside(), 'back at', Math.round(P.x / 16), Math.round(P.y / 16), 'wall', S, 'world', RW.world.W, RW.world.H, 'hp', P.hp]); }));
+ // the frame time inside
+ console.log(await p.evaluate(() => { RW.v4altar.enter(); __step(200, 25); const t = Date.now(); __step(120, 16.667); return 'in the room: ' + ((Date.now() - t) / 120).toFixed(1) + ' ms a frame'; }));
+ console.log('errors', G.errs || ''); await G.close(); })().catch((e) => { console.error(e); process.exit(1); });
