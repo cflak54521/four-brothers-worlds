@@ -223,7 +223,7 @@
     if (P && P.respawn) { const b0 = P.respawn; P.respawn = function () { const r = b0.apply(this, arguments); travel('respawn'); return r; }; }
     let last = null;
     const travel = async (kind) => { if (L.shown) return; L.show(kind); busy++; L.set(0.1, kind === 'respawn' ? 'Waking up…' : 'Stepping through…'); await frames(2); const c = P.center(); await prewarm(c.x, c.y, 0.15, 0.97); P.invulnT = Math.max(P.invulnT || 0, 1); busy = Math.max(0, busy - 1); L.hide(); last = c; };
-    const watch = () => { if (RWx.game.playing && !P.dead && !L.shown && !window.__v4noTravel) { const c = P.center(); if (last && Math.hypot(c.x - last.x, c.y - last.y) > 70 * 16) travel('travel'); last = c; } requestAnimationFrame(watch); };
+    const watch = () => { if (window.__v4noTravel) last = null;   /* (this site) the altar room comes and goes without the travelling screen */ if (RWx.game.playing && !P.dead && !L.shown && !window.__v4noTravel) { const c = P.center(); if (last && Math.hypot(c.x - last.x, c.y - last.y) > 70 * 16) travel('travel'); last = c; } requestAnimationFrame(watch); };
     requestAnimationFrame(watch);
   }
 

@@ -11262,7 +11262,7 @@ window.RW = window.RW || {};
 <script src="v3s61.js?v=4c59a3aa00"></script>
 <script src="v3s62.js?v=87ae0b2fd2"></script>
 <script src="v4load.js?v=558624b2b7"></script>
-<script src="v4site.js?v=e7ffaf6dc0"></script>
+<script src="v4site.js?v=4e02558e67"></script>
 <script src="v4sky.js?v=98ebae5b9e"></script>
 <script src="v4bag.js?v=05f763a460"></script>
 <script src="v4craft.js?v=18abc649c0"></script>
@@ -11272,7 +11272,7 @@ window.RW = window.RW || {};
 <script src="v4worlds.js?v=0ef4689e8a"></script>
 <script src="v4armour.js?v=5d5a69d6d6"></script>
 <script src="v4beasts.js?v=1632eb8c10"></script>
-<script src="v4water.js?v=639ca2b054"></script>
+<script src="v4water.js?v=04e7c74636"></script>
 <script src="v4falls.js?v=09562c4f4e"></script>
 <script src="v4biomes.js?v=fe82b0bd21"></script>
 <script src="v4runes.js?v=782d878983"></script><!-- (this site) the new rune system -->
@@ -11296,17 +11296,22 @@ window.RW = window.RW || {};
 <script src="v4aegis.js?v=710f4c8a73"></script><!-- (this site) the legendary shield, to test from F9 -->
 <script src="v4aegisfx.js?v=d25f4cf3ae"></script><!-- (this site) the shield's dash, slam, comet and stone spikes -->
 <script src="v4crown.js?v=03669cad9c"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
-<script src="v4heartrender.js?v=b94a6ec6f8"></script><!-- (this site) the legendary shuriken, to test from F9 -->
+<script src="v4heartrender.js?v=4d14b2ebde"></script><!-- (this site) the legendary shuriken, to test from F9 -->
 <script src="v4heartgore.js?v=71eb108586"></script><!-- (this site) the Heartrender's blade of blood -->
+<script src="v4legend.js?v=62e307b0a1"></script><!-- (this site) making a legendary: the scene -->
 <script src="v4vfx.js?v=4dbeb351d8"></script><!-- (this site) extra effects on all the weapons -->
 <script src="v4dummy.js?v=e6acb08250"></script><!-- (this site) training dummy that never dies (F9) -->
 <script src="v4leghelp.js?v=7b22c0f0a7"></script><!-- (this site) what each legendary's attacks do -->
 <script src="v4chest.js?v=f4b3b46a32"></script><!-- (this site) chests open under the bag, like Terraria -->
 <script src="v4minis.js?v=e64f9eee4d"></script>
-<script src="v4forges.js?v=71df36991b"></script><!-- (this site) the rune forges and the Stalagmere hall -->
-<script src="v4mood.js?v=d6e3fce50c"></script>
+<script src="v4forges.js?v=d928ed9256"></script><!-- (this site) the rune forges and the Stalagmere hall -->
+<script src="v4mood.js?v=1eb35c668c"></script>
+<script src="v4altarart.js?v=9543fe228a"></script><!-- (this site) the secret altar room, painted -->
+<script src="v4altarscenes.js?v=ef902b87f9"></script><!-- (this site) the scenes of the altar's parts going in -->
+<script src="v4altar.js?v=fe569050d9"></script><!-- (this site) the secret altar room: the cracked wall, the fall, the statues -->
+<script src="v4altarfix.js?v=10d31039f2"></script><!-- (this site) mending the altar with its six parts, and choosing a legendary -->
 <script src="v4pixtext.js?v=8507b6c4db"></script><!-- (this site) more natural light, scarier fights -->
-<script src="v4wetvis.js?v=ad3b185699"></script><!-- (this site) the hero and weapons stay clear underwater -->
+<script src="v4wetvis.js?v=818115ae08"></script><!-- (this site) the hero and weapons stay clear underwater -->
 <script src="v4arena.js?v=be6d94faa7"></script><!-- (this site) the training arena (F9) -->
 <script src="v4tp.js?v=22b28d4923"></script><!-- (this site) F9: a Teleport tab with a search -->
 <script src="v4pix.js?v=0cb7fbca9c"></script><!-- (this site) everything on the game canvas in whole pixels -->
@@ -11633,7 +11638,7 @@ window.RW = window.RW || {};
     drawRift(time);
     RW.fx.drawOver(g, rc, time);
     // target tile + crack overlay
-    if (G.playing && !P.dead && !RW.ui.blocking()) {
+    if (G.playing && !P.dead && !RW.ui.blocking() && !(RW.v4altar && RW.v4altar.inside()) /* (this site) no blocks to pick in the altar room */) {
       const m = RW.mouseWorld(); const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
       const pc = P.center(); const near = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
       if (RW.v3fine && RW.v3fine.on) RW.v3fine.drawTarget(g, rc, near); else { // v3s57: small blocks

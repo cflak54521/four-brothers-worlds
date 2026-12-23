@@ -238,6 +238,7 @@
   // a faint purple glow on the Void's water, over the darkness, slowly pulsing
   if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam, time) {
     const r = bO.apply(this, arguments);
+    if (RW.v4altar && RW.v4altar.inside()) return r;   /* (this site) no waterfall light in the altar room */
     try { if ((fallGlow.length || dust.length) && !(RW.v3perf && RW.v3perf.water === 'simple')) { const t = time || performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
       for (let k = 0; k < fallGlow.length; k += 5) { const c = CRYS[fallGlow[k + 4]], a = 0.05 + 0.015 * Math.sin(t * 3); g.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')'; g.fillRect(Math.round(fallGlow[k] - 6), Math.round(fallGlow[k + 1]), Math.ceil(fallGlow[k + 2] + 12), fallGlow[k + 3]); }
       for (const q of dust) { const tw = 0.75 + 0.25 * Math.sin(t * 4 + q.p * 3), c = q.rb ? null : GLINT[q.lay], a = Math.min(1, q.life * 1.5) * (0.35 + 0.65 * tw);

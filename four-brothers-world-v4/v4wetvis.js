@@ -55,6 +55,7 @@
   // after the water and the light: again, only where there is water
   const bO = RW.fx.drawOver;
   RW.fx.drawOver = function (g) {
+    if (RW.v4altar && RW.v4altar.inside()) on = false;   /* (this site) not in the altar room */
     if (on && g === mainG) { on = false;
       try { const k = fresh(mask); k.setTransform(m0); k.fillStyle = '#fff'; for (let i = 0; i < runs.length; i += 3) k.fillRect(runs[i] * TS - Math.round(cam0.x), runs[i + 2] * TS - Math.round(cam0.y), (runs[i + 1] - runs[i] + 1) * TS, TS);
         const h = layer.getContext('2d'); h.setTransform(1, 0, 0, 1, 0, 0); h.globalAlpha = 1; h.filter = 'none'; h.globalCompositeOperation = 'destination-in'; h.drawImage(mask, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = ON.tint; h.fillRect(0, 0, layer.width, layer.height); h.globalCompositeOperation = 'source-over';

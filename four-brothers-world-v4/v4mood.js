@@ -159,7 +159,7 @@
   // breathes and flickers gently, each at its own pace (drawn after the light, so it shows in the dark)
   if (RW.fx && RW.fx.drawOver) { const bF = RW.fx.drawOver; RW.fx.drawOver = function (g, cam) {
     const r = bF.apply(this, arguments);
-    try { const WD = RW.world, TS = RW.TILE || 16, v = RW.view; if (!WD || !WD.fg || !cam || !v || (RW.v3zoom && RW.v3zoom.far())) return r;
+    try { const WD = RW.world, TS = RW.TILE || 16, v = RW.view; if (!WD || !WD.fg || !cam || !v || (RW.v3zoom && RW.v3zoom.far()) || (RW.v4altar && RW.v4altar.inside())) return r;
       const x0 = Math.floor(cam.x / TS) - 1, y0 = Math.floor(cam.y / TS) - 1, x1 = Math.ceil((cam.x + v.w) / TS) + 1, y1 = Math.ceil((cam.y + v.h) / TS) + 1, t = performance.now() / 1000, TL = RW.TILES;
       g.save(); g.globalCompositeOperation = 'lighter'; let n = 0;
       for (let y = y0; y <= y1 && n < 60; y++) for (let x = x0; x <= x1 && n < 60; x++) { const tl = TL[WD.get(x, y)]; if (!tl || !Array.isArray(tl.light)) continue; const L = tl.light; if (L[0] + L[1] + L[2] < 0.25) continue; n++;
