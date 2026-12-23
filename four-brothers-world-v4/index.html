@@ -11306,9 +11306,10 @@ window.RW = window.RW || {};
 <script src="v4minis.js?v=e64f9eee4d"></script>
 <script src="v4forges.js?v=4a0c7bd0d8"></script>
 <script src="v4pocket.js?v=2f39208a9e"></script><!-- (this site) the rune forges and the Stalagmere hall -->
-<script src="v4altarart.js?v=dd37e5caa8"></script><!-- (this site) the secret altar room, painted -->
-<script src="v4altar.js?v=8bab588d79"></script><!-- (this site) the secret altar room: the cracked wall, the fall, the statues -->
-<script src="v4altarfix.js?v=96878c4741"></script><!-- (this site) mending the altar with its six parts, and choosing a legendary -->
+<script src="v4altarart.js?v=6c129355ce"></script><!-- (this site) the secret altar room, painted -->
+<script src="v4altarscenes.js?v=ca57a4595a"></script><!-- (this site) the scenes of the altar's parts going in -->
+<script src="v4altar.js?v=fe569050d9"></script><!-- (this site) the secret altar room: the cracked wall, the fall, the statues -->
+<script src="v4altarfix.js?v=8bbe0daa52"></script><!-- (this site) mending the altar with its six parts, and choosing a legendary -->
 <script src="v4mood.js?v=1eb35c668c"></script>
 <script src="v4pixtext.js?v=8507b6c4db"></script><!-- (this site) more natural light, scarier fights -->
 <script src="v4wetvis.js?v=818115ae08"></script><!-- (this site) the hero and weapons stay clear underwater -->
@@ -11638,7 +11639,7 @@ window.RW = window.RW || {};
     drawRift(time);
     RW.fx.drawOver(g, rc, time);
     // target tile + crack overlay
-    if (G.playing && !P.dead && !RW.ui.blocking()) {
+    if (G.playing && !P.dead && !RW.ui.blocking() && !(RW.v4altar && RW.v4altar.inside()) /* (this site) no blocks to pick in the altar room */) {
       const m = RW.mouseWorld(); const tx = Math.floor(m.x / TS), ty = Math.floor(m.y / TS);
       const pc = P.center(); const near = RW.dist(pc.x, pc.y, tx * TS + 8, ty * TS + 8) <= (RW.v4reach ? RW.v4reach() : 5.2) /* (this site) runes add reach */ * TS * P.scale();
       if (RW.v3fine && RW.v3fine.on) RW.v3fine.drawTarget(g, rc, near); else { // v3s57: small blocks
