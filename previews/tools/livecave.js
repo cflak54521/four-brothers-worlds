@@ -1,0 +1,12 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// the secret altar room in a real new world: finds the wall, films it, breaks it, falls in, the first visit, walks about, goes back up
+const { open } = require('./sitegame.js'), F = require('./film.js'); const FAST = process.argv[2] === 'find';
+(async () => { const G = await open({ width: 1920, height: 1080 }); const p = G.p; p.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().startsWith('Canvas2D')) console.log('LOG', m.text().slice(0, 300)); });
+ await p.waitForFunction(() => window.RW && RW.world && RW.world.fg && !(window.V4Load && V4Load.covering), null, { timeout: 90000 }); await p.waitForTimeout(1500);
+ const click = (t) => p.evaluate((t) => { const b = [...document.querySelectorAll('button')].find((q) => q.offsetParent && q.textContent.trim().startsWith(t)); if (!b) return 'no ' + t; b.click(); return 'ok ' + t; }, t);
+ await p.evaluate(() => { RW.audio.muted = true; }); for (const t of ['Play', 'Create a new character', 'Start your adventure', 'Create world']) { await click(t); await p.waitForTimeout(800); }
+ await p.waitForFunction(() => RW.game.playing && !(window.V4Load && V4Load.covering), null, { timeout: 150000 }); await p.waitForTimeout(2500); await p.keyboard.press('F9'); await p.waitForTimeout(400); console.log(await click('God mode')); await p.waitForTimeout(500); await p.keyboard.press('F9'); await p.waitForTimeout(3000);
+ await p.keyboard.press('F9'); await p.waitForTimeout(400); await click('Coral'); await p.waitForTimeout(6000); await p.keyboard.press('F9'); await p.waitForFunction(() => !(window.V4Load && V4Load.covering), null, { timeout: 60000 }); await p.waitForTimeout(1500); await F.setup(p);
+ await p.evaluate(() => { const P = RW.player; P.inv[0] = { id: 'v4_runestaff', n: 1 }; P.sel = 0; P.armor.head = 'v4_crownhelm'; P.mana = 999; __setAim(140, -20); __step(60, 25); });
+ await F.film(p, 'm/lcave.mp4', 9, [[1, '__btn(2,true)'], [5, '__btn(2,false)'], [6.5, 'RW.player.mana = 999; __btn(0,true)'], [8, '__btn(0,false)']], 30);
+ console.log(await p.evaluate(() => { const P = RW.player; const t = Date.now(); __step(100, 16.667); return 'held in a cave: ' + ((Date.now() - t) / 100).toFixed(1) + ' ms a frame; save has helm ' + JSON.stringify(P.armor.head); })); console.log('errors', G.errs || ''); await G.close(); })().catch((e) => { console.error(e); process.exit(1); });
