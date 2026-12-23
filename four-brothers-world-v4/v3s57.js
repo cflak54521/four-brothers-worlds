@@ -159,11 +159,11 @@
     for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x, id = fg[i]; if (!fineK[id]) continue;
       const t = TLL[id];
-      if (t.v4art && F.artMask) { const k = F.artMask(x, y); if (k === 0) fg[i] = TT.air; else if (k != null && k !== ALL) sub[i] = PF | k; continue; }   // (this site) v4grand.js: shaped blocks (giant mushroom caps) bring their own small-block shape
+      if (t.v4art && F.artMask) { const k = F.artMask(x, y); if (k === 0) fg[i] = F.artWet && F.artWet(x, y) ? TT.water : TT.air; else if (k != null && k !== ALL) sub[i] = PF | k | (F.artWet && F.artWet(x, y) ? WET : 0); continue; }   // (this site) v4grand.js: shaped blocks (giant mushroom caps) bring their own small-block shape
       let mask = ALL, wet = 0;
       if (natK[id]) {
         let openN = 0, hold = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = at(x + dx, y + dy); if (open(j)) { openN++; if (j === TT.water && (!dx || !dy)) wet = 1; }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = at(x + dx, y + dy); if (TLL[j].soak && (!dx || !dy)) wet = 1; /* (this site) a plant standing in water */ if (open(j)) { openN++; if (j === TT.water && (!dx || !dy)) wet = 1; }
           else if ((!dx || !dy) && (!TLL[j].solid || !fineK[j])) { const big = objK[j]; hold |= dy < 0 ? (big ? 0x7 : 0x12) : dy > 0 ? (big ? 0x1C0 : 0x90) : dx < 0 ? (big ? 0x49 : 0x18) : (big ? 0x124 : 0x30); } }   // a plant: keep the middle small blocks it grows from; a chest, door or chain: the whole side
         if (openN && !busy(x, y)) {
           // smooth solidity from the neighbouring blocks' centres, plus noise: removes small blocks from edges, rounds corners

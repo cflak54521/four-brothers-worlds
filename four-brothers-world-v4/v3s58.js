@@ -26,7 +26,7 @@
   function at(cx, cy) {
     if (cx < 0 || cy < 0 || cx >= CW || cy >= CH) return -1;
     const tx = (cx / 3) | 0, ty = (cy / 3) | 0, i = ty * WD.W + tx, id = WD.fg[i];
-    if (id === T().water) return 9;
+    if (id === T().water || (RW.TILES[id] && RW.TILES[id].soak)) return 9;   /* (this site) plants standing in water */
     if (F.cellAt(cx, cy) !== -1) return -1;
     const s = WD.sub[i]; if ((s & PF) && (s & WET) && RW.TILES[id].solid) return 9;
     return lv[cy * CW + cx];

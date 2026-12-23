@@ -322,7 +322,7 @@
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
           const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater, setBg: (x, y, w) => { if (out.bg && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = w; } }; b.build(ctx);
           const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg && !b.grand) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
-          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [], floor: ctx.floor }); ok = true; break;
+          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [], floor: ctx.floor, lamps: ctx.lamps }); ok = true; break;
         }
         if (!ok && window.__v4allBiomes) console.warn('v4biomes: no room for ' + b.id, JSON.stringify(why));
       });
