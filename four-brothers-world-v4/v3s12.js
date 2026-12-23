@@ -146,7 +146,7 @@
         const put = (v, hl) => { const m = Math.max(0, Math.min(255, Math.round(255 * v))); if (m < s[o]) { s[o] = s[o + 1] = s[o + 2] = m; } if (hl) { h[o] = 255; h[o + 1] = 245; h[o + 2] = 225; h[o + 3] = Math.max(h[o + 3], Math.round(hl * 255)); } };
         if (sol[dj * DW + di]) {
           const up = !S(di, dj - 1), dn = !S(di, dj + 1), lf = !S(di - 1, dj), rt = !S(di + 1, dj);
-          if (!up && !dn && !lf && !rt) { const dd = dist[dj * DW + di], d3 = (dd - 1) / 3; put(dd >= 18 ? 0.02 : 0.78 * Math.pow(0.6, d3)); continue; }
+          if (!up && !dn && !lf && !rt) { const dd = dist[dj * DW + di], d3 = (dd - 1) / 3, art = (RW.TILES[FN.cellAt(cx, cy)] || {}).v4art; put(art ? 0.64 + 0.3 * Math.pow(0.7, d3) : dd >= 18 ? 0.02 : 0.78 * Math.pow(0.6, d3)); continue; }   /* (this site) mushroom caps and tree crowns (v4grand.js) don't go black inside */
           // McKay: edges catch the light like the real V3: faces toward the light get a lit rim, faces away a band of shade
           const lc = Lc(cx, cy), lu = up ? Lc(cx, cy - 1) : 0, ld = dn ? Lc(cx, cy + 1) : 0, ll = lf ? Lc(cx - 1, cy) : 0, lr = rt ? Lc(cx + 1, cy) : 0, mx = Math.max(lu, ld, ll, lr, 0.001);
           let v = lc < 0.04 ? 0.8 : 0.9, hl = 0;

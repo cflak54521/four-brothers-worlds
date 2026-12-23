@@ -29,7 +29,7 @@
   // ---------------- moss on the block (asked by v3s57's painter for natural blocks) ----------------
   F.moss = function (c, tx, ty, cx, cy, lx, ly, cw, ch, up, dn, lf, rt, wx, wy, shp) {
     if (shp) return c;
-    const M = MOSS[jOf(tx, ty)] || MOSS[6];
+    const M = (RW.TILES[WD.get(tx, ty)] || {}).mossC || MOSS[jOf(tx, ty)] || MOSS[6];   // (this site) a biome's own moss colours (v4grand.js)
     let k = -1;
     if (up && ly <= 1 + (H(wx, cy, 6001) > 0.45 ? 1 : 0)) k = H(wx, wy, 6002) < 0.18 ? 0 : H(wx, wy, 6003) > 0.75 ? 2 : 1;   // a ragged mossy top
     else if (dn && ly >= ch - 1 && H(wx, cy, 6004) > 0.25) k = H(wx, wy, 6005) < 0.3 ? 0 : 1;                                  // a thin mossy underside
@@ -44,9 +44,9 @@
   function build(kx, ky) {
     const list = [], c0 = kx * CT * 3, r0 = ky * CT * 3;
     for (let cy = r0; cy < r0 + CT * 3; cy++) for (let cx = c0; cx < c0 + CT * 3; cx++) {
-      const id = F.cellAt(cx, cy); if (id === -1 || !F.isNat(id)) continue;
+      const id = F.cellAt(cx, cy); if (id === -1 || !F.isNat(id) || RW.TILES[id].v4art) continue;
       if (F.effShape && F.effShape(cx, cy)) continue;
-      const tx = Math.floor(cx / 3), ty = Math.floor(cy / 3), j = jOf(tx, ty), h = H(cx, cy, 6100), h2 = H(cx, cy, 6101);
+      const tx = Math.floor(cx / 3), ty = Math.floor(cy / 3), j = jOf(tx, ty), had = list.length, h = H(cx, cy, 6100), h2 = H(cx, cy, 6101);
       if (op(cx, cy - 1)) {   // a floor
         if (h < 0.55) list.push({ k: 'tuft', cx, cy, j, h: h2 });
         else if (h < 0.61) list.push({ k: 'pebble', cx, cy, j, h: h2 });
@@ -57,6 +57,7 @@
         if (h2 < 0.36) list.push({ k: 'hang', cx, cy, j, h });
         else if (h2 < 0.42) list.push({ k: H(cx, cy, 6103) < 0.5 ? 'root' : 'vine', cx, cy, j, h, len: 4 + Math.floor(H(cx, cy, 6104) * 10) });
       }
+      { const mc = RW.TILES[id].mossC; if (mc) for (let q = had; q < list.length; q++) list[q].m = mc; }   // (this site)
     }
     return list;
   }
@@ -78,7 +79,7 @@
       const key = kx + ',' + ky; let list = anchors.get(key);
       if (!list) { if (built++ > 4) continue; list = build(kx, ky); anchors.set(key, list); }
       for (const a of list) {
-        const x0 = Math.round(a.cx * C), x1 = Math.round((a.cx + 1) * C), yT = Math.round(a.cy * C), yB = Math.round((a.cy + 1) * C), M = MOSS[a.j] || MOSS[6];
+        const x0 = Math.round(a.cx * C), x1 = Math.round((a.cx + 1) * C), yT = Math.round(a.cy * C), yB = Math.round((a.cy + 1) * C), M = a.m || MOSS[a.j] || MOSS[6];
         // sway: a slow breeze, and a push away from you when you walk through
         const near = Math.abs(px - (x0 + x1) / 2) < 10 && Math.abs(pf - yT) < 14 ? Math.sign((x0 + x1) / 2 - px) * 1.5 : 0;
         const sw = (k) => Math.round(Math.sin(t * 1.6 + a.h * 6.28 + k) * 0.7 + near);

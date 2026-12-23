@@ -63,7 +63,7 @@
     const held = fine && f.water && f.water.held, Tw = T().water, W = WD.W;
     const tx0 = Math.floor(cx0 / per), tx1 = Math.floor(cx1 / per), ty0 = Math.max(0, Math.floor(cy0 / per)), ty1 = Math.floor(cy1 / per);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      if (tx < 0 || tx >= W || ty >= WD.H) continue; const i = ty * W + tx, whole = WD.fg[i] === Tw;
+      if (tx < 0 || tx >= W || ty >= WD.H) continue; const i = ty * W + tx, whole = WD.fg[i] === Tw || (RW.TILES[WD.fg[i]] || {}).soak;   // (this site) plants that stand in water (v4grand.js)
       if (!whole && !(held && held.has(i)) && !(fine && WD.sub && (WD.sub[i] & WETBIT))) continue;   // also blocks that are part rock, part still water
       for (let b = 0; b < per * per; b++) { const cx = tx * per + (b % per), cy = ty * per + ((b / per) | 0), mx = cx - cx0, my = cy - cy0; if (mx < 0 || my < 0 || mx >= MW || my >= MH) continue;
         if (whole) wet[my * MW + mx] = 1; else { const v = f.waterAt(cx, cy); if (v >= 4 && v !== 9 && v < 8 && f.waterAt(cx, cy - 1) <= 0) part.push(mx, my, v); else if (v >= 4) wet[my * MW + mx] = 1; else if (v > 0) part.push(mx, my, v); } }
@@ -87,15 +87,16 @@
     if (n) console.log('water floors laid:', n); }
   const bDraw = WD.drawWater;
   WD.drawWater = function (g, cam, vw, vh, time) {
+    fallGlow.length = 0;   /* (this site, 2026-12-23) a waterfall's light used to stay on the screen once no water was in view */
     const r = bDraw.apply(this, arguments); if (WD.v4dry) return r;   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     try {
       if ((RW.v3perf && RW.v3perf.water === 'simple') || (RW.v3zoom && RW.v3zoom.far()) || !WD.fg) return r;
       const t = time || performance.now() / 1000, C = scan(cam, vw, vh), ox = cx0 * C - cam.x, oy = cy0 * C - cam.y;
       // 1) per small block: depth tint (deeper = darker, more blue-green) and how much light reaches it
       const dg = size(depthC, MW, MH), lg = size(lightC, MW, MH), di = dg.createImageData(MW, MH), li = lg.createImageData(MW, MH), DD = di.data, LL = li.data;
-      let any = false;
+      let any = false; const own = RW.v4ownWater ? RW.v4ownWater(cam, vw, vh) : null, tintOf = (k) => { if (own) { const x = ((k % MW) + cx0) * C / TS, y = (((k / MW) | 0) + cy0) * C / TS; for (const o of own) if (((x - o.x) / o.rx) ** 2 + ((y - o.y) / o.ry) ** 2 < 1) return o.c; } return TINT[layerAt(((k / MW) | 0) + cy0, C)]; };   // (this site) a grand biome's own clear water
       for (let k = 0; k < MW * MH; k++) { if (!wet[k]) continue; any = true; const d = dep[k], q = k * 4;
-        const f = Math.min(1, d / 45), tc = TINT[layerAt(((k / MW) | 0) + cy0, C)]; DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = Math.round(tc[3] * 0.55 + f * 85);   /* (Caleb 2026-12-19: all water more see-through) */
+        const f = Math.min(1, d / 45), tc = tintOf(k); DD[q] = tc[0] * (1 - f * 0.5); DD[q + 1] = tc[1] * (1 - f * 0.5); DD[q + 2] = tc[2] * (1 - f * 0.4); DD[q + 3] = tc.own ? tc[3] : Math.round(tc[3] * 0.55 + f * 85);   /* (Caleb 2026-12-19: all water more see-through) */
         const l = Math.pow(Math.max(0, 1 - d / 40), 1.5); LL[q] = LL[q + 1] = LL[q + 2] = 255; LL[q + 3] = Math.round(l * 255); }
       if (!any) return r;
       dg.putImageData(di, 0, 0); lg.putImageData(li, 0, 0);
@@ -237,7 +238,7 @@
   };
   // a faint purple glow on the Void's water, over the darkness, slowly pulsing
   if (RW.fx && RW.fx.drawOver) { const bO = RW.fx.drawOver; RW.fx.drawOver = function (g, cam, time) {
-    const r = bO.apply(this, arguments);
+    const r = bO.apply(this, arguments); if (RW.v4altar && RW.v4altar.inside()) return r;   /* (this site) not in the altar room */
     if (RW.v4altar && RW.v4altar.inside()) return r;   /* (this site) no waterfall light in the altar room */
     try { if ((fallGlow.length || dust.length) && !(RW.v3perf && RW.v3perf.water === 'simple')) { const t = time || performance.now() / 1000; g.save(); g.globalCompositeOperation = 'lighter';
       for (let k = 0; k < fallGlow.length; k += 5) { const c = CRYS[fallGlow[k + 4]], a = 0.05 + 0.015 * Math.sin(t * 3); g.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')'; g.fillRect(Math.round(fallGlow[k] - 6), Math.round(fallGlow[k + 1]), Math.ceil(fallGlow[k + 2] + 12), fallGlow[k + 3]); }

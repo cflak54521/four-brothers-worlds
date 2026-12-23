@@ -62,6 +62,7 @@
         m.v4falls.forEach((f) => {
           if (Math.abs(f.x - px) > 140 || Math.abs((f.y + f.fy) / 2 - py) > 120) return;
           if (WD.get(f.x, f.y) !== SPRING) return;   // someone broke it
+          if (f.still) { f.pour = performance.now(); return; }   // (this site) over the lakes of the grand biomes it only looks like it pours: the lake keeps its level by itself
           // how full is the pool?
           let full = 0; for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 2; dy++) { const x = f.x + dx, y = f.fy + dy; if (WD.get(x, y) === T.water) full++; else if (F.waterAt) { let s = 0; for (let k = 0; k < 9; k++) { const v = F.waterAt(x * 3 + (k % 3), y * 3 + ((k / 3) | 0)); if (v > 0) s += v === 9 ? 8 : v; } full += s / 72; } }
           if (full < 40) { f.pour = performance.now(); if (WD.get(f.x, f.y + 1) === T.air) WD.setTile(f.x, f.y + 1, T.water); }   // pour (v4water draws the column while it does)

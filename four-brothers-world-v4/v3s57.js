@@ -159,10 +159,11 @@
     for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x, id = fg[i]; if (!fineK[id]) continue;
       const t = TLL[id];
+      if (t.v4art && F.artMask) { const k = F.artMask(x, y); if (k === 0) fg[i] = F.artWet && F.artWet(x, y) ? TT.water : TT.air; else if (k != null && k !== ALL) sub[i] = PF | k | (F.artWet && F.artWet(x, y) ? WET : 0); continue; }   // (this site) v4grand.js: shaped blocks (giant mushroom caps) bring their own small-block shape
       let mask = ALL, wet = 0;
       if (natK[id]) {
         let openN = 0, hold = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = at(x + dx, y + dy); if (open(j)) { openN++; if (j === TT.water && (!dx || !dy)) wet = 1; }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = at(x + dx, y + dy); if (TLL[j].soak && (!dx || !dy)) wet = 1; /* (this site) a plant standing in water */ if (open(j)) { openN++; if (j === TT.water && (!dx || !dy)) wet = 1; }
           else if ((!dx || !dy) && (!TLL[j].solid || !fineK[j])) { const big = objK[j]; hold |= dy < 0 ? (big ? 0x7 : 0x12) : dy > 0 ? (big ? 0x1C0 : 0x90) : dx < 0 ? (big ? 0x49 : 0x18) : (big ? 0x124 : 0x30); } }   // a plant: keep the middle small blocks it grows from; a chest, door or chain: the whole side
         if (openN && !busy(x, y)) {
           // smooth solidity from the neighbouring blocks' centres, plus noise: removes small blocks from edges, rounds corners
@@ -198,7 +199,7 @@
     for (let y = 2; y < Hh - 2; y++) for (let x = 2; x < W - 2; x++) {
       const i = y * W + x, id0 = fg[i]; if (sol0[i] || !(id0 === TT.air || id0 === TT.water)) continue;
       let natN = null, obj = false;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = fg[(y + dy) * W + x + dx]; if (natK[j] && TLL[j].tex !== 'ore') { if (!natN || (!dx || !dy)) natN = natN && (dx && dy) ? natN : j; } else if (j !== TT.air && j !== TT.water && objK[j]) obj = true; }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = fg[(y + dy) * W + x + dx]; if (TLL[j].v4art) obj = true; else if (natK[j] && TLL[j].tex !== 'ore') { if (!natN || (!dx || !dy)) natN = natN && (dx && dy) ? natN : j; } else if (j !== TT.air && j !== TT.water && objK[j]) obj = true; }
       if (!natN || obj || runV(x, y) < 3 || runH(x, y) < 3 || busy(x, y)) continue;
       let mask = 0;
       for (let b = 0; b < 9; b++) { const cx = x * 3 + b % 3, cy = y * 3 + ((b / 3) | 0); if (field(cx, cy) + noise(cx, cy) * 0.5 > 0.56) mask |= 1 << b; }
@@ -546,9 +547,10 @@
               // materials sprinkle into each other where they meet
               let cid = id, dcx = cx, dcy = cy;
               const nb = [[0, -1, ly], [0, 1, ch - 1 - ly], [-1, 0, lx], [1, 0, cw - 1 - lx]];
-              for (let n = 0; n < 4; n++) { const [dx, dy, dist] = nb[n]; if (dist > 2) continue; const v = M(cx + dx, cy + dy); if (v === -1 || v === id || !natK[v]) continue; if (H(wx, wy, 71 + n) < (dist === 0 ? 0.45 : dist === 1 ? 0.25 : 0.1)) { cid = v; dcx = cx + dx; dcy = cy + dy; break; } }
+              for (let n = 0; n < 4; n++) { const [dx, dy, dist] = nb[n]; if (dist > 2) continue; const v = M(cx + dx, cy + dy); if (v === -1 || v === id || !natK[v] || TLL[v].v4art || t.v4art) continue; if (H(wx, wy, 71 + n) < (dist === 0 ? 0.45 : dist === 1 ? 0.25 : 0.1)) { cid = v; dcx = cx + dx; dcy = cy + dy; break; } }
               c = colAt(cid, dcx, dcy, lx, ly, cw, ch, wx, wy);
-              if (F.moss) c = F.moss(c, tx, ty, cx, cy, lx, ly, cw, ch, up, dn, lf, rt, wx, wy, shp);   // v3s60: moss on exposed faces
+              if (t.v4art) c = (F.artBlock && F.artBlock(id, tx, ty, cx, cy, lx, ly, cw, ch, wx, wy)) || c;   // (this site) v4grand.js
+              else if (F.moss) c = F.moss(c, tx, ty, cx, cy, lx, ly, cw, ch, up, dn, lf, rt, wx, wy, shp);   // v3s60: moss on exposed faces
             }
             const outer = (up && ly === 0) || (dn && ly === ch - 1) || (lf && lx === 0) || (rt && lx === cw - 1);
             if (outer || edge) c = [c[0] * 0.36, c[1] * 0.36, c[2] * 0.36];
@@ -571,7 +573,8 @@
           }
         }
         const w = WD.bg[i]; let r = 0, gg = 0, b = 0, a = 0;
-        if (w && A.walls[w]) {
+        const aw = w && F.artWall && RW.WALLS[w] && RW.WALLS[w].v4art ? F.artWall(tx, ty, cx, cy, lx, ly, cw, ch) : undefined;   // (this site) v4grand.js: giant stems
+        if (aw) { r = aw[0]; gg = aw[1]; b = aw[2]; a = 255; } else if (w && A.walls[w] && aw !== 0) {
           const p = palW(w), k = Math.floor(H(cx, cy, 91) * 4), n = vn(wx / 30, wy / 30, 93);
           let c = H(wx, wy, 95) < 0.08 ? p.d : H(wx, wy, 96) > 0.94 ? p.l : p.m;
           if (k === 0 && lx === 1 && ly === 1) c = p.l; if (k === 1 && lx === 2 && ly === 2) c = p.d;
