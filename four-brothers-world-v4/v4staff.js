@@ -25,7 +25,7 @@
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   // where the orb floats: above the staff in your front hand
-  const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); if (RW.v4regalia) return { x: c.x + f * 15, y: P.y + P.h - h - 22 - 10 * RW.v4regalia.charge + Math.sin(t * 2.2) };   /* (this site, Caleb 12-22) the black hole staff is taller */ return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
+  const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); if (RW.v4regalia) return { x: c.x + f * 14, y: P.y + P.h - h - RW.v4regalia.lift() + Math.sin(t * 2.2) };   /* (this site, Caleb 12-22) the black hole staff is taller */ return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   function hurt(e, d, kn, up) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (P.magicMul ? P.magicMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));

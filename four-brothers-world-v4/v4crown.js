@@ -69,12 +69,12 @@
     return r;
   };
   // ---------------- drawing ----------------
-  function blade(g, x, y, a, back) { if (RW.v4regalia) return RW.v4regalia.blade(g, x, y, a, back); g.save(); g.translate(x, y); g.scale(1.7, 1.7); g.translate(-x, -y); blade1(g, x, y, a, back); g.restore(); }   // larger
+  function blade(g, x, y, a, back, n) { if (RW.v4regalia) return RW.v4regalia.blade(g, x, y, a, back, n); g.save(); g.translate(x, y); g.scale(1.7, 1.7); g.translate(-x, -y); blade1(g, x, y, a, back); g.restore(); }   // larger
   function blade1(g, x, y, a, back) { const dx = Math.cos(a), dy = Math.sin(a); g.globalAlpha = back ? 0.55 : 1;
     for (let k = -4; k <= 5; k++) { g.fillStyle = k > 3 ? '#ffffff' : back ? '#5a3a8a' : k > 0 ? '#c8a8ff' : '#8a5ae0'; g.fillRect(x + dx * k, y + dy * k, 1, 1); if (k < 3 && k > -2) { g.fillStyle = back ? '#3a2260' : '#6a3ab0'; g.fillRect(Math.round(x + dx * k - dy), Math.round(y + dy * k + dx), 1, 1); } }
     g.fillStyle = '#d8d0bc'; g.fillRect(Math.round(x - dx * 5 - dy * 1.5), Math.round(y - dy * 5 + dx * 1.5), 1, 1); g.fillRect(Math.round(x - dx * 5 + dy * 1.5), Math.round(y - dy * 5 - dx * 1.5), 1, 1); g.globalAlpha = 1; }
   const bUnder = FX.drawUnder;
-  FX.drawUnder = function (g, cam) { try { if (wearing() && !P.dead) drawCrown(g, -Math.round(cam.x), -Math.round(cam.y), 'back'); if (wearing() && !P.dead) B.forEach((b) => { if (!b.front && b.st === 'orbit') blade(g, b.x - cam.x, b.y - cam.y, b.ang, true); }); } catch (e) { /* only a look */ } return bUnder.apply(this, arguments); };
+  FX.drawUnder = function (g, cam) { try { if (wearing() && !P.dead) drawCrown(g, -Math.round(cam.x), -Math.round(cam.y), 'back'); if (wearing() && !P.dead) B.forEach((b) => { if (!b.front && b.st === 'orbit') blade(g, b.x - cam.x, b.y - cam.y, b.ang, true, b.i); }); } catch (e) { /* only a look */ } return bUnder.apply(this, arguments); };
   // the crown itself, drawn on your cap (the game's own helmet is not drawn under it)
   const bDP = E.drawPlayer;
   E.drawPlayer = function (g, cam, p, look, opts) {
@@ -89,7 +89,7 @@
     try { if (wearing() && !P.dead) { const ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
         B.forEach((b) => { b.tr.forEach(([x, y], k) => { g.globalAlpha = (k + 1) / b.tr.length * 0.6; g.fillStyle = 'rgb(' + VIO + ')'; g.fillRect(Math.round(x + ox), Math.round(y + oy), 1, 1); }); });
         B.forEach((b) => { if (!b.front && b.st === 'orbit') return; const gr = g.createRadialGradient(b.x + ox, b.y + oy, 0, b.x + ox, b.y + oy, 7); gr.addColorStop(0, 'rgba(' + VIO + ',0.45)'); gr.addColorStop(1, 'rgba(' + VIO + ',0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(b.x + ox - 7, b.y + oy - 7, 14, 14); });
-        g.globalCompositeOperation = 'source-over'; B.forEach((b) => { if (!b.front && b.st === 'orbit') return; blade(g, b.x + ox, b.y + oy, b.ang, false); });
+        g.globalCompositeOperation = 'source-over'; B.forEach((b) => { if (!b.front && b.st === 'orbit') return; blade(g, b.x + ox, b.y + oy, b.ang, false, b.i); });
         g.globalAlpha = 1; if (RW.v4regalia) RW.v4regalia.eyes(g, cam, performance.now() / 1000); drawCuts(g, ox, oy);
         g.restore(); } } catch (e) { /* only a look */ }
     return r;
