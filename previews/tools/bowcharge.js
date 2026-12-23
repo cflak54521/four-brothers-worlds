@@ -1,0 +1,6 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// the star bow: let go early (a little, then most of the way), then a full charge
+const F = require('./film.js'); (async () => { const G = await require('./arena.js')({ width: 1920, height: 1080 }), p = G.p; await F.setup(p); p.on('console', (m) => { if (m.type() === 'error') console.log('ERR', m.text().slice(0, 300)); });
+ await p.evaluate(() => { const P = RW.player; P.inv[0] = { id: 'v4_lastconst', n: 1 }; P.add && P.add('v4arrow_wood', 99); P.sel = 0; const bu = RW.fx.drawUnder; RW.fx.drawUnder = function (g) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(7,9,20,.7)'; g.fillRect(0, 0, 480, 270); g.restore(); return bu.apply(this, arguments); }; __zone(0, 8); __setAim(150, -40); __step(120, 25); });
+ await F.film(p, 'out/bow-charge.mp4', 19, [[0.6, '__btn(2,true)'], [2.4, '__btn(2,false)'], [5, '__btn(2,true)'], [9.2, '__btn(2,false)'], [11.8, '__btn(2,true)'], [18.7, '__btn(2,false)']], 30, 'scale=1440:810:flags=neighbor');
+ console.log(await p.evaluate(() => { __step(200, 25); __btn(2, true); __step(100, 25); const t = Date.now(); __step(100, 16.667); const a = (Date.now() - t) / 100; __btn(2, false); return 'charging: ' + a.toFixed(1) + ' ms a frame'; })); console.log(G.errs); await G.close(); })().catch((e) => { console.error(e); process.exit(1); });
