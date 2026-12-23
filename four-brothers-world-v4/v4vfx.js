@@ -144,7 +144,7 @@
       if (S > 1 && (K === 'flame' || K === 'crown')) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = t * 2.6 + i * 1.047; 0 && TRAILS.push({ x: c.x + Math.cos(a) * 24, y: c.y + Math.sin(a) * 8 - 2, t: 0, rgb: th.rgb, front: Math.sin(a) > 0 }); }
         arcT -= dt; if (false && arcT <= 0) {   /* (Caleb 2026-12-20: the hero was invisible with the crown) no more lightning arcs across the body */ arcT = 0.08 + Math.random() * 0.25; const a1 = t * 2.6 + Math.floor(Math.random() * 6) * 1.047; ARCS.push({ a1, a2: a1 + 1.047 * (1 + ((Math.random() * 3) | 0)), t: 0, d: 0.3 + Math.random() * 0.25, rgb: th.rgb, seed: Math.random() }); /* flickers and lingers */ }
         if (K === 'flame') boltT -= dt; if (boltT <= 0) { boltT = 1.5 + Math.random() * 3; { const fy = floorBelow(c.x, P.y + P.h - 2); if (fy != null) dust(c.x, fy, 6); } ARCS.push({ ground: true, t: 0, d: 0.45, rgb: th.rgb, gx: c.x + (Math.random() - 0.5) * 70, seed: Math.random() }); sparks(c.x, P.y + P.h, th, 10, 160, 120); } }   // now and then, a bolt to the ground
-      ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0) { ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
+      ghostT -= dt; if (Math.abs(P.vx) > 150 && ghostT <= 0 && !(K === 'crown' && RW.v4regalia)) {   /* (this site, Caleb 12-22) the king's helm leaves the light of its eyes instead of a block */ ghostT = 0.04; GHOSTS.push({ x: P.x, y: P.y, w: P.w, h: P.h, t: 0, rgb: th.rgb }); }
     } catch (e) { /* only a look */ }
     return r;
   };

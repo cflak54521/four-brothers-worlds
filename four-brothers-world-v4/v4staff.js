@@ -21,11 +21,11 @@
   const ICON = (() => { const c = mk(16, 16), g = c.ctx, p = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
     for (let k = 0; k < 12; k++) p(2 + k, 15 - k - 2, k % 4 === 1 ? '#7a5ad8' : '#2a2038'); for (let k = 0; k < 11; k++) p(3 + k, 15 - k - 2, '#16121e');
     p(12, 3, '#3a3050'); p(14, 5, '#3a3050'); g.fillStyle = '#6a30d0'; g.fillRect(12, 0, 3, 3); g.fillStyle = '#b48aff'; g.fillRect(13, 0, 2, 2); p(13, 0, '#ffffff'); c.__noHD = true; return c; })();
-  const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON;
+  const baseIcon = A.icon; A.icon = function (id) { if (id === ID) return ICON; return baseIcon.apply(this, arguments); }; if (A.icons) A.icons[ID] = ICON; if (RW.v4regalia) { try { ICON.__big48 = ICON.__hd2 = RW.v4regalia.staffIcon(); ICON.__v3px = true; } catch (e) { /* the old picture */ } }
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   // where the orb floats: above the staff in your front hand
-  const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
+  const orbAt = (t) => { const c = pc(), f = P.face || 1, h = P.h * (P.scale ? P.scale() : 1); if (RW.v4regalia) return { x: c.x + f * 14, y: P.y + P.h - h - RW.v4regalia.lift() + Math.sin(t * 2.2) };   /* (this site, Caleb 12-22) the black hole staff is taller */ return { x: c.x + f * 9, y: P.y + P.h - h - 7 + Math.sin(t * 2.2) * 1.5 }; };
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   function hurt(e, d, kn, up) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (P.magicMul ? P.magicMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
@@ -231,6 +231,7 @@
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !holding()) return baseDP.apply(this, arguments);
     const r = baseDP.call(this, g, cam, p, look, Object.assign({}, opts || {}, { item: null }));
+    if (RW.v4regalia) return r;   /* (this site, Caleb 12-22) the black hole staff is drawn after the cave's darkness, below */
     try { const now = performance.now() / 1000, f = P.face || 1, c = pc(), h = P.h * (P.scale ? P.scale() : 1), x = Math.round(c.x + f * 9 - cam.x), top = Math.round(P.y + P.h - h - cam.y), bot = Math.round(P.y + P.h - 2 - cam.y);
       // (Caleb: thicker, more detailed) a 4-wide shaft: lit edge, body, shadow; carved bands, glowing rune inlays that
       // pulse, a wrapped grip at the hand, a capped foot, and a bigger three-pronged cradle for the orb
@@ -270,7 +271,8 @@
     try { const now = performance.now() / 1000, ox = -cam.x, oy = -cam.y; g.save(); g.globalCompositeOperation = 'lighter';
       const glow = (x, y, rr, a, rgb) => { if (a <= 0) return; const gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + (rgb || VIO) + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + (rgb || VIO) + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); };
       // the floating orb and its tiny runes
-      if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 14 + pw * 10, 0.16 + pw * 0.22);   /* softer, so the orb's shading shows */
+      if (RW.v4regalia) { /* the staff is drawn last, further down, so its own darkness does not hide it */ }
+      else if (holding() && !P.dead) { const o = orbAt(now), x = Math.round(o.x + ox), y = Math.round(o.y + oy), pw = castT > 0 ? 1 : 0.4; glow(x, y, 14 + pw * 10, 0.16 + pw * 0.22);   /* softer, so the orb's shading shows */
         // (Caleb 2026-12-20: more detail; runes drifting off it like sparks) a shaded orb, 11 px across: a dark rim, a violet body,
         // a pale highlight top-left, a rune glowing inside, and a slow pulse
         const pu = 0.5 + 0.5 * Math.sin(now * 3);
@@ -350,6 +352,7 @@
           g.globalCompositeOperation = 'lighter'; let sd = Math.floor(c.x) * 7 + 3; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; }; g.shadowColor = '#b070ff'; g.shadowBlur = 8;
           for (let k = 0; k < 10; k++) { let x = cx, y = y0 + 1; const dir = k % 2 ? 1 : -1, n = 6; g.strokeStyle = k % 3 ? 'rgba(170,90,255,' + cl2 + ')' : 'rgba(255,230,255,' + cl2 + ')'; g.lineWidth = k % 3 ? 1 : 1.5; g.beginPath(); g.moveTo(x, y); for (let q = 1; q <= n; q++) { x = cx + dir * spread * (q / n) * (0.5 + rnd() * 0.6); y = y0 + 1 + (rnd() - 0.3) * 10 * (q / n) * (k % 4 === 0 ? 3 : 1); g.lineTo(x, y); } g.stroke(); }
           g.restore(); } });
+      if (RW.v4regalia && holding() && !P.dead) { const o = orbAt(now), cc = CIRCLES.find((q) => q.charging); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; RW.v4regalia.staff(g, o.x + ox, o.y + oy, P.y + P.h + oy, cc ? Math.min(1, (cc.ch || 0) / MAXC) : 0, now); if (RW.fx.light) RW.fx.light(o.x, o.y, 0.3, 0.2, 0.6); }
       g.restore(); } catch (e) { /* only a look */ }
     return r;
   };
