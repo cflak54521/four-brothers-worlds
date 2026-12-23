@@ -87,6 +87,7 @@
     if (n) console.log('water floors laid:', n); }
   const bDraw = WD.drawWater;
   WD.drawWater = function (g, cam, vw, vh, time) {
+    fallGlow.length = 0;   /* (this site, 2026-12-23) a waterfall's light used to stay on the screen once no water was in view */
     const r = bDraw.apply(this, arguments); if (WD.v4dry) return r;   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
     try {
       if ((RW.v3perf && RW.v3perf.water === 'simple') || (RW.v3zoom && RW.v3zoom.far()) || !WD.fg) return r;
