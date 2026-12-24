@@ -104,7 +104,7 @@
   // It is only a picture behind the blocks, so every world keeps exactly the same blocks.
   // (Caleb 21:0x) only some biomes keep a background giant: the weeping forest's stag, the whale and the colossal jellyfish. 1 = skip first(), 2 = skip between()
   const NOGIANT = { mushforest: 3, plains: 2, cherrygrove: 2, lilylake: 2 };
-  const CAVE = { mushforest: 1, weepforest: 1, jellysky: 0.85, sunkencity: 0.85 }, CAVEAIR = 0.4, CWALL = {};   // (20:1x) not the peaceful ones; darker
+  const CAVE = { mushforest: 1, weepforest: 1, jellysky: 0.85, sunkencity: 1 }, CAVEAIR = 0.4, CWALL = {};   // (20:1x) not the peaceful ones; darker
   const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k)), caveWall = (id, top, low) => RW.v4cavebio.caveWall(id, top, low), pixGlow = (R, c) => RW.v4cavebio.pixGlow(R, c);   // (this site) the cave wall lives in v4cavebio.js
   function scenery(g, cam, vw, vh, b, clip, o) {
     const base = (b.floor || b.y + b.ry * 0.6) * TS - cam.y, off = (p) => Math.round(vh * 0.74 + (base - vh * 0.74) * p);
