@@ -33,7 +33,7 @@
   F.artMask = (tx, ty) => { const q = ART.get(NOW(tx, ty)); if (!q || !q.inside) return null; let m = 0; for (let b = 0; b < 9; b++) if (q.inside(tx * 3 + b % 3, ty * 3 + ((b / 3) | 0))) m |= 1 << b; return m; };
   F.artWet = (tx, ty) => { const q = ART.get(NOW(tx, ty)); return !!(q && q.wet); };
   F.artBlock = (id, tx, ty, cx, cy, lx, ly, cw, ch) => { const q = ART.get(NOW(tx, ty)); if (!q || !q.col || q.ids.indexOf(id) < 0) return null; const c = mem(q, 'col', cx, cy), k = lx === cw - 1 || ly === ch - 1 ? 0.9 : 1; return [c[0] * k, c[1] * k, c[2] * k]; };
-  F.artWall = (tx, ty, cx, cy, lx, ly, cw, ch) => { const q = WART.get(NOW(tx, ty)); if (!q) return undefined; const c = mem(q, 'wall', cx, cy); if (!c) return 0;
+  F.artWall = (tx, ty, cx, cy, lx, ly, cw, ch) => { const q = WART.get(NOW(tx, ty)) || (RW.v4skinAt && RW.v4skinAt(tx, ty)) /* (this site) v4whalecity.js */; if (!q) return undefined; const c = mem(q, 'wall', cx, cy); if (!c) return 0;
     if ((lx === 0 && !mem(q, 'wall', cx - 1, cy)) || (lx === cw - 1 && !mem(q, 'wall', cx + 1, cy))) return [c[0] * 0.35, c[1] * 0.35, c[2] * 0.35]; const k = lx === cw - 1 || ly === ch - 1 ? 0.93 : 1; return [c[0] * k, c[1] * k, c[2] * k]; };
 
   // ---------------- small plants (one block each) ----------------
