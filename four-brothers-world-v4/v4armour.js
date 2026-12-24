@@ -146,6 +146,17 @@
     g.drawImage(f, 0, ft, W, H - ft, 0, ft + n, W, H - ft);                    // the feet
     return c;
   }
+  // (this site) the helmet as a picture over the rock's own body (no arms, no legs), at the size of the game: made once for each look, helmet and eye state
+  const HC = {}; function helmPic(look, q, it) { const key = JSON.stringify(look) + it.id + (q.body === q.open ? '' : q.body.__n || (q.body.__n = ++HN)); if (HC[key]) return HC[key];
+    const half = (B) => { const s = B.getContext('2d').getImageData(0, 0, 80, 84).data, o = new Uint8ClampedArray(40 * 42 * 4); for (let y = 0; y < 42; y++) for (let x = 0; x < 40; x++) { let b = 0, bi = 0; for (const [ax, ay] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = ((y * 2 + ay) * 80 + x * 2 + ax) * 4; if (s[i + 3] > b) { b = s[i + 3]; bi = i; } } const j = (y * 40 + x) * 4; for (let n = 0; n < 4; n++) o[j + n] = s[bi + n]; } return o; };
+    const p = half(q.open), e2 = q.body === q.open ? p : half(q.body), W = 40, H = 42, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && p[(y * W + x) * 4 + 3] > 40, lit = (D, i) => D[i] + D[i + 1] + D[i + 2] > 330 && Math.max(D[i], D[i + 1], D[i + 2]) - Math.min(D[i], D[i + 1], D[i + 2]) > 60, E = []; let t0 = H, b0 = 0; for (let y = 0; y < H; y++) { let l = -1, r = -1; for (let x = 0; x < W; x++) if (on(x, y)) { if (l < 0) l = x; r = x; } E[y] = [l, r]; if (l >= 0) { t0 = Math.min(t0, y); b0 = y; } }
+    // the eyes: the rows with the most of the glow colour, between a quarter and two thirds of the way down (a veined rock has bright spots elsewhere)
+    const gl = hex(RW.GLOWS[look.glow] || look.glow || RW.GLOWS.amber), near = (D, i) => D[i + 3] > 40 && Math.abs(D[i] - gl[0]) + Math.abs(D[i + 1] - gl[1]) + Math.abs(D[i + 2] - gl[2]) < 90; let eT = 0, eB = -1; for (let y = Math.round(t0 + (b0 - t0) * 0.2); y < t0 + (b0 - t0) * 0.7; y++) { let n = 0; for (let x = 0; x < W; x++) if (near(p, (y * W + x) * 4)) n++; if (n >= 2) { if (eB < 0) eT = y; if (eB < 0 || y - eB < 3) eB = y; } } if (eB < 0) { eT = t0 + Math.round((b0 - t0) * 0.42); eB = eT + 1; }
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), d = g.createImageData(W, H), b = it.tint, sh2 = (k) => hex(RW.shade(b, k)), S = { hi: sh2(0.42), lt: sh2(0.19), md: sh2(0.04), dk: sh2(-0.24), ol: sh2(-0.62) }, put = (x, y, q2, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; if (a != null && d.data[i + 3]) { for (let n = 0; n < 3; n++) d.data[i + n] = d.data[i + n] * (1 - a) + q2[n] * a; return; } d.data[i] = q2[0]; d.data[i + 1] = q2[1]; d.data[i + 2] = q2[2]; d.data[i + 3] = 255; }, yb = Math.min(eB + 2, b0 - 3);
+    for (let y = t0; y <= yb; y++) { const [l, r] = E[y]; for (let x = l; x <= r; x++) { if (!on(x, y)) continue; const u = (x - l) / Math.max(1, r - l), i = (y * W + x) * 4; let k = u < 0.3 ? S.lt : u > 0.72 ? S.dk : S.md; if (y === t0) k = S.hi; if (y === eT - 1 || y === eB + 1) k = S.dk; if (y >= eT && y <= eB) k = near(e2, i) || (lit(e2, i) && near(p, i)) ? [e2[i], e2[i + 1], e2[i + 2]] : [16, 12, 18]; if (!on(x - 1, y) || !on(x + 1, y) || y === yb) k = y === yb && x > l && x < r ? S.dk : S.ol; put(x, y, k); } }
+    const [l0, r0] = E[t0], mid = Math.round((l0 + r0) / 2); for (let x = l0 + 1; x < r0; x++) { put(x, t0 - 1, x < mid ? S.hi : S.lt); put(x, t0 - 2, S.ol); } put(l0, t0 - 1, S.ol); put(r0, t0 - 1, S.ol); for (let y = t0 - 1; y < eT - 1; y++) put(mid, y, S.hi, 0.85); put(mid + 2, eB + 1, S.ol); if (it.glow) { put(mid - 3, t0 + 1, hex(it.glow)); put(mid + 3, t0 + 1, hex(it.glow)); }
+    g.putImageData(d, 0, 0); return (HC[key] = c); } let HN = 0;
+  function helmOn(g, look, frame, it) { const q = A.rockPose(look, frame), c = helmPic(look, q, it); g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(q.cx / 2), Math.round(q.cy / 2)); if (q.rot) g.rotate(q.rot); g.scale(q.sx, q.sy); g.drawImage(c, -20, -26); g.restore(); }
   A.dressed = function (species, look, armor) {
     armor = armor || [];
     const ids = [armor[0], armor[1], armor[2], armor[3]].map((id) => RW.ITEMS[id] || null);
@@ -154,7 +165,7 @@
     if (dCache[key]) return dCache[key];
     const lk = Object.assign({}, look || {}); if (ids[0]) { lk.hat = 'none'; lk.topper = 'none'; }
     const plain = bDressed.call(this, species, lk, []);
-    const out = plain.map((pair) => {
+    const out = plain.map((pair, frameNo) => {
       // trousers on: the rock stands a little taller, its legs 3 px longer, so the trousers show (Caleb 2026-12-11)
       const f = ids[2] ? longerLegs(pair[0], 3) : pair[0], W = f.width, H = f.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(f, 0, 0);
       const d = g.getImageData(0, 0, W, H), p = d.data, A_ = (x, y) => x >= 0 && y >= 0 && x < W && y < H && p[(y * W + x) * 4 + 3] > 40;
@@ -204,7 +215,8 @@
             if (y === yb) col = [24, 18, 16];                                          // the sole
             box(x, y, col); } }); }
       // the helmet: a round knight's helm over the whole head with a dark visor slit where the eyes look out
-      if (ids[0]) { const S = shades(ids[0], 0.04), yb = Math.min(eB + 1, belt - 2), slitA = eT, slitB = eB;
+      const onHead = ids[0] && A.rockPose;   // (this site, Caleb 2026-12-23) it is shaped on the rock's own head once and then moves and turns with it (helmOn, below); this older way painted it over raised arms and kept it upright in a roll
+      if (ids[0] && !onHead) { const S = shades(ids[0], 0.04), yb = Math.min(eB + 1, belt - 2), slitA = eT, slitB = eB;
         for (let y = t0; y <= yb; y++) { const e = ext[y]; if (!e || e.l < 0) continue;
           for (let x = e.l; x <= e.r; x++) { if (!A_(x, y)) continue; const u = (x - e.l) / Math.max(1, e.r - e.l), i = (y * W + x) * 4;
             const eye = p[i] + p[i + 1] > 330 && Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2]) > 70;
@@ -219,7 +231,7 @@
         for (let y = slitB + 2; y <= yb; y += 2) put(mid + 2, y, S.ol);                                                  // breathing holes
         const eb = ext[yb]; if (eb && eb.l >= 0) for (let x = eb.l; x <= eb.r; x++) if (A_(x, yb)) put(x, yb, x === eb.l || x === eb.r ? S.ol : S.dk); // the bottom rim
         if (ids[0].glow) { put(mid - 3, t0 + 1, hex(ids[0].glow)); put(mid + 3, t0 + 1, hex(ids[0].glow)); } }
-      g.putImageData(d, 0, 0);
+      g.putImageData(d, 0, 0); if (onHead) helmOn(g, lk, frameNo, ids[0]);
       const m = document.createElement('canvas'); m.width = W; m.height = H; const mg = m.getContext('2d'); mg.translate(W, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0);
       return [c, m];
     });
