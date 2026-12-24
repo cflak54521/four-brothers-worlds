@@ -88,10 +88,34 @@
   const mist = (SKY, mid, wide) => { const p = paper(64, PH * 2); for (let y = 0; y < PH * 2; y++) for (let x = 0; x < 64; x++) p.dot(x, y, SKY[cl(Math.round(0.4 + 4.4 * Math.exp(-(((y - mid) / wide) ** 2)) + dith(x, y) * 0.8), 0, SKY.length - 1)]); return p.done(); };
   const hills = (p, C, sd, base) => { for (let x = 0; x < PW; x++) { const a = x / PW * Math.PI * 2, y0 = Math.round(base + Math.sin(a * 2 + sd) * 7 + Math.sin(a * 5 + sd * 2) * 4 + Math.sin(a * 13 + sd) * 2); for (let y = y0; y < PH; y++) p.dot(x, y, C[cl(Math.round((y === y0 ? 4 : 2.4 - (y - y0) * 0.05) + dith(x, y) * 0.8), 0, 4)]); if (hs(x, sd) > 0.6) for (let k = 1; k < 4 * hs(x, sd + 1) + 1; k++) p.dot(x, y0 - k, C[4]); } };
   // o: { sky, top, low, rows: [[picture, how fast it moves, its ground line, colour below], ...], between(off) }
+  // (this site, Caleb 2026-12-23 19:50) "make the biomes more cave like": a cave wall right behind every grand biome's scenery, in front of its misty
+  // sky: dark rock with strata, huge stalactites hanging down, stalagmites rising, a few columns where they meet, and glow crystals.
+  // It is only a picture behind the blocks, so every world keeps exactly the same blocks.
+  const CAVE = { plains: 1, cherrygrove: 1, lilylake: 1, mushforest: 1, weepforest: 1, jellysky: 0.75, sunkencity: 0.75 }, CAVEAIR = 0.5, CWALL = {};
+  const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k));
+  function caveWall(id, top, low) {
+    if (CWALL[id]) return CWALL[id]; const t0 = rgb(top), l0 = rgb(low), stone = [58, 56, 64], sd = id.length * 7 + id.charCodeAt(0);
+    const C = [0.86, 0.74, 0.6, 0.45, 0.28].map((k, i) => mixc(mixc(mixc(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
+    const acc = mixc(mixc(l0, [255, 255, 255], 0.45), t0, 0.1), p = paper(PW, PH); p.wrap = true;
+    const TOP = new Float32Array(PW), BOT = new Float32Array(PW);
+    for (let x = 0; x < PW; x++) { const a = x / PW * Math.PI * 2; TOP[x] = 14 + Math.sin(a * 4 + sd) * 6 + Math.sin(a * 11 + sd) * 3; BOT[x] = 16 + Math.sin(a * 5 + sd * 3) * 7 + Math.sin(a * 13 + sd) * 3; }
+    const spike = (A, x, L, w) => { for (let k = -Math.ceil(w); k <= w; k++) { const X = ((Math.round(x + k) % PW) + PW) % PW; A[X] = Math.max(A[X], 12 + L * Math.pow(1 - Math.abs(k) / (w + 1), 1.5)); } };
+    for (let i = 0; i < 15; i++) { const L = (i % 4 === 0 ? 150 + 70 * hs(i, sd + 3) : 40 + 70 * hs(i, sd + 4)); spike(TOP, hs(i, sd + 1) * PW, L, 4 + L * 0.13); }   // stalactites, some reaching half way down
+    for (let i = 0; i < 12; i++) { const L = (i % 4 === 1 ? 120 + 60 * hs(i, sd + 7) : 30 + 60 * hs(i, sd + 8)); spike(BOT, hs(i, sd + 5) * PW, L, 6 + L * 0.2); }   // stalagmites
+    for (let i = 0; i < 2; i++) { const x = hs(i, sd + 9) * PW; spike(TOP, x, PH, 9); spike(BOT, x, PH, 13); }   // columns where they meet
+    for (let x = 0; x < PW; x++) for (let y = 0; y < PH; y++) {
+      const inT = y < TOP[x], inB = PH - 1 - y < BOT[x], d = inT ? TOP[x] - y : inB ? BOT[x] - (PH - 1 - y) : 0;
+      if (inT || inB) { const A2 = inT ? TOP : BOT, sl = A2[(x + 2) % PW] - A2[(x + PW - 2) % PW], v = (2.2 + cl(sl * 0.2, -1.4, 1.4)) * cl(0.55 + d / 26, 0, 1) + dith(x, y) * 0.8 + (hs(x >> 2, y >> 3) - 0.5) * 0.5; p.dot(x, y, C[cl(Math.round(v), 1, 4)]); }
+      else { const str = Math.sin(y * 0.11 + Math.sin(x * 0.02 + sd) * 2.2) * 0.5 + 0.5, v = 0.4 + str * 0.9 + dith(x, y) * 0.9 + (hs(x >> 3, y >> 2) - 0.5) * 0.6; p.dot(x, y, C[cl(Math.round(v), 0, 2)]); } }   // the far wall: strata in the dark
+    for (let i = 0; i < 26; i++) { const x = Math.round(hs(i, sd + 11) * PW), fromTop = i % 2, y = fromTop ? Math.round(TOP[x] - 2 - hs(i, sd + 12) * 8) : Math.round(PH - BOT[x] + 1 + hs(i, sd + 12) * 8);   // glow crystals on the rock
+      if (y < 2 || y > PH - 3) continue; for (let k = 0; k < 3 + (i % 3); k++) { const cx = x + (k - 1) * 2, h2 = 2 + ((i + k) % 3); for (let j = 0; j < h2; j++) p.dot(cx, y + (fromTop ? j : -j), mixc(acc, [255, 255, 255], j === 0 ? 0.35 : 0)); }
+      for (let a = 0; a < 16; a++) { const r = 3 + (a % 3), X = x + Math.round(Math.cos(a) * r), Y = y + Math.round(Math.sin(a) * r * 0.8); p.dot(X, Y, mixc(C[2], acc, 0.45)); } }
+    return (CWALL[id] = p.done()); }
   function scenery(g, cam, vw, vh, b, clip, o) {
     const base = (b.floor || b.y + b.ry * 0.6) * TS - cam.y, off = (p) => Math.round(vh * 0.74 + (base - vh * 0.74) * p);
     g.save(); g.beginPath(); clip(g); g.clip(); g.imageSmoothingEnabled = false;
-    const y0 = off(0.3) - 236 * 2; for (let x = 0; x < vw; x += 64) g.drawImage(o.sky, x, y0); g.fillStyle = o.top; if (y0 > 0) g.fillRect(0, 0, vw, y0); g.fillStyle = o.low; if (y0 + PH * 2 < vh) g.fillRect(0, y0 + PH * 2, vw, vh); const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; if (o.first) o.first(off, up); roof(0);
+    const y0 = off(0.3) - 236 * 2; for (let x = 0; x < vw; x += 64) g.drawImage(o.sky, x, y0); g.fillStyle = o.top; if (y0 > 0) g.fillRect(0, 0, vw, y0); g.fillStyle = o.low; if (y0 + PH * 2 < vh) g.fillRect(0, y0 + PH * 2, vw, vh); { const cv = CAVE[b.id]; if (cv) { const W2 = caveWall(b.id, o.top, o.low), w2 = PW * 2, yw = off(0.14) - (PH * 2 - 60); let x = -Math.round(cam.x * 0.14) % w2;   /* (this site) the cave wall, see caveWall */
+      g.globalAlpha = cv; g.fillStyle = 'rgb(' + mixc(rgb(o.top), [0, 0, 0], 0.86).join(',') + ')'; if (yw > 0) g.fillRect(0, 0, vw, yw); for (; x < vw; x += w2) if (x > -w2) g.drawImage(W2, x, yw, w2, PH * 2); g.globalAlpha = 1; } } const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; if (o.first) o.first(off, up); roof(0);
     o.rows.forEach(([c, p, gy, col], i) => { if (i === 1 && o.between) o.between(off, up); const y = off(p) - gy * 2, w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, PH * 2); if (y + PH * 2 < vh) g.fillRect(0, y + PH * 2, vw, vh); });
     roof(1); g.restore(); }
 
@@ -539,7 +563,7 @@
   // a new world is being made: forget the shapes of the last one
   const bPre = F.preRoughen; F.preRoughen = function (out) { ART.clear(); WART.clear(); AW = out.W; const r = bPre.apply(this, arguments), m = out.meta || {}; if (m.v4shafts && m.v4biomes) m.v4shafts = m.v4shafts.filter((q) => !m.v4biomes.some((b) => G[b.id] && ((q.x - b.x) / b.rx) ** 2 < 1.1 && q.bot > b.y - b.ry && q.top < b.y + b.ry)); return r; };   // the roof-crack lights (v4mood.js) don't suit these
   // how much of the biome's own light its open air has (light only starts from walls and rock otherwise, and big halls stay dark in the middle)
-  RW.v4openLight = (x, y) => { const L = WD.meta && WD.meta.v4biomes; if (!L || !WD.def || WD.def.id !== 'rock') return 0; for (const b of L) { const d = BIO.B[b.id]; if (d && d.grand && ((x - b.x) / b.rx) ** 2 + ((y - b.y) / b.ry) ** 2 < 0.97) return d.air || 0.66; } return 0; };
+  RW.v4openLight = (x, y) => { const L = WD.meta && WD.meta.v4biomes; if (!L || !WD.def || WD.def.id !== 'rock') return 0; for (const b of L) { const d = BIO.B[b.id]; if (d && d.grand && ((x - b.x) / b.rx) ** 2 + ((y - b.y) / b.ry) ** 2 < 0.97) return (d.air || 0.66) * (CAVE[b.id] ? CAVEAIR / 0.66 : 1); } return 0; };   /* (this site, Caleb 2026-12-23) dimmer, like a cave */
   RW.v4ownWater = (cam, vw, vh) => { const o = []; inView(cam, vw, vh, (b) => { const c = BIO.B[b.id].water2; if (c) o.push({ x: b.x, y: b.y, rx: b.rx, ry: b.ry, c }); }); return o.length ? o : null; };
   // clearer water of its own colour in a biome that asks for it; it changes over 14 blocks as you swim in, so nothing jumps
   RW.v4waterMix = () => { const L = WD.def && WD.def.id === 'rock' && WD.meta && WD.meta.v4biomes, cam = RW.cam, v = RW.view; if (!L || !cam || !v) return null; for (const b of L) { const d = BIO.B[b.id], q = d && d.clear; if (!q) continue; const x = ((cam.x + v.w / 2) / TS - b.x) / b.rx, y = ((cam.y + v.h / 2) / TS - b.y) / b.ry, k = cl((1 - Math.hypot(x, y)) * b.ry / 14 + 0.5, 0, 1); if (k <= 0) continue; const o = [26, 92, 140]; return { c: q.c.map((n, i) => Math.round(o[i] + (n - o[i]) * k)), a: 1 + (q.a - 1) * k }; } return null; };
