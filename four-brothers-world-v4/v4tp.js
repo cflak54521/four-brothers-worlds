@@ -54,6 +54,10 @@
     (M.v4pocket || M.v4pockets || []).forEach && (M.v4pocket || M.v4pockets || []).forEach((h, i) => add('Rune hall ' + (i + 1), h.x, h.y));
     return L;
   }
+  // (Caleb 2026-12-23) every biome, grand or small, landing on its floor
+  function biomes() { const L = [], B = RW.v4biomes && RW.v4biomes.B; (WD.meta && WD.meta.v4biomes || []).forEach((b, i) => { const d = B && B[b.id]; if (!d) return; const nm2 = (d.grand ? 'Grand: ' : '') + (d.name || b.id);
+      L.push({ n: nm2, x: b.x, y: b.y, go() { let x = b.spots && b.spots[0] ? b.spots[0][0] : b.x, y = b.spots && b.spots[0] ? b.spots[0][1] - 2 : b.y; if (!(b.spots && b.spots[0])) { for (let yy = b.y - Math.round(b.ry * 0.5); yy < b.y + b.ry; yy++) { const q = RW.TILES[WD.get(x, yy + 1)], q0 = RW.TILES[WD.get(x, yy)]; if (q && q.solid && q0 && !q0.solid) { y = yy - 1; break; } } }
+        goTo(x, y); say('Teleported: ' + nm2); } }); }); L.sort((a, b) => a.n.localeCompare(b.n)); return L; }
   let chestCache = null;
   function chests() {
     if (chestCache && chestCache.w === WD.meta) return chestCache.L;
@@ -89,7 +93,7 @@
     const wrap = el('div'); wrap.id = 'v4tp';
     const inp = el('input'); inp.placeholder = 'Search: boss, chest, town, geode, crab...'; inp.value = q; wrap.append(inp);
     const list = el('div'); wrap.append(list);
-    const groups = [['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
+    const groups = [['Biomes (you land on the floor)', biomes], ['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
     const data = groups.map(([g, f]) => { let L = []; try { L = f(); } catch (e) { console.warn('v4tp', g, e); } return [g, L]; });
     function draw() { list.innerHTML = ''; const s = q.trim().toLowerCase(); let shown = 0;
       data.forEach(([g, L]) => { const M = L.filter((it) => !s || it.n.toLowerCase().includes(s) || g.toLowerCase().includes(s)); if (!M.length) return; { const gd = el('div', g + ' (' + M.length + ')'); gd.className = 'grp'; list.append(gd); }
@@ -112,5 +116,5 @@
   }
   const mo = new MutationObserver(() => decorate());
   const hook = setInterval(() => { const box = document.getElementById('v3test'); if (!box) return; clearInterval(hook); mo.observe(box, { childList: true }); decorate(); }, 300);
-  RW.v4tp = { bosses, places, chests, enemies, show: () => { tab = 'tp'; RW.v3test && RW.v3test.open(); } };
+  RW.v4tp = { biomes, bosses, places, chests, enemies, show: () => { tab = 'tp'; RW.v3test && RW.v3test.open(); } };
 })(window.RW);
