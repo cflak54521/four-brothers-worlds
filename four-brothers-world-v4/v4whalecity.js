@@ -100,10 +100,10 @@
   // one column of blocks: what of the whale is in it. 0 nothing, or its small blocks + (hide ? 512 : 0)
   function column(x) { const { YA, YB, n, L } = J, o = new Uint16Array(YB - YA), ax = AX + C.dir * (x + 0.5 - C.cx) / S, u = (ax - X0) / LEN, inn = u >= 0 && u <= 1, i = x - L.X0, inC = i >= C.eL && i <= C.eR, bk = inn ? toTile(ax, backAt(ax))[1] + bendAt(x) : 1e6, bl = inn ? toTile(ax, yc(u) + bot(u))[1] : -1e6, jaw = ax > JX0 + 1 && ax < JX1 - 3, t = jt(ax), jb = t + jth(ax), rx = Math.floor(ax / 24), k0 = (C.base - AY * S + SH * (ax - AX) * S);
     for (let y = inC ? L.fl[i] : YA; y < YB; y++) { const ay = (y + 0.5 - k0) / S; let m = 0;
-      if (inC && y < bk + 4) m = ALL; else if (inn && y > bk + 3 && y < bl - 3) m = ALL;
+      if (inC && y < bk + 5) m = ALL; else if (inn && y > bk + 3 && y < bl - 3) m = ALL;
       else if (inn && y < bk - 2) { if ((y > bk - 110 && GRID.get(Math.floor(ay / 24) * 999 + rx)) || ax < 270) m = mask(x, y); }
       else { const h = Math.max(HITS[0](ax, ay), HITS[1](ax, ay)); if (h === 2 || (jaw && ay > t + 2 && ay < jb - 3)) m = ALL; else if (h || ax < 270 || (inn && y < bl + 4) || (ax > JX0 - 24 && ax < JX1 + 3 && ay < jb + 60 && ay < Math.max(jb, yc(u) + 106) + 3)) m = mask(x, y); }
-      if (m) o[y - YA] = m | (inn && y < bk + 7 && y > bk - 2 && (m === ALL || y < bk + 4) ? 512 : 0); } return o; }
+      if (m) o[y - YA] = m | (inn && y < bk + (inC ? 4.5 : 6) && y > bk - 2 && (m === ALL || y < bk + 4) ? 512 : 0); } return o; }
   function work(ms) { if (!J || J.done) return true; const el = nextTick(); while (J.x < J.W - 3) { J.out[J.x] = column(J.x); J.x++; if (el() > ms) return false; }
     if (!J.ob) { J.boards = []; litter((x, y) => J.boards.push([x, y])); J.ob = [...OB.keys()]; J.obs = []; } while (J.ob.length) { const key = J.ob.pop(), gx = ((key % 999) + 999) % 999, gy = Math.floor(key / 999); for (let y = gy * 12; y < gy * 12 + 12; y++) for (let x = gx * 12; x < gx * 12 + 12; x++) { if (x < 4 || x > J.W - 5) continue; for (let p = 0; p < 9; p += 2) if (obAt(x * 3 + p % 3, y * 3 + ((p / 3) | 0))) { J.obs.push(y * J.W + x); break; } } if (el() > ms) return false; } J.done = true; return true; }
   function rise(dir) { const L = def.last; if (!L) return false; if (!J || J.L !== L) start(dir); work(1e9); const { W, H, fg, bg, sub, sub2 } = WD, X0c = L.X0, fl = L.fl, water = T.water, rock = T.v4g_cityrock, rockW = RW.W.v4g_cityrockwall, TL = RW.TILES, { n, YA, YB } = J, { eL, eR } = C;
@@ -115,7 +115,7 @@
     // 2. everything else becomes the sea, and the whale
     let hides = 0, skins = 0; for (let y = 3; y < H - 3; y++) if (y < YA || y >= YB) { const a = y * W + 3, e = y * W + W - 3; fg.fill(water, a, e); bg.fill(0, a, e); sub.fill(0, a, e); sub2.fill(0, a, e); }
     for (let x = 3; x < W - 3; x++) { const o = J.out[x], i = x - X0c, inC = i >= eL && i <= eR; for (let y = YA; y < YB; y++) { const k = y * W + x; if (inC && y < fl[i]) { if (y >= y0 && keep[(y - y0) * n + i]) { if (bg[k] === rockW) bg[k] = 0; continue; } fg[k] = water; bg[k] = 0; sub[k] = sub2[k] = 0; continue; }
-        if (inC && y < fl[i] + 4 && fg[k] !== rock && TL[fg[k]].solid) { bg[k] = skin; continue; }   // what paves its back
+        if (inC && y < fl[i] + 1 && fg[k] !== rock && TL[fg[k]].solid) { bg[k] = skin; continue; }   // what paves its back
         const m = o[y - YA]; sub[k] = sub2[k] = 0; if (!m) { fg[k] = water; bg[k] = 0; continue; } bg[k] = skin; skins++; if (m & 512) { ART.set(k, BODY); fg[k] = hide; hides++; if ((m & 511) !== ALL) sub[k] = PF | (m & 511) | WET; } else fg[k] = water; } }
     // 3. what lies on its back
     J.obs.forEach((k) => { if (bg[k] || fg[k] !== water) return; bg[k] = junk; WART.set(k, JUNK); }); J.boards.forEach(([x, y]) => { const k = y * W + x; if (fg[k] === water && bg[k] !== skin) fg[k] = T.v4g_cityplank; });
