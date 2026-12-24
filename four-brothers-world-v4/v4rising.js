@@ -20,7 +20,7 @@
   function falling(dt) { for (let i = R.fall.length - 1; i >= 0; i--) { const q = R.fall[i]; q.t += dt; q.vy = Math.min(420, q.vy + 620 * dt); q.y += q.vy * dt; q.x += q.vx * dt; if (WD.solid(Math.floor((q.x + q.s / 2) / TS), Math.floor((q.y + q.s) / TS)) && q.t > 0.12 || q.t > 5) { FX.debris(q.x + q.s / 2, q.y + q.s, q.c, 7); if (Math.random() < 0.5) hv('stoneShatter', 0, 0.35); R.fall.splice(i, 1); } } }
 
   function begin(I, done) { R = { I, done, t: 0, shook: 0, fall: [], shot: { y: 0, c: document.createElement('canvas'), done: false }, up: 0, vx: 0, over: false, T: 0 }; R.shot.c.width = 480; R.shot.c.height = 270; R.shot.im = R.shot.c.getContext('2d').createImageData(480, 270); Q.look.open = 0; }
-  function stop() { R = null; Q.SWIM.x = Q.SWIM.y = 0; Q.look.open = 0; Q.look.blink = 0; Q.reset(); }
+  function stop() { R = null; Q.SWIM.x = Q.SWIM.y = 0; Q.look.open = 0; Q.look.blink = 0; Q.look.rage = 0; Q.reset(); }
   function burst() { const I = R.I, C = Q.rise(1), b = WD.meta.v4biomes[0]; if (!C) return; b.lamps = []; I.dark = 0; R.lamps = (I.lamps0 || []).filter((q) => { const x = Math.floor(q[0]) - I.L.X0; return x >= C.eL && x <= C.eR; }); R.lit = 0; }
 
   function step(dt) { const r = R, was = r.t, t = (r.t += dt), at = (a) => was < a && t >= a, I = r.I; r.T += dt; const S = Q.SWIM;
