@@ -91,11 +91,11 @@
   // (this site, Caleb 2026-12-23 19:50) "make the biomes more cave like": a cave wall right behind every grand biome's scenery, in front of its misty
   // sky: dark rock with strata, huge stalactites hanging down, stalagmites rising, a few columns where they meet, and glow crystals.
   // It is only a picture behind the blocks, so every world keeps exactly the same blocks.
-  const CAVE = { plains: 1, cherrygrove: 1, lilylake: 1, mushforest: 1, weepforest: 1, jellysky: 0.75, sunkencity: 0.75 }, CAVEAIR = 0.5, CWALL = {};
+  const CAVE = { mushforest: 1, weepforest: 1, jellysky: 0.85, sunkencity: 0.85 }, CAVEAIR = 0.4, CWALL = {};   // (20:1x) not the peaceful ones; darker
   const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k));
   function caveWall(id, top, low) {
     if (CWALL[id]) return CWALL[id]; const t0 = rgb(top), l0 = rgb(low), stone = [58, 56, 64], sd = id.length * 7 + id.charCodeAt(0);
-    const C = [0.86, 0.74, 0.6, 0.45, 0.28].map((k, i) => mixc(mixc(mixc(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
+    const C = [0.92, 0.84, 0.72, 0.58, 0.42].map((k, i) => mixc(mixc(mixc(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
     const acc = mixc(mixc(l0, [255, 255, 255], 0.45), t0, 0.1), p = paper(PW, PH); p.wrap = true;
     const TOP = new Float32Array(PW), BOT = new Float32Array(PW);
     for (let x = 0; x < PW; x++) { const a = x / PW * Math.PI * 2; TOP[x] = 14 + Math.sin(a * 4 + sd) * 6 + Math.sin(a * 11 + sd) * 3; BOT[x] = 16 + Math.sin(a * 5 + sd * 3) * 7 + Math.sin(a * 13 + sd) * 3; }
@@ -110,12 +110,17 @@
     for (let i = 0; i < 26; i++) { const x = Math.round(hs(i, sd + 11) * PW), fromTop = i % 2, y = fromTop ? Math.round(TOP[x] - 2 - hs(i, sd + 12) * 8) : Math.round(PH - BOT[x] + 1 + hs(i, sd + 12) * 8);   // glow crystals on the rock
       if (y < 2 || y > PH - 3) continue; for (let k = 0; k < 3 + (i % 3); k++) { const cx = x + (k - 1) * 2, h2 = 2 + ((i + k) % 3); for (let j = 0; j < h2; j++) p.dot(cx, y + (fromTop ? j : -j), mixc(acc, [255, 255, 255], j === 0 ? 0.35 : 0)); }
       for (let a = 0; a < 16; a++) { const r = 3 + (a % 3), X = x + Math.round(Math.cos(a) * r), Y = y + Math.round(Math.sin(a) * r * 0.8); p.dot(X, Y, mixc(C[2], acc, 0.45)); } }
-    return (CWALL[id] = p.done()); }
+    const spots = []; for (let i = 0; i < 18; i++) { const x = Math.round(hs(i, sd + 21) * PW), y = PH - 1 - Math.round(BOT[x]) - 1; if (y < PH * 0.4) continue; const h2 = 3 + (i % 4), cw = 2 + (i % 3);   // glowing mushrooms at the feet of the stalagmites
+      for (let j = 0; j < h2; j++) p.dot(x, y - j, mixc(C[3], acc, 0.25)); for (let k = -cw; k <= cw; k++) { p.dot(x + k, y - h2, mixc(acc, [255, 255, 255], 0.2)); if (Math.abs(k) < cw) p.dot(x + k, y - h2 - 1, mixc(acc, [255, 255, 255], 0.5)); } spots.push([x, y - h2, 1]); }
+    for (let i = 0; i < 26; i++) { const x = Math.round(hs(i, sd + 11) * PW), fromTop = i % 2, y = fromTop ? Math.round(TOP[x] - 2 - hs(i, sd + 12) * 8) : Math.round(PH - BOT[x] + 1 + hs(i, sd + 12) * 8); if (y >= 2 && y <= PH - 3) spots.push([x, y, 0]); }
+    const c = p.done(); c.spots = spots; c.acc = acc; return (CWALL[id] = c); }
   function scenery(g, cam, vw, vh, b, clip, o) {
     const base = (b.floor || b.y + b.ry * 0.6) * TS - cam.y, off = (p) => Math.round(vh * 0.74 + (base - vh * 0.74) * p);
     g.save(); g.beginPath(); clip(g); g.clip(); g.imageSmoothingEnabled = false;
     const y0 = off(0.3) - 236 * 2; for (let x = 0; x < vw; x += 64) g.drawImage(o.sky, x, y0); g.fillStyle = o.top; if (y0 > 0) g.fillRect(0, 0, vw, y0); g.fillStyle = o.low; if (y0 + PH * 2 < vh) g.fillRect(0, y0 + PH * 2, vw, vh); { const cv = CAVE[b.id]; if (cv) { const W2 = caveWall(b.id, o.top, o.low), w2 = PW * 2, yw = off(0.14) - (PH * 2 - 60); let x = -Math.round(cam.x * 0.14) % w2;   /* (this site) the cave wall, see caveWall */
-      g.globalAlpha = cv; g.fillStyle = 'rgb(' + mixc(rgb(o.top), [0, 0, 0], 0.86).join(',') + ')'; if (yw > 0) g.fillRect(0, 0, vw, yw); for (; x < vw; x += w2) if (x > -w2) g.drawImage(W2, x, yw, w2, PH * 2); g.globalAlpha = 1; } } const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; if (o.first) o.first(off, up); roof(0);
+      g.globalAlpha = cv; g.fillStyle = 'rgb(' + mixc(rgb(o.top), [0, 0, 0], 0.9).join(',') + ')'; if (yw > 0) g.fillRect(0, 0, vw, yw); const x00 = x; for (; x < vw; x += w2) if (x > -w2) g.drawImage(W2, x, yw, w2, PH * 2); g.globalAlpha = 1;
+      if (W2.spots) { const tt = performance.now() / 1000, ac = W2.acc; g.save(); g.globalCompositeOperation = 'lighter'; for (let xx = x00; xx < vw; xx += w2) { if (xx <= -w2) continue; W2.spots.forEach(([sx, sy, mush], i) => { const X = xx + sx * 2, Y = yw + sy * 2; if (X < -30 || X > vw + 30 || Y < -30 || Y > vh + 30) return;   /* the crystals and mushrooms on the wall breathe light */
+        const a = (mush ? 0.16 : 0.12) * (0.55 + 0.45 * Math.sin(tt * (0.7 + (i % 5) * 0.23) + i * 1.7)) * cv, R = mush ? 22 : 14, q = g.createRadialGradient(X, Y, 0, X, Y, R); q.addColorStop(0, 'rgba(' + ac.join(',') + ',' + a + ')'); q.addColorStop(1, 'rgba(' + ac.join(',') + ',0)'); g.fillStyle = q; g.fillRect(X - R, Y - R, R * 2, R * 2); }); } g.restore(); } } } const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; if (o.first) o.first(off, up); roof(0);
     o.rows.forEach(([c, p, gy, col], i) => { if (i === 1 && o.between) o.between(off, up); const y = off(p) - gy * 2, w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, PH * 2); if (y + PH * 2 < vh) g.fillRect(0, y + PH * 2, vw, vh); });
     roof(1); g.restore(); }
 
@@ -141,7 +146,7 @@
     t.fern = pl('v4g_fern', 'Glow Fern', 'fern', ['#d8f890', '#78b850', '#3c6c3c'], null); t.hang = pl('v4g_hang', 'Spore Strands', 'hang', ['#ffe0a0', '#c89858'], [0.1, 0.07, 0.03]); t.hangV = pl('v4g_hangv', 'Spore Strands', 'hang', ['#a0ffe4', '#48a890'], [0.03, 0.12, 0.1]);
     t.chest = addTile({ key: 'v4g_mushchest', name: 'Mushroom Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4mushforest', light: [0.2, 0.16, 0.08] });
     if (RW.LOOT) RW.LOOT.v4mushforest = [['glow_mushroom', 4, 10, 1], ['iron_bar', 4, 9, 0.7], ['bronze_bar', 2, 6, 0.6], ['moss_bandage', 2, 5, 0.6], ['torch', 8, 14, 0.5], ['v4g_gill_red', 6, 12, 0.5], ['crystal_purple', 1, 2, 0.4]];
-    const w = { stem: addWall('v4g_stem', ['#a89878', '#c4b490', '#847458'], true), pillar: addWall('v4g_pillar', ['#3c4c46', '#4e6058', '#2a3632'], true), rock: addWall('v4g_rockwall', ['#24302c', '#2e3c36', '#1a2320']) };
+    const w = { stem: addWall('v4g_stem', ['#a89878', '#c4b490', '#847458'], true), pillar: addWall('v4g_pillar', ['#26302d', '#34413b', '#161d1b'], true) /* (this site, Caleb 12-23) darker and shaded */, rock: addWall('v4g_rockwall', ['#24302c', '#2e3c36', '#1a2320']) };
     const PILL = ramp(['#0f1817', '#182523', '#233330', '#30443e', '#42584f', '#5c7468']), STEM = ramp(['#4c4238', '#665a4a', '#84765e', '#a49474', '#c4b48e', '#e4d6b0']), SHELF = ramp(['#8c5c34', '#d0a05c', '#fff0c4']);
     // one mushroom as a shape. Everything in blocks; r half its width, y the row where the glowing underside starts
     const shape = (q, ids) => { const C = CAPS[q.col], X = q.x + q.lean + 0.5, H = Math.max(3, Math.round(q.r * 0.6)), gd = Math.max(1, q.r * 0.17), hwAt = (y) => { const z = (q.y - y) / H; return z >= 1 || z < 0 ? -1 : q.r * Math.pow(1 - Math.pow(z, 2.3), 0.5) * (z < 0.12 ? 0.985 : 1); };
@@ -251,7 +256,7 @@
     t.bell = pl('v4g_moonbell', 'Moonbell', 'bell', ['#f4f8ff', '#a8c8ff', '#6888d8'], [0.16, 0.24, 0.4]); t.bellV = pl('v4g_duskbell', 'Duskbell', 'bell', ['#fff0ff', '#dca8f8', '#9860c8'], [0.3, 0.17, 0.38]); t.fern = pl('v4g_moonfern', 'Moon Fern', 'fern', ['#c8fff0', '#58b8b0', '#2c6c78'], null);
     t.chest = addTile({ key: 'v4g_willowchest', name: 'Willow Chest', solid: true, hard: 1, time: 1.0, decor: 'chest', loot: 'v4weepforest', light: [0.1, 0.22, 0.24] });
     if (RW.LOOT) RW.LOOT.v4weepforest = [['glow_mushroom', 3, 8, 0.7], ['iron_bar', 4, 9, 0.7], ['bronze_bar', 3, 7, 0.6], ['moss_bandage', 3, 6, 0.7], ['torch', 8, 14, 0.4], ['v4g_weep_teal', 8, 16, 0.6], ['crystal_purple', 1, 2, 0.4]];
-    const w = { trunk: addWall('v4g_willow', ['#4c5674', '#6a7698', '#343a54'], true), pillar: addWall('v4g_moonpillar', ['#3e4862', '#525e7c', '#2a3248'], true), rock: addWall('v4g_moonwall', ['#242a3c', '#2e364a', '#1a1e2c']) };
+    const w = { trunk: addWall('v4g_willow', ['#4c5674', '#6a7698', '#343a54'], true), pillar: addWall('v4g_moonpillar', ['#272e40', '#353e56', '#171b28'], true) /* (this site, Caleb 12-23) darker and shaded */, rock: addWall('v4g_moonwall', ['#242a3c', '#2e364a', '#1a1e2c']) };
     const PILL = ramp(['#141a2c', '#20283e', '#2e3852', '#404c6a', '#586688', '#7e90b4']), BARK = ramp(['#1c2036', '#2e3450', '#464e70', '#646e94', '#8c98bc', '#c4d0ec']);
     // one willow: q = { x, f: ground, h: height, hw: half its trunk, r: half its crown, col, s: its own number }
     const willow = (q, leaf) => { const L = LEAF[q.col], top = q.f - q.h, mid = (y) => { const u = cl((q.f - y) / q.h, 0, 1); return q.x + 0.5 + Math.sin(u * 4.2 + q.s) * 1.5 * u + q.lean * u * u; }, half = (y) => { const u = cl((q.f - y) / q.h, 0, 1); return q.hw * (1 - 0.45 * u + 1.25 * (1 - u) ** 6); };
@@ -567,5 +572,5 @@
   RW.v4ownWater = (cam, vw, vh) => { const o = []; inView(cam, vw, vh, (b) => { const c = BIO.B[b.id].water2; if (c) o.push({ x: b.x, y: b.y, rx: b.rx, ry: b.ry, c }); }); return o.length ? o : null; };
   // clearer water of its own colour in a biome that asks for it; it changes over 14 blocks as you swim in, so nothing jumps
   RW.v4waterMix = () => { const L = WD.def && WD.def.id === 'rock' && WD.meta && WD.meta.v4biomes, cam = RW.cam, v = RW.view; if (!L || !cam || !v) return null; for (const b of L) { const d = BIO.B[b.id], q = d && d.clear; if (!q) continue; const x = ((cam.x + v.w / 2) / TS - b.x) / b.rx, y = ((cam.y + v.h / 2) / TS - b.y) / b.ry, k = cl((1 - Math.hypot(x, y)) * b.ry / 14 + 0.5, 0, 1); if (k <= 0) continue; const o = [26, 92, 140]; return { c: q.c.map((n, i) => Math.round(o[i] + (n - o[i]) * k)), a: 1 + (q.a - 1) * k }; } return null; };
-  RW.v4grand = { G, ART, WART, addTile, addWall };
+  RW.v4grand = { G, ART, WART, addTile, addWall, CAVE, caveWall };
 })(window.RW);
