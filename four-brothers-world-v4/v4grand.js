@@ -91,6 +91,8 @@
   // (this site, Caleb 2026-12-23 19:50) "make the biomes more cave like": a cave wall right behind every grand biome's scenery, in front of its misty
   // sky: dark rock with strata, huge stalactites hanging down, stalagmites rising, a few columns where they meet, and glow crystals.
   // It is only a picture behind the blocks, so every world keeps exactly the same blocks.
+  // (Caleb 21:0x) only some biomes keep a background giant: the weeping forest's stag, the whale and the colossal jellyfish. 1 = skip first(), 2 = skip between()
+  const NOGIANT = { mushforest: 3, plains: 2, cherrygrove: 2, lilylake: 2 };
   const CAVE = { mushforest: 1, weepforest: 1, jellysky: 0.85, sunkencity: 0.85 }, CAVEAIR = 0.4, CWALL = {};   // (20:1x) not the peaceful ones; darker
   const mixc = (a, b2, k) => a.map((v, i) => Math.round(v + (b2[i] - v) * k));
   // a glow in steps of 2 px with a dither, so it stays pixel art
@@ -99,7 +101,7 @@
     return (PGLOW[k0] = cv); }
   function caveWall(id, top, low) {
     if (CWALL[id]) return CWALL[id]; const t0 = rgb(top), l0 = rgb(low), stone = [58, 56, 64], sd = id.length * 7 + id.charCodeAt(0);
-    const C = [0.92, 0.84, 0.72, 0.58, 0.42].map((k, i) => mixc(mixc(mixc(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
+    const C = [0.88, 0.78, 0.64, 0.5, 0.34].map((k, i) => mixc(mixc(mixc(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
     const acc = mixc(mixc(l0, [255, 255, 255], 0.45), t0, 0.1), p = paper(PW, PH); p.wrap = true;
     const TOP = new Float32Array(PW), BOT = new Float32Array(PW);
     for (let x = 0; x < PW; x++) { const a = x / PW * Math.PI * 2; TOP[x] = 14 + Math.sin(a * 4 + sd) * 6 + Math.sin(a * 11 + sd) * 3; BOT[x] = 16 + Math.sin(a * 5 + sd * 3) * 7 + Math.sin(a * 13 + sd) * 3; }
@@ -124,8 +126,8 @@
     const y0 = off(0.3) - 236 * 2; for (let x = 0; x < vw; x += 64) g.drawImage(o.sky, x, y0); g.fillStyle = o.top; if (y0 > 0) g.fillRect(0, 0, vw, y0); g.fillStyle = o.low; if (y0 + PH * 2 < vh) g.fillRect(0, y0 + PH * 2, vw, vh); { const cv = CAVE[b.id]; if (cv) { const W2 = caveWall(b.id, o.top, o.low), w2 = PW * 2, yw = off(0.14) - (PH * 2 - 60); let x = -Math.round(cam.x * 0.14) % w2;   /* (this site) the cave wall, see caveWall */
       g.globalAlpha = cv; g.fillStyle = 'rgb(' + mixc(rgb(o.top), [0, 0, 0], 0.9).join(',') + ')'; if (yw > 0) g.fillRect(0, 0, vw, yw); const x00 = x; for (; x < vw; x += w2) if (x > -w2) g.drawImage(W2, x, yw, w2, PH * 2); g.globalAlpha = 1;
       if (W2.spots) { const tt = performance.now() / 1000, ac = W2.acc; g.save(); g.globalCompositeOperation = 'lighter'; for (let xx = x00; xx < vw; xx += w2) { if (xx <= -w2) continue; W2.spots.forEach(([sx, sy, mush], i) => { const X = xx + sx * 2, Y = yw + sy * 2; if (X < -30 || X > vw + 30 || Y < -30 || Y > vh + 30) return;   /* the crystals and mushrooms on the wall breathe light */
-        const a = (mush ? 0.9 : 0.7) * (0.55 + 0.45 * Math.sin(tt * (0.7 + (i % 5) * 0.23) + i * 1.7)) * cv, R = mush ? 22 : 14, sp = pixGlow(R, ac); g.globalAlpha = cl(a, 0, 1); g.drawImage(sp, Math.round(X - R) & ~1, Math.round(Y - R) & ~1); }); } g.globalAlpha = 1; g.restore(); } } } const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; const cvb = CAVE[b.id]; if (o.first) o.first(off, up); if (!cvb) roof(0);   /* (Caleb 20:5x) less clutter in the cave look: no far roof, no far row */
-    o.rows.forEach(([c, p, gy, col], i) => { if (i === 1 && o.between) o.between(off, up); if (cvb && i === 0) return; const y = off(p) - gy * 2, w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, PH * 2); if (y + PH * 2 < vh) g.fillRect(0, y + PH * 2, vw, vh); });
+        const a = (mush ? 0.9 : 0.7) * (0.55 + 0.45 * Math.sin(tt * (0.7 + (i % 5) * 0.23) + i * 1.7)) * cv, R = mush ? 22 : 14, sp = pixGlow(R, ac); g.globalAlpha = cl(a, 0, 1); g.drawImage(sp, Math.round(X - R) & ~1, Math.round(Y - R) & ~1); }); } g.globalAlpha = 1; g.restore(); } } } const roofY = (b.roof || b.y - b.ry * 0.8) * TS - cam.y, up = (p) => Math.round(vh * 0.16 + (roofY - vh * 0.16) * p), roof = (i) => { const R = o.roofs && o.roofs[i]; if (!R) return; const [c, p, col] = R, y = up(p), w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; if (y > 0) g.fillRect(0, 0, vw, y); for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, 380); }; const cvb = CAVE[b.id], nog = NOGIANT[b.id] || 0; if (o.first && !(nog & 1)) o.first(off, up); if (!cvb) roof(0);   /* (Caleb 20:5x) less clutter in the cave look: no far roof, no far row */
+    o.rows.forEach(([c, p, gy, col], i) => { if (i === 1 && o.between && !(nog & 2)) o.between(off, up); if (cvb && i === 0) return; const y = off(p) - gy * 2, w2 = PW * 2; let x = -Math.round(cam.x * p) % w2; g.fillStyle = col; for (; x < vw; x += w2) if (x > -w2) g.drawImage(c, x, y, w2, PH * 2); if (y + PH * 2 < vh) g.fillRect(0, y + PH * 2, vw, vh); });
     roof(1); g.restore(); }
 
   // ================= 1. Giant Mushroom Forest =================
@@ -320,7 +322,7 @@
           // the light of the upper world falls in, in soft slanting steps, and a little water runs over the rim
           g.globalCompositeOperation = 'lighter'; g.fillStyle = '#9cc8ff'; for (let y = 200; y < 780; y += 4) { const u = (y - 200) / 580; [[1, 0.05], [0.62, 0.05], [0.3, 0.05]].forEach(([k, a]) => { g.globalAlpha = a * (1 - u); const w2 = (150 + 210 * u) * k; g.fillRect(Math.round((X - 70 * u - w2) / 2) * 2, Y + y, Math.round(w2) * 2, 4); }); }
           [[-128, 236], [118, 226]].forEach(([dx, y0], i) => { for (let k = 0; k < 330; k += 4) { g.globalAlpha = 0.34 * (1 - k / 330) * (0.7 + 0.3 * Math.sin(k * 0.21 - t * 9 + i)); g.fillRect(X + dx + (((k >> 2) * 7 + Math.floor(t * 12)) % 3 ? 0 : 2), Y + y0 + k, 6, 4); } }); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-          const span = vw + 900, d = t * 13, mx = ((-d - cam.x * 0.16) % span + span) % span - 420; g.drawImage(pics.moth[Math.floor(t * 5) % 12], Math.round(mx), off(0.16) - 250 + Math.round(Math.sin(t * 0.5) * 9) * 2, 300, 220); },
+          const span = vw + 900, d = t * 13, mx = ((-d - cam.x * 0.16) % span + span) % span - 420; if (!CAVE.weepforest) g.drawImage(pics.moth[Math.floor(t * 5) % 12], Math.round(mx), off(0.16) - 250 + Math.round(Math.sin(t * 0.5) * 9) * 2, 300, 220); },   /* (Caleb 21:0x) no moth */
         between(off) { const span = 2400, d = t * 17, sx = ((d - cam.x * 0.42) % span + span) % span - 500; g.drawImage(pics.walk[Math.floor(d / 8.2) % 16], Math.round(sx), off(0.42) - 424 + 4, 340, 432); } }); },
       spores: ['#a0fff0', '#d8c8ff', '#ffffff', '#ffe8a0'], drift: 1, animals: 'deer' };
   }

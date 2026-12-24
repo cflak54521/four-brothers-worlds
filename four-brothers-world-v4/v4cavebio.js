@@ -46,9 +46,9 @@
       g.fillStyle = 'rgba(235,242,255,0.8)'; for (let m = 0; m < 14; m++) { const u = (hs(i * 14 + m, 5) + t * (0.012 + 0.018 * hs(m, i))) % 1, yy = ry + u * (fy - ry), xx = wx + sl * u + (hs(m, i * 3) - 0.5) * w * (0.8 + u) + Math.sin(t * 0.7 + m) * 2; g.globalAlpha = 0.6 * Math.sin(u * Math.PI); g.fillRect(Math.round(xx), Math.round(yy), 1, 1); } g.globalAlpha = 1; }   // dust in the light
     g.restore(); }
   // the light and the mist are drawn half size, then their see-through is stepped (with a dither) and blown up, so they stay pixel art
-  let LO = null; const low = (v) => { const w = Math.ceil(v.w / 2), h = Math.ceil(v.h / 2); if (!LO || LO.width !== w || LO.height !== h) { LO = document.createElement('canvas'); LO.width = w; LO.height = h; } return LO; };
+  let LO = null; const low = (v) => { const w = Math.ceil(v.w / 2) + 1, h = Math.ceil(v.h / 2) + 1; if (!LO || LO.width !== w || LO.height !== h) { LO = document.createElement('canvas'); LO.width = w; LO.height = h; } return LO; };
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function pixelate(c) { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), D = im.data, W = c.width; for (let i = 3; i < D.length; i += 4) { const a = D[i]; if (!a) continue; const p = (i - 3) / 4, x = p % W, y = (p / W) | 0, st = Math.floor(a / 255 * 7 + BAY[(y & 3) * 4 + (x & 3)] / 16); D[i] = Math.min(255, st * 255 / 7) | 0; } g.putImageData(im, 0, 0); }
+  function pixelate(c, wx, wy) { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), D = im.data, W = c.width; for (let i = 3; i < D.length; i += 4) { const a = D[i]; if (!a) continue; const p = (i - 3) / 4, x = p % W + (wx || 0), y = ((p / W) | 0) + (wy || 0), st = Math.floor(a / 255 * 7 + BAY[(y & 3) * 4 + (x & 3)] / 16); D[i] = Math.min(255, st * 255 / 7) | 0; } g.putImageData(im, 0, 0); }
   // ---------------- in front of everything ----------------
   const puffs = new Map(), drops = [];   // mist puffs per biome; falling drips
   let dripT = 2, lastT = 0;
@@ -60,21 +60,22 @@
     const r = bOver.apply(this, arguments);   // (g is reused below for the small picture the mist is drawn in)
     try { const v = RW.view, t = time || performance.now() / 1000, dt = cl(t - (lastT || t), 0, 0.1); lastT = t; if (!RW.game || !RW.game.playing) return r;
       const here = BIO.here && BIO.here(), hk = here && kind(here), pc = { x: P.x + P.w / 2, y: P.y + P.h / 2 };
-      const lo = low(v), lg = lo.getContext('2d'); lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lo.width, lo.height); lg.setTransform(0.5, 0, 0, 0.5, 0, 0); let any = false;
+      const lo = low(v), lg = lo.getContext('2d'), ox2 = ((Math.round(cam.x) % 2) + 2) % 2, oy2 = ((Math.round(cam.y) % 2) + 2) % 2; lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lo.width, lo.height); lg.setTransform(0.5, 0, 0, 0.5, ox2 / 2, oy2 / 2); let any = false;   // its cells line up with the world
       seen(cam, v.w, v.h, (b, k) => { if (k === 'grand') { shafts(lg, cam, v, t, b); any = true; } });
-      if (any) { pixelate(lo); g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = false; g.drawImage(lo, 0, 0, lo.width * 2, lo.height * 2); g.restore(); }
-      lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lo.width, lo.height); lg.setTransform(0.5, 0, 0, 0.5, 0, 0); any = false; const g0 = g; g = lg;
-      // mist along the floor (thick over lakes) that swirls when you walk through it
-      seen(cam, v.w, v.h, (b, k) => { let L = puffs.get(b); if (!L) { L = []; const fy = floorY(b), n = Math.round(b.rx * 2 * TS / 26);
-          for (let i = 0; i < n; i++) { const x = (b.x - b.rx) * TS + i * 26 + hs(i, b.x) * 14; let y = fy - 40; while (y > fy - 260 && (solidAt(x, y) || WD.isWaterAt(x, y))) y -= 4; while (y < fy + 120 && !solidAt(x, y) && !WD.isWaterAt(x, y)) y += 2; const lake = WD.isWaterAt(x, y + 2); if (y >= fy + 120 || !inEll(b, x, y, 0.95)) continue; L.push({ x, y: y - (lake ? 6 : 3), lake, ox: 0, oy: 0, s: 0.6 + hs(i, 7) * 0.8 }); } puffs.set(b, L); }
-        g.save(); g.globalCompositeOperation = 'source-over';
-        L.forEach((q, i) => { const X = q.x + q.ox - cam.x, Y = q.y + q.oy - cam.y; if (X < -60 || X > v.w + 60 || Y < -40 || Y > v.h + 40) return;
-          const dx = q.x + q.ox - pc.x, dy = q.y + q.oy - pc.y, dd = Math.hypot(dx, dy); if (dd < 34 && (Math.abs(P.vx || 0) > 20 || Math.abs(P.vy || 0) > 40)) { q.ox += (dx / (dd || 1) * 40 + (P.vx || 0) * 0.35) * dt; q.oy += (dy / (dd || 1) * 14 - 8) * dt; }   // swirl away from you
-          q.ox *= 1 - dt * 0.35; q.oy *= 1 - dt * 0.5;
-          const w = (q.lake ? 46 : 30) * q.s, h = (q.lake ? 14 : 7) * q.s, a = (q.lake ? 0.2 : 0.09) * (k === 'small' ? 0.8 : 1) * (0.75 + 0.25 * Math.sin(t * 0.6 + i)), dr = Math.sin(t * 0.25 + i * 0.7) * 8;
-          const gq = g.createRadialGradient(X + dr, Y, 0, X + dr, Y, w); gq.addColorStop(0, 'rgba(200,215,230,' + a + ')'); gq.addColorStop(1, 'rgba(200,215,230,0)'); g.fillStyle = gq; g.save(); g.translate(X + dr, Y); g.scale(1, h / w); g.translate(-(X + dr), -Y); g.fillRect(X + dr - w, Y - w, w * 2, w * 2); g.restore(); });
-        g.restore(); any = true; });
-      g = g0; if (any) { pixelate(lo); g.save(); g.imageSmoothingEnabled = false; g.drawImage(lo, 0, 0, lo.width * 2, lo.height * 2); g.restore(); }
+      if (any) { pixelate(lo, Math.round(cam.x / 2), Math.round(cam.y / 2)); g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = false; g.drawImage(lo, -ox2, -oy2, lo.width * 2, lo.height * 2); g.restore(); }
+      // (Caleb 21:0x) fog that looks better and stays put: a band of 2 px cells pinned to the world (its dither follows the world too),
+      // thin along the floor, thick over lakes, rolling slowly, and it parts and swirls where you walk through it
+      seen(cam, v.w, v.h, (b, k) => { let F2 = puffs.get(b); if (!F2) { const x0 = Math.floor(((b.x - b.rx) * TS) / 4) * 4, n = Math.ceil(b.rx * 2 * TS / 4), ys = new Float32Array(n), lake = new Uint8Array(n), fy = floorY(b);
+          for (let i = 0; i < n; i++) { const x = x0 + i * 4 + 2; let y = fy - 40; while (y > fy - 260 && (solidAt(x, y) || WD.isWaterAt(x, y))) y -= 4; while (y < fy + 120 && !solidAt(x, y) && !WD.isWaterAt(x, y)) y += 2; const ok = y < fy + 120 && inEll(b, x, y, 0.95); ys[i] = ok ? y : NaN; lake[i] = ok && WD.isWaterAt(x, y + 2) ? 1 : 0; }
+          F2 = { x0, n, ys, lake, stir: new Float32Array(n), push: new Float32Array(n) }; puffs.set(b, F2); }
+        const cx0 = Math.max(0, Math.floor((cam.x - F2.x0) / 4) - 2), cx1 = Math.min(F2.n - 1, Math.ceil((cam.x + v.w - F2.x0) / 4) + 2), mv = Math.abs(P.vx || 0) > 20 || Math.abs(P.vy || 0) > 60;
+        for (let i = cx0; i <= cx1; i++) { const y0 = F2.ys[i]; if (y0 !== y0) continue; const wx = F2.x0 + i * 4, d = wx + 2 - pc.x;
+          if (mv && Math.abs(d) < 30 && Math.abs(y0 - (P.y + P.h)) < 40) { F2.stir[i] = Math.min(1, F2.stir[i] + dt * 4); F2.push[i] += Math.sign(d || 1) * dt * 26 + (P.vx || 0) * dt * 0.1; }
+          F2.stir[i] *= 1 - dt * 0.6; F2.push[i] *= 1 - dt * 0.8;
+          const roll = 0.65 + 0.35 * Math.sin(wx * 0.013 + t * 0.35) * Math.sin(wx * 0.031 - t * 0.22), H = (F2.lake[i] ? 34 : 18) * roll * (1 - 0.7 * F2.stir[i]) * (k === 'small' ? 0.8 : 1), top = Math.round((y0 - H) / 2) * 2, A = (F2.lake[i] ? 0.42 : 0.3) * (k === 'small' ? 0.85 : 1);
+          const sx = Math.round((wx + F2.push[i] + Math.sin(t * 0.5 + i * 0.2) * 3 * F2.stir[i]) / 2) * 2 - Math.round(cam.x / 2) * 2;
+          for (let yy = top; yy < y0 + 2; yy += 2) { const u = cl((y0 - yy) / (H || 1), 0, 1), cxw = (wx >> 1) & 3, cyw = (yy >> 1) & 3, st = Math.floor((1 - u) ** 1.6 * 5 + BAY[cyw * 4 + cxw] / 16); if (st <= 0) continue;
+            g.fillStyle = 'rgba(196,212,228,' + (A * st / 5).toFixed(3) + ')'; g.fillRect(sx, yy - Math.round(cam.y / 2) * 2, 4, 2); } } });
       // drips falling from the dark above every few seconds (Caleb 20:5x: no stalactites drawn in front)
       if (hk) { dripT -= dt; if (dripT <= 0) { dripT = 2 + Math.random() * 3; const x = cam.x + 20 + Math.random() * (v.w - 40); drops.push({ x, y: cam.y - 4, vy: 60 }); } }
       for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.vy += 600 * dt; d.y += d.vy * dt; const hit = solidAt(d.x, d.y) || WD.isWaterAt(d.x, d.y);
