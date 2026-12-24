@@ -70,7 +70,18 @@
     const stones = () => { const few = o.calm ? 2 : 1; const cone = (x, y0, len, hw, dir, tip) => { const L = []; for (let v = 0; v <= len; v++) { const w = hw * Math.pow(1 - v / (len + 1), o.sharp || 0.8) + (noise(v / 3 + x, x) - 0.5) * (o.sharp ? 1.2 * (1 - v / (len + 1)) : 1.2), c = x + (noise(x, v / 9) - 0.5) * 3 * v / len; for (let X = Math.round(c - w); X <= Math.round(c + w); X++) { const y = y0 + dir * v; if (open(X, y)) { if (!air(X, y) || (get(X, y + dir * 3) !== AIR && v > len - 3)) return false; L.push([X, y, v]); } } } L.forEach(([X, y, v]) => set(X, y, dir < 0 && v > len * 0.75 ? tip : t.rock)); return true; };
       for (let x = X0 + 16; x < X1 - 16; x += (5 + Math.floor(rnd() * 9)) * few) { if (fallAt(x, 11)) continue; const huge = rnd() < 0.3 / few, len = huge ? 16 + rnd() * 22 : 4 + rnd() * 10; for (let k = 1; k > 0.3; k *= 0.7) if (cone(x, ce[x - X0] - 1, Math.round(len * k), (huge ? 4 + rnd() * 3.5 : 1.4 + rnd() * 1.8) * k, 1, t.rock)) break; }
       for (let x = X0 + 20; x < X1 - 20; x += 14 + Math.floor(rnd() * 22)) { if (o.calm || lake[x - X0]) continue; cone(x, fl[x - X0], Math.round(2 + rnd() * 2), 1.8 + rnd() * 1.4, -1, t.moss);   /* low enough to jump over */ } };
-    return { X0, X1, n, fl, ce, open, air, near, lake, stones }; }
+    // (Caleb 2026-12-23) more cave like, in real blocks (only the two forests call this; the live peaceful biomes don't):
+    // big stalagmites you can climb, boulders and rubble on the floor, and rock buttresses closing in from the sides, always leaving room to walk
+    const caveBits = (rk) => { const R = rk || t.rock, put = (x, y) => { if (open(x, y) && air(x, y) && !lake[x - X0]) set(x, y, R); };
+      for (let x = X0 + 26; x < X1 - 26; x += 26 + Math.floor(rnd() * 34)) { if (lake[x - X0] || fallAt(x, 12)) continue; const len = Math.round(6 + rnd() * 8), hw = 2.4 + rnd() * 2.2;   // stalagmites
+        for (let v = 0; v <= len; v++) { const w = hw * Math.pow(1 - v / (len + 1), 0.95), c = x + Math.round((noise(x, v / 7) - 0.5) * 2 * v / len); for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) if (Math.abs(dx) <= w) put(c + dx, fl[c + dx - X0] - 1 - v + Math.max(0, fl[c + dx - X0] - fl[x - X0])); } }
+      for (let x = X0 + 18; x < X1 - 18; x += 11 + Math.floor(rnd() * 16)) { if (lake[x - X0] || fallAt(x, 8)) continue; const r = 1.2 + rnd() * 1.9, cy0 = fl[x - X0] - r * 0.7;   // boulders
+        for (let y = Math.floor(cy0 - r); y <= cy0 + r; y++) for (let xx = Math.floor(x - r * 1.3); xx <= x + r * 1.3; xx++) if (((xx - x) / (r * 1.3)) ** 2 + ((y - cy0) / r) ** 2 <= 1) put(xx, y); }
+      for (let x = X0 + 10; x < X1 - 10; x++) if (rnd() < 0.12 && !lake[x - X0]) put(x, fl[x - X0] - 1);   // rubble
+      [-1, 1].forEach((sd) => { for (let k = 0; k < 3; k++) { const x = Math.round(cx + sd * rx * (0.62 + 0.09 * k + rnd() * 0.05)), hw = 4 + rnd() * 5, room = 9; if (x <= X0 + 6 || x >= X1 - 6 || fallAt(x, 14)) continue;   // buttresses from the roof, closing in at the sides
+        const c0 = ce[x - X0], f0 = fl[x - X0], len = Math.max(0, Math.min(Math.round((f0 - c0) * (0.35 + 0.2 * rnd())), f0 - c0 - room));
+        for (let v = 0; v <= len; v++) { const w = hw * Math.pow(1 - v / (len + 1), 0.55) + (noise(x / 3 + v / 5, 77) - 0.5) * 1.5; for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) if (Math.abs(dx) <= w) { const xx = x + dx; if (xx > X0 && xx < X1 && c0 + 1 + v < fl[xx - X0] - room) put(xx, c0 + 1 + v); } } } }); };
+    return { X0, X1, n, fl, ce, open, air, near, lake, stones, caveBits }; }
   // a rock pillar as a shape: layers of stone, narrow in the middle, lit from the left
   const pillar = (q) => ({ wall: (cx, cy) => { const y = CX(cy), u = cl((y - q.y0) / (q.y1 - q.y0), 0, 1), w = q.a * (0.62 + 1.9 * Math.pow(Math.abs(u - 0.52) * 2, 2.6)) + (n01(cy / 5, q.s, 21) - 0.5) * 2.2, x = CX(cx) - q.x - 0.5 - (n01(cy / 26, q.s + 5, 22) - 0.5) * 7, e = x / w; if (Math.abs(e) >= 1) return null; const lay = n01(cx / 22, cy / 3.2 + Math.sin(cx / 9 + q.s) * 0.8, 23), s = 2.7 - e * 1.9 + (lay - 0.5) * 3.4 + (n01(cx / 1.6, cy / 5, 24) - 0.5) * 1.4; return q.C[cl(Math.round(s), 0, 5)]; } });
   // one row of far-off roof with hanging stones, for the backdrop (hangs down from the top of the picture)
@@ -142,8 +153,8 @@
     t.rock = addTile(Object.assign({ key: 'v4g_mushrock', name: 'Mossrock', drop: 'v4g_mushrock', colors: ['#40524c', '#546a60', '#2c3c38'], tex: 'rough' }, nat));
     t.shelf = addTile(Object.assign({ key: 'v4g_shelf', name: 'Shelf Mushroom', drop: 'v4g_shelf', colors: ['#d8b478', '#f4dca8', '#a07a48'], tex: 'rough', v4art: true, light: [0.1, 0.08, 0.04] }, nat));
     Object.keys(CAPS).forEach((k) => { const [nm, c, , gl, li] = CAPS[k], key = 'v4g_cap_' + k; t[k] = {
-      m: addTile(Object.assign({ key, name: nm + ' Mushroom Cap', drop: key, colors: [hexOf(c[2]), hexOf(c[3]), hexOf(c[1])], tex: 'rough', v4art: true, light: c[3].map((v) => +(v / 255 * 0.42).toFixed(3)) }, nat)),
-      g: addTile(Object.assign({ key: 'v4g_gill_' + k, name: nm + ' Glowing Gills', drop: 'v4g_gill_' + k, colors: [hexOf(gl[1]), hexOf(gl[2]), hexOf(gl[0])], tex: 'rough', v4art: true, light: li }, nat)) };
+      m: addTile(Object.assign({ key, name: nm + ' Mushroom Cap', drop: key, colors: [hexOf(c[2]), hexOf(c[3]), hexOf(c[1])], tex: 'rough', v4art: true, light: null /* (Caleb 12-23) only the spots glow: caps give no light */ }, nat)),
+      g: addTile(Object.assign({ key: 'v4g_gill_' + k, name: nm + ' Glowing Gills', drop: 'v4g_gill_' + k, colors: [hexOf(gl[1]), hexOf(gl[2]), hexOf(gl[0])], tex: 'rough', v4art: true, light: li && li.map((v) => +(v * 0.35).toFixed(3)) }, nat)) };
       block(key, nm + ' Mushroom Cap', hexOf(c[4]), hexOf(c[1]), 'Cut from a giant mushroom. For building.'); block('v4g_gill_' + k, nm + ' Glowing Gills', hexOf(gl[2]), hexOf(gl[0]), 'The glowing underside of a giant mushroom. It lights up.'); });
     block('v4g_glowmoss', 'Glow Moss', '#8ac858', '#305434', 'Soft moss from the Giant Mushroom Forest.'); block('v4g_mushsoil', 'Mushroom Soil', '#4c443c', '#282422', 'Dark, crumbly soil.'); block('v4g_mushrock', 'Mossrock', '#44564e', '#24302e', 'Damp green rock.');
     block('v4g_shelf', 'Shelf Mushroom', '#f4dca8', '#a07a48', 'Grows out of giant stems. You can stand on it.');
@@ -155,8 +166,8 @@
     const w = { stem: addWall('v4g_stem', ['#a89878', '#c4b490', '#847458'], true), pillar: addWall('v4g_pillar', ['#26302d', '#34413b', '#161d1b'], true) /* (this site, Caleb 12-23) darker and shaded */, rock: addWall('v4g_rockwall', ['#24302c', '#2e3c36', '#1a2320']) };
     const PILL = ramp(['#0f1817', '#182523', '#233330', '#30443e', '#42584f', '#5c7468']), STEM = ramp(['#4c4238', '#665a4a', '#84765e', '#a49474', '#c4b48e', '#e4d6b0']), SHELF = ramp(['#8c5c34', '#d0a05c', '#fff0c4']);
     // one mushroom as a shape. Everything in blocks; r half its width, y the row where the glowing underside starts
-    const shape = (q, ids) => { const C = CAPS[q.col], X = q.x + q.lean + 0.5, H = Math.max(3, Math.round(q.r * 0.6)), gd = Math.max(1, q.r * 0.17), hwAt = (y) => { const z = (q.y - y) / H; return z >= 1 || z < 0 ? -1 : q.r * Math.pow(1 - Math.pow(z, 2.3), 0.5) * (z < 0.12 ? 0.985 : 1); };
-      const cap = (cx, cy) => { const y = CX(cy); return y < q.y && Math.abs(CX(cx) - X) <= hwAt(y); }, gill = (cx, cy) => { const v = (CX(cy) - q.y) / gd; return v >= 0 && v < 1 && Math.abs(CX(cx) - X) <= q.r * 0.92 * Math.sqrt(1 - v * v); };
+    const shape = (q, ids) => { const C = CAPS[q.col], X = q.x + q.lean + 0.5, H = Math.max(4, Math.round(q.r * 1.05)), gd = Math.max(1, q.r * 0.17), RR = q.r * 0.8, DR = Math.max(2, q.r * 0.34), hwAt = (y) => { const z = (q.y - y) / H; return z >= 1 || z < 0 ? -1 : RR * Math.pow(1 - Math.pow(z, 1.5), 0.62) * (z < 0.12 ? 0.985 : 1); };   /* (Caleb 12-23) taller, thinner caps with a drooping rim */
+      const cap = (cx, cy) => { const y = CX(cy), dx = Math.abs(CX(cx) - X); if (y < q.y) return dx <= hwAt(y); const v = (y - q.y) / DR; return v < 1 && dx <= RR * (1 - 0.12 * v) && dx >= RR * (0.6 + 0.3 * v); }, gill = (cx, cy) => { const v = (CX(cy) - q.y) / gd; return v >= 0 && v < 1 && Math.abs(CX(cx) - X) <= q.r * 0.92 * Math.sqrt(1 - v * v); };
       const spot = (x, y) => { const gk = Math.max(1, q.r / 17), gx = 2.7 * gk, gy = 1.9 * gk, i0 = Math.floor(x / gx), j0 = Math.floor(y / gy); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = i0 + i, b = j0 + j, h = hs(a + q.x * 7, b + 31); if (h < 0.42) continue; const px0 = (a + 0.3 + 0.4 * hs(a, b + q.x)) * gx, py0 = (b + 0.3 + 0.4 * hs(b, a + q.x * 3)) * gy, s = (0.42 + 0.75 * (h - 0.42)) * (q.r < 8 ? 0.7 : gk); const d = Math.hypot((x - px0) / 1.35, (y - py0)) / s; if (d < 1) return y - py0 < -s * 0.25 ? 2 : d > 0.75 ? 0 : 1; } return -1; };
       const capCol = (cx, cy) => { if (gill(cx, cy) && !cap(cx, cy)) { const v = (CX(cy) - q.y) / gd, k = ((cx - Math.round(X * 3)) % 3 + 3) % 3; return C[3][k === 0 ? 0 : v < 0.4 ? 2 : 1]; }
         const x = CX(cx) - X, y = CX(cy), z = (q.y - y) / H, hw = hwAt(y) || 1, e = x / hw, sp = spot(x + 60, y); if (sp >= 0 && z > 0.12 && Math.abs(e) < 0.94) return e > 0.45 && sp > 0 ? C[2][sp - 1] : C[2][sp];
@@ -170,7 +181,7 @@
 
     const def = { id: 'mushforest', name: 'Giant Mushroom Forest', grand: true, layer: 0, tiles: t, w: 400, h: 136, chance: [1, 1], glow: '#ffc878', amb: 1.05, tint: [0.98, 1.08, 0.98], motes: null, wall: '',
       build(ctx) {
-        const { set, get, setBg, cx, cy, rx, ry, noise, rnd } = ctx, side = rnd() < 0.5 ? -1 : 1, { X0, X1, n, fl, ce, open, air, near, lake, stones } = hall(ctx, t, w.rock, false, { big: true, lakes: [[side * (0.4 + rnd() * 0.08), 19 + Math.floor(rnd() * 6)], [-side * (0.55 + rnd() * 0.08), 14 + Math.floor(rnd() * 5)]], pillar: w.pillar, pillars: 9, pillarC: PILL });
+        const { set, get, setBg, cx, cy, rx, ry, noise, rnd } = ctx, side = rnd() < 0.5 ? -1 : 1, { X0, X1, n, fl, ce, open, air, near, lake, stones, caveBits } = hall(ctx, t, w.rock, false, { big: true, lakes: [[side * (0.4 + rnd() * 0.08), 19 + Math.floor(rnd() * 6)], [-side * (0.55 + rnd() * 0.08), 14 + Math.floor(rnd() * 5)]], pillar: w.pillar, pillars: 9, pillarC: PILL });
         // the mushrooms: [x, height, half width, colour, lean]
         const M = [], tryM = (x, h, r, col, lean) => { if (x < X0 + r + 8 || x > X1 - r - 8 || lake[x - X0] || ctx.falls.some((q) => Math.abs(q.x - x - lean) < r + 5)) return; const f = fl[x - X0]; h = Math.min(h, f - ce[Math.round(x + lean) - X0] - Math.round(r * 0.62) - 5); if (h < 5) return; const y = f - h; if (M.some((q) => Math.abs(q.x + q.lean - x - lean) < q.r + r + 2 && Math.abs(q.y - y) < 8 + (q.r + r) * 0.42) || M.some((q) => Math.abs(q.x - x) < 5)) return; M.push({ x, f, h, r, col, lean, y }); };
         const cols = ['red', 'violet', 'red', 'blue', 'violet']; let ci = Math.floor(rnd() * 5);
@@ -188,7 +199,7 @@
           const put = (x, y, s, n) => { const Q = shelf(x, y, s, n); for (let k = 0; k < n; k++) if (ok(x + s * k, y)) { set(x + s * k, y, t.shelf); ART.set(near(x + s * k, y), Q); } };
           if (q.h > 11) for (let y = q.f - 4, s = rnd() < 0.5 ? 1 : -1; y > q.y + 4; y -= 4, s = -s) put(Math.round(S.ax(y) - 0.5 + s * S.sh(y)), y, s, 4);
           if (q.r > 9) { const s = q.lean > 0 ? -1 : 1; put(x0 + s * (q.r + 2), q.y + 4, s, 3); put(x0 + s * (q.r + 3), q.y, s, 3); } }); }); later.forEach((f) => f());
-        stones();
+        stones(); caveBits();
         // plants on the moss
         for (let x = X0 + 5; x < X1 - 4; x++) for (let y = ce[x - X0] + 1; y < fl[x - X0]; y++) { if (!air(x, y) || !air(x, y - 1)) continue; const b = get(x, y + 1); if (b === t.moss) { const q = rnd(); if (q < 0.1) set(x, y, t.p[0]); else if (q < 0.18) set(x, y, t.p[1]); else if (q < 0.3) set(x, y, t.p[2]); else if (q < 0.72) set(x, y, t.fern); } }
         // three chests: one on top of the tallest cap, two on the ground
@@ -278,7 +289,7 @@
 
     const def = { id: 'weepforest', name: 'Weeping Forest', grand: true, layer: 0, tiles: t, w: 400, h: 140, chance: [1, 1], glow: '#7af0e0', amb: 0.95, tint: [0.72, 0.98, 1.28], motes: null, wall: '',
       build(ctx) {
-        const { set, get, setBg, cx, cy, rx, rnd } = ctx, side = rnd() < 0.5 ? -1 : 1, { X0, X1, n, fl, ce, open, air, near, lake, stones } = hall(ctx, t, w.rock, false, { big: true, lakes: [[side * (0.43 + rnd() * 0.06), 22 + Math.floor(rnd() * 7)], [-side * (0.57 + rnd() * 0.06), 15 + Math.floor(rnd() * 5)]], pillar: w.pillar, pillars: 8, pillarC: PILL }), M = [];
+        const { set, get, setBg, cx, cy, rx, rnd } = ctx, side = rnd() < 0.5 ? -1 : 1, { X0, X1, n, fl, ce, open, air, near, lake, stones, caveBits } = hall(ctx, t, w.rock, false, { big: true, lakes: [[side * (0.43 + rnd() * 0.06), 22 + Math.floor(rnd() * 7)], [-side * (0.57 + rnd() * 0.06), 15 + Math.floor(rnd() * 5)]], pillar: w.pillar, pillars: 8, pillarC: PILL }), M = [];
         { const f = fl[rx], r = 40, h = Math.min(60, f - ce[rx] - 17); M.push({ x: cx, f, h, r, hw: 6, lean: (rnd() - 0.5) * 6, s: rnd() * 6, col: rnd() < 0.5 ? 'teal' : 'violet' }); }   // the colossal one, in the middle
         for (let x = X0 + 26; x < X1 - 22; x += 24 + Math.floor(rnd() * 13)) { const f = fl[x - X0], r = 12 + Math.floor(rnd() * 12), h = Math.min(18 + r + Math.floor(rnd() * 16), f - ce[x - X0] - Math.round(r * 0.3) - 5); if (h < 12 || lake[x - X0] || Math.abs(x - cx) < 24 || ctx.falls.some((q) => Math.abs(q.x - x) < r * 0.8) || (Math.abs(x - cx) < r + 34 && h > 34)) continue; M.push({ x, f, h, r, hw: 1.5 + r * 0.075 + rnd() * 0.4, lean: (rnd() - 0.5) * 5, s: rnd() * 6, col: rnd() < 0.14 ? 'gold' : M.length % 2 ? 'violet' : 'teal' }); }
         if (M.length > 1 && !M.some((q) => q.col === 'gold')) M[1 + Math.floor(rnd() * (M.length - 1))].col = 'gold';   // always one golden willow
@@ -288,7 +299,7 @@
           later.push(() => { for (let x = Math.floor(S.cx0 - q.r); x <= S.cx0 + q.r; x++) { let y = Math.round(S.top - q.r * 0.3) - 2; while (y < q.f && get(x, y) !== C.m) y++; if (y >= q.f) continue; while (get(x, y) === C.m) y++; const u = (x - S.cx0) / q.r; if (rnd() < 0.2 + 0.25 * (1 - Math.abs(u))) continue;
             // long in the middle and at the rim, now and then one that reaches the ground
             const L = Math.round(q.h * (0.22 + 0.42 * rnd() + 0.16 * Math.abs(u))), end = Math.min(y + L, fl[x - X0] - (rnd() < 0.2 ? 1 : 4)); for (let k = y; k <= end; k++) { if (!ok(x, k)) break; const last = k === end || !ok(x, k + 1); set(x, k, last ? C.e : C.w); if (last) break; } } }); });
-        stones(); later.forEach((f) => f());
+        stones(); caveBits(); later.forEach((f) => f());
         for (let x = X0 + 5; x < X1 - 4; x++) for (let y = ce[x - X0] + 1; y < fl[x - X0]; y++) if (air(x, y) && air(x, y - 1) && get(x, y + 1) === t.moss) { const q = rnd(); if (q < 0.09) set(x, y, t.bell); else if (q < 0.16) set(x, y, t.bellV); else if (q < 0.6) set(x, y, t.fern); }
         const gold = M.find((q) => q.col === 'gold'); if (gold) chestAt(ctx, t.chest, Math.round(gold.x + gold.lean), gold.f - gold.h - Math.round(gold.r * 0.3) - 4); chestAt(ctx, t.chest, cx - Math.round(rx * 0.6), fl[Math.round(rx * 0.4)] - 2); chestAt(ctx, t.chest, cx + Math.round(rx * 0.55), fl[Math.round(rx * 1.55)] - 2);
       } };
