@@ -31,7 +31,7 @@
     return (PGLOW[k0] = cv); }
   function caveWall(id, top, low) {
     if (CWALL[id]) return CWALL[id]; const t0 = rgb(top), l0 = rgb(low), stone = [58, 56, 64], sd = id.length * 7 + id.charCodeAt(0);
-    const C = [0.88, 0.78, 0.64, 0.5, 0.34].map((k, i) => mixw(mixw(mixw(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
+    const C = (id === 'sunkencity' ? [0.74, 0.58, 0.4, 0.2, 0] /* (22:52) more of the cave to be seen */ : [0.88, 0.78, 0.64, 0.5, 0.34]).map((k, i) => mixw(mixw(mixw(t0, stone, 0.55), l0, i * 0.08), [0, 0, 0], k));   // dark to light, in the biome's own colour
     const acc = mixw(mixw(l0, [255, 255, 255], 0.45), t0, 0.1), p = paper(PW, PH); p.wrap = true;
     const TOP = new Float32Array(PW), BOT = new Float32Array(PW);
     for (let x = 0; x < PW; x++) { const a = x / PW * Math.PI * 2; TOP[x] = 14 + Math.sin(a * 4 + sd) * 6 + Math.sin(a * 11 + sd) * 3; BOT[x] = 16 + Math.sin(a * 5 + sd * 3) * 7 + Math.sin(a * 13 + sd) * 3; }
@@ -42,7 +42,10 @@
     for (let x = 0; x < PW; x++) for (let y = 0; y < PH; y++) {
       const inT = y < TOP[x], inB = PH - 1 - y < BOT[x], d = inT ? TOP[x] - y : inB ? BOT[x] - (PH - 1 - y) : 0;
       if (inT || inB) { const A2 = inT ? TOP : BOT, sl = A2[(x + 2) % PW] - A2[(x + PW - 2) % PW], v = (2.2 + cl(sl * 0.2, -1.4, 1.4)) * cl(0.55 + d / 26, 0, 1) + dith(x, y) * 0.8 + (hsW(x >> 2, y >> 3) - 0.5) * 0.5; p.dot(x, y, C[cl(Math.round(v), 1, 4)]); }
-      else { const str = Math.sin(y * 0.11 + Math.sin(x * 0.02 + sd) * 2.2) * 0.5 + 0.5, v = 0.4 + str * 0.9 + dith(x, y) * 0.9 + (hsW(x >> 3, y >> 2) - 0.5) * 0.6; p.dot(x, y, C[cl(Math.round(v), 0, 2)]); } }   // the far wall: strata in the dark
+      else { const str = Math.sin(y * 0.11 + Math.sin(x * 0.02 + sd) * 2.2) * 0.5 + 0.5, v = 0.4 + str * 0.9 + dith(x, y) * 0.9 + (hsW(x >> 3, y >> 2) - 0.5) * 0.6; if (id !== 'sunkencity') { p.dot(x, y, C[cl(Math.round(v), 0, 2)]); continue; }
+        // the Sunken City (this site, 22:52 "more like a cave"): layers of rock with light upper edges, and cracks between big stones
+        const vn = (N, k) => { const u = x / PW * N, i = Math.floor(u), f = u - i, w = f * f * (3 - 2 * f); return hsW(i % N, k) * (1 - w) + hsW((i + 1) % N, k) * w; }, bandH = 23, L3 = y + Math.round((vn(9, 151) * 40 + vn(31, 152) * 15 + vn(90, 153) * 5) / 3) * 3 + (hsW(x >> 3, y >> 4) > 0.8 ? 4 : 0), r = Math.floor(L3 / bandH), q = L3 - r * bandH + Math.round(hsW(r, x >> 4) * 4) - 2, xx = (x + r * 37) % 40, crack = Math.abs(xx - 4 - Math.sin(q * 0.5 + r) * 2) < 0.8 && hsW(r, Math.floor((x + r * 37) / 40)) > 0.4; p.dot(x, y, C[crack ? 0 : cl(Math.round(q < 1 + (hsW(x >> 2, r) > 0.45) ? 2.5 : 1.75 - q * 0.06 + hsW(r, 5) * 0.7 + dith(x, y) * 0.8), 0, 3)]); } }
+    if (id === 'sunkencity') for (let i = 0; i < 46; i++) { const x = Math.round(hsW(i, 141) * (PW - 8)) + 3, y = Math.round(30 + hsW(i, 142) * (PH - 90)); if (y < TOP[x] + 6 || PH - y < BOT[x] + 14) continue; const lit = hsW(i, 143) < 0.4; for (let v = 0; v < 7; v++) for (let k = -2; k <= 2; k++) { if (v === 0 && Math.abs(k) > 1) continue; const ed = Math.abs(k) === 2 || v === 0; p.dot(x + k, y + v, ed ? C[4] : lit ? [214, 148, 66] : C[0]); } if (i % 3 === 0) for (let k = -5; k <= 5; k++) p.dot(x + k, y + 8, C[4]); }   // homes cut into the far wall   // the far wall: strata in the dark
     for (let i = 0; i < 26; i++) { const x = Math.round(hsW(i, sd + 11) * PW), fromTop = i % 2, y = fromTop ? Math.round(TOP[x] - 2 - hsW(i, sd + 12) * 8) : Math.round(PH - BOT[x] + 1 + hsW(i, sd + 12) * 8);   // glow crystals on the rock
       if (y < 2 || y > PH - 3) continue; for (let k = 0; k < 3 + (i % 3); k++) { const cx = x + (k - 1) * 2, h2 = 2 + ((i + k) % 3); for (let j = 0; j < h2; j++) p.dot(cx, y + (fromTop ? j : -j), mixw(acc, [255, 255, 255], j === 0 ? 0.35 : 0)); }
       for (let a = 0; a < 16; a++) { const r = 3 + (a % 3), X = x + Math.round(Math.cos(a) * r), Y = y + Math.round(Math.sin(a) * r * 0.8); p.dot(X, Y, mixw(C[2], acc, 0.45)); } }
