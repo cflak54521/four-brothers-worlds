@@ -102,7 +102,10 @@
   // ---- separate, labelled boxes for each kind of choice ----
   function regroup() {
     const cr = document.getElementById('creator'), dyn = document.getElementById('c-dyn'); if (!cr || !dyn || cr.classList.contains('hidden-ui')) return;
-    const rows = [...dyn.children].filter((c) => !c.dataset.v3mark); if (!rows.some((c) => c.classList.contains('opt'))) return;
+    let rows = [...dyn.children].filter((c) => !c.dataset.v3mark); const old = document.getElementById('v3groups'), nameOf = (c) => ((c.querySelector('.label') || {}).textContent || '').trim().toLowerCase();
+    // (this site, Caleb 2026-12-23) rows that were added a moment too late sit in the wrong box: then all of them are put in order again
+    if (!rows.some((c) => c.classList.contains('opt'))) { if (!old || ![...old.querySelectorAll('.v3grp .opt')].some((c) => c.closest('.v3grp').firstChild.textContent !== groupOf(nameOf(c)))) return; rows = [...old.querySelectorAll('.v3grp > :not(.v3grph)'), ...old.querySelectorAll(':scope > .v3tail')]; }
+    { const all = GROUPS.reduce((a, [, l]) => a.concat(l), []), sets = [], tl = []; rows.forEach((c) => { if (c.classList.contains('opt')) sets.push([all.indexOf(nameOf(c)), [c]]); else if (sets.length && c.classList.contains('label') && !c.classList.contains('v3tail') && !/start/i.test(c.textContent)) sets[sets.length - 1][1].push(c); else tl.push(c); }); sets.sort((a, b) => a[0] - b[0]); rows = [].concat(...sets.map((q) => q[1]), tl); }
     let box = document.getElementById('v3groups'); if (!box) { box = document.createElement('div'); box.id = 'v3groups'; dyn.after(box); }
     box.innerHTML = ''; const made = {};
     const boxFor = (name) => { if (made[name]) return made[name]; const fs = document.createElement('div'); fs.className = 'v3grp'; const h = document.createElement('div'); h.className = 'v3grph'; h.textContent = name; fs.append(h); made[name] = fs; return fs; };
@@ -117,12 +120,13 @@
     if (!dyn.querySelector('[data-v3row]')) { const mk = document.createElement('i'); mk.dataset.v3row = '1'; mk.dataset.v3mark = '1'; mk.hidden = true; dyn.append(mk); }
     else { const mk = document.createElement('i'); mk.dataset.v3mark = '1'; mk.hidden = true; dyn.append(mk); }
   }
-  let rgT = 0; new MutationObserver(() => { clearTimeout(rgT); rgT = setTimeout(regroup, 40); }).observe(document.body, { childList: true, subtree: true });
+  let rgT = 0; new MutationObserver(() => { if (!rgT) rgT = setTimeout(() => { rgT = 0; regroup(); }, 40); })   /* (this site, Caleb 2026-12-23) not put off again by every change on the page: the maker could stay empty until a click */
+    .observe(document.body, { childList: true, subtree: true });
   // always fit on the screen: shrink the whole card if the window is short
   function fit() {
     const cr = document.getElementById('creator'), card = cr && cr.querySelector('.card'); if (!card || cr.classList.contains('hidden-ui')) return;
     card.style.zoom = 1; const h = card.scrollHeight + 16, w = card.scrollWidth + 8;
-    const k = Math.min(1.7, (window.innerHeight - 30) / h, (window.innerWidth - 16) / w); card.style.zoom = Math.abs(k - 1) > 0.01 ? k.toFixed(3) : 1; // grow to fill the screen, or shrink to fit it
+    const k = Math.min(1.7, (window.innerHeight - 30) / h, (window.innerWidth - 16) / w); card.style.zoom = Math.abs(k - 1) > 0.01 ? k.toFixed(3) : 1; { const r = card.getBoundingClientRect(), k2 = Math.min(1, (window.innerWidth - 24) / r.width, (window.innerHeight - 24) / r.height); if (k2 < 0.995) card.style.zoom = (k * k2).toFixed(3); }   /* (this site) never wider or taller than the window */ // grow to fill the screen, or shrink to fit it
   }
   window.addEventListener('resize', fit);
   new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });

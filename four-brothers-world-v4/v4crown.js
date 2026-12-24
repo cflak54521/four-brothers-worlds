@@ -79,7 +79,7 @@
   const bDP = E.drawPlayer;
   E.drawPlayer = function (g, cam, p, look, opts) {
     if (p !== P || !wearing()) return bDP.apply(this, arguments);
-    const keep = P.armor.head; P.armor.head = null; let r; try { r = bDP.apply(this, arguments); } finally { P.armor.head = keep; }
+    const keep = P.armor.head; P.armor.head = null; let r; RW.v4drawn = null; RW.v4grab = true; try { r = bDP.apply(this, arguments); } finally { P.armor.head = keep; RW.v4grab = false; }
     try { if (!opts || !opts.dead) drawCrown(g, -Math.round(cam.x), -Math.round(cam.y), 'front'); } catch (e) { /* only a look */ }
     return r;
   };

@@ -327,6 +327,10 @@
   // 3.30: the boulder only changes with the look and the eye state, so it is painted once per set of frames, not 94 times
   const memos = new WeakMap();   /* (this site) one memo for each look: poses are painted as they're needed now, so looks take turns */
   function boulderMemo(look, P0, es) { let memo = memos.get(look); if (!memo) { memo = {}; memos.set(look, memo); } const k = es || 'open'; return memo[k] || (memo[k] = boulder(look, P0, es)); }
+  // (this site, Caleb 2026-12-23) where the boulder is in a pose, so a helmet can stay on its face: its middle on the 56 x 72 sheet, how it is turned and squashed
+  A.rockPose = function (look, frame) { const P0 = parse(look && look.shape), q = pose(P0.move, frame || 0), lk = look || A.DEFAULT_LOOK, key = JSON.stringify(lk), L2 = poseLook[key] || (poseLook[key] = Object.assign({}, lk)), B = boulderMemo(L2, P0, q.eyes), G = 71, legH = q.limbs ? 9 - Math.min(4, q.low) : 0;
+    return { cx: 28 + (q.dx || 0), cy: Math.round(q.limbs ? Math.min(G - legH - B.ry * q.sy + 6 - q.lift + q.bob + q.low * 0.4, G - 2 - B.ry * q.sy - legH * 0.45 - q.lift) : G - B.ry - 1 - q.lift), rot: q.rot + q.tilt + q.lean, sx: q.sx, sy: q.sy, body: B.c, open: boulderMemo(L2, P0, null).c, rx: B.rx, ry: B.ry }; };
+  const poseLook = {};
   function frameHD(look, frame) {
     const P0 = parse(look.shape), C = A.rockColors(look), q = pose(P0.move, frame);
     const c = mk(56, 72), g = c.ctx, B = boulderMemo(look, P0, q.eyes), G = 71;

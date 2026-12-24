@@ -5159,7 +5159,7 @@ window.RW = window.RW || {};
     });
     return (dressCache[key] = out);
   };
-  A.randomHero = (sp) => sp === 'fuzzy' ? Object.assign(A.randomFuzzy(), { eyes: 'big' }) : sp === 'acorn' ? A.randomAcorn() : sp === 'ghost' ? A.randomGhost() : Object.assign(A.randomLook(), { topper: 'mushroom', cracks: 'bolt' });
+  A.randomHero = (sp) => sp === 'fuzzy' ? Object.assign(A.randomFuzzy(), { eyes: 'big' }) : sp === 'acorn' ? A.randomAcorn() : sp === 'ghost' ? A.randomGhost() : Object.assign(A.randomLook(), { hat: Math.random() < 0.35 ? RW.pick(Object.keys(RW.HATS).slice(1)) : 'none', cape: Math.random() < 0.35 ? RW.pick(Object.keys(RW.CAPES).slice(1)) : 'none' });   // (this site, Caleb 2026-12-23) really random: it was always the mushroom and the lightning crack, and never a hat or a cape
 })(window.RW);
 
 </script>
@@ -7315,6 +7315,7 @@ window.RW = window.RW || {};
       g.restore();
       flameGlow(bx - ox, by - oy - (8 + fh / 2) * sc, sc);
     }
+    if (RW.v4grab) RW.v4drawn = { sp: opts.species || 'rock', a: p.anim || 0, f: p.face || 1, x: dx + cam.x, y: dy + cam.y, w: Math.round(w), sc, look, blink, m: g.getTransform ? g.getTransform() : null };   /* (this site) for a helmet that is drawn afterwards */
     if (!blink) g.drawImage(fr, dx, dy, Math.round(w), Math.round(h));
     g.globalAlpha = 1;
     // held item
@@ -8938,7 +8939,7 @@ window.RW = window.RW || {};
     const name = $('#c-name');
     const setSpecies = (sp, keepLook) => {
       species = sp;
-      if (!keepLook) { look = RW.art.randomHero(sp); name.value = RW.pick(({ fuzzy: RW.FUZZY_NAMES, acorn: RW.ACORN_NAMES, ghost: RW.GHOST_NAMES }[species] || RW.ROCK_NAMES)); }
+      if (!keepLook) { look = RW.art.randomHero(sp); if (sp === 'rock') { look.topper = 'bare'; look.hat = 'none'; look.cape = 'none'; } /* (this site) a new hero starts bare; Randomize picks everything */ name.value = RW.pick(({ fuzzy: RW.FUZZY_NAMES, acorn: RW.ACORN_NAMES, ghost: RW.GHOST_NAMES }[species] || RW.ROCK_NAMES)); }
       build();
     };
     const chips = (box, map, key, swatch) => {
@@ -8946,7 +8947,7 @@ window.RW = window.RW || {};
       Object.entries(map).forEach(([k, v]) => {
         const b = el('button', swatch ? 'swatch' : 'chip', swatch ? '' : (typeof v === 'string' ? v : v.name)); b.type = 'button';
         if (swatch) { b.style.background = v; b.style.color = v; b.title = k; b.setAttribute('aria-label', k + ' glow'); }
-        b.setAttribute('aria-pressed', look[key] === k);
+        b.setAttribute('aria-pressed', look[key] === k || (look[key] == null && k === 'none')); b.dataset.lk = key; b.dataset.lv = k;   /* (this site) so Randomize can light the right one */
         b.onclick = () => { look[key] = k; RW.audio.sfx('ui'); [...box.children].forEach((c) => c.setAttribute('aria-pressed', c === b)); };
         box.append(b);
       });
@@ -8976,12 +8977,16 @@ window.RW = window.RW || {};
       row('Hat', (b) => chips(b, RW.HATS, 'hat')); row('Cape', (b) => chips(b, Object.fromEntries(Object.entries(RW.CAPES).map(([k, v]) => [k, k === 'none' ? 'None' : k[0].toUpperCase() + k.slice(1)])), 'cape'));
       dyn.append(el('div', 'label', RW.HEROES[species].blurb));
     };
-    const slider = (label, key, min, max, step) => { const r = el('div', 'opt dyn'); r.append(el('span', 'label', label)); const i = el('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = look[key] || 0; i.setAttribute('aria-label', label); i.oninput = () => (look[key] = +i.value); r.append(i); return r; };
+    const slider = (label, key, min, max, step) => { const r = el('div', 'opt dyn'); r.append(el('span', 'label', label)); const i = el('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = look[key] || 0; i.dataset.lk = key; i.setAttribute('aria-label', label); i.oninput = () => (look[key] = +i.value); r.append(i); return r; };
     // hide the static rows from the old layout
     ['#c-rock', '#c-hue', '#c-tone', '#c-topper', '#c-shape', '#c-cracks', '#c-eyes', '#c-glow', '#c-mouth'].forEach((q) => { const n = $(q); if (n) n.closest('.opt').style.display = 'none'; });
     if (fresh || !RW.player.look) setSpecies(species); else { look = Object.assign({}, RW.player.look); name.value = RW.player.name; build(); }
     $('#c-dice').onclick = () => { name.value = RW.pick(({ fuzzy: RW.FUZZY_NAMES, acorn: RW.ACORN_NAMES, ghost: RW.GHOST_NAMES }[species] || RW.ROCK_NAMES)); RW.audio.sfx('ui'); };
-    $('#c-rand').onclick = () => { setSpecies(species); RW.audio.sfx('ui'); };
+    $('#c-rand').onclick = () => { RW.audio.sfx('ui');
+      // (this site, Caleb 2026-12-23) the menu stays where it is: only the look changes, and the lit choices with it (it used to be thrown away and built again)
+      const nl = RW.art.randomHero(species); Object.keys(look).forEach((k) => delete look[k]); Object.assign(look, nl); $('#c-dice').onclick();
+      document.querySelectorAll('#creator [data-lk]').forEach((n) => { const v = look[n.dataset.lk]; if (n.tagName === 'INPUT') n.value = v || 0; else n.setAttribute('aria-pressed', v === n.dataset.lv || (v == null && n.dataset.lv === 'none')); });
+      document.querySelectorAll('#creator [data-v3row]').forEach((r) => { try { r.__paint && r.__paint(); } catch (e) { /* */ } }); };
     $('#c-go').textContent = 'Start your adventure';
     $('#c-go').onclick = () => {
       const changedSpecies = RW.player.species !== species;
@@ -11206,7 +11211,7 @@ window.RW = window.RW || {};
 <script src="v3s3.js?v=5478850906"></script>
 <script src="v3s4.js?v=56a6cfe58a"></script>
 <script src="v3s5.js?v=744250c82d"></script>
-<script src="v3s6.js?v=d6331388d7"></script>
+<script src="v3s6.js?v=f127f81624"></script>
 <script src="v3s7.js?v=5539af28da"></script>
 <script src="v3s8.js?v=9c8c372b64"></script>
 <script src="v3s9.js?v=454ad40039"></script>
@@ -11216,7 +11221,7 @@ window.RW = window.RW || {};
 <script src="v3s13.js?v=83e8058dab"></script>
 <script src="v3s14.js?v=d046dcb584"></script>
 <script src="v3s15.js?v=9e345b7952"></script>
-<script src="v3s16.js?v=54a51ad174"></script>
+<script src="v3s16.js?v=09ad6899b3"></script>
 <script src="v3s17.js?v=0c7823eaf7"></script>
 <script src="v3s18.js?v=c8fd18a45f"></script>
 <script src="v3s19.js?v=f9b663db25"></script>
@@ -11272,7 +11277,7 @@ window.RW = window.RW || {};
 <script src="v4hud.js?v=341ab8a7bd"></script>
 <script src="v4opts.js?v=7edfe3aa99"></script>
 <script src="v4worlds.js?v=0ef4689e8a"></script>
-<script src="v4armour.js?v=5d5a69d6d6"></script>
+<script src="v4armour.js?v=08fc4151f4"></script>
 <script src="v4beasts.js?v=1632eb8c10"></script>
 <script src="v4water.js?v=32f096d6cf"></script>
 <script src="v4falls.js?v=f9dbbce854"></script>
@@ -11286,9 +11291,9 @@ window.RW = window.RW || {};
 <script src="v4slope.js?v=416827e1d1"></script><!-- (this site) effects ride up and down slopes smoothly -->
 <script src="v4heirloom.js?v=5b53eac9b6"></script><!-- (this site) the legendary sword, to test from F9 -->
 <script src="v4sword.js?v=f701c0726a"></script><!-- (this site) what happens round the giant sword -->
-<script src="v4regalia.js?v=c8e13d1a32"></script><!-- (this site) the black hole staff and the king's helm, how they look -->
+<script src="v4regalia.js?v=14843bf21a"></script><!-- (this site) the black hole staff and the king's helm, how they look -->
 <script src="v4staff.js?v=0c5a7810a0"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4staffbeam.js?v=2c92b5d5f0"></script><!-- (this site) the staff's black beam and orbs -->
+<script src="v4staffbeam.js?v=fdc8075b48"></script><!-- (this site) the staff's black beam and orbs -->
 <script src="v4bow.js?v=811093c0ec"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4dark.js?v=63bc58b290"></script><!-- (this site) blocks stay visible when it goes dark -->
 <script src="v4bowicon.js?v=b1d7b7dcab"></script><!-- (this site) the star bow's picture in the bag -->
@@ -11297,7 +11302,7 @@ window.RW = window.RW || {};
 <script src="v4aegisart.js?v=d14e71a848"></script><!-- (this site) the shield's picture -->
 <script src="v4aegis.js?v=710f4c8a73"></script><!-- (this site) the legendary shield, to test from F9 -->
 <script src="v4aegisfx.js?v=d25f4cf3ae"></script><!-- (this site) the shield's dash and stone spikes -->
-<script src="v4crown.js?v=03669cad9c"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
+<script src="v4crown.js?v=d7b7b77bc3"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
 <script src="v4heartrender.js?v=4d14b2ebde"></script><!-- (this site) the legendary shuriken, to test from F9 -->
 <script src="v4heartgore.js?v=71eb108586"></script><!-- (this site) the Heartrender's blade of blood -->
 <script src="v4legend.js?v=62e307b0a1"></script><!-- (this site) making a legendary: the scene -->
