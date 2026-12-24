@@ -31,6 +31,7 @@
     const s = WD.sub[i]; if ((s & PF) && (s & WET) && RW.TILES[id].solid) return 9;
     return lv[cy * CW + cx];
   }
+  F.keepWater = { get: () => ({ lv, CW, CH, act: Array.from(act), held: Array.from(held) }), put(s) { lv = s.lv; CW = s.CW; CH = s.CH; act.clear(); s.act.forEach((k) => act.add(k)); held.clear(); s.held.forEach((k) => held.add(k)); } };   // (this site) v4trial.js puts the world outside back as it was
   F.waterAt = (cx, cy) => (lv ? at(cx, cy) : -1);
   // a still whole water block (or a wet block's still part) next to a gap breaks into small-block water
   let melts = 0;

@@ -100,6 +100,7 @@
       pend = { fg, pl };
     } } catch (e) { console.warn('v3s59 ledges', e); pend = null; }
     return out; }; }
+  F.keepShapes = { get: () => ({ shapes, plats }), put(s) { shapes = s.shapes; plats = s.plats; } };   // (this site) v4trial.js
   { const bi = WD.init; WD.init = function () { const r = bi.apply(this, arguments); shapes = new Map(); plats = new Map(); if (pend && pend.fg === WD.fg && F.on) plats = pend.pl; pend = null; return r; }; }
 
   // ---------------- hammers ----------------
