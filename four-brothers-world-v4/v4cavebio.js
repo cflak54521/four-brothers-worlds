@@ -14,7 +14,7 @@
   const PEACE = { plains: 1, cherrygrove: 1, lilylake: 1 };
   const rock = () => WD.def && WD.def.id === 'rock' && WD.meta && WD.meta.v4biomes;
   // which kind of cave look a biome gets: 'grand', 'small' or none
-  const kind = (b) => { const d = BIO.B[b.id]; if (!d || PEACE[b.id]) return null; if (d.grand) return GR.CAVE && GR.CAVE[b.id] ? 'grand' : null; return 'small'; };
+  const kind = (b) => { const d = BIO.B[b.id]; if (!d || (PEACE[b.id] && !b.cave)) return null; if (d.grand) return b.cave || GR.CAVE && GR.CAVE[b.id] ? 'grand' : null; return 'small'; };
   const inEll = (b, x, y, m) => ((x / TS - b.x) / b.rx) ** 2 + ((y / TS - b.y) / b.ry) ** 2 < (m || 1);
   const floorY = (b) => (b.floor || b.y + b.ry * 0.6) * TS, roofY = (b) => (b.roof || b.y - b.ry * 0.9) * TS;
   const seen = (cam, vw, vh, fn) => { const L = rock(); if (!L) return; for (const b of L) { const k = kind(b); if (k && Math.abs(b.x * TS - cam.x - vw / 2) < b.rx * TS + vw && Math.abs(b.y * TS - cam.y - vh / 2) < b.ry * TS + vh) fn(b, k, BIO.B[b.id]); } };

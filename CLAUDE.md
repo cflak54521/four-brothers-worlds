@@ -23,3 +23,5 @@
   TENS of questions (Caleb 2026-12-18: "ask questions about every single thing i shouldnt need to tell you have tens of
   questions"): several boxes of up to 8, about everything (looks, motion, trails, sounds, numbers, other systems), not just the current thing.
   Clarify everything before making anything live, and even when something seems fine ask if he wants it differently (2026-12-18).
+  Ask while it is still only an IDEA, before building it or showing a picture, not just afterwards; never a single question, always many,
+  and again before anything goes live (Caleb 2026-12-25: "ask more dang questions ... consistantly").
