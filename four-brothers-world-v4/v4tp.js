@@ -97,7 +97,7 @@
     const wrap = el('div'); wrap.id = 'v4tp';
     const inp = el('input'); inp.placeholder = 'Search: boss, chest, town, geode, crab...'; inp.value = q; wrap.append(inp);
     const list = el('div'); wrap.append(list);
-    const groups = [['Legendary weapons', legendary], ['Biomes (you land on the floor)', biomes], ['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
+    const groups = [['Legendary weapons', legendary], ...(RW.v4trialgo ? [["The sword's trial (to try it out)", RW.v4trialgo.list]] : []), ['Biomes (you land on the floor)', biomes], ['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
     const data = groups.map(([g, f]) => { let L = []; try { L = f(); } catch (e) { console.warn('v4tp', g, e); } return [g, L]; });
     function draw() { list.innerHTML = ''; const s = q.trim().toLowerCase(); let shown = 0;
       data.forEach(([g, L]) => { const M = L.filter((it) => !s || it.n.toLowerCase().includes(s) || g.toLowerCase().includes(s)); if (!M.length) return; { const gd = el('div', g + ' (' + M.length + ')'); gd.className = 'grp'; list.append(gd); }
