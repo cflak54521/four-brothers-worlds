@@ -133,7 +133,7 @@
       // fly toward the aim, then curve onto an enemy near the path
       if (!q.tgt || q.tgt.dead) { let best = null, bd = 170; foes().forEach((e) => { const c = ctr(e), d = Math.hypot(c.x - q.x, c.y - q.y); if (d < bd) { bd = d; best = e; } }); q.tgt = best; }
       const want = q.tgt ? (() => { const c = ctr(q.tgt); return Math.atan2(c.y - q.y, c.x - q.x); })() : Math.atan2(q.ty - q.y, q.tx - q.x), cur = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy);
-      let d = want - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (q.tgt ? 9 : 4)), na = cur + turn, ns = Math.min(760, sp + dt * 300);
+      let d = want - cur; if (!(Math.abs(d) < 99)) d = d % 6.2832 || 0; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (q.tgt ? 9 : 4)), na = cur + turn, ns = Math.min(760, sp + dt * 300);
       q.vx = Math.cos(na) * ns; q.vy = Math.sin(na) * ns; q.tr.push([q.x, q.y]); if (q.tr.length > 10) q.tr.shift(); q.x += q.vx * dt; q.y += q.vy * dt;
       let hit = null; for (const e of foes()) { const b = boxOf(e, q.x, q.y); if (q.x > b.x - 4 && q.x < b.x + b.w + 4 && q.y > b.y - 4 && q.y < b.y + b.h + 4) { hit = e; break; } }
       const wall = WD.solid && WD.solid(Math.floor(q.x / TS), Math.floor(q.y / TS));

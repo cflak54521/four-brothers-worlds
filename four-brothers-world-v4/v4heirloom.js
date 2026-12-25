@@ -183,8 +183,8 @@
   const wantAt = (cb, prog) => (cb === 2 && xcut ? xAng(prog) : cb === 0 ? 0.6 - ease(prog) * 2.0 : cb === 2 ? -2.7 + ease(prog) ** 1.6 * 3.7 : -2.4 + ease(prog) * Math.PI * 2) + (cb < 3 ? aimOff : 0);   /* rising slash, wide spin, overhead chop (from high behind to low in front) */
   // turn the swing so its middle points at the mouse (angles are in your hero's own frame, so they flip with facing)
   function aimFor(cb) { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - (c.y - 4), m.x - c.x), f = P.face || 1;
-    let loc = f > 0 ? am : Math.PI - am; while (loc > Math.PI) loc -= Math.PI * 2; while (loc <= -Math.PI) loc += Math.PI * 2;
-    const mid = cb === 0 ? -0.4 : cb === 2 ? -0.85 : -2.4 + Math.PI; let off = loc - mid; while (off > Math.PI) off -= Math.PI * 2; while (off <= -Math.PI) off += Math.PI * 2; return off; }
+    let loc = f > 0 ? am : Math.PI - am; if (!(Math.abs(loc) < 99)) loc = loc % 6.2832 || 0; while (loc > Math.PI) loc -= Math.PI * 2; while (loc <= -Math.PI) loc += Math.PI * 2;
+    const mid = cb === 0 ? -0.4 : cb === 2 ? -0.85 : -2.4 + Math.PI; let off = loc - mid; if (!(Math.abs(off) < 99)) off = off % 6.2832 || 0; while (off > Math.PI) off -= Math.PI * 2; while (off <= -Math.PI) off += Math.PI * 2; return off; }
   const IDLE = -1.2;   // resting: held up in front, not dragging on the ground
   let hand = null;     // where your hand is in the world (from the last drawing), for the hits
   const baseDP = E.drawPlayer;
@@ -313,7 +313,7 @@
       try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(src); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
         const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
         FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
-        foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
           if (dd < R + q.r && Math.abs(da) < 1.1) { hurt(e, RW.ITEMS[ID].dmg * 8, 14); RW.fx.text && RW.fx.text(q.x, q.y - 18, 'COUNTER', '#fff0c0', true); } });
         if (RW.v4ripple) RW.v4ripple(c.x, c.y, { r: 200, d: 0.6, bend: true, push: true, power: 500 }); } catch (e2) { /* only a look */ }
       return; }

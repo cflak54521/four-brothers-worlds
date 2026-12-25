@@ -10,7 +10,7 @@
   if (!E || !E.updateBoss) return;
   const isLev = (b) => b && b.v3 && b.segs && !b.mirror && RW.world && RW.world.def && RW.world.def.id === 'rock';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const wrap = (a) => { while (a > Math.PI) a -= 6.283; while (a < -Math.PI) a += 6.283; return a; };
+  const wrap = (a) => { if (!(Math.abs(a) < 99)) a = a % 6.2832 || 0; while (a > Math.PI) a -= 6.283; while (a < -Math.PI) a += 6.283; return a; };
   const head = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
   const rnd = (a, b) => a + Math.random() * (b - a);
   // the body follows the head at its own spacing (measured once from the body)

@@ -31,7 +31,7 @@
 
   // its own steering and body (the same chain as the rest of its code)
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
-  function steer(b, dt, tx, ty, spd, turn) { const h = head(b); let da = Math.atan2(ty - h.y, tx - h.x) - (b.ang || 0); while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+  function steer(b, dt, tx, ty, spd, turn) { const h = head(b); let da = Math.atan2(ty - h.y, tx - h.x) - (b.ang || 0); if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
     b.ang = (b.ang || 0) + clamp(da, -turn * dt, turn * dt); if (RW.v3levNeck) RW.v3levNeck(b); moveHead(b, h.x + Math.cos(b.ang) * spd * dt, h.y + Math.sin(b.ang) * spd * dt, dt); }
   function moveHead(b, nx, ny, dt) { const h = head(b); b.vx = (nx - h.x) / Math.max(dt, 1e-4); b.vy = (ny - h.y) / Math.max(dt, 1e-4); b.x = nx - b.w / 2; b.y = ny - b.h / 2; follow(b); }
 
@@ -103,7 +103,7 @@
       const h = head(b);
       if (m.ph === 0) { const tx = a.cx + Math.cos(m.inA) * (a.rx + 260), ty = a.cy + Math.sin(m.inA) * (a.ry + 260); steer(b, dt, tx, ty, 1800, 3); carve(h.x, h.y, 120); const u = ((h.x - a.cx) / a.rx) ** 2 + ((h.y - a.cy) / a.ry) ** 2; if (u > 1.08 || m.t > 3.5) { m.ph = 1; m.t2 = 0; sfx('break'); shake(10, 0.4); } }
       else if (m.ph === 1) { m.t2 += dt; // underground: it swings round to the other side, hidden
-        let dA = m.outA - m.inA; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283; const an = m.inA + dA * clamp(m.t2 / 1.1, 0, 1); moveHead(b, a.cx + Math.cos(an) * (a.rx + 200), a.cy + Math.sin(an) * (a.ry + 200), dt); b.ang = Math.atan2(a.cy - head(b).y, a.cx - head(b).x); carve(head(b).x, head(b).y, 60); if (m.t2 > 1.1) { m.ph = 2; m.t3 = 0; m.big = 0; } }
+        let dA = m.outA - m.inA; if (!(Math.abs(dA) < 99)) dA = dA % 6.2832 || 0; while (dA > Math.PI) dA -= 6.283; while (dA < -Math.PI) dA += 6.283; const an = m.inA + dA * clamp(m.t2 / 1.1, 0, 1); moveHead(b, a.cx + Math.cos(an) * (a.rx + 200), a.cy + Math.sin(an) * (a.ry + 200), dt); b.ang = Math.atan2(a.cy - head(b).y, a.cx - head(b).x); carve(head(b).x, head(b).y, 60); if (m.t2 > 1.1) { m.ph = 2; m.t3 = 0; m.big = 0; } }
       else { m.t3 += dt; if (!m.big) { m.big = 1; bigHit(); m.ring = 0.01; carve(h.x, h.y, 280);   /* (Caleb) a huge crater */ for (let i = 0; i < 26; i++) m.rocks.push({ x: h.x, y: h.y, vx: (Math.random() - 0.5) * 900, vy: (Math.random() - 0.7) * 800, t: 0 }); }
         const p = pc(); b.ang = Math.atan2(p.y - h.y, p.x - h.x) * 0.15 + b.ang * 0.85; moveHead(b, h.x + Math.cos(b.ang) * 1500 * dt, h.y + Math.sin(b.ang) * 1500 * dt, dt); carve(h.x, h.y, 60);   // the lunge
         if (m.t3 > 2.6) m.t = 99;
@@ -132,7 +132,7 @@
     const h1 = head(b), dx = h1.x - h0.x, dy = h1.y - h0.y, sp = Math.hypot(dx, dy) / Math.max(dt, 1e-4);
     b.v4sp = b.v4sp == null ? sp : b.v4sp + (sp - b.v4sp) * Math.min(1, dt * 3);
     if (sp > 1 && Math.abs(sp - b.v4sp) > 8 && b.state !== 'v3m') { const k = b.v4sp / sp; moveHead(b, h0.x + dx * k, h0.y + dy * k, dt); }
-    for (let i = 14; i < b.segs.length; i += 3) { const s = b.segs[i], ex = h1.x - s.x, ey = h1.y - s.y, d = Math.hypot(ex, ey); if (d < segR(i) + 130) { const away = Math.atan2(ey, ex); let da = away - b.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.ang += clamp(da, -1, 1) * dt * 2.2; break; } }
+    for (let i = 14; i < b.segs.length; i += 3) { const s = b.segs[i], ex = h1.x - s.x, ey = h1.y - s.y, d = Math.hypot(ex, ey); if (d < segR(i) + 130) { const away = Math.atan2(ey, ex); let da = away - b.ang; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.ang += clamp(da, -1, 1) * dt * 2.2; break; } }
     return r;
   };
   // drawing: over the light, so the beam and the spears read in the dark

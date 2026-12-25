@@ -156,7 +156,7 @@
   function step(dt) {
     orbStep(dt); if (RW.v4hg) RW.v4hg.step(dt);
     for (let i = STARS.length - 1; i >= 0; i--) { const s = STARS[i]; s.t += dt; s.rot += dt * 26; TR.push({ x: s.x, y: s.y, t: 0, w: s.big ? 3 : 2 });
-      if (s.tgt && !s.tgt.dead) { const q = ctr(s.tgt), want = Math.atan2(q.y - s.y, q.x - s.x), sp = Math.hypot(s.vx, s.vy); let cur = Math.atan2(s.vy, s.vx), d = want - cur; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; cur += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 12); s.vx = Math.cos(cur) * sp; s.vy = Math.sin(cur) * sp; }
+      if (s.tgt && !s.tgt.dead) { const q = ctr(s.tgt), want = Math.atan2(q.y - s.y, q.x - s.x), sp = Math.hypot(s.vx, s.vy); let cur = Math.atan2(s.vy, s.vx), d = want - cur; if (!(Math.abs(d) < 99)) d = d % 6.2832 || 0; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; cur += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 12); s.vx = Math.cos(cur) * sp; s.vy = Math.sin(cur) * sp; }
       s.x += s.vx * dt; s.y += s.vy * dt;
       const wall = WD.solid && WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS));
       if (s.huge) { BTRAIL.push({ x: s.x, y: s.y, t: 0 }); if (Math.random() < 0.7) bloodDrop(s.x + (Math.random() - 0.5) * 20, s.y + (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 60, 20 + Math.random() * 60);   /* a long blood trail, dripping */
