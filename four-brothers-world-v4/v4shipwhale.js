@@ -39,6 +39,7 @@
   // what it shows you as it swims past: its eye, its teeth, its eye again, the city on its back. [where, for how long]
   const SHOW = [[EX, EY + 5, 10], [EX + 82, EY + 45, 8], [EX, EY + 5, 7], [612, (C0.backAt(612) || 180) + 9, 9]];
   function begin() { if (Q || !SH.S || !PIC) return false; const S = SH.S; Q = { ax: EX, ay: EY - 60, low: 0, tilt: 0, rocks: [], fall: [], plan: 0, vx: 0, vy: 0, T: 0, t: 0, st: 'beside', n: 0, holes: [], hit: [], carry: false, fix: 0, back: copy(A.pics.back), front: copy(A.pics.front) }; S.pics = { back: Q.back, front: Q.front }; S.covers = covers; S.behind = behind; S.front = front; S.aim = aim; S.onHit = onHit; S.down = {}; S.onGong = () => { if (coming() && (Q.st === 'up' || Q.t > 1.2)) turned('gong'); }; C0.look.open = 1; return true; }
+  function wake() { Q.ax = EX + 10; Q.ay = EY - 175; state('wake'); }
   function stop() { Q = null; PIC = null; J = null; bits = new Map(); cur = null; order = []; }
   const copy = (c) => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
   const coming = () => Q && (Q.st === 'sink' || Q.st === 'up') && !Q.hitT;
@@ -76,6 +77,7 @@
     if (Q.st === 'beside') { /* it swims past, now faster and now slower than the ship: you see its head, its side with the city over it, its tail */ Q.wp = (Q.wp || 0) + dt; let w = 0; for (let z = Q.wp % 34; z > SHOW[w][2]; w++) z -= SHOW[w][2]; tx = SHOW[w][0] + 7 * sin(T * 0.33); ty = SHOW[w][1] + 4 * sin(T * 0.4); k = 1.5; if (Q.t > (Q.wait || 16)) { Q.plan++; state(Q.plan % 3 === 2 ? 'away' : 'sink'); } }
     else if (Q.st === 'sink') { tx = EX + 6; ty = EY - 118; k = 1.2; if (Q.t < dt * 1.5) { call(1.5); hv('voidRoar', 0, 1); L.rage = Math.max(1, L.rage); L.blink = 0; } if (Q.t > 3.4) state('up'); FX.shake(1.5 + 4 * Q.t / 3.4, 0.1); }   // it goes down under you, its eye red
     else if (Q.st === 'up') { tx = EX + 2; ty = EY + 8; k = 6.5; if (Q.t > 0.42 && !Q.hitT) { Q.hitT = 1; ram(); } if (Q.t > 1.1) { Q.hitT = 0; L.rage = 0; Q.wait = 22 + rnd() * 9; state('beside'); } }
+    else if (Q.st === 'wake') { tx = EX; ty = EY + 4; k = 0.5; L.blink = 0; L.rage = 0; }   // it comes up for the first time, slowly (v4harbor.js)
     else if (Q.st === 'off') { tx = EX - 90; ty = EY - 70; k = 1.1; L.blink = Q.t < 3.5 ? 1 : 0; if (Q.t > 5) { Q.wait = 20 + rnd() * 8; state('beside'); } }
     else if (Q.st === 'away') { tx = EX + 120; ty = EY - 170; k = 1.1; if (Q.t < dt * 1.5) { call(1.2); hv('rumble', 0, 0.9, 4); } if (Q.t > 3) state('leap'); FX.shake(1 + Q.t, 0.1); }   // deep down behind the ship: it takes its run
     else { /* leap */ tx = EX + 60; ty = EY - 150; k = 4; if (Q.t < dt * 1.5) { call(1.7); hv('worldEnd', 0, 1); } FX.shake(5 * sin(PI * cl(Q.t / LEAP, 0, 1)), 0.1); RW.cam.y -= 16 * sm(0, 0.8, Q.t) * (1 - sm(LEAP - 1.2, LEAP, Q.t)) * Math.min(1, dt * 9); if (Q.t > LEAP) { Q.wait = 14 + rnd() * 8; state('beside'); } }
@@ -103,5 +105,5 @@
     Q.rocks.forEach((q) => { const c = rockPic(q.i); g.drawImage(c, Math.round(q.x - cx) - c.width, Math.round(q.y - cy) - c.height, c.width * 2, c.height * 2); }); g.restore(); }
   { const b = FX.drawOver; FX.drawOver = function (g, cam) { const r = b.apply(this, arguments); if (Q && SH.S) try { const cx = Math.round(cam.x), cy = Math.round(cam.y), S = SH.S; g.save(); g.imageSmoothingEnabled = false; if (S.plank) g.drawImage(A.plankPic(), Math.round(P.x + P.w / 2 - cx) - 26, Math.round(P.y - cy) - 10, 52, 14); if (Q.fix > 0) { const x = Math.round(P.x + P.w / 2 - cx), y = Math.round(P.y - cy) - 34; g.fillStyle = '#04080a'; g.fillRect(x - 13, y - 1, 26, 5); g.fillStyle = '#e8dcb8'; g.fillRect(x - 12, y, Math.round(24 * Math.min(1, Q.fix / 1.3)), 3); } g.restore(); } catch (e) { console.error(e); } return r; }; }
   { const b = FX.update; FX.update = function (dt) { const r = b.apply(this, arguments); if (Q) try { step(Math.min(0.05, dt)); } catch (e) { console.error(e); } return r; }; }
-  RW.v4shipwhale = { work, begin, stop, state, hole, masts, turned, paint, get Q() { return Q; }, get pic() { return PIC; }, get at() { return J ? J.x / PW : PIC ? 1 : 0; }, WEAK, scr };
+  RW.v4shipwhale = { work, begin, stop, wake, state, hole, masts, turned, paint, get Q() { return Q; }, get pic() { return PIC; }, get at() { return J ? J.x / PW : PIC ? 1 : 0; }, WEAK, scr };
 })(window.RW = window.RW || {});
