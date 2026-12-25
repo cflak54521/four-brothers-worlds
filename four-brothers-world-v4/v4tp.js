@@ -58,6 +58,10 @@
   function biomes() { const L = [], B = RW.v4biomes && RW.v4biomes.B; (WD.meta && WD.meta.v4biomes || []).forEach((b, i) => { const d = B && B[b.id]; if (!d) return; const nm2 = (d.grand ? 'Grand: ' : '') + (d.name || b.id);
       L.push({ n: nm2, x: b.x, y: b.y, go() { let x = b.spots && b.spots[0] ? b.spots[0][0] : b.x, y = b.spots && b.spots[0] ? b.spots[0][1] - 2 : b.y; if (!(b.spots && b.spots[0])) { for (let yy = b.y - Math.round(b.ry * 0.5); yy < b.y + b.ry; yy++) { const q = RW.TILES[WD.get(x, yy + 1)], q0 = RW.TILES[WD.get(x, yy)]; if (q && q.solid && q0 && !q0.solid) { y = yy - 1; break; } } }
         goTo(x, y); say('Teleported: ' + nm2); } }); }); L.sort((a, b) => a.n.localeCompare(b.n)); return L; }
+  function legendary() { const L = [];
+    // (Caleb 2026-12-25) the secret altar room, where the legendary weapons are made: the room itself, or the cracked wall that hides it
+    { const AL = RW.v4altar; if (AL && WD.def.id === 'rock') { const st = () => { let s = AL.state; if (!s && AL.put()) s = AL.state; return s; }, wall = (then) => { if (AL.inside()) { say('You are there already.'); return; } const s = st(); if (!s) { say('This world has no altar room.'); return; } goTo(s.x - s.side * 2, s.y - 1); if (then) then(); }; L.push({ n: 'Legendary altar room (you land inside)', go() { wall(() => setTimeout(() => { if (!AL.inside()) AL.enter(); say('Teleported: legendary altar room'); }, 250)); } }, { n: 'Legendary altar: the cracked wall that hides it', go() { wall(() => say('Teleported: the cracked wall')); } }); } }
+    return L; }
   let chestCache = null;
   function chests() {
     if (chestCache && chestCache.w === WD.meta) return chestCache.L;
@@ -93,7 +97,7 @@
     const wrap = el('div'); wrap.id = 'v4tp';
     const inp = el('input'); inp.placeholder = 'Search: boss, chest, town, geode, crab...'; inp.value = q; wrap.append(inp);
     const list = el('div'); wrap.append(list);
-    const groups = [['Biomes (you land on the floor)', biomes], ['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
+    const groups = [['Legendary weapons', legendary], ['Biomes (you land on the floor)', biomes], ['Bosses and mini-bosses (you land in the fight)', bosses], ['Places', places], ['Chests and forges', chests], ['Enemies (the nearest one)', enemies]];
     const data = groups.map(([g, f]) => { let L = []; try { L = f(); } catch (e) { console.warn('v4tp', g, e); } return [g, L]; });
     function draw() { list.innerHTML = ''; const s = q.trim().toLowerCase(); let shown = 0;
       data.forEach(([g, L]) => { const M = L.filter((it) => !s || it.n.toLowerCase().includes(s) || g.toLowerCase().includes(s)); if (!M.length) return; { const gd = el('div', g + ' (' + M.length + ')'); gd.className = 'grp'; list.append(gd); }

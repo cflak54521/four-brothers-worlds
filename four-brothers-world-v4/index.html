@@ -11269,7 +11269,7 @@ window.RW = window.RW || {};
 <script src="v3s61.js?v=4c59a3aa00"></script>
 <script src="v3s62.js?v=87ae0b2fd2"></script>
 <script src="v4load.js?v=558624b2b7"></script>
-<script src="v4site.js?v=4e02558e67"></script>
+<script src="v4site.js?v=da499f30fa"></script>
 <script src="v4sky.js?v=98ebae5b9e"></script>
 <script src="v4bag.js?v=05f763a460"></script>
 <script src="v4craft.js?v=18abc649c0"></script>
@@ -11322,7 +11322,7 @@ window.RW = window.RW || {};
 <script src="v4arena.js?v=be6d94faa7"></script><!-- (this site) the training arena (F9) -->
 <script src="v4grand.js?v=3bb0e713fd"></script><!-- (this site) grand biomes: huge caverns made of blocks -->
 <script src="v4cavebio.js?v=ffb0a8c199"></script><!-- (this site) biomes feel like caves: light shafts, mist, drips (pictures and sounds only) -->
-<script src="v4tp.js?v=0827eb3f16"></script><!-- (this site) F9: a Teleport tab with a search -->
+<script src="v4tp.js?v=bb82d27c34"></script><!-- (this site) F9: a Teleport tab with a search -->
 <script src="v4pix.js?v=0cb7fbca9c"></script><!-- (this site) everything on the game canvas in whole pixels -->
 <script>/* js/engine/main.js */
 // MAIN — boot, game loop, camera, sky (day/night + the ghost moon), saving.
@@ -11624,7 +11624,7 @@ window.RW = window.RW || {};
       RW.world.ambBoost = 0.22;
     }
     // (this site) no need to draw the world under the title picture or a loading screen
-    if ((!G.playing && document.getElementById('v4titlebg') && !document.getElementById('title').classList.contains('hidden-ui')) || (window.V4Load && V4Load.covering)) { requestAnimationFrame(frame); return; }
+    if ((!G.playing && document.getElementById('v4titlebg') && !document.getElementById('title').classList.contains('hidden-ui')) || (window.V4Load && V4Load.covering) || (RW.world.meta && RW.world.meta.wait) /* (this site) no world yet, see v4waitRoom in v4site.js */) { requestAnimationFrame(frame); return; }
     worldFx(dt, time);
     RW.fx.update(dt);
     cam.x = RW.clamp(cam.x, 0, W.W * TS - v.w); cam.y = RW.clamp(cam.y, 0, W.H * TS - v.h);
@@ -11687,7 +11687,7 @@ window.RW = window.RW || {};
     const save = await RW.net.loadSave();
     if (save && save.look) { G.load(save); G.hasSave = true; }
     else { P.species = 'fuzzy'; P.look = RW.art.DEFAULT_FUZZY; P.name = RW.pick(RW.FUZZY_NAMES); P.world = 'fuzzy'; P.startWorld = 'fuzzy'; P.visited = { fuzzy: 1 }; P.pos = {}; }
-    await G.enterWorld(P.world || 'fuzzy');
+    if (RW.v4waitRoom) RW.v4waitRoom(); else await G.enterWorld(P.world || 'fuzzy');   // (this site, Caleb 2026-12-25) no world is built before the menu: picking one builds it
     RW.ui.showTitle(G.hasSave);
   }
   if (window.V4Site && V4Site.wire) V4Site.wire();   // (this site) loading screens
