@@ -190,6 +190,9 @@
   // called by the game just before it boots (main.js), once RW.game exists
   window.V4Site.wire = function () {
     const G = RWx.game; if (!L || !G || G.v4wired) return; G.v4wired = true;
+    // (Caleb 2026-12-25) opening the page used to build the world you played last, only to throw it away and build it again after the menu (a minute or
+    // two for a Huge one). Now there is just a small empty room in memory until you pick a world or join a friend.
+    RWx.v4waitRoom = () => { const WD = RWx.world, def = RWx.WORLDS.rock, W = 64, H = 48, spawn = def.spawn || { x: 32, y: 24 }; if (!def.spawn) def.spawn = spawn; WD.plant = new Map(); if (WD.light) WD.light.w = 0; WD.wActive = new Set(); Object.assign(WD, { def, W, H, fg: new Uint16Array(W * H), bg: new Uint16Array(W * H), meta: { npcs: {}, wait: 1 }, explored: new Uint8Array(W * H), skyTop: new Int16Array(W), genMs: 0 }); WD.dirtySky = false; };
     // page open: up from the first moment, down when the title menu shows
     L.show('page'); L.set(0.08, 'Loading the game…'); busy++;
     const A = RWx.art;
