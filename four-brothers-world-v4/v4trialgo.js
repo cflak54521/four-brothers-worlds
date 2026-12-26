@@ -10,7 +10,7 @@
   // your own things (Caleb 12-25: "My own bag and weapons"): copies, so nothing you use up in here is gone afterwards. The city itself starts with nothing, as the trial does
   const copy = (q) => (q ? JSON.parse(JSON.stringify(q)) : null);
   function gear() { const o = TR.IN.o; P.inv = o.inv.map(copy); P.armor = Object.assign({}, o.armor); P.sel = o.sel || 0; P.hp = P.maxHp(); P.mana = P.maxMana(); U && U.dirty && U.dirty(); }
-  function go(part, n) { if (TR.inside()) TR.leave(false); if (!TR.enter()) { say('You cannot start the trial here.'); return false; } const I = TR.IN, C = RW.v4whalecity, W4 = RW.v4shipwhale; I.t = 9; if (part === 'city') return true; gear();
+  function go(part, n) { const N = RW.net; if (N && N.transport === 'p2p') { say('The trial can only be tried when you play alone.'); return false; } if (TR.inside()) TR.leave(false); if (!TR.enter()) { say('You cannot start the trial here.'); return false; } const I = TR.IN, C = RW.v4whalecity, W4 = RW.v4shipwhale; I.t = 9; if (part === 'city') return true; gear();
     if (part === 'knight') { const B = I.bell; I.rung = 8.15; P.x = B.x - I.L.sg * 40; P.y = B.fl - P.h - 2; P.vx = P.vy = 0; RW.cam.x = P.x - RW.view.w / 2; RW.cam.y = P.y - RW.view.h / 2; return true; }
     I.rung = 60; I.up = true; I.dark = 0; let k = 0; while (!C.work(60) && k++ < 900); if (!C.rise(1)) { say('The whale is not ready.'); return false; }
     if (part === 'stomach') return RW.v4stomach.begin(I, () => TR.leave(true));
