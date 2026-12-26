@@ -1,0 +1,76 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// Stalagmere (this site, Caleb 2026-12-25): what the Livyatan does to the ship besides ramming it and jumping over it.
+//  * suck: it opens its mouth next to the ship and sucks the sea in, and you with it. Streaks, bubbles, barrels and planks fly in, the ship leans
+//    towards it, the lamps flicker and go out. Hold on to a mast or a rope, or go below deck; a cannon ball down its throat stops it.
+//    Then it roars, and bites a piece off the ship: the skull in front, the cabin on top, a piece of the deck, a mast.
+//  * slap: its tail goes up out of sight, its shadow falls on the ship, it slams down and a wave rolls over the deck.
+//  * stunned: it hangs there limp, its eye half shut, and sinks slowly, the ship with it; glowing blood comes out of its wounds.
+// Works with v4shipwhale.js (api.acts, api.bend, api.over).
+(function (RW) {
+  'use strict';
+  const P = RW.player, FX = RW.fx, WD = RW.world, V = RW.v4grand, A = RW.v4shipart, SH = RW.v4ship, C0 = RW.v4whalecity, W4 = RW.v4shipwhale, TS = RW.TILE || 16; if (!P || !V || !A || !SH || !C0 || !W4) return;
+  const { cl, n01 } = V.lib, sin = Math.sin, cos = Math.cos, PI = Math.PI, rnd = Math.random, sm = (a, b, v) => { const q = cl((v - a) / ((b - a) || 1), 0, 1); return q * q * (3 - 2 * q); }, Z = 6;
+  const hv = (n, dl, ...a) => { try { const H = RW.v4heavy, AU = RW.audio; if (!H || !AU || !AU.ctx || AU.muted || !AU.noiseBuf) return; H.L[n](AU.ctx, AU.ctx.currentTime + (dl || 0), H.out(), ...a); } catch (e) { /* only a sound */ } }, call = (k) => RW.v4trial && RW.v4trial.call(k);
+  const [EX, EY] = C0.EYE, TH = [830, 372];   // the middle of its throat
+  let F = null; const fly = () => F || (F = { bits: [], blood: [], wave: null, tail: 0, limp: 0, dark: 0 });
+  const sx = () => SH.dx(P.x + P.w / 2), sy = () => SH.dy(P.y + P.h), below = () => SH.S && SH.S.open > 0.5, holds = () => SH.S && (SH.S.climb != null || below());
+
+  // ---------------- pieces bitten off the ship ----------------
+  const BITES = [
+    { n: 'skull', box: [396, 200, 500, 292], mid: [430, 252], in: (x, y) => x > 398 + (y > 270 ? 6 : 0) },
+    { n: 'cabin', box: [20, 176, 100, 248], mid: [66, 218], in: (x, y) => y < 244 - Math.abs(x - 66) * 0.1, tiles: [40, 210, 96, 226] },
+    { n: 'deck', box: [218, 262, 254, 300], mid: [236, 280], in: (x, y) => Math.hypot((x - 236) / 17, (y - 276) / 21) < 1, tiles: [222, 274, 250, 290] },
+    { n: 'mast', mast: 1 } ];
+  function bite(Q) { const S = SH.S, i = Q.bites || 0, b = BITES[i]; if (!b) return null; Q.bites = i + 1; hv('worldEnd', 0, 1.2); hv('stoneShatter', 0, 1.6); hv('thud', 0, 1.8); FX.shake(30, 1.1); if (b.mast != null) { W4.masts(b.mast); return b.n; }
+    const [x0, y0, x1, y1] = b.box.map((v) => Math.floor(v / 4) * 4), c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0; const g = c.getContext('2d'); g.drawImage(Q.front, x0, y0, c.width, c.height, 0, 0, c.width, c.height); const gone = (x, y) => b.in(x + (n01(y / 5, i, 811) - 0.5) * 12, y + (n01(x / 5, i, 812) - 0.5) * 12);
+    [Q.back, Q.front].forEach((cv, m) => { const q = cv.getContext('2d'), D = q.getImageData(x0 - 4, y0 - 4, c.width + 8, c.height + 8), full = (x, y) => D.data[((y + 2 - y0 + 4) * D.width + (x + 2 - x0 + 4)) * 4 + 3] > 100; for (let y = y0; y < y1; y += 4) for (let x = x0; x < x1; x += 4) { if (gone(x + 2, y + 2)) { q.clearRect(x, y, 4, 4); continue; } if (!m) g.clearRect(x - x0, y - y0, 4, 4); if (full(x, y) && (gone(x + 6, y + 2) || gone(x - 2, y + 2) || gone(x + 2, y + 6) || gone(x + 2, y - 2))) { q.fillStyle = n01(x, y, 813) > 0.45 ? '#dcae74' : '#9a683a'; q.fillRect(x, y, 4, 4); } } });   /* pale splinters along the edge */
+    if (b.tiles) { const [a, t, e, u] = b.tiles, tx0 = Math.floor(SH.X(a) / TS), tx1 = Math.floor(SH.X(e) / TS), ty0 = Math.floor(SH.Y(t) / TS), ty1 = Math.floor(SH.Y(u) / TS), T = RW.T; for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) { const k = y * WD.W + x; if (WD.fg[k] === T.v4g_shipwood || WD.fg[k] === T.v4g_shipledge) { WD.fg[k] = T.air; WD.sub[k] = 0; V.ART.delete(k); } } if (RW.v3fine) for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) RW.v3fine.dirty(x, y); }
+    fly().bits.push({ c, x: SH.X((x0 + x1) / 2), y: SH.Y((y0 + y1) / 2), t: 0, a: 0, big: 1 }); for (let k = 0; k < 16; k++) FX.debris(SH.X(b.mid[0] + (rnd() - 0.5) * 40), SH.Y(b.mid[1] + (rnd() - 0.5) * 30), ['#dcae74', '#5a3820', '#9a683a'], 5); const d = Math.hypot(sx() - b.mid[0], sy() - 14 - b.mid[1]); if (d < 34 && !P.dead) P.hurt(Math.max(5, Math.round(P.maxHp() * 0.3)), 1, 'whale'); return b.n; }
+
+  // ---------------- barrels and boards that are sucked in ----------------
+  const JUNK = {}; function junk(k) { if (JUNK[k]) return JUNK[k]; const c = document.createElement('canvas'), M = k ? ['....aabb....', 'aabbbbcccccc'] : ['.abbc.', 'dddddd', 'abbbbc', 'abbbbc', 'abbbbc', 'dddddd', '.abbc.'], P0 = { a: '#dcae74', b: '#9a683a', c: '#5a3820', d: '#3c4a4c' }; c.width = M[0].length; c.height = M.length; const g = c.getContext('2d'); M.forEach((r, y) => [...r].forEach((q, x) => { if (P0[q]) { g.fillStyle = P0[q]; g.fillRect(x, y, 1, 1); } })); return (JUNK[k] = c); }
+
+  // ---------------- what it does: where it wants to be (tx, ty), how fast, how wide its mouth is ----------------
+  const acts = W4.acts = {
+    suck(Q, dt) { const S = SH.S, t = Q.t, f = fly(); S.zoom = t < 9.6 ? 0.42 : 0; const on = sm(1.8, 3.2, t) * (1 - sm(7.6, 8, t)); f.on = on; if (t < dt * 1.5) { call(0.7); hv('rumble', 0, 1, 3); Q.weak = false; C0.look.blink = 0; }
+      if (Math.hypot(EX + 60 - Q.ax, EY + 66 - Q.ay) > 14 && t > 1.2) Q.t = Math.min(Q.t, 1.2);   /* first it has to be there */
+      S.flick = on > 0.05 ? (t > 5.4 ? 0.04 : Math.max(0, 1 - on * (0.5 + 0.7 * (n01(t * 9, 3, 820) > 0.5 ? 1 : 0)))) : t > 8 ? sm(9.5, 11.5, t) : 1; Q.pull = on * 0.09; C0.look.rage = on;
+      if (on > 0) { const [mx, my] = W4.scr(...TH); if ((f.ht = (f.ht || 0) - dt) <= 0) { f.ht = 0.5; hv('suckLow', 0, 1.1 * on); hv('rumble', 0, 0.7 * on, 0.8); } FX.shake(5 * on, 0.1);
+        if (rnd() < dt * 90 * on) { const v = RW.view; f.bits.push({ s: 1, x: RW.cam.x - 40 + rnd() * v.w * 0.75, y: RW.cam.y + rnd() * v.h, t: 0, v: 420 + rnd() * 500, l: 5 + rnd() * 12 }); } if (rnd() < dt * 7 * on) f.bits.push({ c: junk(rnd() < 0.5 ? 0 : 1), x: SH.X(60 + rnd() * 320), y: SH.Y(272), t: 0, a: 0, r: 4 + rnd() * 5 });
+        f.rest = Math.max(0, (f.rest || 0) - dt); if (!P.dead && !holds() && !f.rest) { const dx = mx - P.x, dy = my - P.y, d = Math.hypot(dx, dy) || 1; P.x += dx / d * (150 + 90 * sm(3.5, 6.5, t)) * on * dt; if (!P.ground) P.vy += (dy / d * 500 - 260) * on * dt; if (sx() > 396) eaten(Q); } }
+      if (t > 8 && !Q.roared) { Q.roared = 1; hv('voidRoar', 0, 1.7); call(2); FX.shake(26, 1.5); if (!P.dead && !holds()) { P.vx = -300; P.vy = Math.min(P.vy, -170); } }
+      if (t > 9.7 && !Q.bit) { Q.bit = 1; bite(Q); } if (t > 11.5) { Q.roared = Q.bit = 0; Q.pull = 0; S.flick = 1; S.zoom = 0; C0.look.rage = 0; Q.wait = 20; Q.wp = 0; W4.state('beside'); }
+      return { tx: EX + 60, ty: EY + 66, k: 1.2, cap: 60, m: t < 1 ? 0.5 : t < 9.6 ? 1.35 : 0 }; },
+    slap(Q, dt) { const S = SH.S, t = Q.t, f = fly(); if (t < dt * 1.5) { call(0.6); Q.slapd = 0; Q.weak = false; } if (Math.hypot(66 - Q.ax, 396 - Q.ay) > 14 && t > 0.8) Q.t = Math.min(Q.t, 0.8); if (t > 0.8) S.zoom = 0.42;
+      f.tail = t < 0.8 ? 0 : t < 3.6 ? -1 * sm(0.8, 3.4, t) : t < 4 ? -1 + 1.16 * Math.pow((t - 3.6) / 0.4, 2) : 0.16 * (1 - sm(4, 6.4, t)); f.dark = 0.34 * sm(2, 3.5, t) * (1 - sm(3.9, 4.3, t)); if (t > 2.2 && t < 3.6 && !Q.slapw) { Q.slapw = 1; hv('suckLow', 0, 1.2); hv('rumble', 0, 1, 1.4); }
+      if (t >= 4 && !Q.slapd) { Q.slapd = 1; hv('worldEnd', 0, 1.7); hv('thud', 0, 2); hv('quake', 0.05, 1); FX.shake(38, 1.8); f.wave = { x: 470, t: 0, hit: false }; if (P.ground && !P.dead) P.vy = -260; }
+      if (t > 8) { Q.slapw = 0; f.tail = 0; S.zoom = 0; Q.wait = 20; Q.wp = 0; W4.state('beside'); } return { tx: 66, ty: 396, k: 1.4, cap: 60 }; } };
+  // too near its mouth: it has you for a moment, and spits you out onto the deck
+  function eaten(Q) { P.hurt(Math.max(6, Math.round(P.maxHp() * 0.35)), -1, 'whale'); FX.flashA = 1; FX.flashC = '#0a0308'; hv('thud', 0, 1.6); hv('suckLow', 0, 1.3); FX.shake(16, 0.6); P.x = SH.X(200) - P.w / 2; P.y = SH.Y(280) - P.h - 60; P.vx = -60; P.vy = 0; P.fallV = 0; Q.ate = (Q.ate || 0) + 1; fly().rest = 3; /* time to get to a rope or below */ }
+  // a cannon ball down its throat
+  W4.choke = () => { const Q = W4.Q; if (!Q || Q.st !== 'suck') return false; const S = SH.S; Q.pull = 0; Q.roared = Q.bit = 0; S.flick = 1; S.zoom = 0; fly().on = 0; const [x, y] = W4.scr(...TH); FX.debris(x, y, ['#e82a34', '#7c2e34', '#ff5a50'], 40); W4.turned('throat'); return true; };
+  W4.throat = () => W4.scr(...TH);
+
+  // its body: the tail goes up and slams down; stunned, its head and tail hang; its tail always beats slowly and heavily
+  W4.bend = (ax) => { const Q = W4.Q; if (!Q) return 0; const f = F, a = sm(300, 40, ax); let y = 46 * a * sin(Q.T * 0.62 - (300 - ax) * 0.006) * (Q.stunned > 0 ? 0.15 : 1); if (f) { if (f.tail) y += f.tail * 720 * sm(330, 60, ax); if (f.limp) y += f.limp * 330 * ((ax - 470) / 480) ** 2; } return y; };
+
+  function step(dt) { const Q = W4.Q; if (!Q || !SH.S) { F = null; return; } const f = fly(), stun = Q.st === 'stun'; if (Q.st !== 'slap') { f.tail *= Math.pow(0.05, dt); f.dark = Math.max(0, f.dark - dt); } if (Q.st !== 'suck' && f.on) { f.on = 0; Q.pull = 0; SH.S.flick = 1; }
+    f.limp += ((stun ? 1 : 0) - f.limp) * Math.min(1, dt * (stun ? 0.5 : 0.8)); if (stun) { C0.look.blink = 0.5 + 0.06 * sin(Q.T * 1.4); f.dark = Math.max(f.dark, 0.16 * f.limp); }
+    // stunned: it sinks, and the ship with it: the bubbles in the water run upwards past you
+    if (f.limp > 0.1 && stun && rnd() < dt * 40 * f.limp) { const v = RW.view; f.bits.push({ up: 1, x: RW.cam.x + rnd() * v.w, y: RW.cam.y + v.h + 20, t: 0, v: 260 + rnd() * 380, l: rnd() < 0.3 ? 2 : 1 }); }
+    // glowing blood out of the hole of the drill and of every weak place that is broken
+    if (Q.bore || stun) { const L = [[110, 273, 1]]; const C = RW.v4climb; if (C && C.W) C.W.forEach((w) => { if (w.gone) L.push([w.p[0], w.p[1], 0.6]); }); const v = RW.view; L.forEach(([a, b, k], n) => { let [x, y] = W4.scr(a, b); if (stun && !n) { /* its tail is further on: the blood drifts in from there in clouds */ x = cl(x, RW.cam.x - 40, RW.cam.x + v.w + 40); y = cl(y, RW.cam.y + v.h * 0.25, RW.cam.y + v.h * 0.55) + (rnd() - 0.5) * v.h * 0.4; } if (x < RW.cam.x - 300 || x > RW.cam.x + v.w + 300 || y < RW.cam.y - 300 || y > RW.cam.y + v.h + 300) return; if (f.blood.length < 420 && rnd() < dt * (stun ? 58 : 14) * k) f.blood.push({ x: x + (rnd() - 0.5) * 60, y: y + (rnd() - 0.5) * 40, vx: stun && !n ? (x < RW.cam.x + v.w / 2 ? 1 : -1) * (120 + rnd() * 330) : -30 - rnd() * 90, vy: stun ? -60 - rnd() * 90 : -10 - rnd() * 40, t: 0, d: 2 + rnd() * (stun ? 4 : 2.5), s: 1 + Math.floor(rnd() * (stun ? 5 : 3)) }); if (stun) for (let q = 0; q < f.blood.length; q += 14) { const e = f.blood[q], u = 1 - e.t / e.d; FX.light(e.x, e.y, 0.9 * u, 0.1 * u, 0.12 * u); } }); }
+    for (let i = f.blood.length - 1; i >= 0; i--) { const q = f.blood[i]; q.t += dt; if (q.t > q.d) { f.blood.splice(i, 1); continue; } q.x += (q.vx + 40 * sin(q.t * 2 + q.d * 9)) * dt; q.y += q.vy * dt; q.vx *= 1 - 0.3 * dt; }
+    const [mx, my] = W4.scr(...TH); for (let i = f.bits.length - 1; i >= 0; i--) { const q = f.bits[i]; q.t += dt; if (q.up) { q.y -= q.v * dt; if (q.y < RW.cam.y - 40) f.bits.splice(i, 1); continue; } const dx = mx - q.x, dy = my - q.y, d = Math.hypot(dx, dy) || 1, v = q.v || (q.big ? 120 + 1500 * q.t * q.t : 60 + 900 * q.t * q.t); q.ux = dx / d; q.uy = dy / d; q.x += q.ux * v * dt; q.y += q.uy * v * dt - (q.c && q.t < 0.4 ? 90 * dt : 0); if (q.c) q.a += dt * (q.r || 3); q.k = cl(d / 420, 0.12, 1); if (d < 60 || q.t > 5) f.bits.splice(i, 1); }
+    // the wave over the deck, from the bow to the stern
+    const w = f.wave; if (w) { w.t += dt; w.x -= 210 * dt; if ((w.s = (w.s || 0) - dt) <= 0) { w.s = 0.18; hv('suckLow', 0, 0.5); FX.debris(SH.X(w.x), SH.Y(278), ['#b8ece4', '#4ca8a8', '#e8ffff'], 5); } const y = sy(), top = 280 - 34; if (!w.hit && !P.dead && Math.abs(sx() - w.x) < 11 && y > top && y < 290 && !below()) { w.hit = true; if (SH.S.climb == null) { P.hurt(Math.max(4, Math.round(P.maxHp() * 0.15)), -1, 'whale'); P.vx = -520; P.vy = -230; } } if (w.x < 20) f.wave = null; } }
+
+  // over the ship: its shadow, the streaks, what is sucked in, the wave, the blood
+  W4.over = (g, cx, cy, vw, vh) => { const f = F; if (!f) return; if (f.dark > 0.01) { g.globalAlpha = f.dark; g.fillStyle = '#01050a'; g.fillRect(0, 0, vw, vh); g.globalAlpha = 1; }
+    f.blood.forEach((q, i) => { const u = q.t / q.d, n = q.s + (u > 0.35 && q.s > 1 ? 2 : 0), X = Math.round((q.x - cx) / Z) * Z, Y = Math.round((q.y - cy) / Z) * Z, h = n / 2; if (X < -60 || Y < -60 || X > vw + 60 || Y > vh + 60) return; g.globalAlpha = Math.min(0.85, (1 - u) * 1.5); for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const d = Math.hypot(a + 0.5 - h, b + 0.5 - h) / h; if (n > 1 && d + n01(a * 0.9 + q.d * 50, b * 0.9 + q.s * 7, 840) * 0.75 > 1.12 - u * 0.25) continue; const c = u * 3.2 + d * 1.1; g.fillStyle = c < 0.7 ? '#ff5a50' : c < 1.6 ? '#e01828' : c < 2.7 ? '#8a0a18' : '#4c0c16'; g.fillRect(X + a * Z, Y + b * Z, Z, Z); } }); g.globalAlpha = 1;   /* clouds of blood that spread and darken */
+    f.bits.forEach((q) => { const x = q.x - cx, y = q.y - cy; if (q.up) { g.globalAlpha = 0.5; g.fillStyle = '#b8ece4'; g.fillRect(Math.round(x / 4) * 4, Math.round(y / 4) * 4, 4 * q.l, 8 + Math.round(q.v / 40) * 2); g.globalAlpha = 1; return; } if (q.s) { const n = Math.round(q.l * Math.min(1, q.t * 3)); g.fillStyle = q.l > 12 ? '#e8ffff' : '#7cc4c4'; for (let i = 0; i < n; i++) { g.globalAlpha = 0.6 * (1 - i / n); g.fillRect(Math.round((x - q.ux * i * 9) / 4) * 4, Math.round((y - q.uy * i * 9) / 4) * 4, 8, 4); } g.globalAlpha = 1; return; }
+      const D = q.big ? 1.5 : 4, k = q.k == null ? 1 : q.k, w = q.c.width * D * k, h = q.c.height * D * k; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.round(q.a * 4) / 4 * (q.big ? 0.35 : 1)); g.drawImage(q.c, -w / 2, -h / 2, w, h); g.restore(); });
+    const w = f.wave; if (w) { const X = Math.round((SH.X(w.x) - cx) / Z) * Z, base = Math.round((SH.Y(284) - cy) / Z) * Z, H = 13, k = sm(0, 0.3, w.t) * (w.x < 60 ? sm(20, 60, w.x) : 1); for (let i = -7; i < 26; i++) { const u = i < 0 ? 1 + i / 7 : Math.exp(-i / 9), h = Math.round((H * u + 1.4 * sin(i * 1.7 + w.t * 17)) * k); for (let j = 0; j < h; j++) { const e = h - j; g.globalAlpha = e < 3 ? 0.95 : 0.62; g.fillStyle = e < 2 || n01(i + w.t * 30, j, 830) > 0.8 ? '#e8ffff' : e < 4 ? '#b8ece4' : j % 4 === 0 ? '#4ca8a8' : '#2a7c86'; g.fillRect(X + i * Z + (e < 5 && i < 2 ? -Z * 2 : 0), base - (j + 1) * Z, Z, Z); } } g.globalAlpha = 1; } };
+  { const b = FX.update; FX.update = function (dt) { const r = b.apply(this, arguments); if (W4.Q || F) try { step(Math.min(0.05, dt)); } catch (e) { console.error(e); } return r; }; }
+  RW.v4whaleacts = { bite, get F() { return F; } };
+})(window.RW = window.RW || {});
