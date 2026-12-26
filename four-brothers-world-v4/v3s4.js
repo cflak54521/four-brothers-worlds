@@ -83,6 +83,7 @@
   function segHitbox(b, qx, qy) {   // (this site, Caleb 2026-12-21) the part of its body nearest the hit (or you), a box that fits the round body
     const pc = qx != null && qy != null ? { x: qx, y: qy } : { x: P.x + 6, y: P.y + 14 }, h = head(b); let best = h, r = 32 * K * 0.8, bd = Math.hypot(pc.x - h.x, pc.y - h.y);
     (b.segs || []).forEach((s, i) => { const d = Math.hypot(pc.x - s.x, pc.y - s.y); if (d < bd) { bd = d; best = s; r = segR(i) * K * 0.8 + 2; } });
+    if (qx != null && qy != null) b.__hp = { x: RW.clamp(qx, best.x - r, best.x + r), y: RW.clamp(qy, best.y - r, best.y + r), t: performance.now() };   // (Caleb 12-25) where it was hit: the number and the sparks show there
     return { x: best.x - r, y: best.y - r, w: r * 2, h: r * 2 };
   }
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
@@ -518,7 +519,8 @@
       if (RW.v3levDraw) { // v3s20: pixel sprites, head + segments + tail; then its effects on a chunky layer
         const jt = jawFor(b, time); b.jaw = RW.lerp(b.jaw || 0, jt, 0.2);
         RW.v3levDraw(g, b, ox, oy, time);
-        chunky(g, (q) => { const B = small(b); drawFx(q, B, ox / K, oy / K, time, true); drawFx(q, B, ox / K, oy / K, time, false); });
+        if ((b.fx || []).some((f) => (f.type === 'v3roar' || f.type === 'v3slam') && (f.t || 0) > 2.2)) b.fx = b.fx.filter((f) => !((f.type === 'v3roar' || f.type === 'v3slam') && (f.t || 0) > 2.2));   /* (this site, 12-25: lag) its first roar's rings were never taken away and went on for the whole fight */
+        if ((b.fx || []).some((f) => FXDRAW[f.type] && !f.dead)) chunky(g, (q) => { const B = small(b); drawFx(q, B, ox / K, oy / K, time, true); drawFx(q, B, ox / K, oy / K, time, false); });   /* (this site, 12-25: lag) the whole screen was painted, read back and coloured again every frame, even with nothing to show */
       } else chunky(g, (q) => { const B = small(b); drawFx(q, B, ox / K, oy / K, time, true); drawLev(q, B, ox / K, oy / K, time); drawFx(q, B, ox / K, oy / K, time, false); b.jaw = B.jaw; });
     }
     // the serpent passes behind you, never over you
@@ -550,7 +552,7 @@
     '#e0525a', '#8a2a32', '#4fa8f0', '#22507a', '#5fd98a', '#2a7a4a', '#a86ef0', '#5a3290', '#f2c94c', '#8a6a1c', '#7fe3ff', '#2a8aa8',
     '#f0ecd8', '#b8b098', '#3a2460', '#6a3aa8', '#ff9ad0', '#c8f0ff'];
   const QP = []; QPAL.forEach((h) => { const n = parseInt(h.slice(1), 16); QP.push(n >> 16, (n >> 8) & 255, n & 255); });
-  const QC = new Map();
+  const QT = new Uint8Array(262144);   // (this site, 12-25: lag) which of its colours is nearest, for every colour, worked out once
   let lay = null;
   function chunky(g, fn) {
     if (RW.v3zoom && RW.v3zoom.get() >= 3) { g.save(); g.scale(K, K); try { fn(g); } catch (e) { /* skip */ } g.restore(); return; } // far out: no pixel layer, it would be huge
@@ -563,8 +565,8 @@
     for (let i = 0, j = 0; j < n; i += 4, j++) {
       if (d[i + 3] < 100) { d[i + 3] = 0; continue; }
       d[i + 3] = 255; solid[j] = 1;
-      const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; let q = QC.get(key);
-      if (q === undefined) { let bd = 1e9; q = 0; for (let k = 0; k < QP.length; k += 3) { const dr = d[i] - QP[k], dg = d[i + 1] - QP[k + 1], db = d[i + 2] - QP[k + 2], dd = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; if (dd < bd) { bd = dd; q = k; } } if (QC.size > 60000) QC.clear(); QC.set(key, q); }
+      const key = ((d[i] >> 2) << 12) | ((d[i + 1] >> 2) << 6) | (d[i + 2] >> 2); let q = QT[key] * 3 - 3;
+      if (q < 0) { let bd = 1e9; q = 0; for (let k = 0; k < QP.length; k += 3) { const dr = d[i] - QP[k], dg = d[i + 1] - QP[k + 1], db = d[i + 2] - QP[k + 2], dd = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; if (dd < bd) { bd = dd; q = k; } } QT[key] = q / 3 + 1; }
       d[i] = QP[q]; d[i + 1] = QP[q + 1]; d[i + 2] = QP[q + 2];
     }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -723,6 +725,7 @@
     E.enemies.forEach((e) => { if (!isGuard(e) || e.dead) return; const gm = GCLASS[e.sp].gem; const ex = e.x + e.w / 2, ey = e.y + e.h / 2; g.strokeStyle = 'rgba(' + (gm === 0 ? '255,120,130' : gm === 1 ? '120,190,255' : gm === 2 ? '120,240,160' : '200,150,255') + ',' + (0.3 + 0.2 * Math.sin(time * 8 + ex)) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ex + ox, ey + oy); const mx = (ex + h.x) / 2 + Math.sin(time * 3) * 20, my = (ey + h.y) / 2 - 30; g.quadraticCurveTo(mx + ox, my + oy, h.x + ox, h.y + oy); g.stroke(); });
     g.restore();
   }
+  const FXDRAW = { v3beam: 1, v3coil: 1, v3roar: 1, v3slam: 1, v3vortex: 1 };
   function drawFx(g, b, ox, oy, time, under) {
     (b.fx || []).forEach((f) => {
       if (f.type === 'v3vortex' && under) {

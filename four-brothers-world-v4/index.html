@@ -6623,7 +6623,11 @@ window.RW = window.RW || {};
     const targets = E.enemies.concat(E.boss ? [E.boss] : []);
     targets.forEach((e) => {
       if (P.swingHit.has(e) || e.dead) return;
-      if (!overlap(box, e.hitbox ? e.hitbox() : e)) return;
+      if (!overlap(box, e.hitbox ? e.hitbox(box.x + box.w / 2, box.y + box.h / 2) : e)) {
+        if (!e.segs || !e.hitbox) return;   // (this site, Caleb 12-25) a long body can be above or below you: the swing also reaches towards the mouse
+        const c = P.center(), m = RW.mouseWorld(), a = Math.atan2(m.y - c.y, m.x - c.x), R = box.w, q = { x: c.x + Math.cos(a) * R * 0.6 - R / 2, y: c.y + Math.sin(a) * R * 0.6 - R / 2, w: R, h: R };
+        if (!overlap(q, e.hitbox(q.x + R / 2, q.y + R / 2))) return;
+      }
       P.swingHit.add(e);
       const crit = Math.random() < 0.06; const d = Math.round(dmg * (crit ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
       E.damage(e, d, P.face, knock, crit);
@@ -6853,11 +6857,11 @@ window.RW = window.RW || {};
     } else if (id === 'lightning') {
       const pool = E.enemies.concat(E.boss ? [E.boss] : []).filter((e) => !e.dead);
       let cur = { x: pc.x, y: pc.y - 6 }, hit = new Set();
-      let first = pool.filter((e) => RW.dist(ec(e).x, ec(e).y, m.x, m.y) < 120 && RW.dist(ec(e).x, ec(e).y, pc.x, pc.y) < 220).sort((a2, b2) => RW.dist(ec(a2).x, ec(a2).y, m.x, m.y) - RW.dist(ec(b2).x, ec(b2).y, m.x, m.y))[0];
+      let first = pool.filter((e) => RW.dist(ec(e, m.x, m.y).x, ec(e, m.x, m.y).y, m.x, m.y) < 120 && RW.dist(ec(e, m.x, m.y).x, ec(e, m.x, m.y).y, pc.x, pc.y) < 220 + (e.segs ? 60 : 0)).sort((a2, b2) => RW.dist(ec(a2).x, ec(a2).y, m.x, m.y) - RW.dist(ec(b2).x, ec(b2).y, m.x, m.y))[0];
       if (!first) { const ex = pc.x + Math.cos(a) * 160, ey = pc.y + Math.sin(a) * 160; RW.fx.bolt(cur.x, cur.y, ex, ey); RW.fx.element.lightning(ex, ey, 1); }
       let target = first, n = 0;
       while (target && n < 5) {
-        const tc = ec(target); RW.fx.bolt(cur.x, cur.y, tc.x, tc.y); RW.fx.element.lightning(tc.x, tc.y, 1);
+        const tc = n ? ec(target, cur.x, cur.y) : ec(target, m.x, m.y); RW.fx.bolt(cur.x, cur.y, tc.x, tc.y); RW.fx.element.lightning(tc.x, tc.y, 1);
         E.damage(target, Math.round(sp.dmg * pw * (n ? 0.75 : 1)), Math.sign(tc.x - cur.x) || 1, 3, false, '#bff4ff');
         hit.add(target); cur = tc; n++;
         target = pool.filter((e) => !hit.has(e) && !e.dead && RW.dist(ec(e).x, ec(e).y, cur.x, cur.y) < 110)[0];
@@ -6866,7 +6870,7 @@ window.RW = window.RW || {};
     }
     RW.net && RW.net.emitFx({ k: id, x: Math.round(pc.x), y: Math.round(pc.y), a: Math.round(a * 100) / 100 });
   };
-  const ec = (e) => e.hitbox ? { x: e.hitbox().x + e.hitbox().w / 2, y: e.hitbox().y + e.hitbox().h / 2 } : { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+  const ec = (e, qx, qy) => e.hitbox ? ((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }))(e.hitbox(qx, qy)) : /* (this site) */ { x: e.x + e.w / 2, y: e.y + e.h / 2 };
   E.center = ec;
 
   P.interact = function () {
@@ -6919,8 +6923,9 @@ window.RW = window.RW || {};
     if (e.dead) return;
     e.hp -= d; e.hitT = 0.15; e.showBar = 3; e.provoked = true;
     if (!e.isBoss) { e.vx += dir * knock * 26; e.vy -= knock * 12; }
-    RW.fx.text(ec(e).x, ec(e).y - (e.h || 20) / 2, (crit ? 'CRIT ' : '') + d, color || (crit ? '#ffe36a' : '#ffffff'), crit);
-    RW.fx.burst(ec(e).x, ec(e).y, ['#ffffff', '#d8e0e8'], 5, 90, { kind: 'spark', add: true, life: 0.2 });
+    const hp = e.__hp && performance.now() - e.__hp.t < 40 ? e.__hp : ec(e);   // (this site) a long body shows it where it was hit
+    RW.fx.text(hp.x, hp.y - Math.min(40, (e.h || 20) / 2), (crit ? 'CRIT ' : '') + d, color || (crit ? '#ffe36a' : '#ffffff'), crit);
+    RW.fx.burst(hp.x, hp.y, ['#ffffff', '#d8e0e8'], 5, 90, { kind: 'spark', add: true, life: 0.2 });
     RW.audio.sfx('hit');
     if (e.hp <= 0) E.kill(e);
   };
@@ -7206,7 +7211,7 @@ window.RW = window.RW || {};
       if (dead) {
         if (s.kind === 'fire') {
           RW.fx.element.fire(s.x, s.y, 1.4); RW.fx.shake(2, 0.15); RW.audio.sfx('fire');
-          E.enemies.concat(E.boss ? [E.boss] : []).forEach((e) => { const c = ec(e); if (!e.dead && RW.dist(c.x, c.y, s.x, s.y) < 44) { E.damage(e, Math.round(s.dmg * 0.6), Math.sign(c.x - s.x) || 1, 4, false, '#ffb347'); e.burn = 3.5; } });
+          E.enemies.concat(E.boss ? [E.boss] : []).forEach((e) => { const c = ec(e, s.x, s.y); if (!e.dead && RW.dist(c.x, c.y, s.x, s.y) < 44 + (e.segs ? 60 : 0)) { E.damage(e, Math.round(s.dmg * 0.6), Math.sign(c.x - s.x) || 1, 4, false, '#ffb347'); e.burn = 3.5; } });
         } else if (s.kind === 'rain') { RW.fx.element.shards(s.x, s.y, 1); RW.audio.sfx('break'); }
         else RW.fx.burst(s.x, s.y, s.color || '#fff', 6, 60, { add: true, kind: 'spark' });
         E.shots.splice(i, 1);
@@ -7216,7 +7221,7 @@ window.RW = window.RW || {};
       const c = E.clouds[i]; c.life -= dt; c.tick -= dt;
       if (Math.random() < dt * 30) { const a = Math.random() * 6.28, r = Math.random() * c.r; RW.fx.spawn({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r * 0.6, vy: -15, vx: RW.rand(-10, 10), life: 1, color: RW.pick(['#8be04a', '#5aa02a', '#c8ff7a']), add: true, kind: Math.random() < 0.5 ? 'bubble' : 'glow', size: 1 }); }
       RW.fx.light(c.x, c.y, 0.25, 0.6, 0.1);
-      if (c.tick <= 0) { c.tick = 0.5; E.enemies.concat(E.boss ? [E.boss] : []).forEach((e) => { const ce = ec(e); if (!e.dead && RW.dist(ce.x, ce.y, c.x, c.y) < c.r + 10) { E.damage(e, Math.round(c.dmg), 0, 0, false, '#8be04a'); e.poison = Math.max(e.poison || 0, 2); } }); }
+      if (c.tick <= 0) { c.tick = 0.5; E.enemies.concat(E.boss ? [E.boss] : []).forEach((e) => { const ce = ec(e, c.x, c.y); if (!e.dead && RW.dist(ce.x, ce.y, c.x, c.y) < c.r + 10 + (e.segs ? 60 : 0)) { E.damage(e, Math.round(c.dmg), 0, 0, false, '#8be04a'); e.poison = Math.max(e.poison || 0, 2); } }); }
       if (c.life <= 0) E.clouds.splice(i, 1);
     }
     if (E.soul) {
@@ -11209,13 +11214,13 @@ window.RW = window.RW || {};
 <script src="v3s1.js?v=caf20ac474"></script>
 <script src="v3s2.js?v=f6ea8039f6"></script>
 <script src="v3s3.js?v=5478850906"></script>
-<script src="v3s4.js?v=4f922d0f3c"></script>
+<script src="v3s4.js?v=2c1c588773"></script>
 <script src="v3s5.js?v=744250c82d"></script>
 <script src="v3s6.js?v=f127f81624"></script>
 <script src="v3s7.js?v=5539af28da"></script>
 <script src="v3s8.js?v=9c8c372b64"></script>
 <script src="v3s9.js?v=454ad40039"></script>
-<script src="v3s10.js?v=436d71f9d4"></script>
+<script src="v3s10.js?v=aaba37dc10"></script>
 <script src="v3s11.js?v=0dec1300a8"></script>
 <script src="v3s12.js?v=feb4e5a311"></script>
 <script src="v3s13.js?v=83e8058dab"></script>
@@ -11289,24 +11294,24 @@ window.RW = window.RW || {};
 <script src="v4sound.js?v=f226bcdeab"></script><!-- (this site) less retro sound and music, louder music and enemies -->
 <script src="v4heavy.js?v=a38a493e59"></script><!-- (this site) heavy sounds for all the legendary weapons -->
 <script src="v4slope.js?v=416827e1d1"></script><!-- (this site) effects ride up and down slopes smoothly -->
-<script src="v4heirloom.js?v=ff5aad1f59"></script><!-- (this site) the legendary sword, to test from F9 -->
-<script src="v4sword.js?v=f701c0726a"></script><!-- (this site) what happens round the giant sword -->
+<script src="v4heirloom.js?v=adc5874503"></script><!-- (this site) the legendary sword, to test from F9 -->
+<script src="v4sword.js?v=aee119a309"></script><!-- (this site) what happens round the giant sword -->
 <script src="v4regalia.js?v=14843bf21a"></script><!-- (this site) the black hole staff and the king's helm, how they look -->
-<script src="v4staff.js?v=a87ae12bd8"></script><!-- (this site) the legendary staff, to test from F9 -->
-<script src="v4staffbeam.js?v=fdc8075b48"></script><!-- (this site) the staff's black beam and orbs -->
-<script src="v4bow.js?v=d28bdd1ce0"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4staff.js?v=85d619cbcc"></script><!-- (this site) the legendary staff, to test from F9 -->
+<script src="v4staffbeam.js?v=b6415a887e"></script><!-- (this site) the staff's black beam and orbs -->
+<script src="v4bow.js?v=e72af725ed"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4dark.js?v=63bc58b290"></script><!-- (this site) blocks stay visible when it goes dark -->
 <script src="v4bowicon.js?v=b1d7b7dcab"></script><!-- (this site) the star bow's picture in the bag -->
-<script src="v4starbow.js?v=d26ca28e6a"></script><!-- (this site) the legendary bow, to test from F9 -->
+<script src="v4starbow.js?v=02e9a19650"></script><!-- (this site) the legendary bow, to test from F9 -->
 <script src="v4arrows.js?v=b540775840"></script><!-- (this site) arrows, the Fletcher's Table, the ammo slot -->
 <script src="v4aegisart.js?v=d14e71a848"></script><!-- (this site) the shield's picture -->
-<script src="v4aegis.js?v=710f4c8a73"></script><!-- (this site) the legendary shield, to test from F9 -->
-<script src="v4aegisfx.js?v=d25f4cf3ae"></script><!-- (this site) the shield's dash and stone spikes -->
-<script src="v4crown.js?v=d7b7b77bc3"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
-<script src="v4heartrender.js?v=864c2635cf"></script><!-- (this site) the legendary shuriken, to test from F9 -->
-<script src="v4heartgore.js?v=71eb108586"></script><!-- (this site) the Heartrender's blade of blood -->
+<script src="v4aegis.js?v=eb8132fb09"></script><!-- (this site) the legendary shield, to test from F9 -->
+<script src="v4aegisfx.js?v=c7e19c9101"></script><!-- (this site) the shield's dash and stone spikes -->
+<script src="v4crown.js?v=c489b31159"></script><!-- (this site) the legendary crown-helm, to test from F9 -->
+<script src="v4heartrender.js?v=1f0b1a2edb"></script><!-- (this site) the legendary shuriken, to test from F9 -->
+<script src="v4heartgore.js?v=5f6f9e8791"></script><!-- (this site) the Heartrender's blade of blood -->
 <script src="v4legend.js?v=62e307b0a1"></script><!-- (this site) making a legendary: the scene -->
-<script src="v4vfx.js?v=0faf086ac1"></script><!-- (this site) extra effects on all the legendary weapons -->
+<script src="v4vfx.js?v=5d2837be18"></script><!-- (this site) extra effects on all the legendary weapons -->
 <script src="v4dummy.js?v=e6acb08250"></script><!-- (this site) training dummy that never dies (F9) -->
 <script src="v4leghelp.js?v=7b22c0f0a7"></script><!-- (this site) what each legendary's attacks do -->
 <script src="v4chest.js?v=f4b3b46a32"></script><!-- (this site) chests open under the bag, like Terraria -->
@@ -11317,7 +11322,7 @@ window.RW = window.RW || {};
 <script src="v4altarscenes.js?v=ef902b87f9"></script><!-- (this site) the scenes of the altar's parts going in -->
 <script src="v4altar.js?v=fe569050d9"></script><!-- (this site) the secret altar room: the cracked wall, the fall, the statues -->
 <script src="v4altarfix.js?v=10d31039f2"></script><!-- (this site) mending the altar with its six parts, and choosing a legendary -->
-<script src="v4pixtext.js?v=8507b6c4db"></script><!-- (this site) more natural light, scarier fights -->
+<script src="v4pixtext.js?v=67fe505b6b"></script><!-- (this site) more natural light, scarier fights -->
 <script src="v4wetvis.js?v=818115ae08"></script><!-- (this site) the hero and weapons stay clear underwater -->
 <script src="v4arena.js?v=be6d94faa7"></script><!-- (this site) the training arena (F9) -->
 <script src="v4grand.js?v=afada23b7e"></script><!-- (this site) grand biomes: huge caverns made of blocks -->
@@ -11337,7 +11342,7 @@ window.RW = window.RW || {};
 <script src="v4caves.js?v=9cb63e0fa5"></script><!-- (this site) the five forests inside real caves (new worlds); adds blocks, so after every other file that does -->
 <script src="v4trial.js?v=974f582818"></script><!-- (this site) the sword's trial in the Sunken City (not started from the altar yet) -->
 <script src="v4trialgo.js?v=6b835525b2"></script><!-- (this site) F9: jump to any part of the sword's trial, for trying it out -->
-<script src="v4blackbox.js?v=d98accea49"></script><!-- (this site) remembers what the game was doing when it freezes -->
+<script src="v4blackbox.js?v=a2f5395244"></script><!-- (this site) remembers what the game was doing when it freezes -->
 <script src="v4tp.js?v=443da53537"></script><!-- (this site) F9: a Teleport tab with a search -->
 <script src="v4pix.js?v=d745f978c2"></script><!-- (this site) everything on the game canvas in whole pixels -->
 <script>/* js/engine/main.js */

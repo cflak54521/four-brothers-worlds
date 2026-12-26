@@ -32,7 +32,7 @@
       if (!it) {
         const mt = this.measureText(s), fpx = parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [0, 12])[1]) || 12, pad = 3;
         const asc = mt.actualBoundingBoxAscent || fpx, desc = mt.actualBoundingBoxDescent || fpx * 0.3, left = mt.actualBoundingBoxLeft || 0, right = mt.actualBoundingBoxRight || mt.width;
-        const w = Math.ceil((left + right + pad * 2) * sc), h = Math.ceil((asc + desc + pad * 2) * sc), c = mk(w, h), g = c.getContext('2d');
+        const w = Math.ceil((left + right + pad * 2) * sc), h = Math.ceil((asc + desc + pad * 2) * sc), c = mk(w, h), g = c.getContext('2d', { willReadFrequently: true });   /* (this site, 12-25: lag) every new damage number used to be read back from the graphics card */
         g.scale(sc, sc); g.font = this.font; g.fillStyle = col; g.textAlign = al; g.textBaseline = bl; g.direction = this.direction;
         bFill.call(g, s, left + pad, asc + pad);
         const d = g.getImageData(0, 0, w, h), D = d.data; for (let i = 3; i < D.length; i += 4) D[i] = D[i] >= 110 ? 255 : 0;   // every pixel fully on or off
