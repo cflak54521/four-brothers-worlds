@@ -501,7 +501,8 @@
       const hs = e.segs[HC]; if (Math.hypot(hs.x - pc.x, hs.y - pc.y) < segR(HC) * K + 70) { arguments[1] = d * 3; RW.fx.text(hs.x, hs.y - 50, 'HEART!', '#ffb070', true); e.v3heart = Math.max(e.v3heart || 0, 0.5); }
     }
     const r = baseDamage.apply(this, arguments);
-    if (near && RW.fx) RW.fx.burst(near.s.x + (pc.x - near.s.x) * 0.4, near.s.y + (pc.y - near.s.y) * 0.4, SPARK[e.stage] || SPARK[1], 10, 160, { add: true, kind: 'glow', life: 0.4 });
+    const hp = e.__hp && performance.now() - e.__hp.t < 40 ? e.__hp : null;   // (this site) the sparks fly where it was hit
+    if (near && RW.fx) RW.fx.burst(hp ? hp.x : near.s.x + (pc.x - near.s.x) * 0.4, hp ? hp.y : near.s.y + (pc.y - near.s.y) * 0.4, SPARK[e.stage] || SPARK[1], 10, 160, { add: true, kind: 'glow', life: 0.4 });
     return r;
   };
 
