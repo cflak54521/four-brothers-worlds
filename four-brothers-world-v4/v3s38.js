@@ -333,7 +333,7 @@
     const angAt = (i) => { const a = Pt[i + 1], q = Pt[i]; return Math.atan2(q.y - a.y, q.x - a.x); };
     // (3.39) McKay: going straight up or down it keeps the way it faces; it only turns over once it is more than 120 degrees from
     // the side it faces (so past straight up/down by 30 degrees); each length (and the head) remembers its own
-    const FL = b.v3fl || (b.v3fl = {}), wrapA = (v) => { while (v > Math.PI) v -= 6.283; while (v < -Math.PI) v += 6.283; return v; };
+    const FL = b.v3fl || (b.v3fl = {}), wrapA = (v) => { if (!(Math.abs(v) < 99)) v = v % 6.2832 || 0; while (v > Math.PI) v -= 6.283; while (v < -Math.PI) v += 6.283; return v; };
     const flipAt = (a, key) => { if (noflip) return false; if (key == null) return Math.cos(a) < 0; const d = Math.abs(wrapA(a)), was = FL[key]; const now = was ? d > Math.PI / 3 : d > Math.PI * 2 / 3; FL[key] = now; return now; };
     // one length, drawn as the old stage, the new one, or a crossfade between them
     const both = (kind, i, R, v, ax, ay, p, a, extra) => {
@@ -395,14 +395,14 @@
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
   function steer(b, dt, tx, ty, speed, turn) {
     const h = head(b); let want = Math.atan2(ty - h.y, tx - h.x), da = want - (b.ang || 0);
-    while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+    if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
     turn *= (RW.v3levTurnK || 0.55);   // (this site) turns less sharply
     b.ang = (b.ang || 0) + clamp(da, -turn * dt, turn * dt); neck(b);
     b.x += Math.cos(b.ang) * speed * dt; b.y += Math.sin(b.ang) * speed * dt; b.v3spd = speed; follow(b);
   }
   const target = () => P;
   // (3.30) McKay: its head can't turn more than 60 degrees from its body (measured against the neck, head minus first length)
-  function neck(b) { const s = b.segs && b.segs[0]; if (!s) return; const h = head(b), n = Math.atan2(h.y - s.y, h.x - s.x); let d = (b.ang || 0) - n; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; if (Math.abs(d) > 1.047) b.ang = n + Math.sign(d) * 1.047; }
+  function neck(b) { const s = b.segs && b.segs[0]; if (!s) return; const h = head(b), n = Math.atan2(h.y - s.y, h.x - s.x); let d = (b.ang || 0) - n; if (!(Math.abs(d) < 99)) d = d % 6.2832 || 0; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; if (Math.abs(d) > 1.047) b.ang = n + Math.sign(d) * 1.047; }
   RW.v3levNeck = neck;
 
   // ---- the stage changes ----

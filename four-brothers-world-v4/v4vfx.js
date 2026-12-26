@@ -75,7 +75,7 @@
     if (q.shape === 'floor') { const fy = floorBelow(x, y - 2); if (fy == null || fy - y > 24) { q.shape = 'ring'; q.r *= 0.6; q.bend = false; } else q.y = fy; }   /* (Caleb 2026-12-20) in the air there is no floor: a round ring instead of a flat one */ CLR.push(q); if (CLR.length > 40) CLR.shift();
     if (o.dust || o.rocks) { const fy = floorBelow(x, y - 2); if (fy != null && fy - y < 60) { if (o.dust) dust(x, fy, Math.round(q.r / 5)); if (o.rocks) debris(x, fy - 2, Math.round(q.r / 8)); } }
     if (o.push || o.pull) { const pw = o.power || 420; (E.enemies || []).forEach((e) => { if (e.dead || e.friendly || e.sp === 'v4_dummy') return; const b = e.hitbox ? e.hitbox() : e, ex = b.x + b.w / 2, ey = b.y + b.h / 2, dx = ex - x, dy = ey - y, dd = Math.hypot(dx, dy) || 1; if (dd > q.r) return;
-      if (q.shape === 'cone') { let da = Math.atan2(dy, dx) - q.a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; if (Math.abs(da) > 0.7) return; }
+      if (q.shape === 'cone') { let da = Math.atan2(dy, dx) - q.a; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; if (Math.abs(da) > 0.7) return; }
       const k = (o.pull ? -1 : 1) * pw * (1 - dd / q.r * 0.5); e.vx = (e.vx || 0) + dx / dd * k; e.vy = (e.vy || 0) + dy / dd * k - (o.pull ? 0 : 120); }); }
     return q; }
   RW.v4ripple = ripple;

@@ -237,7 +237,7 @@
     // the boulder it throws breaks into rocks when it lands
     E.shots.forEach((s) => { if (s.v3boulder && !s.split && (s.life < 0.1 || RW.TILES[WD.get(Math.floor(s.x / TS), Math.floor((s.y + 8) / TS))].solid)) { s.split = 1; s.life = 0; for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.35; shot({ x: s.x, y: s.y - 6, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, grav: 500, dmg: Math.round(BASIC * 0.35), kind: 'rain', color: '#6a6253', life: 3 }); } RW.fx.shake(6, 0.3); } });
     // statuses from its shots
-    E.shots.forEach((s) => { if (s.v3gk && s.v3st && !(s.warn > 0) && P.invulnT <= 0 && Math.abs(s.x - p.x) < 10 && Math.abs(s.y - p.y) < 16) give(s.v3st); if (s.v3gk && s.v3home) { const sp = Math.hypot(s.vx, s.vy) || 1, a = Math.atan2(s.vy, s.vx), w = Math.atan2(p.y - s.y, p.x - s.x); let da = w - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; const na = a + clamp(da, -s.v3home * dt, s.v3home * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; } });
+    E.shots.forEach((s) => { if (s.v3gk && s.v3st && !(s.warn > 0) && P.invulnT <= 0 && Math.abs(s.x - p.x) < 10 && Math.abs(s.y - p.y) < 16) give(s.v3st); if (s.v3gk && s.v3home) { const sp = Math.hypot(s.vx, s.vy) || 1, a = Math.atan2(s.vy, s.vx), w = Math.atan2(p.y - s.y, p.x - s.x); let da = w - a; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; const na = a + clamp(da, -s.v3home * dt, s.v3home * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; } });
     // Chained: dragged toward it
     if (has('chained')) { const c = ctr(e), a = Math.atan2(c.y - p.y, c.x - p.x); P.vx += Math.cos(a) * 600 * dt; P.vy += Math.sin(a) * 400 * dt; }
   }

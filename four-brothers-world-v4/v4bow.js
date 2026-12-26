@@ -671,7 +671,7 @@
       const fade = Math.min(1, (1 - r / WC) * 5), k = (py * WL + px) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = Math.round(120 + 115 * Math.max(0, fade)) * (fade > 0 ? 1 : 0); }
     x.putImageData(img, 0, 0); return c; })();
   function drawWheel(dt) {
-    const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); if (Math.abs(d) < 0.002) wRot = tgt; wFlash = Math.max(0, wFlash - dt * 3);
+    const x = wcv.getContext('2d'), n = NS(), tgt = -pickI * 2 * Math.PI / n; let d = tgt - wRot; if (!(Math.abs(d) < 99)) d = d % 6.2832 || 0; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; wRot += d * Math.min(1, dt * 12); if (Math.abs(d) < 0.002) wRot = tgt; wFlash = Math.max(0, wFlash - dt * 3);
     const now = performance.now() / 1000, cdK = rCd > 0 ? 1 - rCd / Math.max(0.01, rCdMax) : 1, key = [wRot.toFixed(3), wHover, pickI, Math.round(cdK * 40), Math.floor(now * 8), wFlash > 0].join();
     if (key === wKey) return; wKey = key;   /* only redrawn when something changes (stars twinkle 8 times a second) */
     x.clearRect(0, 0, WL, WL); if (!(RW.v4hud && RW.v4hud.wheelSocket)) x.drawImage(rock, 0, 0);   /* (Caleb 00:18) it sits in a hollow of the crystals' own rock now */

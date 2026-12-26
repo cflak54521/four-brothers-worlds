@@ -126,7 +126,7 @@
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
   function steer(b, dt, tx, ty, spd, turn, free) {
     const h = head(b); let da = Math.atan2(ty - h.y, tx - h.x) - (b.ang || 0);
-    while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+    if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
     turn *= (RW.v3levTurnK || 0.55);   // (this site) turns less sharply
     b.ang = (b.ang || 0) + clamp(da, -turn * dt, turn * dt); if (RW.v3levNeck) RW.v3levNeck(b);
     spd *= RW.v3levSwim ? RW.v3levSwim(b) : 1;   // McKay: 1/3 of the original speed in stages 1-3, 1/2 in stage 4
@@ -406,7 +406,7 @@
     E.shots.forEach((s) => { if (!s.v3mine) return;
       if (s.v3delay > 0) { s.v3delay -= dt; s.vx *= 1 - dt * 2; s.vy *= 1 - dt * 2; if (s.v3delay <= 0) { const a = Math.atan2(p.y - s.y, p.x - s.x); s.vx = Math.cos(a) * 520; s.vy = Math.sin(a) * 520; } return; }
       const hm = (s.v3home || 0) + (has('light_marked') ? 1.2 : 0);
-      if (hm) { const sp = Math.hypot(s.vx, s.vy) || 1, a = Math.atan2(s.vy, s.vx), w = Math.atan2(p.y - s.y, p.x - s.x); let da = w - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; const na = a + clamp(da, -hm * dt, hm * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; }
+      if (hm) { const sp = Math.hypot(s.vx, s.vy) || 1, a = Math.atan2(s.vy, s.vx), w = Math.atan2(p.y - s.y, p.x - s.x); let da = w - a; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; const na = a + clamp(da, -hm * dt, hm * dt); s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; }
       if (s.v3st && !(s.warn > 0) && !P.dead && P.invulnT <= 0 && Math.abs(s.x - p.x) < P.w / 2 + 3 && Math.abs(s.y - (P.y + P.h / 2)) < P.h / 2 + 3) giveSt(s.v3st);
     });
   }

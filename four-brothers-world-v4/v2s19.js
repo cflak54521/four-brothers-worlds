@@ -124,7 +124,7 @@
     const c = t.c, a = t.a, cos = Math.cos(a), sin = Math.sin(a), R = 150, half = 0.62;
     const wind = RW.v2wind && RW.v2wind.outdoors() ? RW.v2wind.now() : 0;
     const tail = Math.sign(wind) === Math.sign(cos) && Math.abs(cos) > 0.3 ? 1 + Math.abs(wind) * 0.6 : 1; // the wind at your back
-    const inCone = (x, y) => { const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d > R || d < 1) return false; let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; return Math.abs(da) < half; };
+    const inCone = (x, y) => { const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy); if (d > R || d < 1) return false; let da = Math.atan2(dy, dx) - a; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; return Math.abs(da) < half; };
     let hits = 0;
     foes().forEach((e) => {
       const ce = ec(e); if (!inCone(ce.x, ce.y)) return;

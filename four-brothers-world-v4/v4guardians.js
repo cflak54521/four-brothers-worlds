@@ -60,7 +60,7 @@
   const head = (e) => ({ x: e.x + e.w / 2, y: e.y + e.h / 2 });
   function follow(e) { let x0 = head(e).x, y0 = head(e).y; for (const s of e.v4s.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAP; s.y = y0 + dy / d * GAP; x0 = s.x; y0 = s.y; } }
   function moveTo(e, nx, ny) { e.x = nx - e.w / 2; e.y = ny - e.h / 2; follow(e); }
-  function steer(e, dt, tx, ty, spd, turn) { const S = e.v4s, h = head(e); let da = Math.atan2(ty - h.y, tx - h.x) - S.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; S.ang += clamp(da, -turn * dt, turn * dt); moveTo(e, h.x + Math.cos(S.ang) * spd * dt, h.y + Math.sin(S.ang) * spd * dt); }
+  function steer(e, dt, tx, ty, spd, turn) { const S = e.v4s, h = head(e); let da = Math.atan2(ty - h.y, tx - h.x) - S.ang; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; S.ang += clamp(da, -turn * dt, turn * dt); moveTo(e, h.x + Math.cos(S.ang) * spd * dt, h.y + Math.sin(S.ang) * spd * dt); }
   const hurtP = (frac, from) => { if (P.dead || P.invulnT > 0) return; P.hurt(Math.round((P.maxHp ? P.maxHp() : 100) * frac), Math.sign(pc().x - from) || 1, 'v4gem'); };
   const baseBeh = E.behaviors.v3guardian;
   E.behaviors.v3guardian = function (e, dt) {

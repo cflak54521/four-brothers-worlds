@@ -88,7 +88,7 @@
   function follow(b) { let x0 = b.x + b.w / 2, y0 = b.y + b.h / 2; for (const s of b.segs) { const dx = s.x - x0, dy = s.y - y0, d = Math.hypot(dx, dy) || 1; s.x = x0 + dx / d * GAPW; s.y = y0 + dy / d * GAPW; x0 = s.x; y0 = s.y; } }
   function steer(b, dt, tx, ty, speed, turn) {
     speed *= KS; const h = head(b); const want = Math.atan2(ty - h.y, tx - h.x); let da = want - b.ang;
-    while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
     turn *= (RW.v3levTurnK || 0.55);   // (this site, Caleb 2026-12-18) it can't turn as sharply, so it doesn't coil up into a clutter
     b.ang += RW.clamp(da, -turn * dt, turn * dt);
     let nx = h.x + Math.cos(b.ang) * speed * dt, ny = h.y + Math.sin(b.ang) * speed * dt;
@@ -211,7 +211,7 @@
         const charge = 1.25 / F, fire = 2.2, sweeps = b.phase === 3 ? 2 : 1;
         if (b.st < charge) {
           steer(b, dt, h.x, h.y, 20, 0); // hold still, the head turns to aim
-          let want = Math.atan2(tg.y - m.y, tg.x - m.x), da = want - b.aim; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.aim += RW.clamp(da, -1.6 * dt, 1.6 * dt);
+          let want = Math.atan2(tg.y - m.y, tg.x - m.x), da = want - b.aim; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.aim += RW.clamp(da, -1.6 * dt, 1.6 * dt);
           b.ang = b.aim;
           fx(b, 'v3beam', { ax: Math.round(m.x), ay: Math.round(m.y), bx: Math.round(m.x + Math.cos(b.aim) * 1100 * K), by: Math.round(m.y + Math.sin(b.aim) * 1100 * K), warn: 1 });
           if (!b.k) { b.k = 1; RW.audio.sfx('crystal'); }
@@ -428,7 +428,7 @@
     b.customDraw = true; b.t = (b.t || 0) + dt;
     const h = head(b);
     if (!b.segs) { b.segs = []; for (let i = 0; i < NSEG; i++) b.segs.push({ x: h.x, y: h.y + GAPW * (i + 1) }); b.ang = -Math.PI / 2; }
-    if (b.lh) { const dx = h.x - b.lh.x, dy = h.y - b.lh.y; if (dx * dx + dy * dy > 0.5) { let want = Math.atan2(dy, dx), da = want - b.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.ang += da * Math.min(1, dt * 10); } }
+    if (b.lh) { const dx = h.x - b.lh.x, dy = h.y - b.lh.y; if (dx * dx + dy * dy > 0.5) { let want = Math.atan2(dy, dx), da = want - b.ang; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.ang += da * Math.min(1, dt * 10); } }
     const bm = (b.fx || []).find((f) => f.type === 'v3beam'); if (bm) b.ang = Math.atan2(bm.by - bm.ay, bm.bx - bm.ax);
     b.lh = h; follow(b);
     b.hitbox = (qx, qy) => segHitbox(b, qx, qy);
