@@ -26,7 +26,7 @@
   const holding = () => { const h = P.held && P.held(); return !!(h && h.id === ID); };
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 - 2 });
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
-  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
+  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e, qx, qy) => { const b = boxOf(e, qx, qy); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
   const inBox = (e, x, y, pad) => { const b = boxOf(e, x, y); return x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad; };
   function hurt(e, d) { const c = Math.random() < 0.1, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2)); e.v4hrT = performance.now(); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, 2, c, '#ff5a6a'); }
   // ---------------- sounds ----------------
@@ -126,7 +126,7 @@
     if (SPLATS.length > 40) SPLATS.splice(0, SPLATS.length - 40); if (POOLS.length > 24) POOLS.splice(0, POOLS.length - 24); }
   function bloodBoom(x, y, n) { hv('worldEnd', 0, 1); HR('bigrip', 1.2); HR('splash'); FX.flashA = Math.max(FX.flashA || 0, 0.55); FX.flashC = '#ff1030'; FX.shake && FX.shake(12, 0.6); if (RW.v4ripple) RW.v4ripple(x, y, { r: 200, d: 0.8, bend: true, push: true, power: 600 });
     FX.burst && FX.burst(x, y, ['#ff2a3a', '#a00818', '#ffe0e4', '#600010'], 120, 480, { add: false, kind: 'spark', life: 1 }); WAVES.push({ x, y, t: 0, d: 1, floor: P.y + P.h });
-    foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - x, q.y - y); if (d < 200) hurt(e, ODMG * n * 2); });
+    foes().forEach((e) => { const q = ctr(e, x, y), d = Math.hypot(q.x - x, q.y - y); if (d < 200) hurt(e, ODMG * n * 2); });
     for (let k = 0; k < 160; k++) bloodDrop(x, y, (Math.random() - 0.5) * 600, -100 - Math.random() * 380);   /* a fountain of blood */
     for (let k = 0; k < 8; k++) bloodHit(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 40); }
   // (Caleb 2026-12-19) a fully charged Blood Orbit: each blade ends in a small fang burst (4 fangs, a small ring)
@@ -148,7 +148,7 @@
     { const c = pc(), R = orbR() + 70; foes().forEach((e) => { if (e.boss || E.boss === e) return; const q = ctr(e), dx = c.x - q.x, dy = c.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > R || d < orbR() * 0.7) return; const pull = 260 * (ORB.n / MAXB + 0.4); e.vx = (e.vx || 0) * 0.85 + dx / d * pull * dt * 6; e.vy = (e.vy || 0) * 0.85 + dy / d * pull * dt * 6; }); }   // (Caleb) the ring pulls enemies in
     for (let k = 0; k < ORB.n; k++) { const q = orbPos(k); TR.push({ x: q.x, y: q.y, t: 0, w: 2 }); if (AFT.length < 160) AFT.push({ x: q.x, y: q.y, rot: ORB.a * 3 + k, t: 0 });   // red afterimages
       foes().forEach((e) => { const last = ORB.hit.get(e) || -9; if (ORB.t - last > 0.4 && inBox(e, q.x, q.y, 6)) { ORB.hit.set(e, ORB.t); RW.__v4smallHit = true; try { hurt(e, ODMG); } finally { RW.__v4smallHit = false; } snd('ting'); spark(q.x, q.y); } }); }
-    if ((!ORB.held && ORB.t > 0.3) || ORB.t >= 8 || !holding() || P.dead) { const hk = Math.min(1, ORB.t / 4); ORB.on = false; ORB.cd = RW.v4hg ? RW.v4hg.wait(hk) : 8; ORB.cdMax = 15; const m = RW.mouseWorld ? RW.mouseWorld() : pc(); const one = foes().map((e) => ({ e, d: Math.hypot(ctr(e).x - m.x, ctr(e).y - m.y) })).filter((o) => o.d < 420).sort((a, b) => a.d - b.d)[0];   // (Caleb) every blade dives at the one enemy nearest the mouse
+    if ((!ORB.held && ORB.t > 0.3) || ORB.t >= 8 || !holding() || P.dead) { const hk = Math.min(1, ORB.t / 4); ORB.on = false; ORB.cd = RW.v4hg ? RW.v4hg.wait(hk) : 8; ORB.cdMax = 15; const m = RW.mouseWorld ? RW.mouseWorld() : pc(); const one = foes().map((e) => ({ e, d: Math.hypot(ctr(e, m.x, m.y).x - m.x, ctr(e, m.x, m.y).y - m.y) })).filter((o) => o.d < 420).sort((a, b) => a.d - b.d)[0];   // (Caleb) every blade dives at the one enemy nearest the mouse
       { const c = pc(), kk = ORB.n / MAXB; FX.flashA = Math.max(FX.flashA || 0, 0.25 + kk * (RW.v4hg ? 0.05 : 0.3)); FX.flashC = RW.v4hg ? '#a00820' : '#ff8090'; FX.shake && FX.shake(3 + kk * 6, 0.3); if (RW.v4ripple) RW.v4ripple(c.x, c.y, { r: 90 + kk * 90, d: 0.5, bend: true }); FX.burst && FX.burst(c.x, c.y, ['#ff3a50', '#ffffff', '#c01020'], 30 + Math.round(kk * 40), 320, { add: true, kind: 'spark', life: 0.5 }); snd('thrum'); }   // a bigger, flashier release
       { const c = pc(), m2 = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 200, y: c.y }, a = Math.atan2(m2.y - c.y, m2.x - c.x), tgt = one ? one.e : null; if (RW.v4hg) RW.v4hg.launch(a, hk); /* (this site, Caleb 2026-12-22 00:05) the blade of blood, v4heartgore.js */ else STARS.push({ x: c.x, y: c.y, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, tgt, hit: new Set(), bounces: 0, t: 0, rot: 0, huge: true, n: ORB.n, dmg: ODMG * 4 * ORB.n });   /* (Caleb) slower so you see it; more brutal */   /* (Caleb 2026-12-21) every blade merges into one enormous blade */
         if (!RW.v4hg) { HR('scream', 1); HR('bigrip', 1); hv('sub', 0, 0.8); } HB.on = false; HB.release = 1; }
@@ -161,12 +161,12 @@
       const wall = WD.solid && WD.solid(Math.floor(s.x / TS), Math.floor(s.y / TS));
       if (s.huge) { BTRAIL.push({ x: s.x, y: s.y, t: 0 }); if (Math.random() < 0.7) bloodDrop(s.x + (Math.random() - 0.5) * 20, s.y + (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 60, 20 + Math.random() * 60);   /* a long blood trail, dripping */
         const e = foes().find((f) => !s.hit.has(f) && inBox(f, s.x, s.y, 26));
-        if (e) { s.hit.add(e); hurt(e, s.dmg); s.bounces++; bloodHit(s.x, s.y); const q = ctr(e), next = foes().filter((f) => !s.hit.has(f)).map((f) => ({ f, d: Math.hypot(ctr(f).x - q.x, ctr(f).y - q.y) })).filter((o) => o.d < 320).sort((a, b) => a.d - b.d)[0];
+        if (e) { s.hit.add(e); hurt(e, s.dmg); s.bounces++; bloodHit(s.x, s.y); const q = ctr(e), next = foes().filter((f) => !s.hit.has(f)).map((f) => ({ f, d: Math.hypot(ctr(f, q.x, q.y).x - q.x, ctr(f, q.x, q.y).y - q.y) })).filter((o) => o.d < 320).sort((a, b) => a.d - b.d)[0];
           if (s.bounces >= 5 || !next) { bloodBoom(s.x, s.y, s.n); STARS.splice(i, 1); continue; } s.tgt = next.f; const nq = ctr(next.f), na = Math.atan2(nq.y - s.y, nq.x - s.x); s.vx = Math.cos(na) * 380; s.vy = Math.sin(na) * 380; continue; }
         if (s.t > 3.6) { bloodBoom(s.x, s.y, s.n); STARS.splice(i, 1); } continue; }   /* it tears through rock: only its hits or its time end it */
       if (s.big) { const e = foes().find((f) => inBox(f, s.x, s.y, 6)); if (e || wall || s.t > 0.45) { if (e) hurt(e, DMG * 2); burst(s.x, s.y); STARS.splice(i, 1); } continue; }
       const e = foes().find((f) => !s.hit.has(f) && inBox(f, s.x, s.y, 4));
-      if (e) { s.hit.add(e); hurt(e, DMG); snd('ting'); spark(s.x, s.y); for (let k = 0; k < 12; k++) bloodDrop(s.x, s.y, (Math.random() - 0.5) * 260, -40 - Math.random() * 200); s.bounces++; const q = ctr(e), next = foes().filter((f) => !s.hit.has(f)).map((f) => ({ f, d: Math.hypot(ctr(f).x - q.x, ctr(f).y - q.y) })).filter((o) => o.d < 220).sort((a, b) => a.d - b.d)[0];
+      if (e) { s.hit.add(e); hurt(e, DMG); snd('ting'); spark(s.x, s.y); for (let k = 0; k < 12; k++) bloodDrop(s.x, s.y, (Math.random() - 0.5) * 260, -40 - Math.random() * 200); s.bounces++; const q = ctr(e), next = foes().filter((f) => !s.hit.has(f)).map((f) => ({ f, d: Math.hypot(ctr(f, q.x, q.y).x - q.x, ctr(f, q.x, q.y).y - q.y) })).filter((o) => o.d < 220).sort((a, b) => a.d - b.d)[0];
         if (s.bounces >= 3 || !next) { spark(s.x, s.y); if (s.fang) fangPop(s.x, s.y); STARS.splice(i, 1); continue; } s.tgt = next.f; const nq = ctr(next.f), na = Math.atan2(nq.y - s.y, nq.x - s.x); s.vx = Math.cos(na) * 640; s.vy = Math.sin(na) * 640; continue; }
       if (wall || s.t > 1.4) { spark(s.x, s.y); if (s.fang) fangPop(s.x, s.y); STARS.splice(i, 1); } }
     for (let i = FANGS.length - 1; i >= 0; i--) { const f = FANGS[i]; f.t += dt; const out = Math.min(1, f.t / 0.35), back = Math.max(0, (f.t - 0.55) / 0.8), curl = back * 2.6, r = 78 * out * (1 - back), c = pc();

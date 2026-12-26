@@ -115,7 +115,7 @@
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */;
-  const ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
+  const ctr = (e, qx, qy) => { const b = boxOf(e, qx, qy); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   let healPool = 0;
   function hurt(e, d, kn) { if (!e || e.dead) return; const c = Math.random() < 0.08, n = Math.round(d * (P.dmgMul ? P.dmgMul() : 1) * (c ? 1.8 : 1) * (0.9 + Math.random() * 0.2));
     e.v4swT = performance.now(); E.damage(e, n, Math.sign(ctr(e).x - pc().x) || 1, kn || 5, c, GLOW); healPool += n * 0.05;
@@ -267,7 +267,7 @@
       RW.fx.shake(6, 0.3); snd('impact'); snd('ring'); RW.fx.flashA = Math.max(RW.fx.flashA || 0, 0.18); RW.fx.flashC = '#d8c8ff';
       if (RW.v4ripple) { RW.v4ripple(tx, ty, { shape: 'floor', r: 110, d: 0.55, dust: true, rocks: true, bend: false, push: true, power: 380 }); RW.v4ripple(tx, ty - 10, { r: 60, d: 0.4, bend: false, w: 1.2 }); }
       RW.fx.burst && RW.fx.burst(tx, ty, ['#ffffff', '#e8d8ff', '#9a5aff', '#5a2ab0'], 50, 260, { add: true, kind: 'spark', life: 0.6, drag: 0.9 });
-      foes().forEach((e) => { const q = ctr(e); if (Math.hypot(q.x - tx, q.y - ty) < 4 * (RW.TILE || 16) + (q.r || 0) && !P.swingHit.has(e)) { P.swingHit.add(e); hurt(e, h.dmg * 4, h.knock); } }); }
+      foes().forEach((e) => { const q = ctr(e, tx, ty); if (Math.hypot(q.x - tx, q.y - ty) < 4 * (RW.TILE || 16) + (q.r || 0) && !P.swingHit.has(e)) { P.swingHit.add(e); hurt(e, h.dmg * 4, h.knock); } }); }
     foes().forEach((e) => { if (P.swingHit.has(e)) return; const b = boxOf(e);   /* (Caleb) the swing hits 3x harder than before; the chain stays weak */
       for (let d = 6; d <= SZ * 1.05 * (hand.st || 1); d += 5) { const x = hand.x + dx * d * hand.sc, y = hand.y + dy * d * hand.sc;
         if (x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3) { P.swingHit.add(e); hurt(e, h.dmg * 11 * (RW.v4sw ? RW.v4sw.mul : 1), h.knock);   /* (Caleb 2026-12-21 21:45) way stronger, and 3x after a parry */   /* (Caleb 2026-12-20) the normal swing hits harder (was x3); the Zenith stays */ const q = ctr(e), big = combo === 1 || combo === 2;   /* (Caleb 2026-12-20) a grander impact: a cross of light, a shock ring, a flash, heavier shake and sound, more sparks */
@@ -307,13 +307,13 @@
     if (parryT > 0 && holding() && !P.dead) { parryT = 0; parryCd = 0.4; P.invulnT = Math.max(P.invulnT || 0, 0.8); const c = pc();
       RW.fx.burst(c.x, c.y, ['#9a5aff', '#efe4ff', '#6a30d0'], 40, 260, { add: true, kind: 'spark', life: 0.5, drag: 0.93 });
       RW.fx.text(c.x, P.y - 10, 'PARRY', '#e0ccff', true); RW.fx.flashA = 0.15; RW.fx.flashC = '#8a50ff'; RW.fx.shake(2, 0.15); RW.audio && RW.audio.sfx('crystal');
-      foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
+      foes().forEach((e) => { const q = ctr(e, c.x, c.y), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); if (dd < 110 + q.r) { hurt(e, RW.ITEMS[ID].dmg * 0.5); if (!(e.isBoss || e.w * e.h > 900)) { e.vx = (dx / (dd || 1)) * 420; e.vy = -200; } } });
       slowT = 0.6; fastT = 1.5; noCharge = false;   // for 1.5 s the Zenith swords come twice as fast
       // (Caleb 2026-12-21) grander: time slows a moment, a huge counter-slash toward the mouse, rings of light, a big sound
       try { RW.v4slow && RW.v4slow(0.25, 0.7); RW.v4sw && RW.v4sw.parried(src); snd('parry'); RW.fx.flashA = 0.18; RW.fx.flashC = '#8a50ff'; RW.fx.shake(4, 0.35);   /* (Caleb 2026-12-21 21:45) a black shockwave now (v4sword.js), so no white flash or gold rings */
         const m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + (P.face || 1) * 100, y: c.y }, am = Math.atan2(m.y - c.y, m.x - c.x), R = 6 * (RW.TILE || 16);
         FXS.push({ k: 'xcut', x: c.x + Math.cos(am) * R * 0.55, y: c.y + Math.sin(am) * R * 0.55, a: am + Math.PI / 2, L: R * 0.95, t: 0, d: 0.55, big: true });   /* the counter-slash: one huge crescent across the aim */
-        foes().forEach((e) => { const q = ctr(e), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        foes().forEach((e) => { const q = ctr(e, c.x, c.y), dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy); let da = Math.atan2(dy, dx) - am; if (!(Math.abs(da) < 99)) da = da % 6.2832 || 0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
           if (dd < R + q.r && Math.abs(da) < 1.1) { hurt(e, RW.ITEMS[ID].dmg * 8, 14); RW.fx.text && RW.fx.text(q.x, q.y - 18, 'COUNTER', '#fff0c0', true); } });
         if (RW.v4ripple) RW.v4ripple(c.x, c.y, { r: 200, d: 0.6, bend: true, push: true, power: 500 }); } catch (e2) { /* only a look */ }
       return; }
@@ -343,7 +343,7 @@
   function snap(f) { const [x, y] = throwPos(f, f.t / f.d), h = RW.ITEMS[ID]; f.snapped = true; f.t = f.d;
     RW.fx.ring && RW.fx.ring(x, y, '#c8a8ff', 110, 0.55, 4); RW.fx.ring && RW.fx.ring(x, y, '#efe4ff', 70, 0.35, 2); RW.fx.burst(x, y, ['#efe4ff', '#9a5aff', '#6a30d0'], 90, 360, { add: true, kind: 'spark', life: 0.7, drag: 0.92 }); RW.fx.flashA = 0.3; RW.fx.flashC = '#cbb4ff'; RW.fx.shake(4, 0.2);   /* (Caleb) a bigger blast */ snd('glass');
     FXS.push({ k: 'stars', t: 0, d: 0.8, x, y });
-    foes().forEach((e) => { const q = ctr(e); if (Math.hypot(q.x - x, q.y - y) < 110 + q.r) hurt(e, h.dmg * 1.6, 10); }); }
+    foes().forEach((e) => { const q = ctr(e, x, y); if (Math.hypot(q.x - x, q.y - y) < 110 + q.r) hurt(e, h.dmg * 1.6, 10); }); }
   // 6 void bolts from the wide swing: they fly toward the mouse first, in a fan, then home in
   function bolts() { const c = pc(), m = RW.mouseWorld ? RW.mouseWorld() : { x: c.x + P.face * 100, y: c.y }, am = Math.atan2(m.y - c.y + 6, m.x - c.x); for (let i = 0; i < 6; i++) { const a = am + (i - 2.5) * 0.16; FXS.push({ k: 'bolt', t: -i * 0.03, life: 1.6, x: c.x, y: c.y - 6, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330, tg: null, tr: [] }); } }
   // the thrown blade: a set 170 px toward the mouse, then back to your hand
@@ -360,11 +360,11 @@
   function tick(dt) {
     const c = pc(), h = RW.ITEMS[ID]; slowT -= dt; humTick();
     for (let j = FXS.length - 1; j >= 0; j--) { const f = FXS[j]; f.t += dt;
-      if (f.k === 'ring') { if (f.t < 0) continue; const rr = 34 + f.t * 40; f.tick -= dt; if (f.tick <= 0) { f.tick = 0.2; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - c.x, q.y - c.y); if (d < rr + q.r && d > rr - 18 - q.r) hurt(e, h.dmg * 0.25); }); } if (f.t > f.d) FXS.splice(j, 1); continue; }
-      if (f.k === 'bolt') { if (f.t < 0) continue; f.life -= dt; if (!f.tg || f.tg.dead) { let best = null, bd = 320; foes().forEach((e) => { const q = ctr(e), d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; best = e; } }); f.tg = best; }
+      if (f.k === 'ring') { if (f.t < 0) continue; const rr = 34 + f.t * 40; f.tick -= dt; if (f.tick <= 0) { f.tick = 0.2; foes().forEach((e) => { const q = ctr(e, c.x, c.y), d = Math.hypot(q.x - c.x, q.y - c.y); if (d < rr + q.r && d > rr - 18 - q.r) hurt(e, h.dmg * 0.25); }); } if (f.t > f.d) FXS.splice(j, 1); continue; }
+      if (f.k === 'bolt') { if (f.t < 0) continue; f.life -= dt; if (!f.tg || f.tg.dead) { let best = null, bd = 320; foes().forEach((e) => { const q = ctr(e, f.x, f.y), d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; best = e; } }); f.tg = best; }
         if (f.tg && f.t > 0.28) { const q = ctr(f.tg), a = Math.atan2(q.y - f.y, q.x - f.x), v = 460; f.vx += (Math.cos(a) * v - f.vx) * Math.min(1, dt * 7); f.vy += (Math.sin(a) * v - f.vy) * Math.min(1, dt * 7); }
         f.x += f.vx * dt; f.y += f.vy * dt; f.tr.unshift([f.x, f.y]); if (f.tr.length > 7) f.tr.pop();
-        const hitE = foes().find((e) => { const q = ctr(e); return Math.hypot(q.x - f.x, q.y - f.y) < 8 + q.r; });
+        const hitE = foes().find((e) => { const q = ctr(e, f.x, f.y); return Math.hypot(q.x - f.x, q.y - f.y) < 8 + q.r; });
         if (hitE) { hurt(hitE, h.dmg * 0.3); RW.fx.burst(f.x, f.y, ['#9a5aff', '#e8dcff'], 8, 90, { add: true, kind: 'spark', life: 0.3 }); FXS.splice(j, 1); continue; }
         if (f.life <= 0 || (WD.solid && WD.solid(Math.floor(f.x / RW.TILE), Math.floor(f.y / RW.TILE)))) { FXS.splice(j, 1); } continue; }
       if (f.k === 'needle') { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; foes().forEach((e) => { const b = boxOf(e); if (!f.hits.has(e) && f.x > b.x - 3 && f.x < b.x + b.w + 3 && f.y > b.y - 3 && f.y < b.y + b.h + 3) { f.hits.add(e); hurt(e, h.dmg * 0.35); } });
@@ -379,11 +379,11 @@
       if (f.k === 'throw') { const k = f.t / f.d; if (k >= 1) { FXS.splice(j, 1); continue; } const [x, y] = throwPos(f, k);
         // the constellation chain between you and the blade hurts a little too
         f.chainT -= dt; if (f.chainT <= 0) { f.chainT = 0.2; foes().forEach((e) => { const b = boxOf(e); for (let s2 = 0.15; s2 < 0.95; s2 += 0.1) { const px = c.x + (x - c.x) * s2, py = c.y - 6 + (y - c.y + 6) * s2; if (px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) { hurt(e, h.dmg * 0.1, 1); break; } } }); }
-        foes().forEach((e) => { const q = ctr(e), last = f.hits.get(e) || -9; if (f.t - last > 0.15 && Math.hypot(q.x - x, q.y - y) < SZ * 0.42 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.6); } }); continue; }   /* its reach matches its size */
+        foes().forEach((e) => { const q = ctr(e, x, y), last = f.hits.get(e) || -9; if (f.t - last > 0.15 && Math.hypot(q.x - x, q.y - y) < SZ * 0.42 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.6); } }); continue; }   /* its reach matches its size */
       if (f.k === 'ghost') { if (f.t < 0) continue; const k = f.t / (DUR * f.loops);
         if (k >= 1) { const [x, y] = ghostPos(f, 1); RW.fx.burst(x, y, ['#9a5aff', '#6a30d0', '#e8dcff'], 22, 140, { add: true, kind: 'spark', life: 0.45, drag: 0.92 }); FXS.splice(j, 1); continue; }
         const [x, y] = ghostPos(f, k); RW.fx.light && RW.fx.light(x, y, 0.25, 0.12, 0.45);
-        foes().forEach((e) => { const q = ctr(e), last = f.hits.get(e) || -9; if (f.t - last > 0.25 && Math.hypot(q.x - x, q.y - y) < 26 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.5); RW.fx.ring && RW.fx.ring(q.x, q.y, '#b88cff', 26, 0.3, 2); } }); } }
+        foes().forEach((e) => { const q = ctr(e, x, y), last = f.hits.get(e) || -9; if (f.t - last > 0.25 && Math.hypot(q.x - x, q.y - y) < 26 + q.r) { f.hits.set(e, f.t); hurt(e, h.dmg * 0.5); RW.fx.ring && RW.fx.ring(q.x, q.y, '#b88cff', 26, 0.3, 2); } }); } }
     if (healPool >= 1 && P.hp > 0) { const add = Math.floor(healPool); healPool -= add; const mx = P.maxHp ? P.maxHp() : P.hp; if (P.hp < mx) { P.hp = Math.min(mx, P.hp + add); RW.fx.text(c.x, P.y - 6, '+' + add, '#ff6a8a'); } }
     if (charge > 0 && Math.random() < dt * 40) { const a = Math.random() * 6.283, r = 40; RW.fx.spawn({ x: c.x + Math.cos(a) * r, y: c.y - 10 + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, life: 0.45, color: Math.random() < 0.3 ? '#e8dcff' : '#8a4aff', add: true, kind: 'glow', size: 1 }); }
     if (charge > 0) RW.fx.light && RW.fx.light(c.x, c.y - 10, 0.3 * charge, 0.15 * charge, 0.6 * charge);

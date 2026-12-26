@@ -88,6 +88,7 @@
   const foes = () => E.enemies.filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
   const boxOf = (e) => (e.sp === LEV ? { x: e.x, y: e.y, w: e.w, h: e.h } : e.hitbox ? e.hitbox() : e);
   function touches(e, x, y, r) {
+    if (e.sp === LEV && e.segs && e.hitbox) { const b = e.hitbox(x, y); return x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h; }   /* (this site) its whole grown-up body */
     if (e.sp === LEV && e.segs) { const h = { x: e.x + e.w / 2, y: e.y + e.h / 2 }; if (Math.hypot(h.x - x, h.y - y) < 34 + r) return true; for (let i = 0; i < e.segs.length; i += 2) { const s = e.segs[i]; if (Math.hypot(s.x - x, s.y - y) < 34 - 24 * Math.pow(i / e.segs.length, 1.3) + r) return true; } return false; }
     const b = boxOf(e); return x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h;
   }

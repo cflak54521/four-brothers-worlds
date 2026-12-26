@@ -94,7 +94,7 @@
   E.damage = function (e, n, dir, kn, crit) {
     const r = bDmg.apply(this, arguments);
     try { const th0 = theme(), now = performance.now(), quick = now - lastHit < 130 || !!RW.__v4smallHit; lastHit = now; fightNow(); const th = th0 && quick ? Object.assign({}, th0, { s: th0.s * 0.3 }) : th0;   // back-to-back hits get small effects, so rapid hitters don't blind you
-      if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, x = b.x + b.w / 2, y = b.y + b.h / 2, S = th.s, big = (n > 600 || crit) && !quick;
+      if (th && e && e !== P) { const b = e.hitbox ? e.hitbox() : e, hp = e.__hp && now - e.__hp.t < 40 ? e.__hp : null, x = hp ? hp.x : b.x + b.w / 2, y = hp ? hp.y : b.y + b.h / 2, S = th.s, big = (n > 600 || crit) && !quick;
         sparks(x, y, th, Math.round((big ? 26 : 12) * S), (big ? 300 : 200) * Math.sqrt(S), 70); embers(x, y, th, Math.round(5 * S), 70); smoke(x, y, Math.round(2 * S));   // (Caleb 2026-12-20) smaller hit sparks, so the ripples show
 
         // (Caleb 2026-12-20) hits: no coloured waves. Normal weapons: a faint clear ring (bigger on a crit); the crown: a tiny one;
@@ -305,7 +305,7 @@
     const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(cw, x + w), y1 = Math.min(ch, y + h); if (x1 - x0 < 4 || y1 - y0 < 4) return;
     const tr = g.getTransform ? g.getTransform() : null; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.85;
     const sx = tr ? tr.a : 1, sy = tr ? tr.d : 1, ex = tr ? tr.e : 0, ey = tr ? tr.f : 0;
-    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; const src = SHF || (SHF = snap(g.canvas, 0, 0, cw, ch)); if (!src) return; for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(src, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
+    try { if (![x0, y0, x1, y1, sx, sy, ex, ey, amp].every(Number.isFinite)) return; const small = (x1 - x0) * (y1 - y0) < cw * ch * 0.12, src = SHF || (small ? snap(g.canvas, x0 * sx + ex - 6 * sx, y0 * sy + ey - 2, (x1 - x0) * sx + 12 * sx, (y1 - y0) * sy + 6) : (SHF = snap(g.canvas, 0, 0, cw, ch))); if (!src) return;   /* (this site, 12-25: lag) a small wobble copies only its own spot, not the whole screen */ for (let yy = y0; yy < y1; yy += 2) { const off = Math.sin(yy * 0.35 + t * 14) * amp; if (Math.abs(off) < 0.3) continue; g.drawImage(src, x0 * sx + ex, yy * sy + ey, (x1 - x0) * sx, 2 * sy, x0 * sx + ex + off * sx, yy * sy + ey, (x1 - x0) * sx, 2 * sy); } } finally { g.restore(); } }
   const bOver = FX.drawOver;
   FX.drawOver = function (g, cam) {
     const r = bOver.apply(this, arguments);

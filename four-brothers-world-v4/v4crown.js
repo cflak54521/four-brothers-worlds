@@ -18,7 +18,7 @@
   const wearing = () => !!(P.armor && P.armor.head === ID);
   const pc = () => ({ x: P.x + P.w / 2, y: P.y + P.h / 2 });
   const foes = () => (E.enemies || []).filter((e) => !e.dead && !e.friendly && !e.dummy).concat(E.boss && !E.boss.dead ? [E.boss] : []);
-  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e) => { const b = boxOf(e); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
+  const boxOf = (e, qx, qy) => (e.hitbox ? e.hitbox(qx, qy) : e)   /* (this site) a long body answers for the point asked about */, ctr = (e, qx, qy) => { const b = boxOf(e, qx, qy); return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.max(b.w, b.h) / 2 }; };
   const AU = RW.audio;
   function snd() { try { if (!AU || !AU.ctx || AU.muted) return; const C = AU.ctx, t = C.currentTime, out = AU.sfxGain || AU.master, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1400 + Math.random() * 300, t); o.frequency.exponentialRampToValueAtTime(600, t + 0.1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.02, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.16); } catch (e) { /* only a sound */ } }
   // ---------------- the big crown (Caleb 2026-12-21, 23:45): small, on the head, black with purple edges ----------------
@@ -53,7 +53,7 @@
     try { dt = dt || 0.016; if (!wearing() || P.dead || !(RW.game && RW.game.playing)) { B.forEach((b) => { b.st = 'orbit'; b.tr.length = 0; }); return r; }
       const c = pc(); spin += dt * 1.4; pickT -= dt;
       // send the nearest free blades at enemies within reach
-      if (pickT <= 0) { pickT = 0.09; const near = foes().filter((e) => { const q = ctr(e); return Math.hypot(q.x - c.x, q.y - c.y) < REACH + q.r; });
+      if (pickT <= 0) { pickT = 0.09; const near = foes().filter((e) => { const q = ctr(e, c.x, c.y); return Math.hypot(q.x - c.x, q.y - c.y) < REACH + q.r; });
         if (near.length) { const e = near[(Math.random() * near.length) | 0], q = ctr(e), free = B.filter((b) => b.st === 'orbit' && b.cd <= 0).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
           if (free) { free.st = 'go'; free.t = 0; free.tgt = e; free.sx = free.x; free.sy = free.y; } } }
       // (Caleb 23:24) they block shots for you: the nearest free blade cuts down any shot that comes close
