@@ -42,7 +42,7 @@
   // over its skin, never off its edge. forced: also while you hold on
   function move(dx, dy) { const k = K; if (W4.skinAt(k.a[0] + dx, k.a[1])) k.a[0] += dx; if (W4.skinAt(k.a[0], k.a[1] + dy)) k.a[1] += dy; }
 
-  function step(dt) { const S = SH.S, Q = W4.Q; if (S) S.zoom = K && (K.st === 'skin' || K.st === 'slide' || K.on) ? 1 / 1.25 : null;   /* closer while you hang on it */ if (!S || !Q) { if (K || W) stop(); return; } if (!W) W = fresh(); W.forEach((q) => { q.hit = Math.max(0, q.hit - dt); }); if (end) { ending(dt); return; } if (P.dead) { K = null; return; }
+  function step(dt) { const S = SH.S, Q = W4.Q; if (S) { const z = K && (K.st === 'skin' || K.st === 'slide' || K.on) ? 1 / 1.25 : null; if (z || S.cz) S.zoom = z; S.cz = !!z; }   /* only when it has set it itself: the attacks set it too */   /* closer while you hang on it */ if (!S || !Q) { if (K || W) stop(); return; } if (!W) W = fresh(); W.forEach((q) => { q.hit = Math.max(0, q.hit - dt); }); if (end) { ending(dt); return; } if (P.dead) { K = null; return; }
     if (!K) { const r = reach(); if (r) { S.say = 1; if (S.key) { S.key = false; K = { st: 'fly', t: 0, g: r.g, i: cur(), at: r.a, u: 0, next: 4 }; W4.state('hooked'); hv('whooshLow', 0, 1.2); hv('thud', 0, 0.9); FX.shake(5, 0.3); } } return; }
     K.t += dt; const [gx, gy] = gunTip(K.g), [hx, hy] = W4.scr(K.at[0], K.at[1]), len = Math.hypot(hx - gx, hy - gy) || 1;
     if (K.st === 'fly') { if (K.t > 0.45) { K.st = 'rope'; K.t = 0; hv('stoneShatter', 0, 0.8); FX.shake(8, 0.4); call(0.8); FX.debris(hx, hy, ['#28505c', '#9c4450', '#3c6f7c'], 14); } return; }
