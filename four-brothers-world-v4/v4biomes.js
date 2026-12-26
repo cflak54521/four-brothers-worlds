@@ -325,9 +325,9 @@
           if (zAt) { let bad = false; for (let k = 0; k < 24 && !bad; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? 0.95 : 0.6; if (!ZN.includes(zAt.call(RW.WORLDS.rock, Math.round(cx + Math.cos(a) * rx * rr), Math.round(cy + Math.sin(a) * ry * rr)))) bad = true; } if (bad || !ZN.includes(zAt.call(RW.WORLDS.rock, cx, cy))) { why.zone++; continue; } }
           const noise = (a, c) => RW.noise2(a, c, seed + b.id.length * 131 + tries);
           if (b.grand && m.v4falls) m.v4falls = m.v4falls.filter((f) => { if (Math.abs(f.x - cx) > rx + 8 || f.fy < cy - ry - 4 || f.y > cy + ry + 4) return true; [f.y, f.fy + 3].forEach((y) => { const i = y * W + f.x; if (fg[i] === T.v4spring || fg[i] === T.v4sink) fg[i] = T.stone; }); return false; });
-          const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater, setBg: (x, y, w) => { if (out.bg && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = w; } }; b.build(ctx);
+          const ctx = { set, get, W, H, cx, cy, rx, ry, noise, rnd, isAir, isWater, setBg: (x, y, w) => { if (out.bg && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = w; } }; b.build(ctx); if (ctx.after) ctx.after();   // (this site) v4caves.js
           const wl = (RW.W && (RW.W[b.wall] || RW.W.deep || RW.W.cave)) || 0; if (wl && out.bg && !b.grand) for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 0.97 && x > 2 && y > 2 && x < W - 3 && y < H - 3) out.bg[y * W + x] = wl;
-          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [], floor: ctx.floor, roof: ctx.roof, lamps: ctx.lamps }); if (ctx.falls && ctx.falls.length) m.v4falls = (m.v4falls || []).concat(ctx.falls); ok = true; break;
+          placed.push({ id: b.id, x: cx, y: cy, rx, ry, spots: ctx.spots || [[cx, cy]], crystals: ctx.crystals || [], floor: ctx.floor, roof: ctx.roof, lamps: ctx.lamps }); if (ctx.cave) placed[placed.length - 1].cave = 1; if (ctx.falls && ctx.falls.length) m.v4falls = (m.v4falls || []).concat(ctx.falls); ok = true; break;
         }
         if (!ok && (window.__v4allBiomes || b.grand)) console.warn('v4biomes: no room for ' + b.id, JSON.stringify(why));
       });

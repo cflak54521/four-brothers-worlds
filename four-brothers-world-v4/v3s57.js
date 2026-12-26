@@ -126,6 +126,7 @@
   // ---------------- making a new world: ragged edges and small ore ----------------
   const vn = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0, a = H(x0, y0, s), b = H(x0 + 1, y0, s), c = H(x0, y0 + 1, s), d = H(x0 + 1, y0 + 1, s), su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv; };
   F.vn = vn;
+  F.roughen = (out) => roughen(out);   // (this site) for the sword's trial, which makes a small world of its own (v4trial.js)
   function roughen(out) {
     kinds();
     const W = out.W, Hh = out.H, fg = out.fg, TLL = TL(), TT = T(), m = out.meta || {};

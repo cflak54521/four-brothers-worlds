@@ -31,6 +31,7 @@
     const s = WD.sub[i]; if ((s & PF) && (s & WET) && RW.TILES[id].solid) return 9;
     return lv[cy * CW + cx];
   }
+  F.keepWater = { get: () => ({ lv, CW, CH, act: Array.from(act), held: Array.from(held) }), put(s) { lv = s.lv; CW = s.CW; CH = s.CH; act.clear(); s.act.forEach((k) => act.add(k)); held.clear(); s.held.forEach((k) => held.add(k)); } };   // (this site) v4trial.js puts the world outside back as it was
   F.waterAt = (cx, cy) => (lv ? at(cx, cy) : -1);
   // a still whole water block (or a wet block's still part) next to a gap breaks into small-block water
   let melts = 0;
@@ -164,10 +165,10 @@
     const r = bDraw.apply(this, arguments);
     if (WD.v4dry || !F.on || !lv ||   /* (this site) the giant star bow has laid the water down already (v4starbow.js) */
       (RW.v3zoom && RW.v3zoom.far())) return r;
-    const wc = WD.def.waterColor || [26, 92, 140], hi = '170,228,245', ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+    const own = RW.v4waterMix ? RW.v4waterMix() : null /* (this site) */, wc = own ? own.c : WD.def.waterColor || [26, 92, 140], hi = '170,228,245', ox = -Math.round(cam.x), oy = -Math.round(cam.y);
     const tx0 = Math.floor(cam.x / TS) - 1, tx1 = Math.ceil((cam.x + vw) / TS) + 1, ty0 = Math.floor(cam.y / TS) - 1, ty1 = Math.ceil((cam.y + vh) / TS) + 1;
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    const body = `rgba(${wc[0]},${wc[1]},${wc[2]},0.5)`, top = `rgba(${hi},0.55)`;
+    const body = `rgba(${wc[0]},${wc[1]},${wc[2]},${own ? (0.5 * own.a).toFixed(3) : 0.5})`, top = `rgba(${hi},0.55)`;
     const ex = (k) => Math.round(k * C);   // small-block pixel edges
     held.forEach((i) => {
       const tx = i % WD.W, ty = (i / WD.W) | 0; if (tx < tx0 || tx > tx1 || ty < ty0 || ty > ty1) return;
