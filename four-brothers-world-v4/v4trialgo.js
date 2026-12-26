@@ -6,9 +6,10 @@
 (function (RW) {
   'use strict';
   const P = RW.player, TR = RW.v4trial, U = RW.ui; if (!P || !TR || !RW.v4ship || !RW.v4shipwhale || !RW.v4harbor || !RW.v4climb || !RW.v4stomach || !RW.v4whalecity) return;
-  const say = (t) => U && U.toast && U.toast(t), has = (id) => !!RW.ITEMS[id];
-  // things you would have found in the city by then
-  function gear() { ['platinum_sword', 'platinum_bow', 'moss_bandage'].filter(has).forEach((id, i) => { P.inv[i] = { id, n: id === 'moss_bandage' ? 8 : 1 }; }); [['arrow', 60]].forEach(([id, n], i) => { if (has(id)) P.inv[4 + i] = { id, n }; }); ['platinum_helm', 'platinum_mail', 'platinum_legs'].filter(has).forEach((id) => { const sl = RW.ITEMS[id].slot; if (sl) P.armor[sl] = id; }); P.sel = 0; P.hp = P.maxHp(); U && U.dirty && U.dirty(); }
+  const say = (t) => U && U.toast && U.toast(t);
+  // your own things (Caleb 12-25: "My own bag and weapons"): copies, so nothing you use up in here is gone afterwards. The city itself starts with nothing, as the trial does
+  const copy = (q) => (q ? JSON.parse(JSON.stringify(q)) : null);
+  function gear() { const o = TR.IN.o; P.inv = o.inv.map(copy); P.armor = Object.assign({}, o.armor); P.sel = o.sel || 0; P.hp = P.maxHp(); P.mana = P.maxMana(); U && U.dirty && U.dirty(); }
   function go(part, n) { if (TR.inside()) TR.leave(false); if (!TR.enter()) { say('You cannot start the trial here.'); return false; } const I = TR.IN, C = RW.v4whalecity, W4 = RW.v4shipwhale; I.t = 9; if (part === 'city') return true; gear();
     if (part === 'knight') { const B = I.bell; I.rung = 8.15; P.x = B.x - I.L.sg * 40; P.y = B.fl - P.h - 2; P.vx = P.vy = 0; RW.cam.x = P.x - RW.view.w / 2; RW.cam.y = P.y - RW.view.h / 2; return true; }
     I.rung = 60; I.up = true; I.dark = 0; let k = 0; while (!C.work(60) && k++ < 900); if (!C.rise(1)) { say('The whale is not ready.'); return false; }
