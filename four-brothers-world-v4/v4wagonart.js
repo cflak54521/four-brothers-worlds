@@ -11,12 +11,12 @@
   const A = RW.v4shipart, PICS = RW.v4wagonpics; if (!A || !PICS || RW.v4wagonOff) return;
   const im = {}, C = {}; let left = 0; Object.keys(PICS).forEach((k) => { left++; const i = im[k] = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); C[k] = c; delete im[k]; left--; }; i.src = PICS[k]; }); RW.v4wagonpics = null;
   const ship = { work: A.work, pics: () => Object.getOwnPropertyDescriptor(SHIP, 'pics').get() }, SHIP = Object.create(null, { pics: Object.getOwnPropertyDescriptor(A, 'pics') });
-  const DK = 280, RF = 226.67, R0 = 128, R1 = 300, roofed = (x) => x >= R0 - 6 && x <= R1 + 6, none = document.createElement('canvas'); none.width = none.height = 1; let P2 = null;
+  const DK = 280, RF = 226.67, R0 = 128, R1 = 300, roofed = (x) => x >= R0 - 6 && x <= R1 + 15, none = document.createElement('canvas'); none.width = none.height = 1; let P2 = null;
   Object.defineProperty(A, 'pics', { configurable: true, get: () => (left ? null : P2 || (P2 = { back: C.back, front: C.front, ledge: none })) });
   Object.assign(A, { wagon: true, work: (ms) => { const a = ship.work(ms); return a && !left; }, wreckPics: ship.pics,   /* the old ships still lie about as wrecks */
     // ---- where you can stand
     X0: 58, X1: 394, CE: 2, deck: () => DK, topAt: (x) => (roofed(x) ? RF : DK), keel: (x) => (x < 66 || x > 386 ? 300 : 307), solid: (x, y) => x >= 58 && x <= 394 && y >= DK && y <= (x < 66 || x > 386 ? 300 : 307),
-    CASTLE: [[R0 - 6, R1 + 6, RF]], YARDS: [], NEST: [], MASTS: [[68], [288], [362]], LADDERS: [[307, RF, DK]], CRATES: [[36, 9, 64.67], [37.5, 6, 59.33]], CLIMB: [288, 168, RF, 8, 1, 1], OUT: 412,
+    CASTLE: [[R0 - 6, R1 + 15, RF]], YARDS: [], NEST: [], MASTS: [[68], [288], [362]], LADDERS: [[307, RF, DK]], CRATES: [[36, 9, 64.67], [37.5, 6, 59.33]], CLIMB: [288, 168, RF, 8, 1, 1], OUT: 412,
     inside: (x, y0, y1) => x > R0 && x < R1 && y0 > RF + 2 && y1 < DK + 6, floorY: (x) => (roofed(x) ? RF : DK), landY: (x) => (roofed(x) ? RF : DK),
     // ---- things on it
     CANNON: [102, 158], PILE: [120, 182], GUNS: [86, 258], GONG: 328, LEVER: 362, PLANKS: 158, DRILL: [470, 306, 120, 20], RAM: [618, 316], TIP: [22, -34], OFF: { mount: 15, barrel: 22, foot: 19, gun: 41 }, WHEEL: [362, DK],
