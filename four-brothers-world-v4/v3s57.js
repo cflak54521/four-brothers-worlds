@@ -583,6 +583,8 @@
           const sh = (n < 0.4 ? 0.62 : n > 0.62 ? 0.76 : 0.7);
           r = c[0] * sh; gg = c[1] * sh; b = c[2] * sh; a = 255;
         }
+        // (this site, Caleb 12-26: "obvious what is background and what isn't") walls behind you in the city and in the whale: a little darker and bluer, a shadow under what is solid, a dark line round it
+        const dp = a && F.depth ? F.depth[w] : null; if (dp) { const S1 = (dx, dy) => solidM(M(cx + dx, cy + dy)); let k = S1(0, -1) ? (ly === 0 ? 0.3 : 0.56) : S1(0, -2) ? 0.7 : S1(0, -3) ? 0.85 : 1; if ((lx === 0 && S1(-1, 0)) || (lx === cw - 1 && S1(1, 0)) || (ly === ch - 1 && S1(0, 1))) k = Math.min(k, 0.34); if (r > 150 && r > b * 1.5) k *= 1.32;   /* a lit window keeps its glow */ r *= dp[0] * k; gg *= dp[1] * k; b *= dp[2] * k; }
         const s = WD.sub[i];
         if ((s & PF) && (s & WET) && TLL[WD.fg[i]].solid) { const k = 0.62; r = r * (1 - k) + 20 * k; gg = gg * (1 - k) + 70 * k; b = b * (1 - k) + 124 * k; a = Math.max(a, 158); }
         if (a) { D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = a; }
