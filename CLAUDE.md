@@ -25,3 +25,6 @@
   Clarify everything before making anything live, and even when something seems fine ask if he wants it differently (2026-12-18).
   Ask while it is still only an IDEA, before building it or showing a picture, not just afterwards; never a single question, always many,
   and again before anything goes live (Caleb 2026-12-25: "ask more dang questions ... consistantly").
+  Pass nothing by without asking whether it should be changed; keep several full boxes lined up, one right after the other, even while
+  one is still open (Caleb 2026-12-26: "ask more questions, dont pass anything without asking me if there should be changes made,
+  constantly ask them and also build up questions even if one is still active").
