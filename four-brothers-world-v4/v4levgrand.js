@@ -167,9 +167,10 @@
     requestAnimationFrame(tick);
     const ov = document.createElement('canvas'); ov.id = 'v4levarrow'; ov.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:5;image-rendering:pixelated';   /* its own layer over the game, so the chamber's darkness can't hide it */
     const draw = () => { try { const gc = document.getElementById('game'), b = E.boss, v = RW.view, cam = RW.cam; if (!ov.parentNode) document.body.appendChild(ov);
-        const show = gc && v && cam && isLev(b) && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead && !(b.fx || []).some((f) => f && f.type === 'v3hide');
+        if (!isLev(b) && ov.style.display === 'none') return; const show = gc && v && cam && isLev(b) && b.state !== 'emerge' && RW.game && RW.game.playing && !P.dead && !(b.fx || []).some((f) => f && f.type === 'v3hide');
         const r = gc ? gc.getBoundingClientRect() : null; if (r && (ov.width !== Math.round(r.width) || ov.height !== Math.round(r.height))) { ov.width = Math.round(r.width); ov.height = Math.round(r.height); } if (r) { ov.style.left = r.left + 'px'; ov.style.top = r.top + 'px'; }
-        const g = ov.getContext('2d'); g.clearRect(0, 0, ov.width, ov.height); if (!show) return;
+        if (!show) { if (ov.style.display !== 'none') { ov.getContext('2d').clearRect(0, 0, ov.width, ov.height); ov.style.display = 'none'; } return; } if (ov.style.display === 'none') ov.style.display = '';   /* (this site, 12-26: lag) this whole layer was wiped every frame, even with no Leviathan */
+        const g = ov.getContext('2d'); g.clearRect(0, 0, ov.width, ov.height);
         const k = ov.width / v.w, h = head(b), sx = (h.x - cam.x) * k, sy = (h.y - cam.y) * k, W2 = ov.width, H2 = ov.height; if (sx > -20 && sx < W2 + 20 && sy > -20 && sy < H2 + 20) return;
         const cx = W2 / 2, cy = H2 * 0.44, a = Math.atan2(sy - cy, sx - cx), m = Math.max(50, H2 * 0.14), kk = Math.min((W2 / 2 - m) / Math.max(0.001, Math.abs(Math.cos(a))), (H2 * 0.44 - m) / Math.max(0.001, Math.abs(Math.sin(a)))), x = cx + Math.cos(a) * kk, y = cy + Math.sin(a) * kk, pulse = 0.6 + 0.4 * Math.sin(performance.now() / 160), S = Math.max(2, Math.round(H2 / 240));
         g.save(); g.translate(Math.round(x), Math.round(y)); { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 14 * S); gr.addColorStop(0, 'rgba(255,80,100,' + 0.45 * pulse + ')'); gr.addColorStop(1, 'rgba(255,40,60,0)'); g.fillStyle = gr; g.fillRect(-14 * S, -14 * S, 28 * S, 28 * S); }

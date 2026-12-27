@@ -78,7 +78,7 @@
   // solid, faint ones gone), then lay it over. But it only does the work when something was drawn this frame, and the
   // layer lives in memory (willReadFrequently), so reading it back is cheap.
   if (RW.v3pix) {
-    let off = null, dirty = false;
+    let off = null, dirty = false, used = true;
     const mark = ['fillRect', 'drawImage', 'fill', 'stroke', 'putImageData', 'fillText', 'strokeRect', 'strokeText'];
     const make = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false;
       mark.forEach((k) => { const f = x[k]; x[k] = function () { dirty = true; return f.apply(this, arguments); }; }); c.ctx = x; return c; };
@@ -86,9 +86,9 @@
       opts = opts || {};
       const v = RW.view, W = Math.ceil(v.w) + 2, H = Math.ceil(v.h) + 2;
       if (!off || off.width < W || off.height < H) { const w0 = off ? off.width : 0, h0 = off ? off.height : 0; if (off) off.width = off.height = 0; off = make(Math.max(W, w0), Math.max(H, h0)); }   /* (this site) only ever grows: a zooming camera made a new full-screen picture every frame */
-      const o = off.ctx; o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H); dirty = false;
+      const o = off.ctx; o.setTransform(1, 0, 0, 1, 0, 0); if (used || W > (off.cw || 0) || H > (off.ch || 0)) { o.clearRect(0, 0, off.width, off.height); off.cw = off.width; off.ch = off.height; } dirty = false;   /* (this site, 12-26: lag) only wiped when something was drawn on it */
       try { fn(o); } catch (e) { console.warn('pixel layer', e); }
-      if (!dirty) return;                                                  // nothing drawn: nothing to do
+      used = dirty; if (!dirty) return;                                                  // nothing drawn: nothing to do
       if (!opts.soft) {
         const img = o.getImageData(0, 0, W, H), d = img.data;
         for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (!a) continue; if (a >= 110) d[i] = 255; else if (a < 36) d[i] = 0; }

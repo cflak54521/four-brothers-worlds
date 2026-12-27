@@ -92,7 +92,7 @@
   const bOver = RW.fx.drawOver;
   RW.fx.drawOver = function (g, cam, time) {
     const r = bOver.apply(this, arguments);   // (g is reused below for the small picture the mist is drawn in)
-    try { const v = RW.view, t = time || performance.now() / 1000, dt = cl(t - (lastT || t), 0, 0.1); lastT = t; if (!RW.game || !RW.game.playing) return r;
+    try { const v = RW.view, t = time || performance.now() / 1000, dt = cl(t - (lastT || t), 0, 0.1); lastT = t; if (!RW.game || !RW.game.playing || (RW.v4sealed && RW.v4sealed())) return r;
       const here = BIO.here && BIO.here(), hk = here && kind(here), pc = { x: P.x + P.w / 2, y: P.y + P.h / 2 };
       const lo = low(v), lg = lo.getContext('2d'), ox2 = ((Math.round(cam.x) % 2) + 2) % 2, oy2 = ((Math.round(cam.y) % 2) + 2) % 2; lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lo.width, lo.height); lg.setTransform(0.5, 0, 0, 0.5, ox2 / 2, oy2 / 2); let any = false;   // its cells line up with the world
       seen(cam, v.w, v.h, (b, k) => { if (k === 'grand') { shafts(lg, cam, v, t, b); any = true; } });

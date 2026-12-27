@@ -44,7 +44,7 @@
 
   // ---------------- the lights go out, from the edges of the city to the palace ----------------
   const LT = ['v4g_citylamp', 'v4g_citypane', 'v4g_citydome', 'v4g_cityf_hearth', 'v4g_cityf_lampost', 'v4g_cityf_hang', 'v4g_cityanem']; function lightsBack() { if (IN && IN.lights) { IN.lights.forEach(([q, l]) => { q.light = l; }); IN.lights = null; } }
-  function step(dt) { const I = IN, B = I.bell, px = P.x + P.w / 2, py = P.y + P.h / 2; I.t += dt; if (I.t > 3 && RW.v4whalecity && !I.up) RW.v4whalecity.work(2.5);   /* the whale is worked out a little at a time while you walk about */ if (!RW.game.playing) { leave(false); return; } E.enemies = E.enemies.filter((e) => e.v4trial || e.friendly);   // nothing of the cave comes in here
+  function step(dt) { const I = IN, B = I.bell, px = P.x + P.w / 2, py = P.y + P.h / 2; I.t += dt; if (I.t > 3 && RW.v4whalecity && !I.up) RW.v4whalecity.work(1.5);   /* the whale is worked out a little at a time while you walk about */ if (!RW.game.playing) { leave(false); return; } E.enemies = E.enemies.filter((e) => e.v4trial || e.friendly);   // nothing of the cave comes in here
     // the hum: the nearer the bell, the louder. It stops for good when the bell has rung
     if (HUM) { const d = Math.hypot(px - B.x, py - B.y - 60), k = I.rung ? 0 : Math.pow(cl(1 - d / 900, 0, 1), 1.6); try { HUM.g.gain.setTargetAtTime(0.0001 + 0.22 * k, RW.audio.ctx.currentTime, 0.25); } catch (e) { /* */ } }
     // the bell swings; its rope hangs down to where you can reach it

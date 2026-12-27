@@ -79,13 +79,14 @@
       if (k !== 1 && cvG && !(RW.v3pixMode && RW.v3pixMode())) { v.scale = sc / k; v.w = Math.ceil(cvG.width / v.scale); v.h = Math.ceil(cvG.height / v.scale); g.setTransform(v.scale, 0, 0, v.scale, 0, 0); }
     } catch (e) { /* keep drawing */ }
   }
+  RW.v4sizeOnly = sizeForZoom;   // for the trial's ship, where nothing of the world behind is drawn (index.html)
   WD.drawBackdrop = function (g, cam, vw, vh, time, sky) {
     if (!isRock() || !WD.fg) return bB.apply(this, arguments);
     sizeForZoom(g);
     sea();
     const yS = SURF * TS - cam.y, yF = FLOOR * TS - cam.y, t = time || performance.now() / 1000;
     // underground: far walls with parallax, each layer its colour
-    if (yF < vh) {
+    if (yF < vh && !(RW.v4sealed && RW.v4sealed())) {   /* (12-26: lag) the trial's sea covers all of it */
       const y0 = Math.max(0, Math.floor(yF));
       const ty0 = Math.floor((cam.y + y0) / TS), ty1 = Math.floor((cam.y + vh) / TS), j0 = layerOf(ty0), j1 = layerOf(ty1);
       for (let j = j0; j <= j1; j++) {

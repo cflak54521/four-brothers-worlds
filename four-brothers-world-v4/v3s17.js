@@ -120,7 +120,7 @@
   }
   function drawMini() {
     const playing = RW.game && RW.game.playing && !P.dead && WD.W, el = miniEl();
-    el.style.display = playing && miniOn && !(U.blocking && U.blocking()) ? 'block' : 'none'; if (el.style.display === 'none') return;
+    el.style.display = playing && miniOn && !(U.blocking && U.blocking()) ? 'block' : 'none'; if (el.style.display === 'none' || /\bv4(trial|altar|arena)\b/.test(document.body.className)) return;   /* (this site, 12-26: lag) it was painted there too, though it is hidden */
     const img = refreshMap(3), g = el.getContext('2d'), z = 2, vw = el.width / z, vh = el.height / z, cx = (P.x + 6) / TS, cy = (P.y + 14) / TS;
     g.imageSmoothingEnabled = false; g.fillStyle = '#08070b'; g.fillRect(0, 0, el.width, el.height);
     g.drawImage(img, Math.round(cx - vw / 2), Math.round(cy - vh / 2), vw, vh, 0, 0, el.width, el.height);
