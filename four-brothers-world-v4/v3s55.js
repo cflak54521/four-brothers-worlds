@@ -56,7 +56,7 @@
   // (3.43, McKay) ores glitter in the dark, Terraria-style: drawn after the light layer, so it shows even in total darkness
   if (WD.drawLight) { const bL = WD.drawLight; WD.drawLight = function (g, cam) {
     const r = bL.apply(this, arguments);
-    try { const TS = RW.TILE, k = g.getTransform().a || 1, z = RW.v3zoom ? RW.v3zoom.get() : 1; if (!cam || z >= 4) return r;
+    try { const TS = RW.TILE, k = g.getTransform().a || 1, z = RW.v3zoom ? RW.v3zoom.get() : 1; if (!cam || z >= 4 || (RW.v4sealed && RW.v4sealed())) return r;
       const vw = g.canvas.width / k, vh = g.canvas.height / k, x0 = Math.floor(cam.x / TS) - 1, y0 = Math.floor(cam.y / TS) - 1, x1 = Math.ceil((cam.x + vw) / TS) + 1, y1 = Math.ceil((cam.y + vh) / TS) + 1, now = performance.now() / 1000;
       g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = false;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!WD.inb(x, y)) continue; const id = WD.get(x, y), t = RW.TILES[id]; if (!t || t.tex !== 'ore') continue;
