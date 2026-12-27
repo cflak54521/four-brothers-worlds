@@ -131,7 +131,7 @@ def disc(s,x,y,r,z,mat='old',tone=0.,bolt=True,nr=0):
     plate(s,[(x+r*math.cos(i/16*math.tau),y+r*math.sin(i/16*math.tau)) for i in range(16)],z,mat,tone,min(2.4,r*.35),0)
     if nr: [rivet(s,x+(r-3)*math.cos(i/nr*math.tau+.2),y+(r-3)*math.sin(i/nr*math.tau+.2),z+.6,.95) for i in range(nr)]
     if bolt: s.k+=1; s.ball(x,y,z+.6,max(1.6,r*.28),'iron',.6)
-def horse5(s,ox,oy,ph,lit=1.):
+def horse5(s,ox,oy,ph,lit=1.,arm=False):
     """a statue put together from plates: big simple shapes. ph: where it is in its stride, 0..1"""
     a0=ph*math.tau; sn=math.sin; A=lambda p:(ox+p[0],oy+p[1]+1.6*sn(a0*2+.6)); T=lambda P,a=0,o=(0,0):[A(rot(p,a,o)) for p in P]; rg=np.random.default_rng(3)
     # ---- legs: a round shoulder, a thick upper leg, a knee with a bolt, a shin, a cuff and a heavy square hoof
@@ -169,6 +169,13 @@ def horse5(s,ox,oy,ph,lit=1.):
     for x,z,t in ((-1,26,-.5),(-9,31,.3)): plate(s,T([(x-4,-13),(x+5,-15),(x+4,-26),(x-1.5,-36),(x-6,-25)],hd*.35,o),z,'old',t,1.6,0)
     # ---- the near leg over the chest
     leg((86,10),a0,34,.1); disc(s,*A((86,8)),17,44,'old',.25,True,10)
+    if arm:   # plates of iron and gold over its face, its neck, its chest and its knees, with spikes
+        plate(s,T([(31,-19),(60,-12.5),(68,-4),(64,2),(50,-1),(34,-2)],hd,o),40,'iron',.5,2.6,6,3.); plate(s,T([(31,-19),(60,-12.5),(68,-4),(65,-3.2),(58,-9.6),(31,-15.6)],hd,o),41,'gold',-.3,1,0); plate(s,T([(30,-18),(38,-16.4),(50,-37)],hd,o),39,'bone',-.4,1.6,0)
+        for i in range(4):
+            u=.12+i*.25; c=(82+30*u+6*sn(u*3.1),-26-58*u); w=27-10*u; an=.42-.1*u+.03*sn(a0+u); plate(s,T([(-w*.1,-5),(w*.95,-3),(w*1.16,3),(w*.8,8),(-w*.2,6)],an,c),33+i,'iron',.4,1.8,5,2.4); plate(s,T([(w*.95,-3),(w*1.16,3),(w*1.75,-3.6)],an,c),32,'bone',-.4,1.2,0)
+        plate(s,T([(88,-26),(103,-20),(114,-4),(112,16),(98,34),(90,20),(94,2)]),43,'iron',.5,2.8,7); plate(s,T([(103,-20),(114,-4),(112,16),(108,14),(110,-2),(100,-17)]),45,'gold',-.3,1,0)
+        for q in ((112,-8),(114,4),(110,16)): plate(s,T([(q[0]-3,q[1]-4),(q[0]-3,q[1]+4),(q[0]+13,q[1]+1)]),42,'bone',-.4,1.4,0)
+        for i,x in enumerate((8,30,52)): plate(s,T([(x-12,-31),(x+12,-34),(x+14,-24),(x-11,-21)]),24,'iron',.3,1.8,6,2.6); plate(s,T([(x-3,-32),(x+4,-33),(x-3,-46)]),23,'bone',-.4,1.4,0)
     # ---- light in the cracks
     F=lambda P,a=0,o2=(0,0):T(P,a,o2)
     for P,z in ((F([(36,-9),(41,-4),(47,-6),(53,-1)],hd,o),36),(F([(-6,-12),(-3,-6),(-7,-1),(-3,5)],hd,o),36),(F([(100,-78),(95,-68),(101,-60),(94,-50)]),30),(F([(96,-40),(88,-34),(92,-26)]),30),(F([(22,-14),(17,-4),(24,3),(18,14)]),20),(F([(44,8),(50,14),(46,22)]),20)): rune(s,P,z,8,.4)
@@ -242,17 +249,6 @@ def back():
         while x<x1-4: m,r=(('glass',2.4),('rust',3),('bone',2.4),('copper',2.8),('gold',2.),('cloth',2.8))[(i*5+y)%6]; s.k+=1; s.ball(x,y-r,zz-25,r,m,-1.5); s.ball(x,y-r*2-.4,zz-25,r*.45,m,-1.); x+=r*2+2.4; i+=1
     for i in range(4): s.tube([(140,276-i*3.2),(178,276.4-i*3.2)],[1.7,1.7],zz-22,'wood',lambda u,L,i=i:-1.+(i%2)*.5+(-1.4 if L>25 and L<26 else 0))   # boards for repairs
     s.k+=1; s.ball(212,273,zz-22,6.2,'rope',-1.6); s.ball(212,267,zz-22,2,'rope',-.8); s.tube([(196,267),(196,276)],[5,5.4],zz-24,'dwood',lambda u,L:-.6+(1.4 if L%4<1 else 0))
-    b=(236,241,284,279); cr=set(); r=np.random.default_rng(12)
-    for (x,y,d) in ((245,245,.5),(264,250,-.6),(276,260,.4),(251,262,.8)):
-        X,Y=float(x),float(y)
-        for i in range(18): cr.add((int(X),int(Y))); X+=d+r.normal(0,.8); Y+=.9 if i%2 else r.normal(.3,.4)
-    def box(x,y):
-        e=min(x-b[0],b[2]-x,y-b[1],b[3]-y)
-        if (x,y) in cr and e>3: return ('gold',4.)
-        if any((x+i,y+j) in cr for i,j in ((1,0),(-1,0),(0,1))) and e>3: return ('rust',1.8)
-        if e<4: return ('iron',.8 if e in (0,3) else (1.8 if (x+y)%8==0 else -.3))
-        return ('rust' if nz(N7,x,y)>.66 else 'iron',-1.3)
-    s.rect(*b,zz-12,'iron',box); chain(s,[(230,279),(246,252),(260,259),(274,246),(290,279)],zz-6); chain(s,[(234,242),(250,266),(260,259),(278,270),(288,242)],zz-6); s.rect(256,255,264,264,zz-3,'gold',lambda x,y:-5 if abs(x-260)<1.2 and 257<y<262 else -.4)
     # ---- the roof you stand on: thin and light, beams below it
     s.flat(lambda x,y:(('wood',1.4+(-1.6 if x%21==0 else 0)) if y<RF+1.6 else ('dwood',-1.2 if y<RF+3 else (1. if x%14<4 else -2.2))) if R0-6<=x<=R1+15 else None,(R0-6,RF,R1+15,RF+5),zz+4,'dwood')
     for i,x in enumerate(range(R0-2,R1+6,15)):
@@ -282,6 +278,21 @@ def back():
     barn(s,[(x,rg.uniform(290,304)) for x in rg.uniform(64,388,44)],zz+3,rg)
     for (x,y) in ((80,291),(182,297),(352,292)): anem(s,x,y,zz+14,2.8)
     return s
+def cargo():   # the chained iron box, alone, and the light in its cracks
+    s=S(); zz=40
+    b=(236,241,284,279); cr=set(); r=np.random.default_rng(12)
+    for (x,y,d) in ((245,245,.5),(264,250,-.6),(276,260,.4),(251,262,.8)):
+        X,Y=float(x),float(y)
+        for i in range(18): cr.add((int(X),int(Y))); X+=d+r.normal(0,.8); Y+=.9 if i%2 else r.normal(.3,.4)
+    def box(x,y):
+        e=min(x-b[0],b[2]-x,y-b[1],b[3]-y)
+        if (x,y) in cr and e>3: return CR.append((x,y)) or ('rust',-1.)
+        if any((x+i,y+j) in cr for i,j in ((1,0),(-1,0),(0,1))) and e>3: return ('rust',1.8)
+        if e<4: return ('iron',.8 if e in (0,3) else (1.8 if (x+y)%8==0 else -.3))
+        return ('rust' if nz(N7,x,y)>.66 else 'iron',-1.3)
+    s.rect(*b,zz-12,'iron',box); chain(s,[(230,279),(246,252),(260,259),(274,246),(290,279)],zz-6); chain(s,[(234,242),(250,266),(260,259),(278,270),(288,242)],zz-6); s.rect(256,255,264,264,zz-3,'gold',lambda x,y:-5 if abs(x-260)<1.2 and 257<y<262 else -.4)
+    return s
+CR=[]
 def front():
     s=S(); zz=60; rg=np.random.default_rng(5); ob=(230,238,290,287)
     def wall(x,y):
