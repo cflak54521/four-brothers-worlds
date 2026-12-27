@@ -16,7 +16,7 @@
   const fresh = () => W4.WEAK.map((q, i) => ({ name: q.n, p: q.p, hp: HP[i], max: HP[i], gone: false, hit: 0 })), cur = () => (W ? W.findIndex((q) => !q.gone) : -1);
   // where the harpoon goes in: a little below and behind the weak place, so that there is a way to climb
   const anchor = (i) => { const [x, y] = W[i].p; for (let k = 0; k < 8; k++) { const a = [x - 30 + k * 2, y + 12 - k]; if (W4.skinAt(a[0], a[1])) return a; } return [x, y + 3]; };
-  const gunTip = (g) => [SH.X(g + 6), SH.Y(A.topAt(g) - 22)], hook = () => gunTip(A.GUNS[1]);
+  const TIP = A.TIP || [6, -22], gunTip = (g) => [SH.X(g + TIP[0]), SH.Y(A.topAt(g) + TIP[1])], hook = () => gunTip(A.GUNS[1]);
   // where the whale has to be for that: the end of the rope up on the right of the gun at the bow
   W4.weakSpot = () => { if (!W) W = fresh(); const i = cur(); if (i < 0) return null; const a = anchor(i), [gx, gy] = hook(); return [a[0] - (gx + 210 - SH.X(226)) / U, a[1] - (gy - 210 - SH.Y(196)) / U]; };
   const reach = () => { const i = cur(), S = SH.S, Q = W4.Q; if (i < 0 || K || !S || !Q || (Q.st !== 'beside' && Q.st !== 'stun') || !Q.weak || S.carry || S.plank || P.dead) return null; const a = anchor(i), [x, y] = W4.scr(a[0], a[1]); let b = null; for (const g of A.GUNS) { const [gx, gy] = gunTip(g), d = Math.hypot(x - gx, y - gy); if (d < 760 && Math.abs(px() - SH.X(g)) < 22 && Math.abs(P.y + P.h - SH.Y(A.topAt(g))) < 26) b = { g, a, d }; } return b; };

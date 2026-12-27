@@ -16,7 +16,7 @@
   const sx = () => SH.dx(P.x + P.w / 2), sy = () => SH.dy(P.y + P.h), below = () => SH.S && SH.S.open > 0.5, holds = () => SH.S && (SH.S.climb != null || below());
 
   // ---------------- pieces bitten off the ship ----------------
-  const BITES = [
+  const BITES = A.BITES || [
     { n: 'cabin', box: [20, 176, 104, 252], mid: [66, 218], in: (x, y) => y < 243 - Math.abs(x - 66) * 0.1, tiles: [40, 210, 96, 226], hang: [[46, 246, 13], [64, 247, 9], [88, 245, 15]] },
     { n: 'mast', mast: 0 },
     { n: 'deck', box: [214, 258, 258, 304], mid: [236, 280], in: (x, y) => Math.hypot((x - 236) / 17, (y - 276) / 21) < 1, tiles: [222, 274, 250, 290], hang: [[219, 288, 12], [253, 286, 15]] },
@@ -59,7 +59,7 @@
   function tail(g, cx, cy) { const Q = W4.Q, f = F, U = W4.U, c = pose(f && f.pose != null ? f.pose : 6), X = SH.X(W4.MX) + (PX0 - Q.ax) * U + W4.parX() - cx, Y = SH.Y(W4.MY) + (C0.tail.y + PY0 - Q.ay) * U + W4.wave(196) + W4.parY() - cy; g.imageSmoothingEnabled = false; const n = (f && f.near) || 1, w = PN * PS * U, h = PM * PS * U, ox = w * 0.95, oy = h * 0.5; /* it comes towards you as it falls */ g.drawImage(c, X + ox * (1 - n), Y + oy * (1 - n), w * n, h * n); }
   W4.tailBack = (g, cx, cy) => { if (W4.noTail && !(F && F.infront)) tail(g, cx, cy); };
   // too near its mouth: it has you for a moment, and spits you out onto the deck
-  function eaten(Q) { P.hurt(Math.max(6, Math.round(P.maxHp() * 0.35)), -1, 'whale'); FX.flashA = 1; FX.flashC = '#0a0308'; hv('thud', 0, 1.6); hv('suckLow', 0, 1.3); FX.shake(16, 0.6); P.x = SH.X(270) - P.w / 2; P.y = SH.Y(280) - P.h - 60; P.vx = 60; P.vy = 0; P.fallV = 0; Q.ate = (Q.ate || 0) + 1; fly().rest = 5; /* time to get to a rope or below */ }
+  function eaten(Q) { P.hurt(Math.max(6, Math.round(P.maxHp() * 0.35)), -1, 'whale'); FX.flashA = 1; FX.flashC = '#0a0308'; hv('thud', 0, 1.6); hv('suckLow', 0, 1.3); FX.shake(16, 0.6); P.x = SH.X(A.SPIT || 270) - P.w / 2; P.y = SH.Y(280) - P.h - 60; P.vx = 60; P.vy = 0; P.fallV = 0; Q.ate = (Q.ate || 0) + 1; fly().rest = 5; /* time to get to a rope or below */ }
   // a cannon ball down its throat
   W4.choke = () => { const Q = W4.Q; if (!Q || Q.st !== 'suck') return false; const S = SH.S; Q.pull = 0; Q.roared = Q.bit = 0; S.flick = 1; S.zoom = 0; fly().on = 0; const [x, y] = W4.scr(...TH); FX.debris(x, y, ['#e82a34', '#7c2e34', '#ff5a50'], 40); W4.turned('throat'); return true; };
   W4.throat = () => W4.scr(...TH);
@@ -78,7 +78,7 @@
     for (let i = f.blood.length - 1; i >= 0; i--) { const q = f.blood[i]; q.t += dt; if (q.t > q.d) { f.blood.splice(i, 1); continue; } q.x += (q.vx + 40 * sin(q.t * 2 + q.d * 9)) * dt; q.y += q.vy * dt; q.vx *= 1 - 0.3 * dt; }
     const [mx, my] = W4.scr(...TH); for (let i = f.bits.length - 1; i >= 0; i--) { const q = f.bits[i]; q.t += dt; if (q.w) { q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > q.d) f.bits.splice(i, 1); continue; } if (q.up) { q.y -= q.v * dt; if (q.y < RW.cam.y - 40) f.bits.splice(i, 1); continue; } const dx = mx - q.x, dy = my - q.y, d = Math.hypot(dx, dy) || 1, v = q.v || (q.big ? 120 + 1500 * q.t * q.t : 60 + 900 * q.t * q.t); q.ux = dx / d; q.uy = dy / d; q.x += q.ux * v * dt; q.y += q.uy * v * dt - (q.c && q.t < 0.4 ? 90 * dt : 0); if (q.c) q.a += dt * (q.r || 3); q.k = cl(d / 420, 0.12, 1); if (d < 60 || q.t > 6) f.bits.splice(i, 1); }
     // the wave over the deck, from the bow to the stern
-    if (f.spl && (f.spl += dt) > 2.8) f.spl = 0; const w = f.wave; if (w && w.t < 0) w.t += dt; else if (w) { w.t += dt; w.x -= 210 * dt; if ((w.s = (w.s || 0) - dt) <= 0) { w.s = 0.18; hv('suckLow', 0, 0.5); FX.debris(SH.X(w.x), SH.Y(278), ['#b8ece4', '#4ca8a8', '#e8ffff'], 5); } const y = sy(), top = 280 - 58; if (!w.hit && !P.dead && Math.abs(sx() - w.x) < 14 && y > top && y < 290 && !below()) { w.hit = true; if (SH.S.climb == null) { P.hurt(Math.max(4, Math.round(P.maxHp() * 0.15)), -1, 'whale'); P.vx = -520; P.vy = -230; } } if (w.x < 20) f.wave = null; } }
+    if (f.spl && (f.spl += dt) > 2.8) f.spl = 0; const w = f.wave; if (w && w.t < 0) w.t += dt; else if (w) { w.t += dt; w.x -= 210 * dt; if ((w.s = (w.s || 0) - dt) <= 0) { w.s = 0.18; hv('suckLow', 0, 0.5); FX.debris(SH.X(w.x), SH.Y(278), ['#b8ece4', '#4ca8a8', '#e8ffff'], 5); } const y = sy(), top = 280 - (A.WAVE || 58); if (!w.hit && !P.dead && Math.abs(sx() - w.x) < 14 && y > top && y < 290 && !below()) { w.hit = true; if (SH.S.climb == null) { P.hurt(Math.max(4, Math.round(P.maxHp() * 0.15)), -1, 'whale'); P.vx = -520; P.vy = -230; } } if (w.x < 20) f.wave = null; } }
 
   // over the ship: its shadow, the streaks, what is sucked in, the wave, the blood
   W4.over = (g, cx, cy, vw, vh) => { const f = F; if (!f) return; const Q = W4.Q;
