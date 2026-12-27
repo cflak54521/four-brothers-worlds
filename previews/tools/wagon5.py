@@ -228,8 +228,6 @@ def back():
         if DK+13<y<DK+17: return ('rust',.2 if X%12<6 else -.9)
         return ('dwood',.6+brd(x,y))
     s.flat(hull,(OX,DK,OX+LN,312),zz,'dwood'); s.tube([(68,306),(120,310),(226,311),(330,310),(384,305)],[2.4,3,3,3,2.4],zz-1,'dwood',lambda u,L:.3)
-    fin(s,[(62,284),(42,260),(22,242),(29,262),(17,269),(28,282),(19,297),(31,299),(27,318),(46,308),(62,298)],(66,290),zz-3); pole(s,[(64,289),(44,270),(23,244)],[2.4,1.8,1],zz+1,.9); pole(s,[(64,292),(44,298),(28,316)],[2.4,1.8,1],zz+1,.9)
-    fin(s,[(262,298),(290,302),(273,326),(263,345),(254,337),(242,349),(240,333),(228,335),(241,315)],(272,294),zz+17); pole(s,[(274,298),(262,318),(244,345)],[2.8,2,1],zz+20,.9); pole(s,[(280,300),(272,316),(264,341)],[2.6,1.8,1],zz+20,.9)
     # ---- the room from inside: a dark wall of upright boards behind you, beams, shelves, the box
     def inner(x,y):
         if y<RF+5 or y>DK-1: return None
@@ -256,7 +254,7 @@ def back():
         return ('rust' if nz(N7,x,y)>.66 else 'iron',-1.3)
     s.rect(*b,zz-12,'iron',box); chain(s,[(230,279),(246,252),(260,259),(274,246),(290,279)],zz-6); chain(s,[(234,242),(250,266),(260,259),(278,270),(288,242)],zz-6); s.rect(256,255,264,264,zz-3,'gold',lambda x,y:-5 if abs(x-260)<1.2 and 257<y<262 else -.4)
     # ---- the roof you stand on: thin and light, beams below it
-    s.flat(lambda x,y:(('wood',1.4+(-1.6 if x%21==0 else 0)) if y<RF+1.6 else ('dwood',-1.2 if y<RF+3 else (1. if x%14<4 else -2.2))) if R0-6<=x<=R1+6 else None,(R0-6,RF,R1+6,RF+5),zz+4,'dwood')
+    s.flat(lambda x,y:(('wood',1.4+(-1.6 if x%21==0 else 0)) if y<RF+1.6 else ('dwood',-1.2 if y<RF+3 else (1. if x%14<4 else -2.2))) if R0-6<=x<=R1+15 else None,(R0-6,RF,R1+15,RF+5),zz+4,'dwood')
     for i,x in enumerate(range(R0-2,R1+6,15)):
         if i in (3,7): continue
         t=rg.normal(0,1.2); pole(s,[(x,RF),(x+t,RF-11)],[1.3,1.1],zz-8,-.4); s.k+=1; s.ball(x+t,RF-12,zz-8,1.7,'copper',-.4)
@@ -268,12 +266,7 @@ def back():
     y=RF-3
     while y>158: s.tube([(284.6,y),(291.4,y)],[1.05]*2,zz-5,'bone',lambda u,L:.4); y-=6
     s.tube([(288,RF),(288,158)],[.9]*2,zz-5,'bone',lambda u,L:.4+(-1 if int(L/2)%3==0 else 0))
-    pole(s,[(68,DK),(66,226),(69,176)],[2.4,2,1.4],zz-9,.6); pole(s,[(69,186),(46,195),(37,199)],[1.9,1.7,1.4],zz-8,.6); pole(s,[(67,206),(48,195)],[1.2,1.2],zz-9,.2); s.tube([(38,200),(38,222)],[.6]*2,zz-8,'rope'); s.tube([(38,222),(40,227),(37,229),(35,226)],[.9]*4,zz-7,'iron',lambda u,L:1.)
-    ln=lambda u:(69+219*u,178-20*u+34*u*(1-u)*1.3); s.tube([ln(i/12) for i in range(13)],[.6]*13,zz-10,'rope')
-    for i in range(1,17):
-        u=i/17; x,y=ln(u); m=('cloth','teal','bone','rust')[i%4]
-        if i in (4,9,14): lantern(s,x,y+7,zz-9)
-        else: s.poly([(x-3.6,y),(x+3.6,y),(x+.6,y+8.5)],zz-11,m,lambda X,Y:-1.)
+    pole(s,[(68,DK),(66,226),(69,176)],[2.4,2,1.4],zz-9,.6); pole(s,[(69,186),(46,195),(37,199)],[1.9,1.7,1.4],zz-8,.6); pole(s,[(67,206),(48,195)],[1.2,1.2],zz-9,.2); pass
     # ---- the back deck: crates to stand on, a net, a barrel. The front deck: the bell, the driver's seat under a little roof
     crate(s,72,DK-10.67,18,11,zz-2); crate(s,75,DK-21.33,12,11,zz-3)
     for i in range(3): s.tube([(71+i*6,DK-1),(76+i*3,DK-21)],[.5]*2,zz+1,'rope',lambda u,L:-.4)
@@ -282,12 +275,9 @@ def back():
     s.poly([(350,DK),(350,267),(368,266),(373,276),(372,DK)],zz-9,'dwood',lambda x,y:-1.3 if x%5==0 else .2); s.poly([(345,DK),(340,249),(345,248),(351,267),(353,DK)],zz-10,'dwood',lambda x,y:.6 if (y//4)%2 else -.5)
     for x in (341,384): pole(s,[(x,DK),(x+1,222)],[1.6,1.4],zz-12,.0)
     s.poly([(332,226),(340,214),(385,213),(395,226),(390,230),(383,226),(376,230),(368,226),(361,230),(353,226),(346,230),(339,226)],zz-11,'cloth',lambda x,y:('teal',-.2) if x//8%2 else ('bone',-1.6))
-    s.tube([(391,228),(391,235)],[.6]*2,zz-3,'iron'); lantern(s,391,239,zz-3); ropeladder(s,307,RF,DK,zz+6)
-    # ---- what hangs below: pots, a net, a cage with something that glows
-    for (x,l,m,r) in ((88,7,'iron',3.4),(116,10,'rust',2.8),(142,7,'copper',3.2),(166,11,'iron',2.6),(196,8,'gold',2.4),(300,9,'copper',3),(336,8,'iron',3)): s.tube([(x,307),(x,309+l)],[.6]*2,zz+8,'rope'); s.k+=1; s.ball(x,311+l,zz+9,r,m,-.3); s.ball(x-.6,310.2+l,zz+11,r*.45,m,.9)
-    s.tube([(362,304),(362,314)],[.7]*2,zz+8,'iron'); s.rect(354,314,370,330,zz+6,'iron',lambda X,Y:.6 if (X-354)%4==0 or Y<316 or Y>328 else ('iron',-4)); s.k+=1; s.ball(362,325,zz+8,3.4,'glass',0.)
+    ropeladder(s,307,RF,DK,zz+6)
     # ---- overgrown
-    for (x,y,a,l,r2) in ((58,278,-2.2,8,2),(393,277,-.9,9,2.1),(300,279,-1.5,5,1.5),(124,279,-1.7,6,1.6),(122,226,-2.0,8,1.9),(306,226,-1.1,7,1.8)): coral(s,x,y,zz-13,a,l,r2,4,rg,'coral' if rg.random()<.6 else 'bone')
+    for (x,y,a,l,r2) in ((58,278,-2.2,8,2),(393,277,-.9,9,2.1),(300,279,-1.5,5,1.5),(124,279,-1.7,6,1.6),(122,226,-2.0,8,1.9),(314,226,-1.0,7,1.8)): coral(s,x,y,zz-13,a,l,r2,4,rg,'coral' if rg.random()<.6 else 'bone')
     for i in range(34): x=rg.uniform(62,390); weed(s,x,rg.uniform(299,307),rg.uniform(8,24),zz+7,rg,-3-rg.uniform(0,6))
     barn(s,[(x,rg.uniform(290,304)) for x in rg.uniform(64,388,44)],zz+3,rg)
     for (x,y) in ((80,291),(182,297),(352,292)): anem(s,x,y,zz+14,2.8)
@@ -324,6 +314,17 @@ def small(w,h,f): s=S(); f(s); return rgba(s).crop((0,0,w,h))
 def things():
     r={}
     r['mount']=small(24,16,lambda s:(s.rect(3,4,20,8,10,'dwood',lambda x,y:1.4 if y<5 else .2),[(setattr(s,'k',s.k+1),s.ball(x,11,12,3.8,'dwood',.6),s.ball(x,11,16,1.3,'iron',1.2)) for x in (6,17)]))
+    zz=40
+    def finA(s):
+        fin(s,[(62,284),(42,260),(22,242),(29,262),(17,269),(28,282),(19,297),(31,299),(27,318),(46,308),(62,298)],(66,290),zz-3); pole(s,[(64,289),(44,270),(23,244)],[2.4,1.8,1],zz+1,.9); pole(s,[(64,292),(44,298),(28,316)],[2.4,1.8,1],zz+1,.9)
+    def finB(s):
+        fin(s,[(262,298),(290,302),(273,326),(263,345),(254,337),(242,349),(240,333),(228,335),(241,315)],(272,294),zz+17); pole(s,[(274,298),(262,318),(244,345)],[2.8,2,1],zz+20,.9); pole(s,[(280,300),(272,316),(264,341)],[2.6,1.8,1],zz+20,.9)
+    def at(f,x0,y0,x1,y1): q=S(); f(q); return rgba(q).crop((x0,y0,x1,y1))
+    r['finA']=at(finA,14,236,76,326); r['finB']=at(finB,220,288,300,354)
+    r['lantern']=small(10,16,lambda s:(s.tube([(5,0),(5,5)],[.6]*2,5,'iron'),lantern(s,5,9,8)))
+    r['cage']=small(20,30,lambda s:(s.tube([(10,0),(10,9)],[.7]*2,8,'iron'),s.rect(2,9,18,26,6,'iron',lambda X,Y:.6 if (X-2)%4==0 or Y<11 or Y>24 else ('iron',-4)),setattr(s,'k',9),s.ball(10,20,8,3.4,'glass',0.)))
+    r['pots']=small(80,10,lambda s:[(setattr(s,'k',s.k+1),s.ball(5+i*10,5,5,r0,m,-.3),s.ball(4.4+i*10,4.2,9,r0*.45,m,.9)) for i,(m,r0) in enumerate((('iron',3.4),('rust',2.8),('copper',3.2),('iron',2.6),('gold',2.4),('copper',3),('iron',3)))])
+    r['keg']=small(18,18,lambda s:(disc(s,9,9,7.6,5,'dwood',.6,False),[s.tube([(9-6.4*math.cos(q),9-6.4*math.sin(q)),(9+6.4*math.cos(q),9+6.4*math.sin(q))],[.6]*2,7,'dwood',lambda u,L:-1.4) for q in (.2,1.25,2.3)],[s.ball(9+6.9*math.cos(q/40*math.tau),9+6.9*math.sin(q/40*math.tau),7,1.1,'iron',.6) for q in range(40)],disc(s,9,9,2,8,'iron',.8,False)))
     def bar(s,m): s.tube([(3,8),(12,8),(29,8)],[6,5.4,4],10,m,lambda u,L:-.4+(1.5 if L%9<1.8 else 0)); s.tube([(28,8),(30,8)],[5,5],11,'rust'); s.k+=1; s.ball(2,8,10,2.4,m,.6)
     r['barrel0']=small(32,16,lambda s:bar(s,'iron')); r['barrel1']=small(32,16,lambda s:bar(s,'copper'))
     r['ball']=small(16,16,lambda s:(setattr(s,'k',1),s.ball(8,8,5,6.2,'iron',-.2)))
