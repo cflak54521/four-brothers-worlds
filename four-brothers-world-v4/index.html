@@ -5749,7 +5749,7 @@ window.RW = window.RW || {};
   };
   WD.idx = (x, y) => y * WD.W + x;
   WD.inb = (x, y) => x >= 0 && y >= 0 && x < WD.W && y < WD.H;
-  WD.get = (x, y) => (WD.inb(x, y) ? WD.fg[y * WD.W + x] : RW.T.bedrock);
+  WD.get = (x, y) => (x >= 0 && y >= 0 && x < WD.W && y < WD.H ? WD.fg[y * WD.W + x] : RW.T.bedrock);   // (this site, 12-26: lag) asked thousands of times a frame
   WD.getBg = (x, y) => (WD.inb(x, y) ? WD.bg[y * WD.W + x] : 0);
   WD.tile = (x, y) => RW.TILES[WD.get(x, y)];
   WD.solid = (x, y) => !!RW.TILES[WD.get(x, y)].solid;
@@ -5887,7 +5887,7 @@ window.RW = window.RW || {};
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = x0 + i, y = y0 + j, k = j * w + i;
       let r = 0, g = 0, b = 0, d = 0.88;
-      if (!WD.inb(x, y)) { L.r[k] = L.g[k] = L.b[k] = 0; L.dec[k] = 0.5; continue; }
+      if (x < 0 || y < 0 || x >= WD.W || y >= WD.H) { L.r[k] = L.g[k] = L.b[k] = 0; L.dec[k] = 0.5; continue; }
       const t = WD.fg[y * WD.W + x]; const tt = TL[t];
       if (tt.solid) d = 0.5; else if (t === T.water) d = 0.84; else d = 0.88;
       if (y < WD.skyTop[x]) {
@@ -11265,7 +11265,7 @@ window.RW = window.RW || {};
 <script src="v3s52.js?v=08aced12b5"></script>
 <script src="v3s53.js?v=a9adbb314e"></script>
 <script src="v3s54.js?v=90ef86743a"></script>
-<script src="v3s55.js?v=8cc8b6e222"></script>
+<script src="v3s55.js?v=ae97e64729"></script>
 <script src="v3s56.js?v=5cb91ebf9c"></script>
 <script src="v3s57.js?v=06e0ce80a7"></script>
 <script src="v3s58.js?v=ee0daf077e"></script>
@@ -11279,7 +11279,7 @@ window.RW = window.RW || {};
 <script src="v4bag.js?v=05f763a460"></script>
 <script src="v4craft.js?v=18abc649c0"></script>
 <script src="v4menus.js?v=6b8ba44b46"></script>
-<script src="v4hud.js?v=341ab8a7bd"></script>
+<script src="v4hud.js?v=82189d2891"></script>
 <script src="v4opts.js?v=7edfe3aa99"></script>
 <script src="v4worlds.js?v=0ef4689e8a"></script>
 <script src="v4armour.js?v=08fc4151f4"></script>
@@ -11317,7 +11317,7 @@ window.RW = window.RW || {};
 <script src="v4chest.js?v=f4b3b46a32"></script><!-- (this site) chests open under the bag, like Terraria -->
 <script src="v4minis.js?v=e64f9eee4d"></script>
 <script src="v4forges.js?v=4a0c7bd0d8"></script>
-<script src="v4mood.js?v=1eb35c668c"></script>
+<script src="v4mood.js?v=c1a8e438f8"></script>
 <script src="v4altarart.js?v=9543fe228a"></script><!-- (this site) the secret altar room, painted -->
 <script src="v4altarscenes.js?v=ef902b87f9"></script><!-- (this site) the scenes of the altar's parts going in -->
 <script src="v4altar.js?v=fe569050d9"></script><!-- (this site) the secret altar room: the cracked wall, the fall, the statues -->
@@ -11330,16 +11330,16 @@ window.RW = window.RW || {};
 <script src="v4cavebio.js?v=f8c92320f7"></script><!-- (this site) biomes feel like caves: light shafts, mist, drips, front stalactites (pictures and sounds only) -->
 <script src="v4pocket.js?v=2f39208a9e"></script><!-- (this site) the rune forges and the Stalagmere hall --><!-- after every file whose blocks are live already: block numbers must never shift -->
 <script src="v4whaletail.js?v=a3945527c1"></script><!-- (this site) the shape of the whale's tail -->
-<script src="v4whalecity.js?v=942c67effc"></script><!-- (this site) the whale with the whole city on its back -->
+<script src="v4whalecity.js?v=656b5207c9"></script><!-- (this site) the whale with the whole city on its back -->
 <script src="v4knight.js?v=2e611d4936"></script><!-- (this site) the huge drowned knight of the bell -->
 <script src="v4rising.js?v=0870465b91"></script><!-- (this site) the whale rises with the city on its back -->
 <script src="v4stomach.js?v=fc8d7a83e5"></script><!-- (this site) inside the whale: acid, sharks and its massive heart -->
 <script src="v4shipart.js?v=269c0c8335"></script><!-- (this site) the war machine: its pictures -->
-<script src="v4ship.js?v=b926a7dac2"></script><!-- (this site) the war machine you sail on: decks, ladders, cannons, drill, gong -->
-<script src="v4shipwhale.js?v=79355e200b"></script><!-- (this site) the Livyatan beside the ship: it swims, rams, breaks holes; repairs with boards -->
+<script src="v4ship.js?v=8cd8e37bef"></script><!-- (this site) the war machine you sail on: decks, ladders, cannons, drill, gong -->
+<script src="v4shipwhale.js?v=5d7e2cf74a"></script><!-- (this site) the Livyatan beside the ship: it swims, rams, breaks holes; repairs with boards -->
 <script src="v4climb.js?v=909ca9995c"></script><!-- (this site) over to the whale: harpoon rope, climbing on its skin, the four weak places -->
 <script src="v4whaleacts.js?v=31be4e33da"></script><!-- (this site) the Livyatan sucks you in, bites pieces off the ship, slaps with its tail -->
-<script src="v4whalecanyon.js?v=203821c71e"></script><!-- (this site) the giant canyon: steer the ship between the rocks -->
+<script src="v4whalecanyon.js?v=5bf7f0b486"></script><!-- (this site) the giant canyon: steer the ship between the rocks -->
 <script src="v4harbor.js?v=c1a146b21c"></script><!-- (this site) the ruined harbor: ropes and chains to cut, setting off, the whale wakes -->
 <script src="v4cityfight.js?v=51f4b7da20"></script><!-- (this site) the fight on the whale's back -->
 <script src="v4caves.js?v=9cb63e0fa5"></script><!-- (this site) the five forests inside real caves (new worlds); adds blocks, so after every other file that does -->
@@ -11584,12 +11584,12 @@ window.RW = window.RW || {};
       if (Math.random() < 0.6) RW.fx.spawn({ x: x + RW.rand(-12, 12), y: f.y1 * TS - 2, vy: RW.rand(-40, -10), vx: RW.rand(-30, 30), life: 0.6, color: '#e8faff', add: true, kind: 'glow', grav: 60 });
     });
     // falling water where water hangs over air (vents, tube drains)
-    const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS);
-    for (let y = ty0; y < ty0 + v.h / TS + 1; y++) for (let x = tx0; x < tx0 + v.w / TS + 1; x++) {
+    const tx0 = Math.floor(cam.x / TS), ty0 = Math.floor(cam.y / TS), seaOnly = !!(RW.v4sealed && RW.v4sealed());   // (this site) nothing of this on the trial's ship
+    if (!seaOnly) for (let y = ty0; y < ty0 + v.h / TS + 1; y++) for (let x = tx0; x < tx0 + v.w / TS + 1; x++) {
       if (W.get(x, y) === RW.T.water && W.get(x, y + 1) === RW.T.air && Math.random() < 0.35) RW.fx.spawn({ x: x * TS + Math.random() * 16, y: (y + 1) * TS, vy: 60, grav: 400, life: 0.9, color: '#7ab8d8', solid: true, size: 1 });
     }
     // campfires & altars
-    for (let y = ty0; y < ty0 + v.h / TS + 1; y++) for (let x = tx0; x < tx0 + v.w / TS + 1; x++) {
+    if (!seaOnly) for (let y = ty0; y < ty0 + v.h / TS + 1; y++) for (let x = tx0; x < tx0 + v.w / TS + 1; x++) {
       const t = W.get(x, y);
       if (t === RW.T.torchwall) { if (Math.random() < 0.12) RW.fx.spawn({ x: x * TS + 8 + RW.rand(-1, 1), y: y * TS + 2, vy: -RW.rand(15, 30), vx: RW.rand(-5, 5), life: 0.6, color: RW.pick(['#ff8a2a', '#ffe08a']), add: true, kind: 'ember' }); if (Math.random() < 0.5) RW.fx.spawn({ x: x * TS + 8 + RW.rand(-0.5, 0.5), y: y * TS + 2, life: 0.06, color: '#ffd27a', add: true, kind: 'glow', grav: 0, drag: 1 }); }
       if (t === RW.T.campfire && Math.random() < 0.3) RW.fx.spawn({ x: x * TS + 8 + RW.rand(-3, 3), y: y * TS + 6, vy: -RW.rand(20, 50), vx: RW.rand(-8, 8), life: 0.9, color: RW.pick(['#ff8a2a', '#ffe08a']), add: true, kind: 'ember' });
