@@ -92,7 +92,7 @@
   function step(dt) {
     S.counter = Math.max(0, S.counter - dt); S.combo = Math.max(0, S.combo - dt); S.earsCd -= dt; S.rest = Math.max(0, (S.rest || 0) - dt); S.red = Math.max(0, S.red - dt * 0.7); S.t += dt; const u = S.t / S.d;
     if (S.act === 'swing') { const c = S.cur, big = c[5], a = big ? 0.42 : 0.26, b = a + (big ? 0.16 : 0.3); if (KIND(held()) !== S.kind) { S.act = null; P.swingT = 0; return; }
-      if (u >= a && u < b) { const v = c[4] / ((b - a) * S.d) * 2.2; shove(Math.cos(S.aim) * v, 0, dt); if (!S.struck) { S.struck = true; if (big) { hv('whooshLow', 0, 0.7); if (S.kind === 'hammer' || S.kind === 'great') S.slam = S.d * (b - a); } } }
+      if (u >= a && u < b) { const v = c[4] / ((b - a) * S.d) * 1.2; shove(Math.cos(S.aim) * v, 0, dt); if (!S.struck) { S.struck = true; if (big) { hv('whooshLow', 0, 0.7); if (S.kind === 'hammer' || S.kind === 'great') S.slam = S.d * (b - a); } } }
       if (S.slam > 0 && (S.slam -= dt) <= 0 && P.ground) { FX.shake(S.lvl > 1 ? 7 : 3, 0.2); hv('thud', 0, 0.8 + 0.4 * S.lvl); for (let i = 0; i < 6 + 5 * S.lvl; i++) FX.debris(pcx() + P.face * (K[S.kind].reach - 6) + R(-14, 14), P.y + P.h - 2, ['#8a8478', '#5a544c', '#b0a898'], 2); }
       P.swingDur = S.d; P.swingT = Math.max(0.001, S.d * (1 - ease(Math.min(1, u), big))) + dt; if (u >= 1) { S.act = null; P.swingT = 0; S.combo = 0.55; S.trail.length = 0; const k = mine(); if (k && S.q) { S.q = false; if (I.act('attack') && !lock.has('x')) S.press = 0.05; else swing(k); } } }
     else if (S.act === 'charge') { const D = K[S.kind]; S.aim = aimAt(); P.face = Math.cos(S.aim) < 0 ? -1 : 1; if (KIND(held()) !== S.kind) { S.act = null; return; }
@@ -124,7 +124,7 @@
   { const b = P.moveMul; P.moveMul = function () { const m = b ? b.apply(this, arguments) : 1; if (!F.on || !S.act) return m; return m * (S.act === 'swing' ? K[S.kind].move : S.act === 'charge' ? (S.kind === 'twin' ? 0.8 : 0.3) : S.act === 'block' ? 0.35 : S.act === 'drink' ? 0.12 : S.act === 'draw' ? 0.4 : 0); }; }
   const acting = () => F.on && (S.act === 'swing' || (S.act === 'charge' && S.kind === 'twin'));
   { const b = P.dmgMul; P.dmgMul = function () { let v = b.apply(this, arguments); if (acting()) v *= S.mul; if (F.on && S.shot) v *= S.shot; if (F.on && S.counter > 0 && acting()) v *= 2; return v; }; }
-  { const b = P.swingBox; P.swingBox = function () { if (!acting()) return b.apply(this, arguments); const D = K[S.kind], h = P.held(), s = P.scale ? P.scale() : 1, r = Math.max(D.reach, (h && h.reach) || 0) * s * (S.lvl ? 1.2 : 1), tall = D.thrust ? 22 : r * 1.5, x = pcx() + Math.cos(S.aim) * r * 0.55, y = pcy() + Math.sin(S.aim) * r * 0.55; return { x: x - r * 0.62, y: y - tall / 2, w: r * 1.24, h: tall }; }; }
+  { const b = P.swingBox; P.swingBox = function () { if (!acting()) return b.apply(this, arguments); const D = K[S.kind], h = P.held(), s = P.scale ? P.scale() : 1, r = Math.max(D.reach, (h && h.reach) || 0) * s * (S.lvl ? 1.2 : 1), tall = D.thrust ? 22 : r * 1.5, x = pcx() + Math.cos(S.aim) * r * 0.55, y = pcy() + Math.sin(S.aim) * r * 0.55; const back = 12; return { x: x - r * 0.62 - (Math.cos(S.aim) > 0 ? back : 0), y: y - tall / 2, w: r * 1.24 + back, h: tall }; }; }
   { const b = P.startSwing; P.startSwing = function () { if (F.on && S.act) return; return b.apply(this, arguments); }; }
 
   // ---- when you hit something
