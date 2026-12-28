@@ -152,6 +152,9 @@
   { const b = FX.drawOver; FX.drawOver = function (g, cam) { if (IN) { g.save(); try { g.imageSmoothingEnabled = false; room(g, cam); } catch (e) { if (!IN.err) { IN.err = e; console.error(e); } } g.restore(); cam = arguments[1] = IN.cam || cam; } const d = WD.def, ra = RW.v3ringAt; let r; if (IN) { WD.def = Object.create(d, { id: { value: 'v4town' } }); if (ra) RW.v3ringAt = () => null; } try { r = b.apply(this, arguments); } finally { if (WD.def !== d) { WD.def = d; if (ra) RW.v3ringAt = ra; } } if (fade > 0.01) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, fade); g.fillStyle = '#040205'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } return r; }; }
   // the mouse points into the town as it is drawn, not as the game's own camera stands
   { const b = RW.mouseWorld; RW.mouseWorld = function () { const m = b.apply(this, arguments); if (IN && IN.cam) { m.x += IN.cam.x - RW.cam.x; m.y += IN.cam.y - RW.cam.y; } return m; }; }
+  // every way to somewhere else in the caves goes out of the town first (F9, the altar, the trial, the forges' halls)
+  const out = (o, k) => { if (!o || typeof o[k] !== 'function') return; const b = o[k]; o[k] = function () { if (IN) leave(); return b.apply(this, arguments); }; };
+  out(RW.v4trial, 'enter'); out(RW.v4altar, 'enter'); out(RW.v4altar, 'put'); out(RW.v4altar, 'find'); out(RW.v4pocket, 'enter'); (function late() { if (!RW.v3test || !RW.v3test.goTo) { setTimeout(late, 200); return; } out(RW.v3test, 'goTo'); })();
   RW.v4townStart = true;   // new heroes start in the town
   RW.v4town = { enter, leave, inside: () => !!IN, get IN() { return IN; }, Q, QUESTS, BY, fill, station, openBoard, shut, tear, go, use, pip, HOUSES, FOLK };
 })(window.RW = window.RW || {});
