@@ -43,7 +43,7 @@ def rat(g,X,Y,k,p,kind):   # kind: 0 small, 1 Mother Tooth
     for i,q in enumerate(T): s.k+=1; c=f(q); r=(5.6-3.9*i/(n-1)) if not mo else (4.8-2.4*i/(n-1)+(1.9 if i>n-4 else 0)); s.ball(c[0],c[1],10,max(.9,r*k),'rock',-.35+.3*(i%2),.94)
     # legs with a real knee: from the hip/shoulder to the foot, always as long as they are
     def leg(ax,ay,foot,z,back,far):
-        tx,ty=X+foot[0]*k,Y-foot[1]*k-1.5*k; l1,l2=((12.5,13.5) if not mo else (19,21)) if back else ((11.5,12.5) if not mo else (18,20)); l1*=k; l2*=k; dx,dy=tx-ax,ty-ay; d=min(math.hypot(dx,dy),(l1+l2)*.995); d=max(d,abs(l1-l2)+.5); a0=math.atan2(dy,dx); c=(l1*l1+d*d-l2*l2)/(2*l1*d); b=math.acos(max(-1,min(1,c))); a1=a0-b if back else a0+b; kx,ky=ax+math.cos(a1)*l1,ay+math.sin(a1)*l1; ex,ey=ax+math.cos(a0)*d,ay+math.sin(a0)*d; t=-1.0 if far else -.12; w=(6.8,4.2,2.6) if not mo else (5.6,2.6,1.9)
+        tx,ty=X+foot[0]*k,Y-foot[1]*k-1.5*k; l1,l2=((12.5,13.5) if not mo else (19,21)) if back else ((11.5,12.5) if not mo else (18,20)); l1*=k; l2*=k; dx,dy=tx-ax,ty-ay; d=min(math.hypot(dx,dy),(l1+l2)*.995); d=max(d,abs(l1-l2)+.5); a0=math.atan2(dy,dx); c=(l1*l1+d*d-l2*l2)/(2*l1*d); b=math.acos(max(-1,min(1,c))); a1=a0-b if back else a0+b; kx,ky=ax+math.cos(a1)*l1,ay+math.sin(a1)*l1; ex,ey=ax+math.cos(a0)*d,ay+math.sin(a0)*d; t=(-1.0 if far else -.12)+(0 if mo else .35); w=(6.8,4.2,2.6) if not mo else (5.6,2.6,1.9)
         s.tube([(ax,ay),(kx,ky)],[w[0]*k,w[1]*k],z,'rock',lambda u,L:t); s.tube([(kx,ky),(ex,ey)],[w[1]*k,w[2]*k],z+1,'rock',lambda u,L:t); 
         if mo: s.k+=1; s.ball(kx,ky,z+3,3.6*k,'rock',t+.25)
         s.k+=1; s.ball(ex+1.8*k,ey,z+4,max(1.1,2.6*k),'rock',t+.1,.6)
@@ -51,9 +51,9 @@ def rat(g,X,Y,k,p,kind):   # kind: 0 small, 1 Mother Tooth
     L=p['legs']; leg(hip[0]+3*k,hip[1]+3*k,L[1],-14,True,True); leg(sho[0]+4*k,sho[1]+4*k,L[3],-12,False,True)
     # body
     if not mo:
-        s.tube([hip,mid,sho],[q*k for q in R],20,'rock',lambda u,L:-.2+.12*math.sin(u*9),step=.7); s.tube([sho,((sho[0]+hd[0])/2,(sho[1]+hd[1])/2+1*k),hd],[11.4*k,9.6*k,8.2*k],22,'rock',lambda u,L:-.1,step=.7); s.k+=1; [s.ball(hip[0]+(sho[0]-hip[0])*u,(hip[1]*(1-u)+sho[1]*u)-13*k,30,2.8*k,'kelp',.2,.6) for u in (.15,.42,.7)]
+        s.tube([hip,mid,sho],[q*k for q in R],20,'rock',lambda u,L:.3+.12*math.sin(u*9),step=.7); s.tube([sho,((sho[0]+hd[0])/2,(sho[1]+hd[1])/2+1*k),hd],[11.4*k,9.6*k,8.2*k],22,'rock',lambda u,L:.35,step=.7); s.k+=1; [s.ball(hip[0]+(sho[0]-hip[0])*u,(hip[1]*(1-u)+sho[1]*u)-13*k,30,2.8*k,'kelp',.2,.6) for u in (.15,.42,.7)]
     else:
-        s.tube([hip,mid,sho],[q*k for q in R],20,'rock',lambda u,L:-.75,step=.8)
+        s.tube([hip,mid,sho],[q*k for q in R],20,'rock',lambda u,L:-.6,step=.8)
         # the spine stands out, the ribs show
         for i in range(12):
             u=i/11; a=(1-u)**2*hip[0]+2*u*(1-u)*mid[0]+u*u*sho[0]; b=(1-u)**2*hip[1]+2*u*(1-u)*mid[1]+u*u*sho[1]-(8.4+2*math.sin(u*3.14))*k; s.k+=1; s.poly([(a-3.4*k,b+4*k),(a+3*k,b+4*k),(a-1.6*k,b-(4+2.4*((i*5)%3))*k)],46,'rock',lambda q,w:.35)
@@ -70,12 +70,12 @@ def rat(g,X,Y,k,p,kind):   # kind: 0 small, 1 Mother Tooth
     # the head
     a=p['ha']; ca,sa=math.cos(a),math.sin(a); tn=1-p['turn']; m=p['m']; H=lambda u,v:(hd[0]+(u*tn*ca-v*sa)*k,hd[1]+(u*tn*sa+v*ca)*k); ea=p['ear']
     if not mo:
-        q=H(-5,-8+ea*2); s.k+=1; s.ball(q[0]+2*k,q[1],30,4.6*k,'rock',-.9); s.tube([H(-2,0),H(8,1),H(17,3)],[8.8*k,7*k,3.2*k],36,'rock',lambda u,L:.05,step=.6)
+        q=H(-5,-8+ea*2); s.k+=1; s.ball(q[0]+2*k,q[1],30,4.6*k,'rock',-.9); s.tube([H(-2,0),H(8,1),H(17,3)],[8.8*k,7*k,3.2*k],36,'rock',lambda u,L:.6,step=.6)
         if m>.05: s.tube([H(2,5+m*4),H(9,7+m*6),H(14,6+m*7)],[3.4*k,2.8*k,1.8*k],34,'rock',lambda u,L:-.7); s.poly([H(4,4),H(16,4),H(13,6+m*6),H(6,6+m*4)],43,'cloth',lambda q,w:-1.8)
         [s.poly([H(12+q*2.6,4),H(14.4+q*2.6,4),H(13+q*2.6,10.5+q*.8)],50+q,'bone',lambda q,w:.5) for q in range(2)]; q=H(-7,-7.6+ea*3); s.k+=1; s.ball(q[0],q[1],44,5.2*k*(1-.25*abs(ea)),'rock',.2); s.k+=1; s.ball(q[0]+.6*k,q[1]+.6*k,47,2.9*k,'coral',-1.3); q=H(18.6,1); s.k+=1; s.ball(q[0],q[1],48,max(1.,2.1*k),'coral',-.7)
     else:
         # a long skull of stone. The cheek is broken away: behind it the teeth go on
-        q=H(-5,-9+ea*3); s.k+=1; s.ball(q[0]+3*k,q[1]-1*k,30,4.6*k,'rock',-1.); s.tube([H(-3,0),H(6,-1.4),H(17,1),H(28,3.4)],[8.4*k,7.6*k,5*k,2.6*k],38,'rock',lambda u,L:-.05,step=.6)
+        q=H(-5,-9+ea*3); s.k+=1; s.ball(q[0]+3*k,q[1]-1*k,30,4.6*k,'rock',-1.); s.tube([H(-3,0),H(6,-1.4),H(17,1),H(28,3.4)],[8.4*k,7.6*k,5*k,2.6*k],38,'rock',lambda u,L:.4,step=.6)
         J=lambda u,v:H(u,v+m*(4+u*.36)); s.tube([J(-1,6),J(9,8.4),J(18,8),J(25,6.6)],[3.4*k,3*k,2.3*k,1.3*k],36,'rock',lambda u,L:-.45,step=.6)
         s.poly([H(1,3),H(24,4),J(23,6),J(12,7.4),J(2,6)],56,'dwood',lambda q,w:-3)   # the hole
         for i in range(8): u=3+i*2.6; l=3.1+1.5*((i*3)%4==1); s.poly([H(u-1.,2.6),H(u+1.1,2.6),H(u+.1,2.6+l)],58,'bone',lambda q,w:-.1); w=J(u+1.2,7.6); s.poly([(w[0]-1.*k,w[1]+.4*k),(w[0]+1.*k,w[1]+.4*k),(w[0]+.1*k,w[1]-(2.6+(i%3==0)*1.4)*k)],59,'bone',lambda q,w:-.45)
