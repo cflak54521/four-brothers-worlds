@@ -45,7 +45,7 @@
   const held = () => { const h = P.held && P.held(); return h ? h.id : null; }, mine = () => (P.species === 'rock' && F.on ? KIND(held()) : null);
 
   // ---------------- the big monsters and how they feel ----------------
-  const NAMES = new Set(), CO = new WeakMap(), isBig = (e) => !!e && !e.dead && (e.isRingBoss || /^v3b_/.test(e.sp || '')) && !e.v4trial, ctr = (e) => E.center ? E.center(e) : { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+  const NAMES = new Set(), CO = new WeakMap(), isBig = (e) => !!e && !e.dead && (e.isRingBoss || e.v4big || /^v3b_/.test(e.sp || '')) && !e.v4trial, ctr = (e) => E.center ? E.center(e) : { x: e.x + e.w / 2, y: e.y + e.h / 2 };
   let BIG = null, fightT = 0; const far = (e) => { const c = ctr(e); return Math.hypot(c.x - pcx(), c.y - pcy()); };
   function cond(e) { let c = CO.get(e); if (!c) { c = { fl: 0, n: 0, stun: 0, why: '', dizzy: 0, legs: 0, energy: 50, tired: 0, angry: 0, top: 0, push: 0, dir: 1, bleed: 0, scars: [] }; CO.set(e, c); const s = RW.SPECIES[e.sp]; if (s) { NAMES.add(s.name); NAMES.add(e.sp); NAMES.add(String(s.name).replace(/^The /, '')); } } return c; }
   // where you hit it: its head looks where it faces
@@ -76,7 +76,7 @@
   // ---- the keys, before the game reads them
   const lock = new Set(); ['act', 'actHit'].forEach((n) => { const b = I[n]; if (typeof b === 'function') I[n] = function (k) { return lock.has(k) ? false : b.apply(this, arguments); }; });
   if (RW.ACTIONS && !RW.ACTIONS.some((a) => a[0] === 'roll')) { const at = RW.ACTIONS.findIndex((a) => a[0] === 'attack'); RW.ACTIONS.splice(at + 1, 0, ['roll', 'Dodge roll (nothing hits you)', ['KeyC']]); if (!RW.binds.roll) RW.binds.roll = ['KeyC']; }
-  const minable = () => { try { const m = RW.mouseWorld(), x = Math.floor(m.x / TS), y = Math.floor(m.y / TS), id = WD.get(x, y); if (id === RW.T.air || id === RW.T.water) return false; const t = RW.TILES[id]; return !!t && Math.hypot(x * TS + 8 - pcx(), y * TS + 8 - pcy()) <= (RW.v4reach ? RW.v4reach() : 5.2) * TS; } catch (e) { return false; } };
+  const minable = () => { try { if (RW.v4altar && RW.v4altar.inside()) return false; const m = RW.mouseWorld(), x = Math.floor(m.x / TS), y = Math.floor(m.y / TS), id = WD.get(x, y); if (id === RW.T.air || id === RW.T.water) return false; const t = RW.TILES[id]; return !!t && Math.hypot(x * TS + 8 - pcx(), y * TS + 8 - pcy()) <= (RW.v4reach ? RW.v4reach() : 5.2) * TS; } catch (e) { return false; } };
   const foeNear = (d) => !!BIG || (E.enemies || []).some((e) => !e.dead && !e.friendly && Math.abs(ctr(e).x - pcx()) < d + e.w / 2 && Math.abs(ctr(e).y - pcy()) < d + e.h / 2);
 
   function keys(dt) {
@@ -201,11 +201,12 @@
     if (c.fl > e.maxhp * 0.085) { c.fl = 0; c.n++; stagger(e, c, 0.75, 'flinch'); if (c.n % 3 === 0 && c.tired <= 0) { c.rage = 0.8; } } }
 
   // ---- how a big monster lives: its own thinking runs slower when it is tired and hurt, faster when it is angry, and stops when it stumbles
-  if (E.behaviors) Object.keys(E.behaviors).forEach((key) => { const b = E.behaviors[key]; if (typeof b !== 'function') return; E.behaviors[key] = function (e, dt) { if (!F.on || !isBig(e) || e.v3immune || (e.v3gm && e.v3gm.chew)) return b.apply(this, arguments); const c = cond(e), a = Array.prototype.slice.call(arguments), low = e.hp / e.maxhp;
+  const lives = (b) => function (e, dt) { if (!F.on || !isBig(e) || e.v3immune || (e.v3gm && e.v3gm.chew)) return b.apply(this, arguments); const c = cond(e), a = Array.prototype.slice.call(arguments), low = e.hp / e.maxhp;
     if (c.stun > 0) { c.stun -= dt; if (c.push > 0) { c.push -= dt; const o = { x: e.x, y: e.y, w: e.w, h: e.h, vx: c.dir * 70, vy: 0, face: e.face }; try { E.move(o, dt); e.x = o.x; } catch (x) { /* */ } } e.vx = 0; if (c.stun <= 0 && c.rage > 0) { c.rage = 0; c.angry = 18; roar(e, c); } return; }
     if (c.tired > 0) { c.tired -= dt; if (c.tired <= 0) c.energy = 50; } else { c.energy -= dt * (c.angry > 0 ? 1.6 : 1); if (c.energy <= 0) { c.tired = 9; c.angry = 0; } } c.angry = Math.max(0, c.angry - dt);
     if (!c.met) { c.met = 1; ears(e); }
-    a[1] = dt * (c.tired > 0 ? 0.55 : c.angry > 0 ? 1.25 : 1) * (low < 0.15 ? 0.7 : low < 0.3 ? 0.87 : 1); const r = b.apply(this, a); if (!e.v4hard && c.met) { e.v4hard = 1; e.hp = Math.round(e.hp * 2.2); e.maxhp = Math.round(e.maxhp * 2.2); } return r; }; });
+    a[1] = dt * (c.tired > 0 ? 0.55 : c.angry > 0 ? 1.25 : 1) * (low < 0.15 ? 0.7 : low < 0.3 ? 0.87 : 1); const r = b.apply(this, a); if (!e.v4hard && c.met) { e.v4hard = 1; e.hp = Math.round(e.hp * 2.2); e.maxhp = Math.round(e.maxhp * 2.2); } return r; };
+  if (E.behaviors) Object.keys(E.behaviors).forEach((key) => { if (typeof E.behaviors[key] === 'function') E.behaviors[key] = lives(E.behaviors[key]); });
 
   // ---- when a hit comes for you
   { const b = P.hurt; P.hurt = function (d, dir, src) { if (!F.on || P.dead || typeof d !== 'number' || d <= 0 || P.species !== 'rock' || src === 'fall' || d > 90000) return b.apply(this, arguments);
@@ -286,5 +287,5 @@
   // no health bar for the big ones: you must watch them
   { const st = document.createElement('style'); st.textContent = 'body.v4hunt #v3rbbar{display:none!important}'; document.head.append(st); setInterval(() => document.body.classList.toggle('v4hunt', !!(F.on && BIG)), 400); }
 
-  const F = RW.v4fight = { on: true, S, K, KIND, cond, go, big: () => BIG, get fight() { return fightT; }, part, err: null };
+  const F = RW.v4fight = { on: true, S, K, KIND, cond, go, big: () => BIG, get fight() { return fightT; }, part, lives, shove, hv, err: null };
 })(window.RW = window.RW || {});
