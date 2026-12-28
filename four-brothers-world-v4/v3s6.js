@@ -381,7 +381,8 @@
     cache[key] = frames; return frames;
   };
   A.rockFrame = (look, f) => A.rockSprites(look)[f][0];
-  A.v4pose = (move, f) => pose(move, f);   // (this site) the same poses for the new rock heroes (v4rocks.js)
+  // (this site) the same poses for the new rock heroes (v4rocks.js); from 100 on: fighting poses (v4fight.js) = 100 + arm (0-15, from straight back to down) + 16 x stance (0 stands, 1 leans back, 2 steps forward) + 48 if the other hand is free (shield, second blade)
+  A.v4pose = (move, f) => { if (f < 100) return pose(move, Math.min(93, f)); const n = f - 100, m = n >= 48, st = Math.floor((n % 48) / 16), arm = -3.35 + (n % 16) * 0.32, q = pose(move, 0); q.limbs = true; q.rot = 0; q.blur = false; q.armF = arm; q.armB = m ? (st === 1 ? 0.1 : 1.5) : arm + 0.2; q.legs = st === 1 ? [[-12, 0], [6, 0]] : st === 2 ? [[-13, 0], [14, 0]] : [[-9, 0], [9, 0]]; q.low = st === 2 ? 3 : 1; q.eyes = 'squint'; return q; };
   if (A._spCache) Object.keys(A._spCache).forEach((k) => { const sp = RW.SPECIES[k]; if (sp && sp.art && sp.art.draw === 'rockfolk') delete A._spCache[k]; });
   // dressed rocks (armour, hats, capes) keep the sharp body wherever the dressing doesn't cover it
   const baseDressed = A.dressed;
