@@ -26,7 +26,7 @@
   const SMALL = { fire: { c: ['#fff0c0', '#ffc060', '#ff7a20', '#c03a10', '#5a1a08'], rgb: '255,140,60' }, poison: { c: ['#f0ffd0', '#b8f080', '#6ad84a', '#2a8a2a', '#123a12'], rgb: '120,230,90' },
     lightning: { c: ['#ffffff', '#d0f4ff', '#7ae0ff', '#3a9ad8', '#14405a'], rgb: '120,220,255' }, plain: { c: ['#ffffff', '#fff0c8', '#ffd080', '#c08040', '#604020'], rgb: '255,210,140' } };
   // (Caleb) Settings > Performance > Weapon effects: Full, Less, Off. The heat shimmer is off in Performance mode.
-  const ST = RW.store, level = () => { try { return ST.get('v4_wfx', 'full'); } catch (e) { return 'full'; } };
+  const ST = RW.store, level = () => { try { if (RW.v4hunt && RW.v4hunt.IN) { const h = P.held && P.held(); if (!h || !LEG[h.id]) return 'off'; }   /* (Caleb 2026-12-28) on a hunt a hit is only stone chips and dust */ return ST.get('v4_wfx', 'full'); } catch (e) { return 'full'; } };
   const perf = () => !!(RW.v3perf && RW.v3perf.mode), shimmerOn = () => level() === 'full' && !perf();
   const theme = () => { const L = level(); if (L === 'off') return null; const t0 = theme0(); if (!t0 || L === 'full') return t0; return Object.assign({}, t0, { s: t0.s * 0.4, less: true }); };
   const CROWN = { k: 'crown', c: ['#ffffff', '#efe4ff', '#c8a8ff', '#8a5ae0', '#3a2260'], rgb: '180,120,255', glyph: '#efe4ff', s: 1.6 };   // the worn crown-helm gets the full show

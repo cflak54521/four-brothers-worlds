@@ -3,6 +3,9 @@
 # (whoever uses this sets __file__ to a file in this folder first)
 import os as _o
 _T4=open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'town4.py')).read(); _cut=_T4.index("# ---------------------------------------------------------------- the town on five steps")
+_T4=_T4.replace("g['s']=M();","g['s']=M(); g['WX'],g['WY']=WX,WY;"); assert "g['WY']=WX,WY" in _T4
+_T4=_T4.replace("+(N3-.5)*.4+(N7-.5)*.5+BY*.12","+(N3-.5)*.22+(N7-.5)*.34+BY*.1")   # calmer stone (Caleb 2026-12-28)
+_cut=_T4.index("# ---------------------------------------------------------------- the town on five steps")
 _far=_T4.index("# ---------------------------------------------------------------- far behind")
 exec(_T4[:_cut])
 def _mute(g):   # greyer and browner, like old stone (Caleb 2026-12-28)
@@ -13,5 +16,7 @@ def _mute(g):   # greyer and browner, like old stone (Caleb 2026-12-28)
     return g
 _w4=world
 def world(w,h): return _mute(_w4(w,h))
+def ground(g,floor,soft=30):   # near the floor nothing is bent up or down, so that everything really stands on it
+    h,w=g['WY'].shape; y=np.arange(h)[:,None]; f=np.array([floor(x) for x in range(w)])[None,:]; k=np.clip((f-y-4)/soft,0,1); g['WY'][:]=np.round(g['WY']*k,2)
 def plain(w,h):
     g={'__name__':'t','HERE':here}; exec(helpers.replace("W,H=640,360","W,H=%d,%d"%(w,h)),g); g['s']=g['S'](); g['LAMPS']=[]; return _mute(g)

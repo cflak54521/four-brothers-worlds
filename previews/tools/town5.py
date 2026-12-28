@@ -36,7 +36,7 @@ def blocks(g):
             big=h3[y,x]>.7   # two smaller stones in one block
             J=lambda a,b,c:(a*31+b*17+c*7+a*b)%10; rt_=J(x,y,1)<6; dn_=J(x,y,2)<6; lf_=J(x-1,y,1)<6; up_=J(x,y-1,2)<6   # some stones run on into the next block
             def f(X,Y,x0=x*T,y0=y*T):
-                a,b=X-x0,Y-y0; v=base+(N3[Y,X]-.5)*1.5+(N7[Y,X]-.5)*1.3
+                a,b=X-x0,Y-y0; v=base+(N3[Y,X]-.5)*.5+(N7[Y,X]-.5)*.9
                 if mat=='dwood': v+=(-1.5 if b%5==0 else .3)
                 if a==0 and (lf_ or not lf): v+=.45
                 if b==0 and (up_ or not up): v+=.45
@@ -52,10 +52,10 @@ def blocks(g):
                 if not rt and a>13: v-=.6
                 # only the very corner of an open edge is worn off
                 if (not up and not lf and a+b<2) or (not up and not rt and 15-a+b<2) or (not dn and not lf and a+15-b<2) or (not dn and not rt and 30-a-b<2): return None
-                if mat=='rock' and N7[Y,X]>.8 and not up and b<7: return ('kelp',v-.6)
+                if mat=='rock' and N7[Y,X]>.8 and not up and b<5: return ('kelp',v-.6)
                 return v
             F(s,f,(x*T,y*T,x*T+15,y*T+15),30 if k==1 else 93,mat,((q2-.5)*.5,-.3+(q-.5)*.4,1),False)
-g=world(TWD,THT); s=g['s']; exec(WIN,g); g['blocks']=blocks; g['g_']=g; s.k+=1; blocks(g); s.k+=1
+g=world(TWD,THT); ground(g,lambda x:GR(x//16)*16); s=g['s']; exec(WIN,g); g['blocks']=blocks; g['g_']=g; s.k+=1; blocks(g); s.k+=1
 STO="lambda X,Y:(-1.4 if (Y)%16==0 or (X+(Y//16)*8)%16==0 else .5 if Y%16==1 or (X+(Y//16)*8)%16==1 else 0)+(((X+(Y//16)*8)//16*7+(Y//16)*5)%5-2)*.22"
 g['STO']=eval(STO)
 exec("""
@@ -121,7 +121,7 @@ at(g,H1,620,202); at(g,QB.replace("rail(388,434,246,Z+36)","rail(392,428,246,Z-6
 at(g,"""
 pile([(45,28,4),(46,28,2),(66,28,2),(67,28,5),(68,28,3),(69,28,1)],150)
 beam(1068,382,1090,330,3,140,'dwood'); beam(1096,384,1074,336,2.6,141,'dwood')
-for x in (882,986): s.rect(x-3,439,x+3,447,166,'iron',lambda X,Y:.3); glow(x,434,46,1.)
+for x in (882,986): s.rect(x-6,433,x+6,434,168,'iron',lambda X,Y:.7); s.rect(x-5,435,x+5,437,168,'iron',lambda X,Y:-.1); s.rect(x-3,438,x+3,438,168,'iron',lambda X,Y:-.6); [beam(x+a*.4,438,x+a,447,.8,167,'iron') for a in (-5,0,5)]; glow(x,430,46,1.)
 moss(862,1010,446,178,1,6,.3); moss(850,900,392,176,9,6,.5); moss(970,1030,392,176,10,6,.5); vine(1088,340,440,152)
 """,0,0)
 # ---- the smith: a cone of rock with fire in it, a ship's boiler on its side and a cannon for a chimney
@@ -136,7 +136,7 @@ s.flat(lambda X,Y:None if math.hypot(X-1420,(Y-398)*1.1)>21 and Y<398 or abs(X-1
 s.tube([(1446,360),(1472,362),(1494,360)],[17,18,17],70,'iron',lambda u,L:(-1. if int(L)%13==0 else -.1)); s.flat(lambda X,Y:None if math.hypot(X-1494,Y-360)>16 else ('iron',-1.3 if math.hypot(X-1494,Y-360)>13 else (.7 if (int(X)+int(Y))%6==0 else -.2)),(1477,343,1511,377),100,'iron'); [s.rect(x,376,x+4,415,72,'iron',lambda X,Y:-.4) for x in (1458,1486)]
 s.tube([(1470,346),(1472,316),(1484,300),(1484,250)],[6,6,6,7],74,'iron',lambda u,L:(.6 if int(L)%17<2 else -.4)); s.tube([(1484,252),(1484,246)],[8.4,8.4],78,'iron',lambda u,L:.3); s.tube([(1446,368),(1438,376),(1440,396)],[2.4]*3,90,'copper',lambda u,L:-.2)
 s.rect(1454,400,1476,403,126,'iron',lambda X,Y:.9 if Y<402 else .1); s.rect(1460,404,1470,409,125,'iron'); s.rect(1455,410,1475,415,125,'dwood')
-s.rect(1378,362,1380,372,116,'iron'); lantern(1340,376,124,34,.8); beam(1346,372,1338,370,1.,123,'wood'); [port(x,y,80,3.4) for x,y in ((1390,340),(1414,300))]; glow(1390,340,16,.35); vine(1346,320,380,112); moss(1336,1392,416,124,44,5,.3)
+slab(1476,378,1500,415,90,-.2); s.rect(1473,375,1503,378,92,'rock',lambda X,Y:.5); s.rect(1378,362,1380,372,116,'iron'); lantern(1340,376,124,34,.8); beam(1346,372,1338,370,1.,123,'wood'); [port(x,y,80,3.4) for x,y in ((1390,340),(1414,300))]; glow(1390,340,16,.35); vine(1346,320,380,112); moss(1336,1392,416,124,44,5,.3)
 """,0,0)
 # ---- the empty house nobody talks about: the high end of a ship, crooked, everything nailed shut. No light
 at(g,"""
@@ -173,7 +173,7 @@ at(g,SH,1218,144)
 at(g,"""
 for a,b,y,z,sd in ((32,205,532,97,1),(338,420,484,97,2),(480,540,484,97,3),(728,800,452,97,4),(1050,1160,452,97,5),(1270,1330,420,97,6),(1450,1510,420,97,7),(1640,1784,388,97,8)): moss(a,b,y,z,sd,8,.32)
 cluster(330,482,99,1); cluster(700,464,99,2,'coral',(255,140,100)); cluster(1130,447,99,3); cluster(1512,415,99,4,'coral',(255,140,100)); cluster(1782,383,99,5); cluster(60,527,99,6)
-for x,y,z in ((24,527,99),(206,527,99),(486,479,99),(660,479,99),(742,447,99),(1140,447,99),(1300,415,99),(1620,383,99),(1774,383,99)): fern(x,y,z,.8)
+for x,y,z in ((44,527,99),(196,527,99),(486,479,99),(660,479,99),(742,447,99),(1140,447,99),(1300,415,99),(1620,383,99),(1774,383,99)): fern(x,y,z,.8)
 for (x0,y0,x1,y1,sg,n) in ((250,440,350,420,12,1),(486,402,540,412,8,1),(640,404,822,384,18,2),(1084,356,1186,424,8,1),(1250,424,1340,370,12,1),(1500,350,1556,300,10,0)):
     f=rope(x0,y0,x1,y1,sg,132,.6)
     for i in range(n): a,b=f((i+1)/(n+1)); lantern(a,b+3,134,22,.55)
@@ -182,10 +182,16 @@ LAMPNEW=[[1216,436]]
 HC=860
 def sun(x,y):   # the last light of the day, through a hole far above: one strong slanting beam that ends on the hall
     c=HC+(y+60)*.17; w=70+y*.13; e=np.clip(1.25-np.abs(x-c)/w,0,1); return 1.05*np.clip(e*2.4,0,1)*np.clip(1.2-y/760,0,1)
-AMB5=np.array((.165,.175,.205)); town=store('town',shade(g,amb=AMB5,sun=sun)); META['lamps']=g['LAMPS']; META['fires']=[[882,435],[986,435]]; META['smoke']=[[1408,176],[1484,244],[424,288]]; META['ghost']=[1586,240,10,12]
+AMB5=np.array((.165,.175,.205)); town=store('town',shade(g,amb=AMB5,sun=sun)); META['lamps']=g['LAMPS']; META['fires']=[[882,429],[986,429]]; META['smoke']=[[1408,176],[1484,244],[424,288]]; META['ghost']=[1586,240,10,12]
 for k in folk5.KIND: q=folk5.sheet(plain,lambda gg:shade(gg)[0],k); save('f_'+k,q,40)
 rest=_T4[_far:].replace("(1408,560+288+10+186)","(TWD,THT+288+10+186)").replace("Image.new('RGBA',(1408,560),(12,13,18,255))","Image.new('RGBA',(TWD,THT),(9,10,13,255))").replace("im.paste(hallp,(0,566))","im.paste(hallp,(0,THT+6))").replace("(X,858)","(X,THT+298)").replace("(700,560)","(700,THT)").replace("town4.py","town5.py").replace("AMB=","AMB=")
-rest=rest.replace("RA=np.array((.12,.125,.17))",'''_bo=boards
+rest=rest.replace("lantern(166,102,64,46,.8)","lantern(150,113,64,46,.8)").replace("lantern(112,106,78,46,.9)","lantern(112,109,78,46,.9)"); assert 'lantern(150,113' in rest
+rest=rest.replace("RA=np.array((.12,.125,.17))",'''_w5=world
+def world(w,h):
+    g=_w5(w,h)
+    if h in (288,176) and w>=256: ground(g,lambda x,f=256 if h==288 else 144:f,24)
+    return g
+_bo=boards
 def boards(*a):   # the inside too: greyer and browner
     r=_bo(*a); l=(r*np.array((.3,.59,.11))).sum(2,keepdims=True); return ((r-l)*.6+l)*.9
 RA=np.array((.09,.095,.125))'''); assert '_bo=' in rest
