@@ -381,6 +381,7 @@
     cache[key] = frames; return frames;
   };
   A.rockFrame = (look, f) => A.rockSprites(look)[f][0];
+  A.v4pose = (move, f) => pose(move, f);   // (this site) the same poses for the new rock heroes (v4rocks.js)
   if (A._spCache) Object.keys(A._spCache).forEach((k) => { const sp = RW.SPECIES[k]; if (sp && sp.art && sp.art.draw === 'rockfolk') delete A._spCache[k]; });
   // dressed rocks (armour, hats, capes) keep the sharp body wherever the dressing doesn't cover it
   const baseDressed = A.dressed;
