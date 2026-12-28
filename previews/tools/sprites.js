@@ -1,0 +1,5 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// saves the seven rock heroes as small pictures for sketches: /tmp/spr/<body>_<pose>.png
+const { open } = require('./sitegame.js'), fs = require('fs'); (async () => { const G = await open({ width: 900, height: 600 }), p = G.p; await p.waitForFunction(() => window.RW && RW.v4rocks);
+const o = await p.evaluate(() => { const V = RW.v4rocks, r = {}; const rk = { golem: 'basalt', jagged: 'granite', cute: 'granite', knight: 'slate', wizard: 'marble', beast: 'sandstone', float: 'granite' }; for (const b of ['golem', 'jagged', 'cute', 'knight', 'wizard', 'beast', 'float']) { const look = { rock: V.K[rk[b]] ? rk[b] : 'granite', glow: '#ffb040', shape: 'round.stubby.trundle', nr: V.defaults(b) }, F = V.frames(look, null); for (const f of [0, 29, 26, 110]) { r[b + '_' + f] = F[f][0].toDataURL().slice(22); r[b + '_' + f + 'b'] = F[f][0].__hd2.toDataURL().slice(22); } } return r; });
+for (const k in o) fs.writeFileSync('/tmp/spr/' + k + '.png', Buffer.from(o[k], 'base64')); console.log(Object.keys(o).length); await G.close(); })();
