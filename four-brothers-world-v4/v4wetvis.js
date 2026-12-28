@@ -45,7 +45,7 @@
   const into = (obj, key) => { const base = obj[key]; if (typeof base !== 'function') return; obj[key] = function (g) {
     if (!on || busy || g !== mainG) return base.apply(this, arguments);
     busy = true; const h = SP(); try { h.setTransform(g.getTransform()); h.globalAlpha = 1; h.globalCompositeOperation = 'source-over'; h.filter = 'none'; h.imageSmoothingEnabled = false; const a = Array.prototype.slice.call(arguments); a[0] = h; return base.apply(this, a); } finally { busy = false; } }; };
-  into(E, 'draw'); if (RW.net) into(RW.net, 'drawPeers'); into(E, 'drawExtra'); into(E, 'drawPlayer');
+  ON.into = into;   /* a file that draws on the hero later (v4fight.js) asks for the same */ into(E, 'draw'); if (RW.net) into(RW.net, 'drawPeers'); into(E, 'drawExtra'); into(E, 'drawPlayer');
   // put it down as normal just before the water
   const bW = WD.drawWater;
   WD.drawWater = function (g) {

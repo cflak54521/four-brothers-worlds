@@ -1,0 +1,4 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// lists all weapons and big monsters of the game
+const { open } = require('./sitegame.js'); (async () => { const G = await open({ width: 1280, height: 720 }), p = G.p; await p.waitForFunction(() => window.RW && RW.ITEMS && RW.v4class);
+console.log(await p.evaluate(() => { const o = []; for (const [id, i] of Object.entries(RW.ITEMS)) if (i.kind === 'weapon') o.push([id, i.name, 'd' + i.dmg, 's' + i.spd, 'r' + i.reach, 'k' + i.knock, i.ranged ? 'R' : '', i.tier || '', i.v3shot ? 'shot' : '', i.v2style || '', i.fx || '', i.v3lantern ? 'lantern' : '', i.v4own ? 'own' : ''].join(' ')); return o.join('\n') + '\n---\n' + Object.entries(RW.SPECIES).filter(([k, s]) => (s.hp || 0) > 500).map(([k, s]) => k + ' ' + s.name + ' hp' + s.hp + ' ' + s.w + 'x' + s.h).join('\n'); })); await G.close(); })();
