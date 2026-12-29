@@ -1,9 +1,9 @@
 # © 2026 Isaac Flake. All Rights Reserved.
 # the people of the town, new (Caleb 2026-12-29, box 93: strange creatures nobody has seen, real materials, no big cartoon eyes, many pictures). Every body is built from limbs with height, so the light falls on it like on a real thing.
-# 26 pictures each, 64x60, feet at (32,54): 0-3 breathing, 4-9 walking, 10-17 at work, 18 looks at you, 19-20 raises a hand, 21 nods, 22-25 sitting. python3 folk6.py <v4folkpics.js> [preview.png]
+# 52 pictures each, 64x60, feet at (32,54): 0-7 breathing, 8-19 walking, 20-35 at work, 36 looks at you, 37-40 raises a hand, 41-43 nods, 44-51 sitting. python3 folk6.py <v4folkpics.js> [preview.png]
 import numpy as np, math, sys, io, base64, json
 from PIL import Image
-FW,FH,NF=64,60,26; hx=lambda s:np.array([[int(q[i:i+2],16) for i in (0,2,4)] for q in s.split()],float)
+FW,FH,NF=64,60,52; hx=lambda s:np.array([[int(q[i:i+2],16) for i in (0,2,4)] for q in s.split()],float)
 # colours of real things, dull; six steps
 M=dict(rock=hx('17171a 2c2b2d 454342 625e59 837d74 a9a297'),basalt=hx('0e0e11 1b1b1f 2c2c31 414146 5b5a5c 7d7a76'),sand=hx('241c15 41342a 625142 86715b a99176 cbb596'),
  wool=hx('16130f 2b251d 443a2d 615340 806f56 a29072'),coat=hx('10141a 1e262e 303b43 475359 636e70 868d89'),moss=hx('0e130b 1c2614 2e3c1f 45562c 62713f 85905a'),brown=hx('150e0a 2a1c13 442e1e 61442d 82603f a38158'),leather=hx('130b08 28180f 432a1a 603e27 7f583a a17a55'),
@@ -70,37 +70,39 @@ class Fig:
         return out,e
 # ---------------------------------------------------------------- how a body stands, walks, works
 def pose(fr,job,hip=13,tall=13,lean=2.):
-    X,Y=32.,54.; p=dict(X=X,Y=Y,fr=fr,walk=4<=fr<=9,work=10<=fr<=17,sit=fr>=22,look=18<=fr<=21,i=0); br=0.
-    if fr<4: p['i']=fr; br=(0,.5,1,.5)[fr]
-    if p['walk']: p['i']=fr-4
-    if p['work']: p['i']=fr-10
-    if p['sit']: p['i']=fr-22; br=(0,.4,.8,.4)[fr-22]
-    a=p['i']/6*6.283; p['ph']=a; sw=math.sin(a) if p['walk'] else 0; p['sw']=sw; bob=abs(math.cos(a))*1.2 if p['walk'] else 0; hy=Y-hip+bob+(3 if p['sit'] else 0)
-    ln=lean*(.5 if p['look'] else 1)+(1 if p['walk'] else 0); p['hip']=(X,hy); p['chest']=(X+ln,hy-tall-br*.8); p['br']=br; p['bob']=bob
+    X,Y=32.,54.; p=dict(X=X,Y=Y,fr=fr/2.,walk=8<=fr<=19,work=20<=fr<=35,sit=fr>=44,look=36<=fr<=43,i=0.); br=0.
+    if fr<8: p['i']=fr; br=.5-.5*math.cos(fr/8*6.283)
+    if p['walk']: p['i']=fr-8
+    if p['work']: p['i']=(fr-20)/2.; br=.25-.25*math.cos((fr-20)/16*6.283)
+    if p['sit']: p['i']=fr-44; br=.45-.45*math.cos((fr-44)/8*6.283)
+    a=p['i']/12*6.283 if p['walk'] else 0; p['ph']=a; sw=math.sin(a) if p['walk'] else 0; p['sw']=sw; bob=abs(math.cos(a))*1.2 if p['walk'] else 0; hy=Y-hip+bob+(3 if p['sit'] else 0)
+    ln=lean*(.5 if p['look'] else 1)+(1 if p['walk'] else 0); p['hip']=(X,hy); p['chest']=(X+ln+(br*.3 if not p['walk'] else 0),hy-tall-br*.9); p['br']=br; p['bob']=bob
     # feet
     if p['walk']: 
         for n,q in (('fN',1),('fF',-1)): c=math.sin(a)*q; up=max(0,math.cos(a)*q)*2.6; p[n]=(X+c*5,Y-1-up)
     elif p['sit']: p['fN']=(X+8,Y-1); p['fF']=(X+6.4,Y-1)
     else: p['fN']=(X+2.6,Y-1); p['fF']=(X-2.6,Y-1)
-    cx,cy=p['chest']; k=p['i']; w=p['work']; c8=lambda *v:v[k%len(v)]
+    cx,cy=p['chest']; k=p['i']; w=p['work']
+    def c8(*v):   # soft from one stage of the work to the next, all 16 pictures different
+        i=int(k)%len(v); f=k-int(k); f=f*f*(3-2*f); return v[i]*(1-f)+v[(i+1)%len(v)]*f
     N,F=(cx+3.5+sw*4,cy+10),(cx+2-sw*4,cy+10); tool=None
     if p['walk']: pass
     elif job=='sweep': t=math.sin(k/8*6.283)*3.4 if w else 0; N=(cx+5+t*.5,cy+6); F=(cx+7+t*.8,cy+10); tool=('broom',t)
     elif job=='swing': A=c8(-2.1,-2.4,-2.5,-1.2,.1,.5,.2,-.9) if w else -1.8; N=(cx+math.cos(A)*8+1,cy+3+math.sin(A)*7); tool=('blade',A)
     elif job=='pole': u=c8(0,-1,-2.4,-3,-3,-2.2,-1,0) if w else 0; N=(cx+6,cy+3+u); tool=('pole',u)
-    elif job=='read': u=c8(0,0,.6,.3,0,0,-.4,0) if w else 0; N=(cx+7,cy+6+u); F=(cx+8,cy+7); tool=('book',k if w else 0)
+    elif job=='read': u=c8(0,0,.6,.3,0,0,-.4,0) if w else 0; N=(cx+7,cy+6+u); F=(cx+8,cy+7); tool=('book',int(k) if w else 0)
     elif job in('hammer','forge'): A=c8(-1.2,-1.8,-2.2,-2.4,-1.0,.30,.36,-.2) if w else 1.0; R_=10 if job=='forge' else 8; N=(cx+2+math.cos(A)*R_,cy+3+math.sin(A)*R_); tool=(job,A)
     elif job=='knit': t=math.sin(k/8*6.283)*2 if w else 0; N=(cx+6+t,cy+7-t*.6); F=(cx+9-t,cy+8+t*.4); tool=('net',t)
     elif job=='drink': u=c8(0,.3,.8,1,1,.9,.5,.1) if w else 0; N=(cx+7.4-u*1.6,cy+8-u*7); tool=('mug',u)
     elif job=='stir': t=k/8*6.283; N=(cx+9+(math.cos(t)*2 if w else 0),cy+6+(math.sin(t)*1. if w else 0)); F=(cx+8,cy+9); tool=('ladle',t)
-    elif job=='cards': u=c8(0,0,1,1.6,1,0,0,0) if w else 0; N=(cx+8,cy+6-u); F=(cx+9,cy+8); tool=('cards',k)
+    elif job=='cards': u=c8(0,0,1,1.6,1,0,0,0) if w else 0; N=(cx+8,cy+6-u); F=(cx+9,cy+8); tool=('cards',int(k))
     elif job=='wipe': t=math.sin(k/8*6.283)*2.4 if w else 0; N=(cx+7+t,cy+6); F=(cx+6,cy+9); tool=('rag',t)
     elif job=='jump': p['jump']=c8(0,1,3.4,5,5,3.2,1,0) if w else 0
     elif job=='carry': N=(cx+5,cy+4); F=(cx+6,cy+8)
-    if fr in(19,20): N=(cx+6,cy-7-(fr-19)*1.4); tool=None if job not in('carry','pole') else tool
+    if 37<=fr<=40: q=(fr-37)/4*6.283; N=(cx+6+math.sin(q)*1.8,cy-7.5-abs(math.cos(q))*.8); tool=None if job not in('carry','pole') else tool
     if p['sit'] and job in('drink','read','cards'): pass
     elif p['sit']: N,F=(cx+7,cy+8),(cx+6,cy+9); tool=None
-    p['N'],p['F'],p['tool']=N,F,tool; p['nod']=2.2 if fr==21 else 0; p['up']=1.2 if p['look'] and fr!=21 else 0; return p
+    p['N'],p['F'],p['tool']=N,F,tool; p['nod']={41:1.1,42:2.4,43:1.2}.get(fr,0); p['up']=1.2 if p['look'] and fr<41 else 0; return p
 def bend(a,b,L,q=1):   # the elbow or knee between two joints
     dx,dy=b[0]-a[0],b[1]-a[1]; d=math.hypot(dx,dy) or 1e-3; h=math.sqrt(max(0,(L/2)**2-(d/2)**2)); return ((a[0]+b[0])/2-dy/d*h*q,(a[1]+b[1])/2+dx/d*h*q)
 def legs(f,p,m,r=(3,2.4,1.7),L=15,boot='leather',far='basalt',q=-1,w=2.2,claws=0):
@@ -116,7 +118,7 @@ def tools(f,p):
     if k=='broom': q=(p['X']+11+v*1.6,p['Y']-5); f.limb([(x-2,y-7),(x,y),q],(.9,.9,.9),20,'wood',.1); [f.limb([q,(q[0]+c*1.3-v*.3,p['Y'])],(1.1,.7),21,'brown',.5) for c in (-2,-1,0,1,2)]
     if k=='blade': f.limb([(x-math.cos(v)*3,y-math.sin(v)*3),(x,y)],(1.1,1.1),20,'leather',.2); f.limb([(x+math.cos(v)*2,y+math.sin(v)*2),(x+math.cos(v)*17,y+math.sin(v)*17)],(1.7,.8),19,'iron',.5,.5)
     if k=='pole': f.limb([(x-1,p['Y']-1+min(0,v)),(x+1,y-14)],(.9,.8),20,'wood',.2)
-    if k=='book': f.plate([(x-3,y-1),(x+1,y-5),(x+7,y-6),(x+4,y-1),(x-1,y+2)],24,'leather',1.); f.plate([(x-2,y-2),(x+1,y-5.6),(x+6.4,y-6.4),(x+4,y-2)],25,'paper',2.4+(.6 if p['i']in(2,3) else 0)); [f.limb([(x+.6+c,y-3.2-c*.3),(x+3+c*.6,y-4-c*.3)],(.35,.3),27,'wool',0,tone=-1) for c in (0,1.6)]
+    if k=='book': f.plate([(x-3,y-1),(x+1,y-5),(x+7,y-6),(x+4,y-1),(x-1,y+2)],24,'leather',1.); f.plate([(x-2,y-2),(x+1,y-5.6),(x+6.4,y-6.4),(x+4,y-2)],25,'paper',2.4+(.6 if 2<=p['i']<4 and p['work'] else 0)); [f.limb([(x+.6+c,y-3.2-c*.3),(x+3+c*.6,y-4-c*.3)],(.35,.3),27,'wool',0,tone=-1) for c in (0,1.6)]
     if k in('hammer','forge'): b=k=='forge'; L=12 if b else 9; h=(x+math.cos(v)*L,y+math.sin(v)*L); f.limb([(x-math.cos(v)*3,y-math.sin(v)*3),h],(1.1,1.1),20,'wood',.2); n=(-math.sin(v),math.cos(v)); w=4.6 if b else 2.8; f.limb([(h[0]-n[0]*w,h[1]-n[1]*w),(h[0]+n[0]*w,h[1]+n[1]*w)],(3.1 if b else 1.8,)*2,23,'iron',.4)
     if k=='net': fx,fy=p['F']; [f.limb([(x-1+c*2,y+1),(x+c*2+(c%2)*2-1,p['Y']-5),(x+c*2+1,p['Y']-1)],(.4,.4,.4),18,'wool',.6,tone=1.) for c in range(5)]; [f.limb([(x-1,y+r),(x+8,y+r+1)],(.35,.35),18,'wool',.6,tone=1) for r in (5,9,13)]
     if k=='mug': f.limb([(x+2,y-2.6),(x+2,y+1.6)],(2.3,2.2),24,'wood',.2); f.limb([(x+.2,y-3),(x+3.8,y-3)],(.9,.9),26,'paper',.5)
@@ -148,7 +150,7 @@ def brine(f,p):   # surprise: an old coat with a jar of sea water for a head, an
     cx,cy=p['chest']; h=p['hip']; armF(f,p,'coat',(2.8,2.4,2),15,'wet',1.5); f.limb([(h[0]-1,p['Y']-2),(h[0],h[1]-2),(cx,cy+3)],(7.4,6.6,6.4),8,'coat',.8); [f.limb([(h[0]-6+i*3,h[1]-1),(h[0]-7+i*3.4,p['Y']-(i%2))],(1.7,1.2),15,'coat',.8,tone=-.3+(i%2)*.4) for i in range(5)]
     [f.limb([(h[0]-3+i*3.4,p['Y']-2),(h[0]-4+i*4.4+p['sw']*(i-1)*2,p['Y'])],(1.3,.6),6,'wet',.5) for i in range(4)]; f.lump(cx-1,cy+1.4,7.6,4.4,11,'coat',.6,tone=.3); [f.lump(cx+4.4,cy+5+i*4,.8,.8,18,'brass',.1,tone=1) for i in range(3)]; f.limb([(cx-5,cy-1),(cx+1,cy+1.6),(cx+5,cy-1)],(1.7,2,1.5),18,'rust',.6)
     x,y=cx+1,cy-9.4+p['nod']-p['up']; f.limb([(x-4.6,y+7),(x+4.6,y+7)],(1.5,1.5),15,'brass',.2); f.plate([(x-6.4,y-6),(x-5,y-7.6),(x+5,y-7.6),(x+6.4,y-6),(x+6.6,y+6),(x-6.6,y+6)],12,'water',.9); f.limb([(x-4.8,y-8.4),(x+4.8,y-8.4)],(1.6,1.6),15,'iron',.2)
-    a=p['fr']*.8; W=[(x+math.sin(a+i*.9)*3.1,y+4-i*1.7) for i in range(6)]; f.limb(W,(.9,1.4,1.7,1.6,1.3,1.8),16,'flesh',.4,.6,tone=.6); f.limb([(x-5,y-5),(x-5,y+3)],(.5,.5),21,'paper',.1,tone=1.4); f.limb([(x+5.4,y-4),(x+5.4,y+4)],(.4,.4),21,'water',.1,tone=1); armN(f,p,'coat',(3,2.6,2.2),15,'wet',1.6); tools(f,p); f.eye(W[-1][0]+.6,W[-1][1],'#1a1210',1)
+    a=p['fr']*1.5708; W=[(x+math.sin(a+i*.9)*3.1,y+4-i*1.7) for i in range(6)]; f.limb(W,(.9,1.4,1.7,1.6,1.3,1.8),16,'flesh',.4,.6,tone=.6); f.limb([(x-5,y-5),(x-5,y+3)],(.5,.5),21,'paper',.1,tone=1.4); f.limb([(x+5.4,y-4),(x+5.4,y+4)],(.4,.4),21,'water',.1,tone=1); armN(f,p,'coat',(3,2.6,2.2),15,'wet',1.6); tools(f,p); f.eye(W[-1][0]+.6,W[-1][1],'#1a1210',1)
 @folk('hunta','drink',hip=11,tall=13,lean=2.6)
 def shell(f,p):   # carries its own ribs outside, like armour; the head sits low between the shoulders, two feelers
     cx,cy=p['chest']; h=p['hip']; legs(f,p,'brown',(3.6,2.8,2),13,None,claws=1); armF(f,p,'brown',(2.6,2.2,1.6),15,'bone',1.7); f.limb([(h[0],h[1]),(cx,cy+3)],(5.6,6.6),8,'brown',.7); [f.limb([(cx-7,cy-3+i*4.4),(cx+1,cy-1.6+i*4.2),(cx+6,cy+2.4+i*3.4)],(1.6,1.9,1.),15+i*.2,'bone',.5,tone=-.5) for i in range(4)]
@@ -179,7 +181,7 @@ def moth(f,p):   # a long robe with nothing below it, a face of folded paper
 @folk('mender','hammer',hip=9,tall=11,lean=2.4)
 def digger(f,p):   # wide hands made for digging, a nose like a flower, wool all over
     cx,cy=p['chest']; h=p['hip']; legs(f,p,'brown',(3.4,2.8,2),11,None,claws=1); armF(f,p,'brown',(2.8,2.6,2),13,'flesh',2.4); f.limb([(h[0],h[1]),(cx,cy+3)],(7,6.8),8,'brown',1.2); f.limb([(cx-4,cy+3),(h[0]-1,h[1]-1),(h[0]+4,h[1]+3)],(3.4,5.4,4.6),12,'leather',.5,.5); f.limb([(cx-3,cy-1),(h[0]-1,h[1]-2)],(1.1,1.1),18,'leather',.2); x,y=cx+4,cy-3.6+p['nod']-p['up']; f.limb([(cx,cy+1),(x,y)],(5.4,4.6),11,'brown',1.1); f.limb([(x,y),(x+5,y+1.6)],(3.8,2),13,'brown',.8)
-    [f.limb([(x+6,y+1.8),(x+6+math.cos(a)*3.2,y+1.8+math.sin(a)*3.2)],(1.,.5),18,'cap',.2,tone=1.4) for a in np.linspace(0,6.283,8)[:-1]+p['fr']*.13]; [f.limb([(p['F'][0],p['F'][1]),(p['F'][0]+3,p['F'][1]+q)],(.8,.3),3,'bone',.1) for q in (-1.5,1)]; f.lump(x-2,y-4,4.4,2.2,17,'wool',.8); armN(f,p,'brown',(3.2,2.8,2.2),13,'flesh',2.7); [f.limb([p['N'],(p['N'][0]+2.6,p['N'][1]+q)],(.8,.3),27,'bone',.1) for q in (-2,0,2)]; tools(f,p); f.eye(x+2,y-1.2,'#0e0808',1)
+    [f.limb([(x+6,y+1.8),(x+6+math.cos(a)*3.2,y+1.8+math.sin(a)*3.2)],(1.,.5),18,'cap',.2,tone=1.4) for a in np.linspace(0,6.283,8)[:-1]+math.sin(p['fr']*1.5708)*.22]; [f.limb([(p['F'][0],p['F'][1]),(p['F'][0]+3,p['F'][1]+q)],(.8,.3),3,'bone',.1) for q in (-1.5,1)]; f.lump(x-2,y-4,4.4,2.2,17,'wool',.8); armN(f,p,'brown',(3.2,2.8,2.2),13,'flesh',2.7); [f.limb([p['N'],(p['N'][0]+2.6,p['N'][1]+q)],(.8,.3),27,'bone',.1) for q in (-2,0,2)]; tools(f,p); f.eye(x+2,y-1.2,'#0e0808',1)
 @folk('carrier','carry',hip=8,tall=11,lean=4.4)
 def snail(f,p):   # one wide foot, and a house of sacks and pots tied on its back
     cx,cy=p['chest']; h=p['hip']; w=math.sin(p['ph']*2)*1.4 if p['walk'] else p['br']*.5; f.limb([(h[0]-11-w,p['Y']-1),(h[0]-3,p['Y']-2.6),(h[0]+8+w,p['Y']-1.4)],(1.2,3.4,2.2),9,'wet',.5,tone=-.2); f.limb([(h[0]-2,h[1]+4),(cx-1,cy+4),(cx+2,cy-1)],(5,4.4,3.4),10,'wet',.5); armF(f,p,'wet',(1.8,1.5,1.1),12,'wet',1.3)
