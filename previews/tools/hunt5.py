@@ -53,7 +53,7 @@ for y in range(CH):
     for x in range(CW):
         if OPEN[y,x]:
             d=min([math.hypot(a-x,b-y) for a in range(max(0,x-5),min(CW,x+6)) for b in range(max(0,y-5),min(CH,y+6)) if not OPEN[b,a]] or [9]); W0[y,x]=d<2.1+2.2*hsh[y//2,x//2] or x<12
-src=t5[t5.index("def blocks(g):"):t5.index("g=world(TWD,THT)")]; MOSSY=4; exec(src.replace("if q2>.13 or k==1 else 'dwood'",""))
+src=t5[t5.index("def blocks(g):"):t5.index("g=world(TWD,THT)")]; MOSSY=4; src=src.replace("mat='rock' if k!=3 and (q2>.13 or k==1) else 'dwood'","mat='rock'"); assert "mat='rock'\n" in src; exec(src)
 g=world(TWD,THT); ground(g,lambda x:(GR(x//16) or 23)*16); s=g['s']; exec(WIN,g)
 def wall(g):   # the wall far behind, darker, in bigger soft stones
     F=g['S'].flat; N3,N7,N20=g['N3'],g['N7'],g['N20']
@@ -89,6 +89,21 @@ for i in range(14): x=int(r.uniform(3,102)); moss(x*16,x*16+15,CEY(x)+1,96,i+200
 # what hunters left behind: a lamp at the lift, a broken cart, claw marks
 lantern(150,344,110,40,.9); s.rect(150,350,151,367,105,'wood'); lantern(1190,396,110,32,.6); s.rect(1190,402,1191,FY(1190)-1,105,'wood'); s.rect(196,376,228,380,104,'dwood',lambda X,Y:-1 if X%7==0 else .2); s.k+=1; s.ball(200,381,106,5,'wood',-.4); beam(222,378,240,366,1.2,105,'wood')
 for x in (900,908,916,1238,1246,1254): beam(x,300 if x<1000 else 330,x+9,340 if x<1000 else 372,1.1,-20,'dwood')
+# things that lie about: roots, a fallen mushroom, ribs of a ship, broken pillars, old bones (Caleb 2026-12-28, box 78: "too empty now")
+for x,l,sd in ((306,70,1),(330,46,2),(498,60,3),(705,52,4),(836,74,5),(860,40,6),(1176,58,7),(1290,66,8),(1470,84,9),(1500,50,10),(1618,60,11)):
+    q=np.random.default_rng(sd); y=CEF(x//16)*16; s.tube([(x,y-8),(x+q.uniform(-8,8),y+l*.4),(x+q.uniform(-14,14),y+l*.75),(x+q.uniform(-18,18),y+l)],[4.4,3.2,2,.8],66,'dwood',lambda u,L:-.1); s.tube([(x,y+l*.35),(x+q.uniform(8,16),y+l*.6),(x+q.uniform(10,22),y+l*.85)],[1.8,1.2,.6],65,'dwood',lambda u,L:-.3)
+Y=FY(700); s.tube([(676,Y-7),(716,Y-9),(762,Y-7)],[8,7.4,6],60,'bone',lambda u,L:-1.1); s.k+=1; s.ball(772,Y-10,64,17,'teal',-.6,.62); moss(684,752,Y-15,80,5,6,.6)
+for i in range(6):   # the ribs of a ship, black with age, stick out of the wall
+    x=812+i*17; Y=FY(x); s.tube([(x,Y+2),(x-9+i*1.2,Y-34),(x+2+i*2,Y-66-6*(i%2))],[3.4,2.8,1.4],-34,'dwood',lambda u,L:.1)
+s.tube([(806,FY(860)-24),(860,FY(860)-27),(912,FY(860)-22)],[2.2,2.2,2],-30,'dwood',lambda u,L:-.2)
+for x,hh,w in ((1130,54,11),(1168,26,11),(1556,92,13),(1586,34,13)):   # pillars somebody carved a long time ago
+    Y=FY(x); s.rect(x-w,Y-hh,x+w,Y+1,-10,'rock',lambda X,Yy,x=x,w=w:(-1.2 if (X-x+w)%6==0 else .2)+(.3 if X<x else -.4)); s.rect(x-w-3,Y-6,x+w+3,Y+1,-6,'rock',lambda X,Yy,Y=Y:.5 if Yy==Y-6 else -.1); hh in (54,92) and s.rect(x-w-3,Y-hh-6,x+w+3,Y-hh,-6,'rock',lambda X,Yy:.4)
+s.rect(1186,FY(1190)-12,1212,FY(1200)-1,96,'rock',lambda X,Yy:(-1.2 if X%6==0 else .1)+(.4 if Yy<FY(1190)-9 else 0))
+X0=1432; Y=FY(X0)   # the back and ribs of something that was much bigger than Mother Tooth
+s.tube([(X0-46,Y-40),(X0,Y-58),(X0+52,Y-44),(X0+84,Y-10)],[3.6,4.6,4,2],-26,'bone',lambda u,L:-.7+(.4 if int(L/6)%2 else 0))
+for i in range(7): x=X0-40+i*17; y=Y-44-11*math.sin(i/6*3.14); s.tube([(x,y),(x-10,y+22),(x-3,Y+2)],[2.4,2.2,1.2],-24,'bone',lambda u,L:-.9)
+s.k+=1; s.ball(X0-66,Y-11,58,13,'bone',-.8,.8); s.k+=1; s.ball(X0-70,Y-13,72,3.8,'dwood',-3); [s.rect(X0-78+i*4,Y-3,X0-76+i*4,Y,74,'bone',lambda X,Yy:-.4) for i in range(5)]
+for x in (264,590,934,1246,1350,1532): Y=FY(x); [(setattr(s,'k',s.k+1),s.ball(x+a,Y-r*.6,58+a*.1,r,'rock',.15*(i%2),.85)) for i,(a,r) in enumerate(((0,6),(9,4.4),(-8,3.6),(4,3)))]
 # the nest: moss, rags, and in the middle a little wooden boat
 Y=FY(1030); [s.ball(1030+a,Y-1-abs(a)*-.06,102+abs(a)*.1,3.6,'kelp',-.4+.3*(int(a)%2),.7) for a in range(-34,35,4)]; s.k+=1; s.rect(1006,Y-6,1024,Y-3,108,'cloth',lambda X,Y:-.4 if X%4 else -1.2); s.poly([(1030,Y-7),(1050,Y-7),(1046,Y-2),(1034,Y-2)],112,'wood',lambda X,Y:.4); beam(1040,Y-7,1040,Y-20,.6,113,'wood'); s.poly([(1041,Y-19),(1048,Y-10),(1041,Y-9)],113,'bone',lambda X,Y:.4); glow(1040,Y-12,26,.4)
 """.replace("CEY(x)","(CEF(x))*16"),0,0) if g.__setitem__('CEF',CE) is None else None
