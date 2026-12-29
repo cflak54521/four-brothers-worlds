@@ -8,7 +8,7 @@ FW,FH=64,60
 KIND=dict(
  sweep=(6.6,13,3.2,5.2,'rock','cloth','dwood','sweep'), trainer=(7.6,15,0,5.4,'iron','dwood','iron','swing'), lamp=(5,11,0,4.8,'rope','rope','dwood','pole'), scholar=(6.4,17,1.6,5,'bone','teal','teal','read'),
  mender=(7.4,13,1,5.4,'rope','wood','dwood','hammer'), carrier=(8,14,3.6,5,'rock','kelp','dwood','carry'), netter=(6.4,14,1,5,'bone','iron','dwood','knit'), hunta=(9.4,14,1,5.6,'iron','rust','iron','drink'), huntb=(6.2,17,.6,5,'rock','dwood','iron','drink'),
- cook=(9,13,.4,5.4,'rope','bone','dwood','stir'), huntc=(7.4,15,2.4,5.2,'bone','iron','dwood','cards'), kid=(4.6,8,0,4.8,'rope','cloth','dwood','jump'), keeper=(8.2,12,1.4,5.6,'rock','rope','dwood','wipe'), smith=(10.4,16,1.2,5.8,'iron','dwood','iron','forge'))
+ cook=(9,13,.4,5.4,'rope','bone','dwood','stir'), huntc=(7.4,15,2.4,5.2,'bone','iron','dwood','cards'), kid=(4.6,8,0,4.8,'rope','cloth','dwood','jump'), keeper=(8.2,12,1.4,5.6,'rock','rope','dwood','wipe'), smith=(10.4,16,1.2,5.8,'iron','dwood','iron','forge'), hood=(6,12,2,4.9,'rope','iron','dwood','carry'))
 def frame(mk,kind,fr):
     g=mk(FW,FH); s=g['s']; w,h,hn,hr,skin,top,leg,job=KIND[kind]; front=fr>=10; walk=2<=fr<=5; work=6<=fr<=9; i=fr-2 if walk else fr-6 if work else fr
     X,Y=32,54; bob=(1 if fr==1 else 0)+(1 if walk and i%2 else 0); robe=kind in ('scholar',); beam=g['beam']; hn=hn*(.35 if front else 1)
@@ -82,6 +82,8 @@ def frame(mk,kind,fr):
         s.k+=1; [s.ball(sx+q*2.7,sy+1+abs(q)*.3,60-abs(q),2.8,'bone',-.8+.3*(q%2)) for q in range(-3,4)]; s.k+=1; s.ball(hx,hy-2.6,54,hr*1.06,'iron',-.3,.6); s.tube([(hx-4,hy-4),(hx-8,hy-6),(hx-8,hy-10)],[1.8,1.5,.6],56,'bone'); s.tube([(hx+4,hy-4),(hx+7,hy-5.4)],[1.8,1.4],56,'bone')
     if kind=='huntb':   # hood and long cape
         s.tube([(sx-1.5,sy+1),(X-4,Y-16),(X-6,Y-4)],[w*.8,w*.95,w*.9],36,'cloth',lambda u,L:-1.1); s.k+=1; s.ball(hx-1,hy-.8,53,hr*1.24,'cloth',-1.1,1.02); s.rect(hx-(2.8 if front else -1),hy-2.4,hx+(2.8 if front else 4.4),hy+3,66,'dwood',lambda p,q:-2); [dot(e,hy-.8,'gold',.6,2,1,76) for e in ([hx-2.6,hx+1.4] if front else [hx+2.4])]
+    if kind=='hood':   # somebody in a dark cloak with a small lamp and a sack
+        s.tube([(sx-1.5,sy+1),(X-3.4-sw*.4,Y-13),(X-6-sw*.8,Y-3)],[w*.9,w*1.05,w*.85],36,'dwood',lambda u,L:-.7); s.k+=1; s.ball(hx-.8,hy-.8,53,hr*1.26,'dwood',-.4,1.04); s.rect(hx-(2.8 if front else -1),hy-2.4,hx+(2.8 if front else 4.4),hy+3,66,'dwood',lambda p,q:-3); s.k+=1; s.ball(X-8,sy+7,30,5.4,'cloth',-1.2,1.1); s.rect(sx+7,sy+8,sx+9,sy+11,80,'gold',lambda p,q:1.5); beam(sx+8,sy+5,sx+8,sy+8,.5,79,'iron')
     if kind=='cook':   # tall white hat, apron, moustache
         s.k+=1; [s.ball(hx-3+q*2.6,hy-9.6-(q==1),56,3.3,'bone',.2) for q in range(3)]; s.rect(hx-4,hy-8,hx+4,hy-3,60,'bone',lambda p,q:-.7 if p%3==0 else .1); s.poly([(sx+(-4 if front else 0),sy+4),(sx+6,sy+4),(X+8,Y-6),(X+(-7 if front else 0),Y-6)],56,'bone',lambda p,q:.2 if (p+q)%7 else -1.2); s.tube([(hx-(4 if front else -1.4),hy+3.4),(hx+(0 if front else 3.6),hy+2.4),(hx+(4 if front else 5.8),hy+3.6)],[.8,1.4,.8],76,'dwood',lambda u,L:.6)
     if kind=='huntc':   # wide hat with a feather, bandage
@@ -98,3 +100,18 @@ def sheet(mk,pic,kind):
     im=Image.new('RGBA',(FW*13,FH))
     for f in range(13): im.paste(pic(frame(mk,kind,f)),(f*FW,0))
     return im
+
+def marl(mk,fr):   # she was a helmswoman once. One half of her still is. 0-1 rocks, 2 holds a stone, 3 looks up, 4 smiles
+    g=mk(64,60); s=g['s']; X,Y=32,54; q=(0,1,0,0,0)[fr]; up=fr>=3; sx,sy=X+1+q,Y-27+q*.5; hx,hy=sx+(2 if not up else .5),sy-6+(1.6 if not up else -1)
+    s.tube([(X-9,Y-4),(X-17,Y-3),(X-22,Y-8),(X-25,Y-5)],[2.6,2,1.4,.8],10,'rock',lambda u,L:-.2+.3*(int(L/2)%2))
+    s.tube([(X-4,Y-10),(X+6,Y-11),(X+10,Y-3)],[4.6,4,2.6],30,'bone',lambda u,L:-.8); s.k+=1; s.ball(X+12,Y-2,34,2.8,'rock',-.1,.6); [s.tube([(X+12+i*1.6,Y-2),(X+14+i*2,Y-.6)],[.8,.6],40,'bone') for i in range(3)]
+    s.tube([(X-2,Y-8),(X-1,Y-18),(sx,sy)],[9,8,5.6],26,'bone',lambda u,L:-.9+(.3 if int(L/5)%2 else 0))
+    [s.tube([(sx+a,sy+b),(sx+a+1.4,sy+b+5)],[1.2,.6],44,'rock',lambda u,L:.1) for a,b in ((-6,3),(-4,9),(-7,7))]
+    s.tube([(sx+3,sy+3),(sx+10,sy+9),(sx+7,sy+13)],[3,2.6,2.2],50,'bone',lambda u,L:-.4); s.k+=1; s.ball(sx+7,sy+13,54,2.2,'rope',.2); s.tube([(sx-3,sy+3),(sx-2,sy+12),(sx+4,sy+14)],[3.2,2.4,1.8],52,'rock',lambda u,L:0); [s.tube([(sx+4+i,sy+14),(sx+6+i*1.2,sy+16)],[.8,.5],58,'bone') for i in range(3)]
+    if fr in (2,4): s.k+=1; s.ball(sx+6,sy+11.6,70,3.2,'coral',.9)
+    s.k+=1; s.ball(hx,hy,60,5.6,'rope',.05); s.tube([(hx+2,hy+1),(hx+6.4,hy+2)],[4,2.2],62,'rock',lambda u,L:.05); s.k+=1; s.ball(hx-3.4,hy-5,58,3.9,'rock',.1); s.k+=1; s.ball(hx-3,hy-4.6,61.4,2.2,'coral',-1.1)
+    s.tube([(hx+1,hy-5),(hx-4,hy-2),(hx-6,hy+5),(hx-5,hy+11)],[2.6,2.6,2.2,1],57,'dwood',lambda u,L:.5 if int(L)%3==0 else 0)
+    e=hx+2.4; s.rect(int(e),int(hy-1),int(e)+1,int(hy-(0 if up else 1)),80,'bone',lambda p,q:1.2); s.rect(int(e)+1,int(hy-1),int(e)+1,int(hy),82,'dwood',lambda p,q:-3); s.rect(int(hx+6),int(hy+3),int(hx+7),int(hy+5),80,'bone',lambda p,q:.4)
+    return g
+def marlsheet(mk,pic):
+    im=Image.new('RGBA',(64*5,60)); [im.paste(pic(marl(mk,f)),(f*64,0)) for f in range(5)]; return im

@@ -208,7 +208,28 @@ def sun(x,y):   # the last light of the day, through a hole far above: one stron
     c=HC+(y+60)*.17; w=70+y*.13; e=np.clip(1.25-np.abs(x-c)/w,0,1); return 1.05*np.clip(e*2.4,0,1)*np.clip(1.2-y/760,0,1)
 AMB5=np.array((.165,.175,.205)); town=store('town',shade(g,amb=AMB5,sun=sun)); META['lamps']=g['LAMPS']; META['fires']=[[882,429],[986,429]]; META['smoke']=[[1408,176],[1484,244],[424,288]]; META['ghost']=[1586,240,10,12]
 for k in folk5.KIND: q=folk5.sheet(plain,lambda gg:shade(gg)[0],k); save('f_'+k,q,40)
+save('marl',folk5.marlsheet(plain,lambda gg:shade(gg)[0]),40)
+def small(n,w,h,code,c=24): q=plain(w,h); exec(code,q); save(n,shade(q)[0],c)
+small('plank',16,8,"s.rect(0,0,15,2,20,'wood',lambda X,Y:.8 if Y==0 else -.2); s.rect(0,3,15,5,18,'dwood',lambda X,Y:-.4); s.rect(3,1,3,1,30,'iron',lambda X,Y:1); s.rect(12,1,12,1,30,'iron',lambda X,Y:1)")
+small('rot',16,8,"s.flat(lambda X,Y:None if (X in (4,5) and Y<2) or (X==10 and Y>1) or (X>13 and Y<1) else ('wood',(.2 if Y==0 else -1.)+(-1.4 if X in (3,6,9,11) else 0)),(0,0,15,3),20,'wood'); s.rect(1,4,3,5,18,'kelp',lambda X,Y:0)")
+small('wheel',112,112,"[beam(56,56,56+50*math.cos(a),56+50*math.sin(a),1.6,10,'wood') for a in np.linspace(0,6.283,9)[:-1]]; s.tube([(56+46*math.cos(a),56+46*math.sin(a)) for a in np.linspace(0,6.4,40)],[2.4]*40,14,'iron',lambda u,L:.5 if int(L)%9<5 else -.6); s.tube([(56+22*math.cos(a),56+22*math.sin(a)) for a in np.linspace(0,6.4,24)],[1.4]*24,12,'wood'); s.k+=1; s.ball(56,56,30,6,'iron',.2); [(s.k.__add__(1),s.ball(56+50*math.cos(a),56+50*math.sin(a),32,3.2,'rope',.4)) for a in np.linspace(0,6.283,5)[:-1]]",32)
+small('jar',12,14,"s.k+=1; s.ball(6,8,10,4.6,'copper',.1,1.1); s.rect(4,1,7,4,14,'wood',lambda X,Y:.3 if Y==1 else -.4)")
 rest=_T4[_far:].replace("(1408,560+288+10+186)","(TWD,THT+288+10+186)").replace("Image.new('RGBA',(1408,560),(12,13,18,255))","Image.new('RGBA',(TWD,THT),(9,10,13,255))").replace("im.paste(hallp,(0,566))","im.paste(hallp,(0,THT+6))").replace("(X,858)","(X,THT+298)").replace("(700,560)","(700,THT)").replace("town4.py","town5.py").replace("AMB=","AMB=")
+GH="""pg=room('ghost',256,\"\"\"
+s.rect(20,60,48,90,24,'dwood',lambda X,Y:-2.6); [beam(18,y,52,y+k,2.4,60,'wood') for y,k in ((98,6),(112,-7),(126,5),(138,-3))]
+for y in (44,66,88):
+    s.rect(70,y,250,y+2,50,'wood',lambda X,Y:.4 if Y==y else -.6)
+r=np.random.default_rng(12)
+for y in (44,66,88):
+    x=76
+    while x<246:
+        if not (y==88 and 120<x<206): lantern(x,y-6,56,15,.42); s.rect(x-1,y+3,x+2,y+6,58,'bone',lambda X,Y:-.3)
+        x+=int(r.integers(10,15))
+s.rect(140,128,206,143,60,'dwood',lambda X,Y:.2 if Y<130 else -.5); s.rect(142,122,204,130,62,'cloth',lambda X,Y:.2 if Y<124 else (-.3 if (X//7)%2 else -.9)); s.k+=1; s.ball(198,121,64,6,'bone',-.2,.6); s.rect(206,108,210,143,64,'wood'); s.rect(136,118,140,143,64,'wood')
+s.rect(222,126,244,128,60,'wood'); [s.rect(x,129,x+1,143,60,'wood') for x in (224,241)]; lantern(233,121,66,60,.8); s.rect(84,140,122,143,40,'cloth',lambda X,Y:-.7); vine(60,26,70,40)
+\"\"\")
+"""
+rest=rest.replace("pp=IT[",GH+"pp=IT[",1); assert "room('ghost'" in rest
 rest=rest.replace("lantern(166,102,64,46,.8)","lantern(150,113,64,46,.8)").replace("lantern(112,106,78,46,.9)","lantern(112,109,78,46,.9)"); assert 'lantern(150,113' in rest
 rest=rest.replace("RA=np.array((.12,.125,.17))",'''_w5=world
 def world(w,h):
