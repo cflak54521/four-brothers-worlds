@@ -5,6 +5,7 @@ import os as _o
 _T4=open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'town4.py')).read(); _cut=_T4.index("# ---------------------------------------------------------------- the town on five steps")
 _T4=_T4.replace("g['s']=M();","g['s']=M(); g['WX'],g['WY']=WX,WY;"); assert "g['WY']=WX,WY" in _T4
 _T4=_T4.replace("+(N3-.5)*.4+(N7-.5)*.5+BY*.12","+(N3-.5)*.22+(N7-.5)*.34+BY*.1")   # calmer stone (Caleb 2026-12-28)
+_T4=_T4.replace("q=np.floor(lum*13+b*.9+.05)/13","q=np.floor(lum*LV[0]+b*LV[1]+.05)/LV[0]"); assert "LV[0]" in _T4; LV=[13,.9]
 _cut=_T4.index("# ---------------------------------------------------------------- the town on five steps")
 _far=_T4.index("# ---------------------------------------------------------------- far behind")
 exec(_T4[:_cut])
@@ -20,3 +21,7 @@ def ground(g,floor,soft=30):   # near the floor nothing is bent up or down, so t
     h,w=g['WY'].shape; y=np.arange(h)[:,None]; f=np.array([floor(x) for x in range(w)])[None,:]; k=np.clip((f-y-4)/soft,0,1); g['WY'][:]=np.round(g['WY']*k,2)
 def plain(w,h):
     g={'__name__':'t','HERE':here}; exec(helpers.replace("W,H=640,360","W,H=%d,%d"%(w,h)),g); g['s']=g['S'](); g['LAMPS']=[]; return _mute(g)
+
+def plainly(g):   # no random spots in the stone (Caleb 2026-12-28, box 77: "only edges and a few cracks")
+    for k in ('N3','N7','BY'): g[k][:]=.5 if k!='BY' else 0
+    LV[:]=[30,0.]

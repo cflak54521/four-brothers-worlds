@@ -25,6 +25,7 @@ for x in range(TWD//T):
     for c,w in PILL:
         for y in range(GR(x)+1,THT//T):
             if abs(x-c)<=w+.05*max(0,y-GR(c))**1.5*.35+hsh[y,x]*.9-.4 and not(13<=x<=16): CELL[y,x]=2
+MOSSY=0
 def blocks(g):
     s=g['s']; F=g['S'].flat; N3,N7=g['N3'],g['N7']; h,w=CELL.shape
     for y in range(h):
@@ -33,26 +34,29 @@ def blocks(g):
             if not k: continue
             at_=lambda a,b:0<=a<h and 0<=b<w and CELL[a,b]>0
             up,dn,lf,rt=at_(y-1,x) or y==0,at_(y+1,x) or y==h-1,at_(y,x-1),at_(y,x+1); q=hsh[y,x]; q2=h2[y,x]; base=(q-.5)*1.1+(-.35 if k==1 else .1)-(.1*max(0,y-GR(x)) if k==2 else 0); mat='rock' if q2>.13 or k==1 else 'dwood'
-            big=h3[y,x]>.7   # two smaller stones in one block
+            big=h3[y,x]>.86   # two smaller stones in one block
             J=lambda a,b,c:(a*31+b*17+c*7+a*b)%10; rt_=J(x,y,1)<6; dn_=J(x,y,2)<6; lf_=J(x-1,y,1)<6; up_=J(x,y-1,2)<6   # some stones run on into the next block
+            cr=None   # a crack in one of nine
+            if hsh[y,x]>.9 and mat=='rock':
+                cr=set(); rk=np.random.default_rng(x*131+y); a,b=rk.integers(3,12),0 if rk.random()<.6 else 4; sl=rk.uniform(-.8,.8); c=float(a)
+                for i in range(rk.integers(6,14)): cr.add((int(round(c)),int(b))); b+=1 if rk.random()<.8 else 0; c+=sl+rk.uniform(-.7,.7)
             def f(X,Y,x0=x*T,y0=y*T):
-                a,b=X-x0,Y-y0; v=base+(N3[Y,X]-.5)*.5+(N7[Y,X]-.5)*.9
+                a,b=X-x0,Y-y0; v=base*.7
                 if mat=='dwood': v+=(-1.5 if b%5==0 else .3)
                 if a==0 and (lf_ or not lf): v+=.45
                 if b==0 and (up_ or not up): v+=.45
-                if a==15 and rt_: v-=1.25
-                if b==15 and dn_: v-=1.25
+                if a==15 and rt_: v-=1.1
+                if b==15 and dn_: v-=1.1
                 if big and mat=='rock':
-                    if b==7: v-=1.4
-                    if b==8: v+=.6
-                    if a==(5 if q>.5 else 10) and b>7: v-=1.3
-                if not up and b<2: v+=1.1
-                if not dn and b>12: v-=.8
+                    if b==7: v-=1.
+                    if b==8: v+=.45
+                if cr and (a,b) in cr: v-=1.5
+                if not up and b<2: v+=.9
+                if not dn and b>13: v-=.7
                 if not lf and a<2: v+=.35
-                if not rt and a>13: v-=.6
-                # only the very corner of an open edge is worn off
+                if not rt and a>13: v-=.5
                 if (not up and not lf and a+b<2) or (not up and not rt and 15-a+b<2) or (not dn and not lf and a+15-b<2) or (not dn and not rt and 30-a-b<2): return None
-                if mat=='rock' and N7[Y,X]>.8 and not up and b<5: return ('kelp',v-.6)
+                if MOSSY and mat=='rock' and not up and b<MOSSY-((X*7)%5==0)-((X*3)%7==0): return ('kelp',.4 if b==0 else -.6)
                 return v
             F(s,f,(x*T,y*T,x*T+15,y*T+15),30 if k==1 else 93,mat,((q2-.5)*.5,-.3+(q-.5)*.4,1),False)
 g=world(TWD,THT); ground(g,lambda x:GR(x//16)*16); s=g['s']; exec(WIN,g); g['blocks']=blocks; g['g_']=g; s.k+=1; blocks(g); s.k+=1

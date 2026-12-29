@@ -53,7 +53,7 @@ for y in range(CH):
     for x in range(CW):
         if OPEN[y,x]:
             d=min([math.hypot(a-x,b-y) for a in range(max(0,x-5),min(CW,x+6)) for b in range(max(0,y-5),min(CH,y+6)) if not OPEN[b,a]] or [9]); W0[y,x]=d<2.1+2.2*hsh[y//2,x//2] or x<12
-src=t5[t5.index("def blocks(g):"):t5.index("g=world(TWD,THT)")]; exec(src.replace("N7[Y,X]>.8 and not up and b<5","N7[Y,X]>.55 and not up and b<6").replace("if q2>.13 or k==1 else 'dwood'","")); 
+src=t5[t5.index("def blocks(g):"):t5.index("g=world(TWD,THT)")]; MOSSY=4; exec(src.replace("if q2>.13 or k==1 else 'dwood'",""))
 g=world(TWD,THT); ground(g,lambda x:(GR(x//16) or 23)*16); s=g['s']; exec(WIN,g)
 def wall(g):   # the wall far behind, darker, in bigger soft stones
     F=g['S'].flat; N3,N7,N20=g['N3'],g['N7'],g['N20']
@@ -64,17 +64,17 @@ def wall(g):   # the wall far behind, darker, in bigger soft stones
             def f(X,Y,x0=x*16,y0=y*16):
                 a,b=X-x0,Y-y0
                 if (not e[0] and a<3*N3[Y,X]) or (not e[1] and a>15-3*N3[Y,X]) or (not e[2] and b<3*N3[Y,X]) or (not e[3] and b>15-3*N3[Y,X]): return None
-                v=-1.85+(q-.5)*.55+(N7[Y,X]-.5)*.7+(N3[Y,X]-.5)*.2
-                if ((x%2==0 and a==0) or (y%2==0 and b==0)) and N7[Y,X]>.45: v-=.6
-                return ('kelp',v-.3) if N20[Y,X]*.9+N7[Y,X]*.15>.82 else v
+                v=-1.85+(q-.5)*.5
+                if ((x%2==0 and a==0) or (y%2==0 and b==0)) : v-=.45
+                return v
             F(s,f,(x*16,y*16,x*16+15,y*16+15),-60,'rock',((q-.5)*.5,-.3,1),False)
 s.k+=1; wall(g); s.k+=1; blocks(g)
 FY=lambda x:GR(int(x)//16)*16
 g['FY']=FY
 exec("""
 def bigmush(x,h,r,z,mat,c,lean=0,sd=1):
-    y=FY(x); q=np.random.default_rng(sd); s.tube([(x,y+3),(x+lean*.4,y-h*.5),(x+lean,y-h)],[r*.24+2,r*.17+1.4,r*.2+1],z,'bone',lambda u,L:-1.2+.5*math.sin(L*.9)); s.k+=1; s.ball(x+lean,y-h,z+4,r,mat,-.5,.52); s.k+=1; s.rect(x+lean-r*.86,y-h+r*.1,x+lean+r*.86,y-h+r*.2,z+r+6,'bone',lambda X,Y:-.6 if (X%3) else -1.8)
-    [s.ball(x+lean+a*r,y-h-r*.52*math.sqrt(max(0,1-a*a))*b,z+r+5,q.uniform(1.4,2.8),'bone',-.2,.7) for a,b in ((-.55,.6),(-.2,.85),(.18,.5),(.5,.75),(.72,.3))]; glow(x+lean,y-h+r*.3,r*1.7,.5,c)
+    y=FY(x); q=np.random.default_rng(sd); s.tube([(x,y+3),(x+lean*.4,y-h*.5),(x+lean,y-h)],[r*.24+2,r*.17+1.4,r*.2+1],z,'bone',lambda u,L:-1.1); s.k+=1; s.ball(x+lean,y-h,z+4,r,mat,-.5,.52); s.k+=1; s.rect(x+lean-r*.86,y-h+r*.1,x+lean+r*.86,y-h+r*.2,z+r+6,'bone',lambda X,Y:-.9)
+    [s.ball(x+lean+a*r,y-h-r*.52*math.sqrt(max(0,1-a*a))*b,z+r+5,q.uniform(1.4,2.8),'bone',-.2,.7) for a,b in ((-.5,.6),(.22,.7))]
 """,g)
 TE,CO=(90,255,220),(255,140,100)
 at(g,"""
@@ -92,20 +92,24 @@ for x in (900,908,916,1238,1246,1254): beam(x,300 if x<1000 else 330,x+9,340 if 
 # the nest: moss, rags, and in the middle a little wooden boat
 Y=FY(1030); [s.ball(1030+a,Y-1-abs(a)*-.06,102+abs(a)*.1,3.6,'kelp',-.4+.3*(int(a)%2),.7) for a in range(-34,35,4)]; s.k+=1; s.rect(1006,Y-6,1024,Y-3,108,'cloth',lambda X,Y:-.4 if X%4 else -1.2); s.poly([(1030,Y-7),(1050,Y-7),(1046,Y-2),(1034,Y-2)],112,'wood',lambda X,Y:.4); beam(1040,Y-7,1040,Y-20,.6,113,'wood'); s.poly([(1041,Y-19),(1048,Y-10),(1041,Y-9)],113,'bone',lambda X,Y:.4); glow(1040,Y-12,26,.4)
 """.replace("CEY(x)","(CEF(x))*16"),0,0) if g.__setitem__('CEF',CE) is None else None
-sh=shade(g,amb=np.array((.20,.235,.215))); DD=np.zeros((CH,CW))   # deep in the rock it gets dark
+s.glow[:]=[q_ for q_ in s.glow if tuple(q_[3])==(255,170,80)]; g['LAMPS'][:]=[q_ for q_ in g['LAMPS'] if q_[3]==0]   # mushrooms do not shine any more
+def day(x,y):   # a little grey light comes down through cracks in the roof
+    o=np.zeros_like(x)
+    for cx,w,k in ((230,60,.5),(520,80,.8),(1030,86,.75),(1400,120,.85),(1590,60,.45)): c=cx+(y-300)*.12; o+=k*np.clip(1.2-np.abs(x-c)/(w+(y-120)*.12),0,1)**1.3*np.clip((y-60)/160,0,1)
+    return o*.5
+DUSK=np.array((.62,.72,.74)); plainly(g); NN=g['e']['N']; mq=(s.m==NN['teal'])|(s.m==NN['coral']); s.add[mq]=np.minimum(s.add[mq],.55); sh=shade(g,amb=np.array((.21,.24,.235)),sun=day); DD=np.zeros((CH,CW))   # deep in the rock it gets dark
 for y in range(CH):
     for x in range(CW):
         if not OPEN[y,x]: DD[y,x]=min([math.hypot(a-x,b-y) for a in range(max(0,x-6),min(CW,x+7)) for b in range(max(0,y-6),min(CH,y+7)) if OPEN[b,a]] or [9])
-fa=np.array(Image.fromarray((np.clip(1.25-DD*.24,.06,1)*255).astype('uint8')).resize((TWD//2,THT//2),Image.BILINEAR)).astype(float)/255; fa=np.floor(fa*12+np.tile(BA,(THT//8+1,TWD//8+1))[:THT//2,:TWD//2])/12; cave=store('cave',(sh[0],Image.fromarray((np.array(sh[1])*np.clip(fa,.04,1)[...,None]).astype('uint8'),'RGB'),sh[2])); META.update(lamps=g['LAMPS'],GR=[GR(x) for x in range(CW)],CE=[CE(x) if C0(x)<99 else 99 for x in range(CW)],W=CW,H=CH)
+fa=np.array(Image.fromarray((np.clip(1.25-DD*.24,.06,1)*255).astype('uint8')).resize((TWD//2,THT//2),Image.BILINEAR)).astype(float)/255;  cave=store('cave',(sh[0],Image.fromarray((np.array(sh[1])*np.clip(fa,.04,1)[...,None]).astype('uint8'),'RGB'),sh[2])); META.update(lamps=g['LAMPS'],GR=[GR(x) for x in range(CW)],CE=[CE(x) if C0(x)<99 else 99 for x in range(CW)],W=CW,H=CH)
 # far behind: mushrooms and pillars in green mist
-b=world(560,340); y,x=np.mgrid[0:340,0:560].astype(float); C=np.array(b['hexs']('#060a0a #0a1110 #0e1816 #14211e #1c2c27 #263a33 #33493f'),float); v=1+3.2*np.exp(-((y-210)/90)**2)+BA[y.astype(int)%4,x.astype(int)%4]-.5; bk=C[np.clip(np.round(v),0,6).astype(int)]; r=rng(5); X=np.arange(560)
+b=world(560,340); y,x=np.mgrid[0:340,0:560].astype(float); C=np.array(b['hexs']('#060a0a #0a1110 #0e1816 #14211e #1c2c27 #263a33 #33493f'),float); v=1+3.2*np.exp(-((y-210)/90)**2); bk=C[np.clip(np.round(v),0,6).astype(int)]; r=rng(5); X=np.arange(560)
 for lay,(col,n) in enumerate((('#121d1a',12),('#0b1312',10))):
     q=np.zeros((340,560),bool)
     for i in range(n):
         c=r.integers(0,560); hh=r.integers(70,190); w=r.integers(18,52); st=max(3,w//7); top=340-hh-20*(1-lay); q|=(abs(x-c)<st)&(y>top); q|=(((x-c)/w)**2+((y-top)/(w*.5))**2<1)&(y<top+3)
         c=r.integers(0,560); w=r.integers(8,26); hh=r.integers(40,150); q|=(abs(x-c)<w*np.clip(1-y/hh,0,1)**.8)
     bk[q]=np.array(b['hexs'](col)[0],float)
-    for i in range(16): c=int(r.integers(0,560)); d=int(r.integers(150,320)); q2=q[d,c]; bk[d:d+1,c:c+2]=(70,130,112) if q2 else bk[d:d+1,c:c+2]
 save('back',Image.fromarray(np.dstack([np.clip(bk,0,255),np.full(bk.shape[:2],255)]).astype('uint8'),'RGBA'),32)
 atlas('rat',rats5.SMALL,0,72,50,.42,38,None,40,640); atlas('mother',rats5.MOTHER,1,216,140,1.,110,True,64,1600)
 # ================================================================ the memory: a cabin in a ship, eight small beds, somebody sings
