@@ -2,6 +2,9 @@
 
 # The 4 Brothers Worlds site
 
+- START HERE in a new chat: `notes/handoff-2026-12-29.md` on the branch `wip/batch2-bag` (where everything stands; the game is being changed into a monster hunting game).
+  All of Caleb's answers: `notes/handoff-2026-12-21.md` (BOX n). `notes/surprises.md` holds surprises: never tell him.
+
 - Caleb's own site (account cflak54521), its own thing now, separate from Flake Games, Isaac and McKay (Caleb, 2026-12-03).
   Put no person's name on the pages. Don't add links to, or accounts/services from, the Flake Games sites.
 - The games live here (`four-brothers-world*/`); work on them here. `tools/standalone.py` keeps game pages free of outside accounts,
