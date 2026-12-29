@@ -60,6 +60,7 @@
         goTo(x, y); say('Teleported: ' + nm2); } }); }); L.sort((a, b) => a.n.localeCompare(b.n)); return L; }
   function legendary() { const L = [];
     // (Caleb 2026-12-25) the secret altar room, where the legendary weapons are made: the room itself, or the cracked wall that hides it
+    if (RW.v4town && WD.def.id === 'rock') L.push({ n: 'Stalagmere, the new town of the hunters', x: 0, y: 0, go() { if (RW.v4town.inside()) RW.v4town.leave(); else RW.v4town.enter(); } });
     { const AL = RW.v4altar; if (AL && WD.def.id === 'rock') { const st = () => { let s = AL.state; if (!s && AL.put()) s = AL.state; return s; }, wall = (then) => { if (AL.inside()) { say('You are there already.'); return; } const s = st(); if (!s) { say('This world has no altar room.'); return; } goTo(s.x - s.side * 2, s.y - 1); if (then) then(); }; L.push({ n: 'Legendary altar room (you land inside)', go() { wall(() => setTimeout(() => { if (!AL.inside()) AL.enter(); say('Teleported: legendary altar room'); }, 250)); } }, { n: 'Legendary altar: the cracked wall that hides it', go() { wall(() => say('Teleported: the cracked wall')); } }); } }
     return L; }
   let chestCache = null;
