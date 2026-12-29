@@ -44,18 +44,79 @@ def hood(g):   # her skull, worn over the head: your face looks out of her mouth
     tooth(s,32.4,17,-12,2.5,46,1,.3); tooth(s,28.8,17,-10,2.1,45,1,.1); mossy(s,[(10,4),(15,3),(4,13),(20,3.4)],42,6)
 def jaw(g):
     s=g['s']; s.tube([(3,2),(6,9),(18,12),(28,9)],[3,3.4,3.2,2],20,'rock',lambda u,L:.05); [tooth(s,11+i*4,10,6+(i==3)*3,1.6,30,1,.1) for i in range(5)]
+# ---- the first weapons (Caleb 2026-12-28, boxes 80-82: smaller, plain stone, half finished, tied together). u = 0: Ann's own old ones, u = 1: with the heart stone and teeth tied on
+def ties(s,xs,y0,y1,z): [s.tube([(x,y0),(x+1.4,y1)],[.9,.9],z,'rope',lambda u,L:.25) for x in xs]
+def slab(s,P,z,edge=None):   # a flat piece of chipped stone
+    ys=[p[1] for p in P]; m=(min(ys)+max(ys))/2; s.poly(P,z,'rock',lambda X,Y:np.where(Y<m,.35,-.25))
+def sword1(u):
+    def f(g):
+        s=g['s']; wrap(s,2,12,11,1.7,20); slab(s,[(11,6.5),(14.5,6),(15,16),(11.5,16)],24); slab(s,[(14,7),(20,6.4),(27,7.4),(36,7),(46,11),(38,14.4),(30,14),(24,15.2),(14,15)],14); s.tube([(16,14),(24,14.6),(31,13.6),(40,13)],[1,1,1,.7],20,'iron',lambda q,L:.1)
+        if u: [tooth(s,x,13.4,-(5.4-i*.5),1.9,26,1,.2) for i,x in enumerate((22,27.5,33))]; ties(s,(19,24.6,30.2,35.6),6.5,15,30); heart(s,13,11,40,2.4)
+    return f
+def great1(u):
+    def f(g):
+        s=g['s']; wrap(s,2,17,16,2.1,20); s.k+=1; s.ball(2,16,22,3,'rock',.1); slab(s,[(16,8),(24,6),(36,7.4),(48,5.6),(62,7),(74,13),(70,19),(56,22),(44,21),(32,23),(20,22)],14); s.tube([(22,21.6),(34,22),(46,20.8),(58,21),(69,18)],[1.6,1.4,1.5,1.4,1],20,'iron',lambda q,L:.1); s.tube([(38,8),(41,13),(39,17)],[.6,.6,.4],22,'dwood',lambda q,L:-2)
+        if u: [tooth(s,x,20.4,-(8-(i%2)*2),2.6,26,1,.2) for i,x in enumerate((30,37,44,51))]; ties(s,(26,33.6,40.6,47.6,55),6.5,21.6,30); heart(s,20,15,40,2.9); mossy(s,[(58,8)],32,8)
+    return f
+def hammer1(u):
+    def f(g):
+        s=g['s']; s.tube([(2,23),(48,22)],[2,2.2],10,'wood',lambda q,L:.1); wrap(s,3,18,23,2.6,20); slab(s,[(40,8),(52,6),(60,10),(61,30),(56,37),(43,36),(38,28)],16)
+        if u:   # a small rat skull tied to the front of the stone
+            s.tube([(50,9),(56,8),(64,14),(65,20)],[5,6,5.6,3.4],30,'rock',lambda q,L:.5); s.k+=1; s.ball(59,12.4,44,2.5,'dwood',-3); [tooth(s,57+i*2.8,20,-(5+(i==3)*3),1.5,46,1,.1) for i in range(4)]; heart(s,47,24,46,2.7)
+        s.tube([(39,14),(61,16)],[1.1,1.1],40,'rope',lambda q,L:.2) if not u else None; s.tube([(39,29),(61,30)],[1.1,1.1],40,'rope',lambda q,L:.2); s.tube([(44,7),(46,36)],[1.1,1.1],41,'rope',lambda q,L:.2)
+    return f
+def spear1(u):
+    def f(g):
+        s=g['s']; s.tube([(2,11),(30,10.4),(60,11.4),(72,11)],[1.7,1.9,1.8,1.8],10,'wood',lambda q,L:.1); wrap(s,24,38,10.8,2.3,20)
+        if u: s.poly([(70,6),(80,7),(92,11.4),(80,14.6),(70,16)],20,'bone',lambda X,Y:np.where(Y<11,.4,-.3)); [ (setattr(s,'k',s.k+1), s.ball(50+i*4.4,11,18,2.9-(i%2)*.4,'rock',.2,.96)) for i in range(4)]; ties(s,(68,71.4,74.6),6.4,15.6,30); heart(s,66,11,40,2.3)
+        else: slab(s,[(70,6.4),(78,6),(90,11),(79,16),(70,15.4)],20); ties(s,(68,71.6),6.6,15.4,30)
+    return f
+def knife1(u):
+    def f(g):
+        s=g['s']; wrap(s,2,10,8,1.6,20); s.k+=1; s.ball(2,8,22,2.1,'rock',.1)
+        if u: s.poly([(10,3.6),(20,3),(29,6),(34,11),(26,11.4),(18,12.6),(10,12)],14,'bone',lambda X,Y:np.where(Y<7,.4,-.3)); ties(s,(11,14.4),3.4,12.4,30); heart(s,10,8,40,2)
+        else: slab(s,[(10,4),(20,3.4),(33,8),(22,12.4),(10,12)],14); ties(s,(11,14),4,12,30)
+    return f
+def shield1(u):
+    def f(g):
+        s=g['s']; [s.rect(4+i*5,3+abs(i-1.5)*1.6,8+i*5,23-abs(i-1.5)*1.6,6+i,'wood',(lambda q:lambda X,Y:q)(.2-(i%2)*.35)) for i in range(4)]; s.tube([(4,8),(23,7)],[1.1,1.1],20,'rope',lambda q,L:.2); s.tube([(4,18),(23,19)],[1.1,1.1],20,'rope',lambda q,L:.2)
+        if u: s.k+=1; s.ball(13.5,12,24,6,'rock',.3); s.k+=1; s.ball(11,11,34,1.7,'dwood',-3); s.k+=1; s.ball(16.4,11,34,1.7,'dwood',-3); [tooth(s,10.6+i*2.8,17,-(4+(i%2)*1.6),1.4,36,1,.2) for i in range(3)]
+        else: slab(s,[(9,9),(17,8),(19,15),(13,18),(8,15)],24)
+    return f
 W_=dict(hood=(hood,39,31,19,17),jaw=(jaw,32,17,16,8),great=(great,98,46,13,22),hammer=(hammer,84,56,13,25),sword=(sword,64,30,8,14),knife=(knife,46,22,7,11),spear=(spear,118,34,36,14),shield=(shield,30,30,15,15))
+# ---- the anvil from close by, for hammering it yourself (300 x 190), and two arms with hammers
+def bench(g):
+    s=g['s']
+    for r in range(10): s.rect(0,r*20,300,r*20+18,-8,'dwood',(lambda q:lambda X,Y:q)(-.25+.2*((r*7)%3-1)*.6)); s.rect(0,r*20+18,300,r*20+20,-7,'dwood',lambda X,Y:-1.4)
+    s.tube([(-4,16),(80,20),(170,14),(304,19)],[6,7,6,7],0,'wood',lambda u,L:0.)
+    for i,(x,l) in enumerate(((30,40),(48,52),(66,36))): s.tube([(x,20),(x+1,20+l)],[1.2,1.2],6,'iron',lambda u,L:-.4); s.rect(x-5,20+l,x+7,30+l,8,'iron',lambda X,Y:-.2)
+    for r in range(10):
+        for c in range(5): x=236+c*22-(r%2)*11; s.k+=1; s.poly([(x,24+r*17),(x+21,24+r*17),(x+21,40+r*17),(x,40+r*17)],2,'rock',(lambda q:lambda X,Y:q)(-.2+.25*(((r*5+c*3)%4)/3-.5)))
+    s.poly([(246,82),(258,70),(300,68),(300,140),(246,140)],14,'dwood',lambda X,Y:-2.6); s.poly([(248,128),(300,120),(300,141),(248,141)],16,'gold',lambda X,Y:1.2)
+    s.poly([(88,134),(212,134),(204,190),(96,190)],30,'dwood',lambda X,Y:.1-.5*((X.astype(int)//15)%2) if hasattr(X,'astype') else .1); s.tube([(90,150),(210,150)],[3,3],36,'iron',lambda u,L:0.)
+    s.poly([(104,112),(196,112),(206,136),(94,136)],40,'iron',lambda X,Y:-.35); s.poly([(120,100),(180,100),(188,116),(112,116)],40,'iron',lambda X,Y:-.5)
+    s.poly([(62,86),(232,86),(228,102),(196,106),(96,106),(74,97),(40,92),(42,88)],46,'iron',lambda X,Y:np.where(Y<91,.75,-.1)); s.rect(40,86,232,88,50,'iron',lambda X,Y:1.1)
+    mossy(s,[(100,176),(110,184)],44,9)
+def arm(k):
+    def f(g):
+        s=g['s']; m='rock' if not k else 'dwood'; s.tube([(0,20),(24,19),(44,20)],[9,8,6.5],10,m,lambda u,L:.1)
+        if k: s.tube([(28,11),(29,28)],[2.6,2.6],24,'cloth',lambda u,L:0)
+        s.tube([(36,20),(104,20)],[2.6,2.8],22,'wood',lambda u,L:.1); [ (setattr(s,'k',s.k+1), s.ball(49+i*4.6,20+(i%2),30-i*.2,4.6,'rock',.15 if not k else -.25)) for i in range(3)]
+        s.poly([(92,8),(112,8),(114,12),(114,32),(110,36),(94,36),(90,30),(90,12)],30,'iron',lambda X,Y:np.where(X<100,.3,-.15)); s.rect(92,33,112,37,34,'iron',lambda X,Y:.8)
+    return f
+for u in (0,1): W_.update({'sword%d'%u:(sword1(u),49,23,7,11),'great%d'%u:(great1(u),77,33,10,16),'hammer%d'%u:(hammer1(u),70,41,10,23),'spear%d'%u:(spear1(u),95,22,31,11),'knife%d'%u:(knife1(u),37,17,6,8),'shield%d'%u:(shield1(u),28,27,13,13)})
+W_.update(bench=(bench,300,190,0,0),arm0=(arm(0),118,42,0,20),arm1=(arm(1),118,42,0,20))
 NAME=dict(great='Jaw of the Mother',hammer='Lullaby',sword='Eight Little Teeth',knife='The Two Front Ones',spear='Long Tail')
 PX={}
-for n,(fn,w,h,hx,hy) in W_.items(): g=plain(w,h); fn(g); PX[n]=shade(g)[0]; save(n,PX[n],40); META[n]=[w,h,hx,hy]
+for n,(fn,w,h,hx,hy) in W_.items(): g=plain(w,h); fn(g); n in ('bench','arm0','arm1') and plainly(g); PX[n]=shade(g)[0]; save(n,PX[n],90 if n=='bench' else 40); META[n]=[w,h,hx,hy]
 # pictures for the bag: 48x48, turned so that they point up and right
-for n in ('great','hammer','sword','knife','spear','shield'):
+for n in [k+u for k in ('great','hammer','sword','knife','spear') for u in '01']:
     im=PX[n]; k=im if n=='shield' else im.rotate(45,expand=True,resample=Image.NEAREST); bb=k.getbbox(); k=k.crop(bb); f=min(1,48/max(k.size)); k=k.resize((max(1,int(k.width*f)),max(1,int(k.height*f))),Image.NEAREST); o=Image.new('RGBA',(48,48)); o.paste(k,((48-k.width)//2,(48-k.height)//2)); save('b_'+n,o,40)
 if __name__=='__main__' and len(sys.argv)>2:
     o=Image.new('RGB',(1500,900),(44,42,46)); y=20; x=20
-    for n in ('great','hammer','spear','sword','knife','shield','hood','jaw'):
-        im=PX[n]; k=im.resize((im.width*6,im.height*6),0)
-        if x+k.width>1480: x=20; y+=290
+    for n in [k+u for k in ('great','hammer','spear','sword','knife','shield') for u in '01']:
+        im=PX[n]; k=im.resize((im.width*5,im.height*5),0)
+        if x+k.width>1480: x=20; y+=215
         o.paste(k,(x,y),k); x+=k.width+30
     o.save(sys.argv[2])
 import json
