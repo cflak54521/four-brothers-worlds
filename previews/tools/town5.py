@@ -7,11 +7,8 @@ TWD,THT=1824,640; T=16
 WIN=WIN.replace("('gold',1.4 if (X+Y)%5 else 1.9)","(('gold',1.4) if ((2*(Y-y<h//2)+(X<x))*5+int(x)//7+int(y)//5)%3 else ('teal',-1.6))").replace("glow(x,y+h/2+3,w*1.2+6,.42)","glow(x,y+h/2+3,w*1.1+5,.3)")
 def GR(x): return 33 if x<18 else 50-x if x<21 else 30 if x<43 else 72-x if x<45 else 28 if x<79 else 106-x if x<81 else 26 if x<95 else 120-x if x<97 else 24
 rg=np.random.default_rng(77); hsh=rg.random((60,130)); h2=rg.random((60,130)); h3=rg.random((60,130))
-def under(x):   # how many blocks of rock lie under the path (0 = planks only)
-    if x<2 or x>111 or 13<=x<=16 or 74<=x<=77: return 0
-    for a,b,m in ((2,12,6),(17,43,8),(44,73,11),(78,95,8),(96,111,7)):
-        if a<=x<=b: u=(x-a+.5)/(b-a+1); return max(1,int(round(m*math.sin(u*3.1416)**.6*(.72+.5*hsh[3,x]))))
-PILL=[(6,1.6),(29,2.5),(38,1.5),(58,5),(86,2.4),(104,2)]   # where the rock goes on down into the dark
+# the town hangs in the air on chains (Caleb 2026-12-28, box 77): a long deck, pieces of ships, and two big pieces of rock, all with their own chains
+PLAT=[(2,17,'deck'),(18,20,'stair'),(21,30,'ship'),(33,42,'ship'),(43,44,'stair'),(45,73,'rock'),(79,80,'stair'),(81,94,'ship'),(95,96,'stair'),(97,111,'rock2')]
 def roof(x):
     n=2+int(2.4*hsh[7,x//2]+1.5*hsh[8,x]); n=0 if 47<=x<=61 else 1 if x in (45,46,62,63) else n
     for c,l,w in ((3,13,2),(9,7,1.6),(19,11,2),(27,7,1.7),(40,9,2),(69,13,2.4),(75,8,1.7),(83,6,1.5),(93,11,2.2),(100,6,1.5),(109,12,2.3)):
@@ -21,10 +18,10 @@ def roof(x):
 CELL=np.zeros((THT//T,TWD//T),int)
 for x in range(TWD//T):
     for y in range(roof(x)): CELL[y,x]=1
-    for y in range(GR(x),min(THT//T,GR(x)+under(x))): CELL[y,x]=2
-    for c,w in PILL:
-        for y in range(GR(x)+1,THT//T):
-            if abs(x-c)<=w+.05*max(0,y-GR(c))**1.5*.35+hsh[y,x]*.9-.4 and not(13<=x<=16): CELL[y,x]=2
+    for a,b,m in PLAT:
+        if a<=x<=b:
+            u=(x-a+.5)/(b-a+1); d=1 if m in ('deck','ship','stair') else max(1,int(round((6.4 if m=='rock' else 3.4)*math.sin(u*3.1416)**.7*(.78+.4*hsh[3,x])))); k=2 if m in ('rock','rock2') else 3
+            for y in range(GR(x),min(THT//T,GR(x)+d)): CELL[y,x]=k
 MOSSY=0
 def blocks(g):
     s=g['s']; F=g['S'].flat; N3,N7=g['N3'],g['N7']; h,w=CELL.shape
@@ -33,7 +30,7 @@ def blocks(g):
             k=CELL[y,x]
             if not k: continue
             at_=lambda a,b:0<=a<h and 0<=b<w and CELL[a,b]>0
-            up,dn,lf,rt=at_(y-1,x) or y==0,at_(y+1,x) or y==h-1,at_(y,x-1),at_(y,x+1); q=hsh[y,x]; q2=h2[y,x]; base=(q-.5)*1.1+(-.35 if k==1 else .1)-(.1*max(0,y-GR(x)) if k==2 else 0); mat='rock' if q2>.13 or k==1 else 'dwood'
+            up,dn,lf,rt=at_(y-1,x) or y==0,at_(y+1,x) or y==h-1,at_(y,x-1),at_(y,x+1); q=hsh[y,x]; q2=h2[y,x]; base=(q-.5)*1.1+(-.35 if k==1 else .1)-(.1*max(0,y-GR(x)) if k==2 else 0); mat='rock' if k!=3 and (q2>.13 or k==1) else 'dwood'
             big=h3[y,x]>.86   # two smaller stones in one block
             J=lambda a,b,c:(a*31+b*17+c*7+a*b)%10; rt_=J(x,y,1)<6; dn_=J(x,y,2)<6; lf_=J(x-1,y,1)<6; up_=J(x,y-1,2)<6   # some stones run on into the next block
             cr=None   # a crack in one of nine
@@ -42,7 +39,8 @@ def blocks(g):
                 for i in range(rk.integers(6,14)): cr.add((int(round(c)),int(b))); b+=1 if rk.random()<.8 else 0; c+=sl+rk.uniform(-.7,.7)
             def f(X,Y,x0=x*T,y0=y*T):
                 a,b=X-x0,Y-y0; v=base*.7
-                if mat=='dwood': v+=(-1.5 if b%5==0 else .3)
+                if mat=='dwood': v+=(-1.5 if b%5==0 else .3)+(.5 if b<2 else 0)
+                if k==3 and x%4==1 and 5<a<10: return ('iron',.5 if a==6 else -.5 if a==9 else 1.4 if b in (4,11) and a in (7,8) else 0)
                 if a==0 and (lf_ or not lf): v+=.45
                 if b==0 and (up_ or not up): v+=.45
                 if a==15 and rt_: v-=1.1
@@ -73,13 +71,35 @@ def boarddoor(x,y,w,h,z,lit=False):
 """,g)
 L4=_T4.split('\n'); exec('\n'.join(q for q in L4 if q.startswith(('hall=[k for k','tr=sec[','lf=sec['))))
 SH=sec['shrine of the legendary weapons']; SH=SH[SH.index("s.flat("):].replace("[window(x,y,8,12,70) for x,y in ((500,84),(524,108),(504,132))]","")
+exec('''
+def bigchain(x0,y0,x1,y1,z,k=1.):   # one link seen from the front, the next one from the side
+    L=math.hypot(x1-x0,y1-y0); n=int(L/(9.5*k)); ux,uy=(x1-x0)/L,(y1-y0)/L
+    for i in range(n+1):
+        cx,cy=x0+ux*(i+.5)*L/(n+1),y0+uy*(i+.5)*L/(n+1); s.k+=1
+        if i%2: s.tube([(cx-uy*4*k*math.cos(q)+ux*7*k*math.sin(q),cy+ux*4*k*math.cos(q)+uy*7*k*math.sin(q)) for q in np.linspace(0,6.283,13)],[1.7*k]*13,z,'iron',lambda u,L:.35)
+        else: s.tube([(cx-ux*6*k,cy-uy*6*k),(cx+ux*6*k,cy+uy*6*k)],[1.9*k,1.9*k],z+3,'iron',lambda u,L:-.1)
+def hold(x,y,z=96): s.rect(x-6,y,x+6,y+13,z,'iron',lambda X,Y:.6 if Y==y or X==x-6 else -.7 if Y==y+13 or X==x+6 else (1.2 if (abs(X-x)==4 and Y in (y+2,y+11)) else -.1)); s.k+=1; s.ball(x,y-1,z+1,4,'iron',.2)
+def keel(x0,x1,y,dp,f,z=94):   # the bottom of a ship under a platform. f: which end is the bow
+    a,b=(x0,x1) if f>0 else (x1,x0); P=[(a-4*f,y),(b+18*f,y-3),(b+10*f,y+dp*.35),(b-14*f,y+dp*.78),(b-46*f,y+dp),(a+30*f,y+dp*.95),(a+6*f,y+dp*.6)]
+    s.poly(P,z,'dwood',lambda X,Y:(-1.6 if (Y-y+int(X)//40)%8==0 else .15)+(-1.1 if (int(X)*5+(Y//8)*31)%67==0 else 0)-.7*(Y-y)/dp); s.tube([(b+18*f,y-3),(b+10*f,y+dp*.35),(b-14*f,y+dp*.8),(b-46*f,y+dp+1),(a+30*f,y+dp*.95+1)],[2,2,2.2,2.2,1.6],z+20,'wood',lambda u,L:-.4)
+    n=int(abs(x1-x0)/44)
+    for i in range(n): port(min(x0,x1)+30+i*42,y+dp*.3,z+8,3.4)
+''',g)
+TOPY=lambda x:roof(int(x)//16)*16-6
+at(g,"""
+for x,y in ((44,528),(130,528),(284,528),(340,480),(494,480),(534,480),(688,480),(1300,416),(1512,416),(1560,384),(1784,384)): bigchain(x,TOPY_(x),x,y,-46,1.3); hold(x,y)
+for x0,x,y in ((640,734,448),(700,752,448),(1200,1152,448),(1250,1168,448)): bigchain(x0,TOPY_(x0),x,y,-48,1.75); hold(x,y,97)
+bigchain(1010,TOPY_(1010),1080,448,-49,1.5)
+keel(338,494,496,52,1); keel(530,688,496,44,-1); keel(1298,1518,432,58,1)
+for a,b in ((40,206),): [beam(x,544,x+22,556,1.6,60,'dwood') for x in range(a,b-20,34)]; s.rect(a,555,b,559,62,'dwood',lambda X,Y:.4 if Y==555 else -.6)
+""".replace('TOPY_','TOPY__'),0,0) if g.__setitem__('TOPY__',TOPY) is None else None
 # ---- planks over the gaps, training place, lift
 at(g,"""
-for a,b in ((13,17),(74,78)):
+for a,b in ((31,32),(74,78)):
     y=GRY(a); s.rect(a*16-3,y,b*16+2,y+3,95,'wood',lambda X,Y:(.8 if Y==y else -.3)+(-1.7 if X%9==0 else 0)); s.rect(a*16-3,y+4,b*16+2,y+7,93,'dwood')
 rope(74*16-4,434,78*16+4,434,7,40,1.); rope(74*16-4,456,78*16+4,456,14,60,1.1); [beam(x,436+5*math.sin((x-1184)/64*3.14),x,449,.5,40,'rope') for x in range(1188,1248,9)]
 for x in (1180,1250): s.rect(x-2,424,x+2,448,98,'wood',lambda X,Y:.3)
-""".replace("GRY(a)","(33 if a<20 else 28)*16"),0,0)
+""".replace("GRY(a)","(30 if a<40 else 28)*16"),0,0)
 at(g,tr+"""
 s.rect(44,420,62,422,84,'wood'); [s.rect(x,422,x+1,447,83,'wood') for x in (46,60)]; [beam(x,420,x+(i-2)*1.5,404,.7,85,m) for i,(x,m) in enumerate(((48,'iron'),(51,'wood'),(54,'iron'),(57,'wood'),(60,'iron')))]
 lantern(38,424,88,30,.8); lantern(166,424,88,34,.8); s.rect(166,418,167,447,60,'wood'); s.rect(38,418,39,447,60,'wood')
