@@ -1,5 +1,5 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// v4home (this site, Caleb 2026-12-28, boxes 84, 85): YOUR HOUSE INSIDE, NEW. Straight, full of detail, warm. The picture comes from previews/tools/house7.py (v4homepics.js).
+// v4home (this site, Caleb 2026-12-28, boxes 84-87): YOUR HOUSE INSIDE, NEW: blocks and simple pictures, like Terraria. The picture comes from previews/tools/rooms8.py (v4homepics.js).
 //  What lives in it is drawn here: the deep behind the window and what moves in it, the fire, your trophy over the fire, and what hangs on the stand (what Anvil Ann made for you and you are not wearing).
 // RW.v4home: behind(g, X, Y, t), things(g, X, Y, t), fire(g, X, Y, t), use(), hint()
 (function (RW) {
@@ -23,8 +23,10 @@
     if (has(w.ID.ribs)) { if (!RB) { RB = document.createElement('canvas'); RB.width = 40; RB.height = 40; RB.__noHD = true; w.front(RB.getContext('2d'), { eye: [20, 0, 24, 2], hd: [8, 0, 28, 4], bd: [6, 2, 34, 34], rot: 0, ball: false, mask: new Uint8Array(56 * 72).fill(1) }, 0, { ribs: 1 }); } put(RB, x, y + 13, 0, 22, 0); } if (has(w.ID.skull)) put(w.pic('hood'), x, y + 1, 0, 19, 17);
     const id = Object.keys(S.OF).find((k) => has(k) && !(P.held && P.held() && P.held().id === k)), o = id && S.look(id); if (o) put(o[0], x + 9, y + 42, -1.5708, o[1], o[2]); }
   let ST = null, SK = -1, SB = null, RB = null;
-  function fire(g, X, Y, t) { const [fx, fy] = M.fire; for (let i = -3; i <= 3; i++) { const hgt = 13 - Math.abs(i) * 2.2 + 3 * Math.sin(t * 7 + i * 2.1) + 2 * Math.sin(t * 13 + i); for (let v = 0; v < hgt; v += 0.5) { const q = v / hgt, w = Math.max(0.5, (1 - q) * 3.2), sx = Math.sin(t * 5 + v * 0.5 + i) * q * 1.6; g.fillStyle = q < 0.28 ? '#fff0b8' : q < 0.55 ? '#ffc050' : q < 0.82 ? '#f07a28' : '#b03a1a'; g.fillRect(Math.round((X + fx + i * 3.4 + sx - w / 2) * 2) / 2, Math.round((Y + fy - v) * 2) / 2, Math.round(w * 2) / 2, 0.5); } } for (let i = 0; i < 6; i++) { const q = (t * 0.6 + hs(i)) % 1; g.globalAlpha = 1 - q; g.fillStyle = '#ffb050'; g.fillRect(Math.round((X + fx + (hs(i + 3) - 0.5) * 20 + Math.sin(t * 3 + i) * 2) * 2) / 2, Math.round((Y + fy - 6 - q * 24) * 2) / 2, 0.5, 0.5); } g.globalAlpha = 1; }
+  // a fire out of whole dots: tongues that jump up and down. w: how wide, h: how high
+  function flames(g, x, y, w, h, t) { const F = Math.floor(t * 11), C = ['#fff2b4', '#ffd050', '#f58a2c', '#c4401f']; for (let i = -Math.floor(w / 2); i <= w / 2; i++) { const e = 1 - Math.pow(Math.abs(i) / (w / 2 + 1), 2), k = Math.max(1, Math.round(h * e * (0.55 + 0.45 * Math.sin(i * 1.3 + F * 0.9) * Math.sin(i * 0.5 - F * 0.37)) + 2 * hs(i * 3 + F))); for (let v = 0; v < k; v++) { const q = v / k; g.fillStyle = C[q < 0.25 ? 0 : q < 0.5 ? 1 : q < 0.8 ? 2 : 3]; g.fillRect(Math.round(x) + i, Math.round(y) - v, 1, 1); } } for (let i = 0; i < 5; i++) { const q = (t * 0.55 + hs(i)) % 1; if (q > 0.85) continue; g.fillStyle = q < 0.4 ? '#ffd050' : '#f58a2c'; g.fillRect(Math.round(x + (hs(i + 3) - 0.5) * w + Math.sin(t * 3 + i) * 2), Math.round(y - h * 0.5 - q * h * 1.6), 1, 1); } }
+  const fire = (g, X, Y, t) => flames(g, X + M.fire[0], Y + M.fire[1], 19, 15, t);
   const SPOTS = [[111, 15, 'Warm your hands', 'It is the only fire down here that nobody is afraid of.'], [173, 11, 'Look', 'A stand for what the smith makes you.']];
   const spot = () => SPOTS.find((s) => near(s[0], s[1])); function hint() { const s = spot(); return s ? [X0() + s[0], 25 * TS - 46, s[2]] : null; } function use() { const s = spot(); if (!s) return false; TN.SAY('', X0() + s[0], 25 * TS - 46, s[3], false); if (s[0] === 111) P.hp = P.maxHp(); return true; }
-  RW.v4home = { behind, things, fire, use, hint, come: () => { VT = 0; } };
+  RW.v4home = { flames, behind, things, fire, use, hint, come: () => { VT = 0; } };
 })(window.RW = window.RW || {});
