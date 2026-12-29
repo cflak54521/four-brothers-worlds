@@ -1,18 +1,38 @@
 # © 2026 Isaac Flake. All Rights Reserved.
-# the rooms of the town in blocks and simple pictures (Caleb 2026-12-28, box 87: less AI looking, like Terraria: few things, few shades, clear colours, nothing perfectly even). python3 rooms8.py <v4homepics.js> [preview.png]
+# the rooms of the town (Caleb 2026-12-29, box 91: rooms8.py was "too cartoony": no dark lines around things, real wood, stone and iron, worn edges, dull colours, strong shadows; the guild hall is an old tavern). python3 rooms9.py <v4homepics.js> [preview.png]
 import numpy as np, math, sys, io, base64, json
 from PIL import Image
 hx=lambda s:np.array([[int(q[i:i+2],16) for i in (0,2,4)] for q in s.split()],float)
 R=dict(stone=hx('3b404c 575e6c 767e8c 9aa2ac'),wst=hx('1f222c 282c38 313644 3b4150'),wood=hx('4a3022 6e4a30 946843 b98c5c'),wwd=hx('241b1c 2f2425 3a2d2c 463734'),bone=hx('7d745e aca284 d6cdac f4eed6'),iron=hx('343b48 566072 8290a2 b8c4d0'),red=hx('571d2c 8c2f3a bd4a48 dd7a68'),green=hx('24452f 3a6c3e 5c9850 90c470'),blue=hx('223a5c 34598a 5286b4 8cbcd8'),hide=hx('594a3a 82705a ab977a cdbd9e'),grey=hx('45434a 68666c 8e8c90 b8b6b6'),gold=hx('7a5220 b0822e dcb44a f8e08c'),dark=hx('0e0f16 171922 20232e 2a2e3a'),scale=hx('1f4a4c 2f6e68 4c9886 86c4a4'),wax=hx('b0a890 d8d2ba f0ecd8 ffffff'),skull=hx('57565a 858279 b3ac99 d9d2ba'),purple=hx('3a2850 5a4078 8260a4 b48ccc'))
-for k_ in R:   # a little darker and greyer (box 90: less bright)
-    g_=R[k_]@np.array([.3,.59,.11]); R[k_]=np.clip((g_[:,None]+(R[k_]-g_[:,None])*.80)*np.array([1,.985,.95])*.93,0,255)
+DULL=dict(red=.62,green=.5,blue=.5,purple=.45,gold=.6,scale=.5,wood=.72,hide=.7,bone=.7,skull=.7,wax=.6)
+for k_ in R:   # dull, old colours, brown in the shadows; and more steps between dark and light
+    g_=R[k_]@np.array([.3,.59,.11]); R[k_]=np.clip((g_[:,None]+(R[k_]-g_[:,None])*DULL.get(k_,.8))*np.array([1.,.965,.90])*.86,0,255)
+R['wood']=R['wood']*np.array([.80,.80,.84]); R['wst']=np.array([[23,22,23],[36,34,33],[47,44,42],[60,56,52]],float); R['stone']=R['stone']*np.array([1.06,1.,.93])
+NR=np.random.default_rng(5)
+def noise(h,w,sy,sx):   # soft spots, sy x sx dots big
+    a=NR.random((h//sy+3,w//sx+3)); Y=np.arange(h)/sy; X=np.arange(w)/sx; y=Y.astype(int); x=X.astype(int); fy=(Y-y)[:,None]; fx=(X-x)[None]; fy=fy*fy*(3-2*fy); fx=fx*fx*(3-2*fx); return (a[y][:,x]*(1-fx)+a[y][:,x+1]*fx)*(1-fy)+(a[y+1][:,x]*(1-fx)+a[y+1][:,x+1]*fx)*fy-.5
 class Room:
+    def tex(s,m,ram):   # how the material looks close by
+        if not hasattr(s,'n1'): s.n1=noise(s.h,s.w,5,5); s.n2=noise(s.h,s.w,2,2); s.gh=noise(s.h,s.w,1,13)*.8+noise(s.h,s.w,2,30)*.7; s.gv=noise(s.h,s.w,13,1)*.8+noise(s.h,s.w,30,2)*.7; s.k=0
+        s.k+=37; ys,xs=np.where(m)
+        if len(ys)==0: return 0
+        wide=(xs.max()-xs.min())>=(ys.max()-ys.min()); q=lambda n:np.roll(n,(s.k*3,s.k*7),(0,1))
+        if ram in ('wood','wwd'): return q(s.gh if wide else s.gv)*1.5+q(s.n1)*.4
+        if ram in ('stone','wst','skull','grey'): return q(s.n1)*1.0+q(s.n2)*.7
+        if ram in ('iron','gold'): return q(s.n1)*.8+q(s.n2)*.4
+        if ram in ('bone','hide'): return q(s.n1)*.9+q(s.n2)*.4
+        if ram=='dark': return 0
+        return q(s.n1)*.6
+    def shade(s,ram,T):   # tones between the four of a colour, in half steps
+        T=np.clip(np.round(T*2)/2,-.5,3.); lo=np.clip(np.floor(T),0,2).astype(int); f=(T-lo)[...,None]; return R[ram][lo]*(1-f)+R[ram][lo+1]*f if True else 0
     def __init__(s,w,h,fl): s.w,s.h,s.fl=w,h,fl; s.C=np.zeros((h,w,4)); s.E=np.zeros((h,w,4)); s.lamps=[]; s.Z=np.zeros((h,w)); s.z=5.; s.NX=np.zeros((h,w)); s.NY=np.zeros((h,w)); s.rnd=np.random.default_rng(w*3+h); s.src=[]
     def put(s,m,ram,t,x0=0,y0=0,bev=1,out=True,tone=None):   # one shape: light on its upper left edge, dark on its lower right one, and a dark line of its own colour around it
         H,W=m.shape; p=np.pad(m,3); ul=~(p[2:-4,3:-3]&p[3:-3,2:-4]) if bev else np.zeros_like(m); lr=~(p[4:-2,3:-3]&p[3:-3,4:-2]) if bev else np.zeros_like(m)
-        T=np.full((H,W),float(t)) if tone is None else tone.astype(float); T=T+(ul&m)*1.-(lr&m)*1.; T=np.clip(np.round(T),0,3).astype(int); c=R[ram][T]
+        T=np.full((H,W),float(t)) if tone is None else tone.astype(float); full=x0==0 and y0==0 and m.shape==s.Z.shape; T=T+(ul&m)*.6-(lr&m)*.9; T=T+(s.tex(m,ram) if full else 0); c=s.shade(ram,T)
         if out:
-            q=p[3:-3,3:-3]; o=(p[2:-4,3:-3]|p[4:-2,3:-3]|p[3:-3,2:-4]|p[3:-3,4:-2])&~q; s.blit(o,np.broadcast_to(R[ram][0]*.38,(H,W,3)),x0,y0)
+            q=p[3:-3,3:-3]; o=(p[2:-4,3:-3]|p[3:-3,2:-4]|p[2:-4,2:-4])&~q
+            if full: s.C[o,:3]*=.42   # only a thin shadow below and to the right, no line all around
+            elif 1: s.blit(o,np.broadcast_to(R[ram][0]*.3,(H,W,3)),x0,y0)
         s.blit(m,c,x0,y0)
         if x0==0 and y0==0 and m.shape==s.Z.shape and out:   # it is round at its edges: the side that looks at the light is lit
             s.Z[m]=np.maximum(s.Z[m]*0+s.z,s.Z[m]*.0+s.z); d=np.zeros(m.shape); e=m.copy(); nx=np.zeros(m.shape); ny=np.zeros(m.shape)
@@ -41,45 +61,44 @@ class Room:
     def dk(s,x0,y0,x1,y1,a=.35): s.C[y0:y1,x0:x1,:3]*=1-a
     def tooth(s,x,y,l,w=2,ram='bone',up=1,bend=0): s.tube([(x,y),(x+bend*.4,y+l*up*.5),(x+bend,y+l*up)],w,.3,ram,2)
     # the blocks the room is made of, 16 x 16 with worn corners, and the darker wall behind
-    def block(s,x,y,ram,k):
-        n=16; m=np.ones((n,n),bool); c=int(k*97)%5
-        for q in range(4):
-            if (c>>q)&1: i=[(0,0),(0,15),(15,0),(15,15)][q]; m[i]=0
-        T=np.full((n,n),2.); T[0]=3; T[:,0]=np.maximum(T[:,0],2.5); T[-1]=1; T[-2,4+c:12+c%3]=1; T[:,-1]=1
-        if ram=='wood': T[5:6,1:-1]=1; T[10:11,1:-1]=1; T[6,2+c:6+c]=3
-        else:
-            z=np.random.default_rng(int(k*997)+x*3+y)
-            for _ in range(int(z.integers(0,3))): a,b_,w,h=int(z.integers(2,11)),int(z.integers(2,11)),int(z.integers(2,5)),int(z.integers(1,3)); T[a:a+h,b_:b_+w]=1; T[a+h:a+h+1,b_:b_+w]=2 if a+h>13 else 3 if z.random()<.4 else 2
-            if z.random()<.22: q=int(z.integers(4,12)); [T.__setitem__((i,min(14,q+(i//3)%2)),0.6) for i in range(int(z.integers(7,12)))]
-        s.blit(np.ones((n,n),bool),np.broadcast_to(R[ram][0]*.45,(n,n,3)),x,y); s.blit(m,R[ram][np.clip(np.round(T),0,3).astype(int)],x,y)
-    def wall(s,wood):   # big calm stones, a few boards where somebody mended it
-        Y,X=s.grid(); s.C[:,:,:3]=R['wst'][1]; s.C[:,:,3]=255; y=0; row=0
-        while y<s.fl:
-            h=(10,13,11,15,12)[row%5]; x=-(row*7%13)
-            while x<s.w:
-                w=int(s.rnd.integers(15,31)); t=1+(s.rnd.random()<.42); a=R['wst'][t]; s.C[y+1:y+h,max(0,x+1):max(0,x+w),:3]=a
-                if t==2: s.C[y+1:y+2,max(0,x+2):max(0,x+w-2),:3]=R['wst'][3]
-                s.C[y+h-1:y+h,max(0,x+1):max(0,x+w),:3]=R['wst'][1]*.9; s.C[y:y+h,max(0,x):max(0,x+1),:3]=R['wst'][0]; x+=w
-            s.C[y:y+1,:,:3]=R['wst'][0]; y+=h; row+=1
-        for x0,y0,x1,y1 in wood:
-            for i,yy in enumerate(range(y0,y1,9)): a=(i*5)%7-3; e=(i*3)%5; s.C[yy:yy+9,x0+a:x1+e,:3]=R['wwd'][2 if i%2 else 1]; s.C[yy:yy+1,x0+a:x1+e,:3]=R['wwd'][3]; s.C[yy+8:yy+9,x0+a:x1+e,:3]=R['wwd'][0]; s.C[yy:yy+9,x0+a:x0+a+1,:3]=R['wwd'][0]; s.C[yy:yy+9,x1+e-1:x1+e,:3]=R['wwd'][0]; s.C[yy+3:yy+5,x0+a+3:x0+a+4,:3]=R['iron'][1]; s.C[yy+3:yy+5,x1+e-4:x1+e-3,:3]=R['iron'][1]
+    def masonry(s,x0,y0,x1,y1,ram='stone',t=1.6,hs=(9,12,10,14,11)):   # rough stones that fit, none like the other
+        y=y0; row=0; s.C[y0:y1,x0:x1,:3]=R[ram][0]*.45; s.C[y0:y1,x0:x1,3]=255
+        while y<y1:
+            h=hs[row%len(hs)]; x=x0-int(s.rnd.integers(0,14))
+            while x<x1:
+                w=int(s.rnd.integers(11,26)); a,b,c,d=max(x0,x),min(x1,x+w-1),y,min(y1,y+h-1)
+                if b-a>1 and d-c>1:
+                    m=np.zeros((s.h,s.w),bool); m[c:d,a:b]=1
+                    for q in ((c,a),(c,b-1),(d-1,a),(d-1,b-1)): m[q]=0
+                    if s.rnd.random()<.3: m[c,a:a+int(s.rnd.integers(1,5))]=0
+                    s.put(m,ram,t+s.rnd.uniform(-.45,.45),out=False)
+                x+=w
+            y+=h; row+=1
+    def planks(s,x0,y0,x1,y1,ram='wood',t=1.2,vert=False,wd=(9,12,8,11)):   # boards, some lower, some darker, gaps between them
+        i=0; p=x0 if vert else y0; e=x1 if vert else y1
+        while p<e:
+            w=wd[(i*3+x0)%len(wd)]; q=min(e,p+w); s.C[(y0 if vert else p):(y1 if vert else q),(p if vert else x0):(q if vert else x1),:3]=R[ram][0]*.35; m=np.zeros((s.h,s.w),bool); m[(y0 if vert else p):(y1 if vert else q-1),(p if vert else x0):(q-1 if vert else x1)]=1; s.put(m,ram,t+s.rnd.uniform(-.4,.4),out=False); p=q; i+=1
+    def plaster(s,x0,y0,x1,y1):   # smoke-stained plaster, broken off in places so that the stones show
+        s.masonry(x0,y0,x1,y1,'wst',2.2); m=np.zeros((s.h,s.w),bool); n=noise(s.h,s.w,13,17)+noise(s.h,s.w,5,6)*.5; m[y0:y1,x0:x1]=n[y0:y1,x0:x1]<.24; R.setdefault('plas',np.array([[44,37,29],[66,56,43],[86,73,56],[104,90,70]],float)); s.put(m,'plas',1.5+n*1.2,out=True,tone=1.45+n*1.3)
+    def wall(s,wood,style='stone'):
+        s.C[:,:,3]=255; z=s.z; s.z=0.
+        if style=='plank': s.planks(0,0,s.w,s.fl,'wwd',1.6,True,(13,10,15,12))
+        elif style=='plaster': s.plaster(0,0,s.w,s.fl)
+        else: s.masonry(0,0,s.w,s.fl,'wst',1.6,(11,14,12,16,13))
+        for x0,y0,x1,y1 in wood: s.planks(x0,y0,x1,y1,'wwd',2.,False,(9,8,10,9))
+        s.z=z; s.Z[:]=0
     def frame(s,ram='stone'):
-        k=0
-        for x in range(0,s.w,16):
-            for y in (s.fl,s.fl+16): k+=1; s.block(x,y,'wood' if y==s.fl else ram,(k*37%23)/23)
-            k+=1; s.block(x,0,ram,(k*37%23)/23)
-            if (x//16)%5 in (1,): s.block(x,16,ram,(k*31%17)/17)
-        for y in range(0,s.fl,16):
-            for x in (0,s.w-16): k+=1; s.block(x-(0 if x else 4),y,ram,(k*37%23)/23) if x==0 else s.block(x+4,y,ram,(k*41%19)/19)
-        s.dk(12,16,s.w-12,20,.4)
+        s.z=9.; s.masonry(0,0,10,s.fl); s.masonry(s.w-10,0,s.w,s.fl); s.planks(0,0,s.w,9,'wood',1.); s.rect(0,8,s.w,16,'wood',1.6)
+        for x in range(22,s.w-10,58): s.poly([(x,5),(x+9,5),(x+9,20),(x+1,21)],'wood',1.3)
+        s.planks(0,s.fl,s.w,s.fl+8,'wood',2.,False,(8,)); [s.C.__setitem__((slice(s.fl+1,s.fl+8),x,slice(0,3)),R['wood'][0]*.4) for x in np.cumsum(s.rnd.integers(22,47,60)) if x<s.w]; s.masonry(0,s.fl+8,s.w,s.h,'stone',1.); s.Z[s.fl:]=9.; s.z=5.; s.NY[s.fl:s.fl+3]=-1
     def light(s,x,y,r,a=1.,c=(1,.93,.80)): s.src.append((x,y,r,a,c))
-    def lit(s,amb=(.20,.21,.27)):   # real light: weaker with the distance, things throw shadows on the wall and on each other, and only the side that looks at a lamp is bright. In steps, 2 x 2 dots
+    def lit(s,amb=(.20,.21,.27),gain=2.):   # real light: weaker with the distance, things throw shadows on the wall and on each other, and only the side that looks at a lamp is bright. In steps, 2 x 2 dots
         k=2; h,w=s.h//k,s.w//k; Z=s.Z[::k,::k]; NX,NY=s.NX[::k,::k],s.NY[::k,::k]; Y,X=np.mgrid[0:h,0:w].astype(float); L=np.zeros((h,w,3)); fl=s.fl//k
         for x,y,r_,a,c in s.src:
             lx,ly,lz=x/k,y/k,(13. if r_<90 else 17.); dx,dy=lx-X,ly-Y; dz=lz-Z; D=np.sqrt(dx*dx+dy*dy+dz*dz); f=1/(1+(np.hypot(dx,dy)/(r_/k*.36))**2)*np.clip(1.25-np.hypot(dx,dy)/(r_/k)*1.05,0,1); sh=np.ones((h,w))
             for u in np.linspace(.06,.86,26):
-                sx=np.clip((X+dx*u).round().astype(int),0,w-1); sy=np.clip((Y+dy*u).round().astype(int),0,h-1); sh=np.minimum(sh,np.clip(1-(Z[sy,sx]-(Z+dz*u)-.4)*.9,.22,1))
-            ndl=np.clip((dz+NX*dx*.55+NY*dy*.55)/np.maximum(D,1)*.9+.32,.12,1.25); L+=(f*sh*ndl*a*1.5)[...,None]*np.array(c)
+                sx=np.clip((X+dx*u).round().astype(int),0,w-1); sy=np.clip((Y+dy*u).round().astype(int),0,h-1); sh=np.minimum(sh,np.clip(1-(Z[sy,sx]-(Z+dz*u)-.4)*1.2,.05,1))
+            ndl=np.clip((dz+NX*dx*.55+NY*dy*.55)/np.maximum(D,1)*.9+.32,.12,1.25); L+=(f*sh*ndl*a*gain)[...,None]*np.array(c)
         ao=np.zeros((h,w))   # corners and the wall just beside things are darker
         for q,v in ((1,.10),(2,.08),(4,.06)): 
             for ax,sg in ((0,1),(1,1),(1,-1)): ao+=np.clip(np.roll(Z,q*sg,ax)-Z,0,6)/6*v
@@ -197,39 +216,52 @@ def cloth():
 def ladder():
     s=Room(24,130,130); s.rect(3,0,6,122,'wood',2); s.rect(17,0,20,122,'wood',2); [s.rect(5,y,18,y+3,'wood',3) for y in range(8,120,13)]; [s.ell(x,125,3.4,3.4,'iron',2) for x in (4,18)]; s.rect(1,0,8,3,'iron',2); s.rect(15,0,22,3,'iron',2); return s
 # ================================================================ the guild hall
-def hall():
-    W=672; s=Room(W,288,256); s.wall([(24,170,128,240),(440,40,560,110)]); s.frame()
-    for x in (150,276,440,654): s.rect(x,16,x+12,256,'wood',1); s.rect(x-3,16,x+15,24,'wood',2); s.rect(x-2,248,x+14,256,'stone',2); s.poly([(x+12,50),(x+12,38),(x+30,24),(x+38,24)],'wood',1)
-    s.rect(16,24,656,31,'wood',2)
-    # the double door
-    f=256; s.poly([(48,f),(48,188),(56,176),(82,170),(108,176),(116,188),(116,f)],'stone',1); s.poly([(53,f),(53,191),(60,181),(82,176),(104,181),(111,191),(111,f)],'wood',2); s.rect(81,177,83,f,'wood',0,bev=0,out=False); [s.rect(x,184,x+1,f,'wood',1,bev=0,out=False) for x in (63,72,92,101)]; [s.rect(a,y,b,y+4,'iron',1) for y in (198,236) for a,b in ((53,74),(90,111))]; s.ell(78,218,2,3,'gold',2); s.ell(86,218,2,3,'gold',2)
-    # flags between the posts, a long hide on the wall, spears, shields
-    [(s.rect(x-2,34,x+22,37,'wood',2),s.poly([(x,37),(x+20,37),(x+20,72),(x+15,66),(x+10,76),(x+5,66),(x,72)],c,2),s.poly([(x+10,44),(x+14,52),(x+10,60),(x+6,52)],'wax',2,out=False)) for x,c in ((24,'green'),(118,'blue'),(408,'red'),(626,'green'))]
-    s.rect(18,150,44,153,'wood',2); s.rect(18,222,44,225,'wood',2); [(s.tube([(x,254),(x+1,140)],1,1,'wood',2),s.poly([(x-2,142),(x+1,130),(x+4,142)],'iron',2)) for x in (22,30,38)]
-    [(s.ell(x,y,11,12,'wood',2),s.ell(x,y,7,8,c,2,out=False),s.ell(x,y,2.4,2.4,'iron',3)) for x,y,c in ((134,196,'red'),(262,186,'blue'))]
-    s.poly([(160,150),(204,148),(206,192),(198,196),(162,194)],'hide',2); [s.tube(q,.7,.5,'hide',0,out=False,bev=0) for q in ([(166,184),(174,172),(182,176),(190,164),(200,160)],[(174,172),(172,160),(180,154)],[(182,176),(186,186),(196,188)])]; s.poly([(188,158),(191,161),(188,164),(185,161)],'red',2,out=False); [s.rect(x,y,x+11,y+13,'wax',1+(x%2)) for x,y in ((209,150),(212,166),(208,180))]   # a map of the caves, drawn by many hands, and notes
-    # barrels by the door, sacks, a crate
-    [(s.poly([(x,256),(x-2,246),(x,234),(x+17,234),(x+19,246),(x+17,256)],'wood',2),s.rect(x-1,239,x+18,241,'iron',2),s.rect(x-1,249,x+18,251,'iron',2)) for x in (118,139)]; s.poly([(129,234),(127,224),(129,213),(146,213),(148,224),(146,234)],'wood',2); s.rect(128,218,147,220,'iron',2); s.rect(128,228,147,230,'iron',2)
-    s.poly([(16,256),(17,245),(22,240),(30,241),(35,247),(36,256)],'hide',2); s.poly([(28,256),(30,248),(36,244),(43,246),(46,256)],'hide',1)
-    # the big stone with the heartbeat, the hall was built around it
-    s.poly([(292,256),(298,226),(306,196),(312,160),(322,124),(334,100),(344,96),(352,112),(360,146),(368,180),(378,214),(388,256)],'stone',1); s.poly([(306,200),(314,160),(324,126),(334,104),(340,102),(334,140),(326,180),(320,214)],'stone',2,out=False); s.poly([(334,200),(341,184),(349,198),(351,214),(341,226),(332,214)],'dark',0,bev=0); [s.tube(q,.8,.5,'stone',0,out=False,bev=0) for q in ([(341,184),(338,160),(343,138)],[(350,212),(362,226),(364,244)],[(333,214),(320,230),(318,246)])]
-    # the notice wall and the flag beside the captain
-    s.poly([(222,60),(252,60),(252,126),(244,120),(237,130),(230,120),(222,126)],'red',2); [s.tube([(231+i*6,78),(227+i*6,98)],1.2,.5,'wax',2,out=False) for i in range(3)]; s.rect(217,56,257,60,'wood',2)
-    # what the captain stands on
-    s.poly([(186,256),(188,244),(196,236),(204,226),(226,226),(234,236),(243,244),(246,256)],'stone',2); [s.rect(x,y,x+w,y+1,'stone',0,bev=0,out=False) for x,y,w in ((196,240,14),(218,236,12),(206,248,20),(232,246,10))]; s.poly([(256,256),(258,238),(280,238),(282,256)],'wood',2); s.rect(254,234,284,238,'wood',3); s.rect(262,229,268,234,'red',2); s.rect(270,231,279,234,'wax',2)
+def hall():   # an old tavern that hunters have used for a hundred years: smoky plaster between crooked timbers, kegs, a hearth, candles on wagon wheels
+    W=672; s=Room(W,288,256); s.wall([],'plaster'); s.frame(); s.z=1.5
+    s.planks(10,204,W-10,256,'wwd',1.9,True,(9,12,10,8,11)); s.rect(10,200,W-10,205,'wood',1.2)   # boards up to the hip
+    s.z=5.
+    for x in (150,274,440,650): s.poly([(x,16),(x+13,16),(x+12,120),(x+13,256),(x+1,256),(x,150)],'wood',1.3); s.poly([(x+12,58),(x+12,44),(x+34,20),(x+45,20)],'wood',1.); s.poly([(x+1,58),(x+1,44),(x-21,20),(x-32,20)],'wood',1.)
+    s.rect(10,112,150,119,'wood',1.); s.poly([(12,200),(18,200),(72,119),(64,119)],'wood',.8); s.rect(163,140,274,146,'wood',1.); s.poly([(452,200),(446,200),(520,151),(530,151)],'wood',.8)
+    s.rect(10,24,W-10,33,'wood',1.4); s.rect(10,40,W-10,44,'wood',.9)
+    f=256
+    # a small window by the door, dusty, with evening behind it
+    s.rect(22,130,60,178,'wood',1.2); s.rect(26,134,56,174,'dark',1,bev=0); m=np.zeros((s.h,s.w),bool); [m.__setitem__((slice(135+j*13,146+j*13),slice(27+i*10,35+i*10)),True) for i in range(3) for j in range(3)]; s.C[m,:3]=np.array([92,104,118]); s.C[137:143,28:30,:3]=[130,140,146]; s.C[150:154,48:50,:3]=[120,130,138]; s.light(41,154,60,.35,(.7,.85,1))
+    # the double door, black iron, worn at the bottom
+    s.poly([(46,f),(46,192),(54,178),(82,171),(110,178),(118,192),(118,f)],'stone',1.); s.poly([(53,f),(53,194),(60,184),(82,178),(104,184),(111,194),(111,f)],'wood',1.4); s.rect(81,179,83,f,'wood',-.4,bev=0,out=False); [s.rect(x,187,x+1,f,'wood',.2,bev=0,out=False) for x in (62,71,92,101)]; [(s.rect(a_,y,b_,y+4,'iron',.6),s.dot(a_+3,y+1,'iron',2),s.dot(b_-4,y+1,'iron',2)) for y in (200,238) for a_,b_ in ((53,76),(88,111))]; s.ell(77,220,2,2.6,'iron',2); s.ell(87,220,2,2.6,'iron',2); [s.rect(x,y,x+5,y+2,'wood',2.4,out=False,bev=0) for x,y in ((56,251),(90,252),(102,250))]
+    # three spears lean in the corner, cloaks hang on pegs
+    [(s.tube([(x,254),(x+d,128+d)],1,1,'wood',1.6),s.poly([(x+d-2,131+d),(x+d+1,116+d),(x+d+4,131+d)],'iron',1.6)) for x,d in ((14,3),(20,5),(24,2))]
+    s.rect(122,146,148,149,'wood',1.4); [(s.rect(x,149,x+2,153,'iron',1),s.poly([(x-4,152),(x+5,152),(x+7,170),(x+6,h),(x+1,h-3),(x-3,h+1),(x-6,h-4),(x-5,170)],c,1.)) for x,h,c in ((127,196,'green'),(140,189,'red'))]
+    # barrels
+    [(s.poly([(x,256),(x-2,246),(x,234),(x+17,234),(x+19,246),(x+17,256)],'wood',1.4),s.rect(x-1,238,x+18,240,'iron',.8),s.rect(x-1,250,x+18,252,'iron',.8)) for x in (121,)]
+    # a map drawn by many hands, notes pinned over each other
+    s.poly([(170,152),(214,150),(216,192),(206,197),(198,194),(171,196)],'hide',1.6); [s.tube(q,.7,.5,'hide',-.3,out=False,bev=0) for q in ([(175,186),(184,174),(192,178),(200,166),(210,162)],[(184,174),(182,162),(190,156)],[(192,178),(196,188),(206,190)])]; [s.poly([(x,y),(x+10,y+dy),(x+10-dy,y+13),(x-dy,y+13-dy)],'wax',q) for x,y,dy,q in ((219,151,1,1),(227,156,-1,1.6),(218,166,1,.8),(229,172,1,1.3))]
+    # the bar: three kegs on a rack behind it, mugs on hooks, the counter black from a hundred years of elbows
+    s.rect(236,212,300,216,'wood',1.4)
+    for x in (247,267,287): s.ell(x,202,9.5,9.5,'wood',1.4); s.ell(x,202,7,7,'wood',.7,out=False); s.rect(x-1,193,x+1,211,'wood',.2,out=False,bev=0); s.rect(x-1,207,x+2,212,'gold',1.6)
+    s.rect(238,176,298,179,'wood',1.4); xx=240
+    for q in (('bottle','green'),('bottle','blue'),('jar','gold',6,9),('bottle','green'),('skull',),('bottle','red'),('jar','red',6,8)): xx=thing(s,q[0],xx,176,q[1] if len(q)>1 else 'blue',*(q[2:] if len(q)>2 else (7,11)))
+    s.poly([(234,226),(304,226),(304,231),(234,231)],'wood',2.); s.planks(237,231,301,256,'wood',.9,True,(9,8,10,9)); [(s.rect(x,219,x+5,226,'wood',1.8),s.dot(x+1,218,'wax',2,3,1)) for x in (242,262,291)]; s.poly([(272,226),(273,221),(280,221),(281,226)],'iron',1.6)
+    # what the captain sits on: an old barrel, not a throne
+    s.poly([(194,256),(190,243),(194,227),(234,227),(238,243),(234,256)],'wood',1.5); [s.rect(191,y,237,y+3,'iron',.9) for y in (232,248)]; [s.rect(x,228,x+1,256,'wood',.1,out=False,bev=0) for x in (203,213,224)]
+    # the rock that carries the roof. They built the house around it. There is a crack in it, and it is warm
+    s.z=7.; s.poly([(300,256),(306,238),(312,214),(317,182),(316,150),(320,112),(314,78),(306,48),(300,22),(384,22),(376,50),(367,82),(365,118),(370,152),(369,186),(376,216),(384,240),(392,256)],'stone',1.5); s.poly([(312,256),(320,214),(325,172),(324,120),(318,60),(324,40),(336,90),(338,150),(332,206),(330,256)],'stone',2.,out=False); s.poly([(360,256),(356,200),(358,140),(354,90),(362,44),(372,44),(364,90),(362,130),(367,180),(376,232),(382,256)],'stone',.7,out=False)
+    s.poly([(336,196),(342,178),(349,192),(352,212),(343,226),(334,212)],'dark',0,bev=0); [s.tube(q,.8,.4,'stone',-.5,out=False,bev=0) for q in ([(342,178),(338,150),(344,122),(340,98)],[(351,210),(360,224),(362,244)],[(334,212),(324,228),(322,248)])]; [s.rect(296,y,392,y+5,'iron',.6) for y in (60,)]; s.z=5.
     # boards for what you have hunted: empty at first
-    for x,y in ((168,72),(190,58),(256,140),(170,108),(400,60),(402,100),(470,56),(500,60)): s.ell(x+8,y+9,8,9,'wood',1); s.ell(x+8,y+9,5.4,6.4,'wood',0,out=False,bev=0); s.rect(x+3,y+21,x+13,y+23,'gold',1)
-    # the gallery
-    s.rect(464,144,656,151,'wood',2); [s.rect(x,151,x+6,158,'wood',1) for x in (470,520,570,640)]; [s.rect(x,126,x+3,144,'wood',1) for x in range(466,656,27)]; s.rect(464,124,656,128,'wood',2)
-    # up on the gallery: crates, a keg, a hide over the rail. Under it hang hams, pots and pans
-    s.rect(640,130,653,144,'wood',2); s.rect(638,118,650,130,'wood',1); s.poly([(536,124),(552,124),(553,142),(546,138),(541,143),(535,139)],'hide',2)
-    [(s.rect(x,151,x+1,157,'iron',1,out=False,bev=0),s.ell(x,163,4,6,'red',1),s.rect(x-1,168,x+2,172,'bone',2)) for x in (484,497,553)]; [(s.rect(x,151,x+1,158,'iron',1,out=False,bev=0),s.ell(x,162,w,4,'iron',1+(x%2))) for x,w in ((510,5),(532,6),(566,4))]
-    s.rect(470,186,556,189,'wood',2); xx=472
-    for q in (('jar','red',7,10),('sack',),('jar','green',6,9),('box',0,10,9),('jar','gold',7,12),('skull',),('bottle','blue'),('bottle','green'),('jar','purple',6,9)): xx=thing(s,*(q if len(q)>1 else (q[0],))[:1],xx,186,q[1] if len(q)>1 and q[1] else 'blue',*(q[2:] if len(q)>2 else (7,11)))
-    [(s.ell(x,y,3.4,3.4,'wood',2),s.dot(x-1,y-1,'wood',3,2,2)) for x,y in ((568,252),(561,252),(565,246),(571,246),(558,246),(568,240),(562,240))]
-    # the fire pit: a ring of stones, a spit with half a monster on it, a hood above
-    s.poly([(578,256),(580,244),(588,240),(642,240),(650,244),(652,256)],'stone',2); [s.rect(x,245,x+1,255,'stone',0,bev=0,out=False) for x in (592,606,622,638)]; s.poly([(588,242),(642,242),(636,246),(594,246)],'dark',0,bev=0); s.poly([(584,176),(604,158),(628,158),(646,176)],'iron',1); s.rect(609,150,623,158,'iron',1); [s.poly([(x-2,246),(x-1,206),(x+2,206),(x+3,246)],'iron',2) for x in (582,646)]
-    s.rect(574,207,658,210,'iron',2); s.poly([(592,208),(598,197),(612,193),(626,195),(636,203),(638,212),(628,221),(610,222),(597,217)],'red',2); s.poly([(600,202),(612,197),(624,199),(616,205),(604,207)],'red',3,out=False); s.tube([(636,206),(646,202)],2.4,2.4,'bone',2); s.tube([(594,212),(588,216)],2.2,2.2,'bone',2); s.lamps.append([615,236,70,0]); s.light(615,232,190,1.0,(1,.84,.62))
+    for x,y in ((168,62),(196,54),(244,70),(400,60),(404,104),(470,58),(498,52),(238,108)): s.poly([(x+2,y),(x+14,y),(x+16,y+9),(x+13,y+18),(x+8,y+21),(x+3,y+18),(x,y+9)],'wood',1.2); s.rect(x+4,y+22,x+12,y+24,'gold',.8)
+    # one old flag, moth-eaten
+    s.rect(78,46,116,49,'wood',1.3); s.poly([(81,49),(113,49),(112,88),(108,98),(104,90),(99,106),(94,95),(89,101),(86,90),(82,94)],'red',1.); [s.tube([(92+i*6,60),(88+i*6,80)],1.2,.5,'wax',1,out=False) for i in range(3)]; s.ell(106,76,1.5,2.4,'plas',1,bev=0,out=False)
+    # the gallery with its railing, stairs up to it at the end of the hall; hams, pots and a shelf under it
+    s.z=10.; s.planks(464,144,656,151,'wood',1.7,False,(7,)); s.z=6.; [s.rect(x,151,x+7,160,'wood',1.) for x in (468,520,566,640)]; [s.rect(x,127,x+3,144,'wood',1.4) for x in range(466,656,15)]; s.rect(464,123,656,128,'wood',1.8); s.z=4.
+    s.rect(640,130,653,144,'wood',1.4); s.rect(624,133,638,144,'wood',1.); s.poly([(536,123),(554,123),(555,143),(548,138),(542,144),(535,139)],'hide',1.5)
+    [(s.rect(x,151,x+1,158,'iron',.6,out=False,bev=0),s.ell(x,164,4,6.4,'red',.8),s.rect(x-1,170,x+2,174,'bone',1.6)) for x in (482,494,556)]; [(s.rect(x,151,x+1,159,'iron',.6,out=False,bev=0),s.ell(x,163,w,4.4,'iron',.9)) for x,w in ((508,5),(530,6.4),(544,4))]
+    s.rect(470,190,550,193,'wood',1.4); [s.rect(x,193,x+3,199,'wood',.8) for x in (478,538)]; xx=472
+    for q in (('jar','red',7,10),('sack',),('box',0,10,9),('jar','gold',7,12),('skull',),('bottle','green'),('bottle','blue'),('jar','purple',6,9)): xx=thing(s,q[0],xx,190,q[1] if len(q)>1 and q[1] else 'blue',*(q[2:] if len(q)>2 else (7,11)))
+    # the hearth: big enough to roast half a monster in it. Black with soot above
+    s.z=9.; s.masonry(570,160,660,256,'stone',1.4,(12,15,11,14)); s.masonry(590,16,640,144,'stone',1.1,(13,11,15,12)); s.z=0.; s.poly([(584,256),(584,206),(590,192),(602,184),(628,184),(640,192),(646,206),(646,256)],'dark',0,bev=0,out=False); s.z=10.; s.poly([(566,178),(566,170),(664,169),(664,178)],'wood',1.5); s.poly([(578,256),(580,247),(650,247),(652,256)],'stone',1.8); s.z=5.
+    s.C[179:186,580:650,:3]*=.5; s.C[150:170,596:634,:3]*=.7; [s.poly([(x-1,250),(x-1,212),(x+2,212),(x+2,250)],'iron',1.) for x in (588,641)]
+    s.rect(582,212,648,214,'iron',1.4); s.poly([(596,213),(601,204),(612,200),(624,202),(632,208),(634,216),(626,224),(610,225),(600,221)],'red',1.6); s.poly([(603,208),(613,203),(623,205),(615,210),(606,212)],'hide',2.2,out=False); s.tube([(633,211),(641,208)],2,2,'bone',1.8); s.tube([(597,216),(591,219)],1.8,1.8,'bone',1.6)
+    s.rect(572,163,578,170,'iron',1.4); s.tube([(640,169),(644,162),(651,158)],3,1,'bone',1.7); [(s.ell(x,y,3.4,3.4,'wood',1.4),s.dot(x-1,y-1,'wood',2,2,1)) for x,y in ((566,252),(559,252),(563,246))]
+    s.lamps.append([615,238,70,0]); s.light(615,240,230,1.25,(1,.76,.48))
     # the skeleton of a sea snake hangs on chains under the roof, through the whole hall
     P=[(112,70),(160,96),(215,92),(275,60),(330,54),(385,72),(435,92),(480,84),(520,64)]; SN=np.array(P,float); pts=[]
     for i in range(len(P)-1):
@@ -243,15 +275,17 @@ def hall():
     K=lambda L:[(514+(x-528)*1.75,58+(y-70)*1.75) for x,y in L]; s.poly(K([(530,84),(550,87),(570,86),(584,82),(577,92),(552,96),(534,93)]),'skull',1); [s.tooth(K([(x,0)])[0][0],K([(0,86)])[0][1],l,2,up=-1) for x,l in ((578,9),(570,6),(562,8),(553,5))]
     s.poly(K([(526,62),(536,54),(548,52),(560,56),(576,64),(590,74),(588,80),(570,80),(552,82),(536,83),(527,75)]),'skull',2); s.poly(K([(541,64),(551,61),(556,67),(548,73),(540,71)]),'dark',0,bev=0); s.poly(K([(580,72),(585,74),(583,76)]),'dark',0,bev=0); s.poly(K([(534,57),(548,54),(560,59),(554,61),(544,60)]),'skull',3)
     [s.tooth(K([(x,0)])[0][0],K([(0,79)])[0][1],l,2.4) for x,l in ((587,17),(580,9),(573,14),(566,8),(559,12),(552,7))]; s.tube(K([(532,56),(526,48),(516,46)]),4,.8,'skull',2); s.tube(K([(540,53),(536,44),(527,40)]),3,.7,'skull',1)
-    # a great wheel with candles, and torches on the posts
-    s.rect(236,31,238,120,'iron',1,out=False,bev=0) if 0 else None
-    for x,y in ((60,70),(196,46),(398,52),(596,108)): s.lantern(x,y,r=190)
-    for x in (156,282,446): s.poly([(x-3,186),(x+4,186),(x+2,196),(x-1,196)],'iron',2); m=np.zeros((s.h,s.w),bool); m[179:186,x-1:x+3]=1; m[176:179,x:x+2]=1; s.glow(m,(255,190,90)); m[:]=0; m[182:186,x:x+2]=1; s.glow(m,(255,240,190)); s.lamps.append([x,180,44,0]); s.light(x,178,150,.9,(1,.82,.58))
-    s.light(340,190,70,.45,(1,.5,.42)); s.light(460,220,150,.45); s.light(82,220,90,.35); s.light(214,220,80,.35); return s,dict(hallLamps=s.lamps,heart=[341,206],pit=[615,242])
+    # wagon wheels with candles, hanging low; torches on the posts
+    for x,y,r_ in ((232,128,150),(414,124,150)):
+        s.rect(x,44,x+1,y-12,'iron',.8,out=False,bev=0); [s.tube([(x,y-13),(x+d,y)],.6,.6,'iron',.8,out=False) for d in (-20,20)]; s.poly([(x-24,y),(x+25,y),(x+24,y+4),(x-23,y+4)],'wood',1.5); s.rect(x-4,y-2,x+5,y+6,'wood',1.)
+        for d in (-22,-11,0,11,21): m=np.zeros((s.h,s.w),bool); s.rect(x+d-1,y-5,x+d+2,y,'wax',1.6); m[y-9:y-5,x+d]=1; m[y-7:y-5,x+d-1:x+d+2]=1; s.glow(m,(255,206,120)); m[:]=0; m[y-7:y-5,x+d]=1; s.glow(m,(255,244,206))
+        s.lamps.append([x,y-6,48,0]); s.light(x-12,y-7,r_,.62,(1,.80,.55)); s.light(x+12,y-7,r_,.62,(1,.80,.55))
+    for x in (155,445): s.poly([(x-3,186),(x+4,186),(x+2,197),(x-1,197)],'iron',1.); m=np.zeros((s.h,s.w),bool); m[179:186,x-1:x+3]=1; m[176:179,x:x+2]=1; s.glow(m,(255,176,80)); m[:]=0; m[182:186,x:x+2]=1; s.glow(m,(255,236,180)); s.lamps.append([x,180,44,0]); s.light(x,176,130,.95,(1,.76,.48))
+    s.light(560,118,90,.4,(1,.8,.55)); s.light(341,206,46,.5,(1,.42,.34)); return s,dict(hallLamps=s.lamps,heart=[342,204],pit=[615,247])
 def hallfront():   # the two long tables stand in front of whoever sits at them
     s=Room(672,288,256)
     for x0,x1,z in ((374,462,0),(476,564,1)):
-        s.rect(x0,232,x1,237,'wood',3); [s.poly([(x,237),(x+7,237),(x+6,256),(x+1,256)],'wood',2) for x in (x0+5,x1-13)]; s.rect(x0+10,246,x1-10,249,'wood',1)
+        s.poly([(x0-1,232),(x1+1,231+z),(x1,236+z),(x0,237)],'wood',2.); [s.poly([(x,237),(x+6,237),(x+8*q,256),(x+8*q-5,256)],'wood',1.2) for x,q in ((x0+6,.4),(x1-12,1.))]; s.rect(x0+12,247,x1-10,249,'wood',.8)
         for i,(k,dx) in enumerate((('mug',8),('plate',20),('mug',37),('candle',46),('bone',56),('mug',72)) if not z else (('plate',6),('mug',24),('skull',34),('mug',50),('plate',60),('mug',79))):
             x=x0+dx
             if k=='mug': s.rect(x,225,x+5,232,'wood',2); s.dot(x+1,224,'wax',2,3,1); s.rect(x+5,227,x+7,230,'wood',1,out=False)
@@ -268,7 +302,7 @@ def save(n,a,cols=64):
     a=np.clip(a,0,255).astype('uint8'); im=Image.fromarray(a,'RGBA' if a.shape[2]==4 else 'RGB').quantize(cols,method=Image.Quantize.FASTOCTREE if a.shape[2]==4 else Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE); b=io.BytesIO(); im.save(b,'PNG',optimize=True); OUTP[n]=base64.b64encode(b.getvalue()).decode(); return im.convert('RGBA')
 PV={}
 for n,f in (('home',home),('smith',smith),('shop',shop),('hall',hall)):
-    s,m=f(); s.C=big(s.C) if os.environ.get('BIG') else s.C; META.update(m); save(n,s.C,96); L=s.lit({'hall':(.36,.32,.30),'shop':(.32,.30,.31)}.get(n,{'smith':(.33,.31,.33)}.get(n,(.27,.25,.27)))); save(n+'_l',L,96); save(n+'_e',s.E,8); PV[n]=(s,L)
+    s,m=f(); s.C=big(s.C) if os.environ.get('BIG') else s.C; META.update(m); save(n,s.C,96); L=s.lit({'hall':(.30,.25,.21),'shop':(.25,.22,.20)}.get(n,(.23,.21,.21)),{'hall':2.5}.get(n,2.)); save(n+'_l',L,96); save(n+'_e',s.E,8); PV[n]=(s,L)
 def jawpic():
     j=Room(112,44,44)
     for x,l,w,c in ((12,17,3.2,-2),(20,7,1.7,0),(27,13,2.5,-1),(35,6,1.8,0),(42,11,2.2,1),(50,7,1.7,0),(57,10,2,1),(65,6,1.6,1)): j.tooth(x,19,l,w,up=-1,bend=c)
@@ -277,7 +311,7 @@ JAW=jawpic(); save('sjaw',JAW,24)
 FR={}
 for n,f in (('shop_f',shopfront),('hall_f',hallfront),('cloth',cloth),('ladder',ladder)): FR[n]=f(); save(n,FR[n].C,40)
 save('hall_fe',FR['hall_f'].E,8)
-if len(sys.argv)>1: open(sys.argv[1],'w').write("// © 2026 Isaac Flake. All Rights Reserved.\n// v4homepics (this site): the rooms of the town, made by previews/tools/rooms8.py. Do not change it here.\n(function (RW) { RW.v4homePics = "+json.dumps({'img':OUTP,'meta':META},separators=(',',':'))+"; })(window.RW = window.RW || {});\n")
+if len(sys.argv)>1: open(sys.argv[1],'w').write("// © 2026 Isaac Flake. All Rights Reserved.\n// v4homepics (this site): the rooms of the town, made by previews/tools/rooms9.py. Do not change it here.\n(function (RW) { RW.v4homePics = "+json.dumps({'img':OUTP,'meta':META},separators=(',',':'))+"; })(window.RW = window.RW || {});\n")
 if len(sys.argv)>2:
     ims=[]; Z=4; only=sys.argv[3].split(',') if len(sys.argv)>3 else list(PV)
     for n,(s,L) in PV.items():

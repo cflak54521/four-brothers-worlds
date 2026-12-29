@@ -1,5 +1,5 @@
 // © 2026 Isaac Flake. All Rights Reserved.
-// v4home (this site, Caleb 2026-12-28, boxes 84-87): YOUR HOUSE INSIDE, NEW: blocks and simple pictures, like Terraria. The picture comes from previews/tools/rooms8.py (v4homepics.js).
+// v4home (this site, Caleb 2026-12-28, boxes 84-87): YOUR HOUSE INSIDE, NEW: blocks and simple pictures, like Terraria. The picture comes from previews/tools/rooms9.py (v4homepics.js).
 //  What lives in it is drawn here: the deep behind the window and what moves in it, the fire, your trophy over the fire, and what hangs on the stand (what Anvil Ann made for you and you are not wearing).
 // RW.v4home: behind(g, X, Y, t), things(g, X, Y, t), fire(g, X, Y, t), use(), hint()
 (function (RW) {
