@@ -1,6 +1,7 @@
 // © 2026 Isaac Flake. All Rights Reserved.
 // v4hud (Caleb 2026-12-08, batch 2c: the game screen)
-//  * Health is a big glowing red 3D gem that slowly turns (lit from the top left, a shadow under it) left of the hotbar (about 190 px): it drains from the top down and goes dark.
+//  * Health is a rough red stone left of the hotbar (Caleb 2026-12-29): it breaks from the top, pieces fall when you are hurt and fly back when you heal (see stone below).
+//    Before that: a big glowing red 3D gem that slowly turned and drained from the top down.
 //    Rings around it: stamina (yellow) and, when you're under water and losing air, air (white).
 //    A little heart glows inside it and the crystal beats like a heart (faster when you're low).
 //    Smooth and even at full health; the more you're hurt, the more chipped, cloudy and uneven it gets (Caleb 2026-12-11).
@@ -134,6 +135,46 @@
     const fy = o.float ? Math.round(Math.sin(t * 1.6) * 3) : 0, tr = fy ? '0 ' + fy + 'px' : '';
     if (S.tr !== tr) { S.tr = tr; cv.style.translate = tr; }
   }
+  // ---------- (this site, Caleb 2026-12-29, boxes 104-107) the health crystal as a real red stone: it breaks from the top, piece by piece.
+  // Pieces fall down when you are hurt and fly back when you heal. Everything that doesn't change is worked out once.
+  const stone = (() => { const L = 96, PX = L / 48, N = 15, CX = L / 2, CY = L / 2 + 0.5, HH = L * 0.38, HW = HH * 0.7; let D = null;
+    const h2 = (a, b, s) => { const v = Math.sin(a * 127.1 + b * 311.7 + (s || 0) * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const noi = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (h2(i, j, s) * (1 - f) + h2(i + 1, j, s) * f) * (1 - g) + (h2(i, j + 1, s) * (1 - f) + h2(i + 1, j + 1, s) * f) * g; };
+    const fbm = (x, y, s) => noi(x, y, s) * 0.6 + noi(x * 2.2, y * 2.2, s + 1) * 0.4;
+    const RAMP = [[26, 7, 9], [74, 14, 17], [128, 26, 25], [178, 42, 35], [208, 78, 60], [226, 122, 94]], ramp = (v) => { v = Math.max(0, Math.min(0.999, v)) * 5; const i = v | 0, f = Math.round((v - i) * 3) / 3; return [0, 1, 2].map((k) => RAMP[i][k] * (1 - f) + RAMP[i + 1][k] * f); };
+    function build() { const nn = L * L, id = new Int8Array(nn).fill(-1), id2 = new Int8Array(nn).fill(-1), col = new Uint8Array(nn * 3), brk = new Uint8Array(nn * 3), pl = [];
+      const plane = (x, y, z, d) => { const n = Math.hypot(x, y, z); pl.push([x / n, y / n, z / n, d]); };
+      for (const up of [-1, 1]) for (let k = 0; k < 7; k++) { const a = 0.1 + (k + (h2(k, up, 4) - 0.5) * 0.44 + (up > 0 ? 0.5 : 0)) * Math.PI * 2 / 7, x = Math.cos(a) / HW, y = up / HH * (0.95 + h2(k, up, 5) * 0.1), z = Math.sin(a) / HW; plane(x, y, z, (0.96 + h2(k, up, 6) * 0.08) / Math.hypot(x, y, z)); }
+      plane(-0.3, 0.2, 0.9, HH * 0.43); plane(0.7, -0.42, 0.55, HH * 0.49); plane(-0.55, -0.5, 0.6, HH * 0.52); plane(0.25, 0.55, 0.75, HH * 0.47);
+      const lit = new Float32Array(nn), pts = [];
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const X = x + 0.5 - CX, Y = y + 0.5 - CY; let zf = 1e9, zb = -1e9, f = 0; for (let k = 0; k < pl.length; k++) { const q = pl[k]; if (Math.abs(q[2]) < 1e-3) continue; const z = (q[3] - q[0] * X - q[1] * Y) / q[2]; if (q[2] > 0) { if (z < zf) { zf = z; f = k; } } else if (z > zb) zb = z; } if (zf <= zb) continue; id[y * L + x] = 0; lit[y * L + x] = Math.max(0, (pl[f][0] * -0.55 + pl[f][1] * -0.62 + pl[f][2] * 0.56) / 1.002); pts.push([X, Y, y * L + x]); }
+      // the pieces: about the same size each, with straight broken edges
+      const sx = [], sy = []; for (let k = 0; k < N; k++) { const q = pts[Math.floor((k + 0.2 + h2(k, 3) * 0.6) / N * pts.length)]; sx.push(q[0]); sy.push(q[1]); }
+      for (let it = 0; it < 4; it++) { const ax = Array(N).fill(0), ay = Array(N).fill(0), an = Array(N).fill(0); for (const [X, Y, i] of pts) { let b = 1e9, b2 = 1e9, w = 0, w2 = 0; for (let k = 0; k < N; k++) { const d = Math.hypot((X - sx[k]) * (1 + (k % 3) * 0.06), Y - sy[k]); if (d < b) { b2 = b; w2 = w; b = d; w = k; } else if (d < b2) { b2 = d; w2 = k; } } id[i] = w; id2[i] = b2 - b < PX * 0.62 ? w2 : -1; ax[w] += X; ay[w] += Y; an[w]++; } if (it < 3) for (let k = 0; k < N; k++) if (an[k]) { sx[k] = ax[k] / an[k]; sy[k] = ay[k] / an[k]; } }
+      const P0 = sx.map((X, k) => ({ x: X, y: sy[k], n: 0, r: 0, st: 0, ox: 0, oy: 0, vx: 0, vy: 0, a: 0, va: 0, k: 1, t: 0, c: 0, dots: [] }));
+      for (const [X, Y, i] of pts) { const p = P0[id[i]], v = 0.2 + lit[i] * 0.6 + (h2(id[i], 7) - 0.5) * 0.14 + (fbm(X * 0.09 + 9, Y * 0.09 + 9, 2) - 0.5) * 0.26 + (noi((X + Y * 0.3) * 0.13, (Y - X * 0.35) * 0.62, 5) - 0.5) * 0.09 - Math.max(0, Y / HH) * 0.05; let c = ramp(v);
+        const veil = fbm(X * 0.13 + 3, Y * 0.06, 61); if (veil > 0.62) c = c.map((q, j) => q * 0.76 + [150, 92, 78][j] * 0.24 * (0.5 + lit[i])); if (h2(X, Y, 12) > 0.988) c = c.map((q) => q * 0.62);
+        const y = (i / L) | 0, x = i % L; if (id[i + 1] < 0 || id[i + L] < 0) c = c.map((q) => q * 0.6); else if (id[i - 1] < 0 || id[i - L] < 0) c = c.map((q) => q * 1.14);
+        const b = ramp(0.52 + h2(Math.floor((x + y * 0.4) / 4), Math.floor(y / 3), 8) * 0.36); for (let j = 0; j < 3; j++) { col[i * 3 + j] = Math.min(255, c[j]); brk[i * 3 + j] = b[j]; } p.n++; p.r = Math.max(p.r, Math.hypot(X - p.x, Y - p.y)); p.dots.push(i); }
+      let cum = 0; P0.map((p, k) => [p.y + (h2(k, 21) - 0.5) * 6, p]).sort((a, b) => a[0] - b[0]).forEach(([, p], o) => { p.at = (cum + p.n * 0.5) / pts.length; cum += p.n; p.rx = (h2(o, 31) - 0.5) * L * 0.5; p.ry = HH * 0.93 - Math.abs(p.rx) * 0.2 - h2(o, 32) * 3; }); P0.reduce((a, b) => (a.at > b.at ? a : b)).at = 1;   // the last piece only goes when you fall
+      return { id, id2, col, brk, P: P0 }; }
+    return { set(frac, now) { D = D || build(); for (const p of D.P) { const gone = frac <= 0 || 1 - frac >= p.at; p.c = Math.max(0, Math.min(1, (1 - frac - p.at + 0.2) / 0.2));
+        if (now) { p.st = gone ? 2 : 0; if (gone) { p.ox = p.rx - p.x; p.oy = p.ry - p.y; p.k = 0.4; p.a = p.rx; } continue; }
+        if (gone && (p.st === 0 || p.st === 3)) { p.st = 1; p.t = 0; if (!p.k || p.k > 0.99) { p.ox = p.oy = p.a = 0; p.k = 1; } p.vx = (p.rx - p.x) * 1.5; p.vy = -26 - Math.random() * 22; p.va = (Math.random() - 0.5) * 9; }
+        else if (!gone && (p.st === 1 || p.st === 2)) { p.st = 3; p.t = -Math.random() * 0.25; p.fx = p.ox; p.fy = p.oy; p.fa = p.a; p.fk = p.k; } } },
+      paint(cv, S, rings, dt, beat) { D = D || build(); const g = S.g || (S.g = cv.getContext('2d')), img = S.img || (S.img = g.createImageData(L, L)), d = img.data, { id, id2, col, brk, P } = D; d.fill(0);
+        for (const p of P) { if (p.st === 1) { p.vy += 330 * dt; p.ox += p.vx * dt; p.oy += p.vy * dt; p.a += p.va * dt; p.k = Math.max(0.4, p.k - dt * 1.3); if (p.y + p.oy >= p.ry && p.vy > 0) { p.oy = p.ry - p.y; if (p.vy > 60) { p.vy *= -0.28; p.vx *= 0.4; p.va *= 0.4; } else p.st = 2; } }
+          else if (p.st === 2) p.k = Math.max(0.4, p.k - dt * 1.3); else if (p.st === 3) { p.t += dt; const u = Math.max(0, Math.min(1, p.t / 0.45)), e = u * u * (3 - 2 * u); p.ox = p.fx * (1 - e); p.oy = p.fy * (1 - e) - Math.sin(u * Math.PI) * 6; p.a = p.fa * (1 - e); p.k = p.fk + (1 - p.fk) * e; if (u >= 1) { p.st = 0; p.k = 1; p.ox = p.oy = p.a = 0; p.w = 0.3; } } if (p.w > 0) p.w -= dt; }
+        const sx = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, sy = S.shake > 0 ? Math.round(Math.random() * 2 - 1) : 0, B = 1 + beat * 0.16, fl = S.flash > 0 ? 0.35 : 0, R0 = HH + 1.6 * PX, ringW = 2.4 * PX, gap = 0.6 * PX;
+        for (let y = 1; y < L - 1; y++) for (let x = 1; x < L - 1; x++) { const o = (y * L + x) * 4, rx = x + 0.5 - CX, ry = y + 0.5 - CY, r = Math.sqrt(rx * rx + ry * ry);
+          if (r >= R0) { for (let k = 0; k < rings.length; k++) { const rg = rings[k], a0 = R0 + k * (ringW + gap), a1 = a0 + ringW; if (r < a0 || r >= a1) continue; let a = Math.atan2(rx, -ry) / (Math.PI * 2); if (a < 0) a += 1; const c = a <= rg.f ? (rg.blink && Math.sin(t * 12) > 0 ? rg.blink : rg.col) : rg.dark, m = a <= rg.f ? (r < a0 + 0.7 * PX ? 1.16 : 0.82 + noi(x * 0.3, y * 0.3, 3) * 0.26) : 1; d[o] = c[0] * m; d[o + 1] = c[1] * m; d[o + 2] = c[2] * m; d[o + 3] = a <= rg.f ? 255 : 200; } continue; }
+          const qx = x - sx, qy = y - sy, i = qy * L + qx; if (qx < 1 || qy < 3 || qx >= L - 1 || qy >= L - 1 || id[i] < 0) continue; const p = P[id[i]];
+          if (p.st !== 0) { const edge = id[i + 1] < 0 || id[i + L] < 0; d[o] = edge ? 46 : 5; d[o + 1] = edge ? 34 : 4; d[o + 2] = edge ? 34 : 5; d[o + 3] = edge ? 170 : 205; continue; }   // the hollow it leaves
+          const up1 = id[i - L], up3 = id[i - 3 * L]; let A = col, m = B; if (up3 >= 0 && P[up3].st !== 0) { A = brk; if (up1 >= 0 && P[up1].st !== 0) m *= 1.2; }                  // the fresh break
+          const q = id2[i]; if (q >= 0) { const c = Math.max(p.c, P[q].c); m *= 0.86 - c * 0.62; } let w = fl; if (p.w > 0) w = Math.max(w, p.w); const j = i * 3; d[o] = A[j] * m + (255 - A[j]) * w; d[o + 1] = A[j + 1] * m + (190 - A[j + 1]) * w; d[o + 2] = A[j + 2] * m + (160 - A[j + 2]) * w; d[o + 3] = 255; }
+        for (const p of P) { if (p.st === 0) continue; const X = CX + p.x + p.ox, Y = CY + p.y + p.oy, R = p.r * p.k + 1, ca = Math.cos(p.a) / p.k, sa = Math.sin(p.a) / p.k, me = P.indexOf(p), dim = p.st === 2 ? 0.8 : 1;                                      // pieces on their way, or lying below
+          for (let y = Math.max(0, Math.floor(Y - R)); y <= Math.min(L - 1, Math.ceil(Y + R)); y++) for (let x = Math.max(0, Math.floor(X - R)); x <= Math.min(L - 1, Math.ceil(X + R)); x++) { const u = x + 0.5 - X, v = y + 0.5 - Y, ix = Math.floor(CX + p.x + u * ca + v * sa), iy = Math.floor(CY + p.y - u * sa + v * ca); if (ix < 0 || iy < 0 || ix >= L || iy >= L) continue; const i = iy * L + ix; if (id[i] !== me) continue; const o = (y * L + x) * 4, j = i * 3, m = dim * (id2[i] >= 0 ? 0.62 : 1); d[o] = col[j] * m; d[o + 1] = col[j + 1] * m; d[o + 2] = col[j + 2] * m; d[o + 3] = 255; } }
+        g.putImageData(img, 0, 0); } }; })();
   const hurt = (S, v) => { if (S.last != null && v < S.last - 0.01) { S.flash = 0.12; S.shake = 0.2; } S.last = v; };
   const tickS = (S, dt) => { S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt); };
 
@@ -170,20 +211,20 @@
     return true;
   }
   // (this site, 12-22: lag) the gems are painted 25 times a second, not on every frame, and their place is checked twice a second: this cost 5 ms on every frame of the game
-  let lt = performance.now(), pt = 0, plT = 9, was = false;
+  let lt = performance.now(), pt = 0, plT = 9, was = false, fresh = true;
   function frame(now) {
     if (now - lt < 38 && now >= lt) { requestAnimationFrame(frame); return; }
     const dt = Math.min(0.1, (now - lt) / 1000); lt = now; t += dt; plT += dt;
-    const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering); if (on !== was) { was = on; plT = 9; }
+    const on = RW.game && RW.game.playing && !(window.V4Load && V4Load.covering); if (on !== was) { was = on; plT = 9; fresh = true; }
     const magic = on && P.spells && P.spells.length > 0;
     hpC.style.display = corner.style.display = on ? 'block' : 'none'; mpC.style.display = magic ? 'block' : 'none';
     if (on && (plT < 0.5 || (place() && ((plT = 0), true)))) {
       const max = P.maxHp ? P.maxHp() : 100; if (P.hp > max) P.hp = max; const hp = Math.max(0, P.hp || 0); hurt(st.hp, hp); tickS(st.hp, dt);
       const sm = P.maxStamina ? P.maxStamina() : 120, sf = Math.max(0, Math.min(1, (P.stamina == null ? sm : P.stamina) / sm));
-      const rings = [{ f: sf, col: [242, 201, 76], dark: [34, 30, 24], blink: P.exhausted ? [230, 120, 40] : null }];
+      const rings = [{ f: sf, col: [150, 118, 58], dark: [28, 25, 22], blink: P.exhausted ? [168, 84, 36] : null }];
       if (P.maxBreath && P.breath < P.maxBreath - 0.01) rings.push({ f: Math.max(0, P.breath / P.maxBreath), col: [230, 240, 255], dark: [30, 34, 44], blink: P.breath <= 0 ? [255, 90, 90] : null });
       const per = hp / max < 0.25 ? 0.6 : 1.1, ph = (t % per) / per, beat = Math.max(0, 1 - ph / 0.12) + 0.6 * Math.max(0, 1 - Math.abs(ph - 0.22) / 0.08);
-      crystal(hpC, hp / max, RED, rings, st.hp, dt, { rough: Math.min(1, Math.max(0, 1 - hp / max) * 1.3), mark: null, markS: 3, markY: 0.08, markCol: [255, 205, 214], markDim: [120, 54, 70], markEdge: [110, 10, 30], shine: true, beat: Math.min(1, beat) });
+      stone.set(hp / max, fresh); fresh = false; stone.paint(hpC, st.hp, rings, dt, Math.min(1, beat));
       if (magic) { const mm = P.maxMana ? P.maxMana() : 60, mv = Math.max(0, P.mana || 0); tickS(st.mp, dt); crystal(mpC, mv / mm, mix(BLUE, PURPLE, 0.5 + 0.5 * Math.sin(t * 0.45)), [], st.mp, dt, { hh: 0.3, mark: RUNE, markS: 2, markY: 0.05, markCol: [235, 250, 255], markDim: [70, 70, 110], markEdge: [30, 20, 80], orbit: 7, float: true }); }
       pt += dt; if (pt > 0.5) { pt = 0; const b = document.getElementById('bars'); if (b) b.classList.toggle('v4empty', !(document.getElementById('stats') || {}).childElementCount); }
     }
@@ -192,7 +233,7 @@
   requestAnimationFrame(frame);
   const tip = (cv, lines) => { cv.addEventListener('mouseenter', () => { const t2 = document.getElementById('tooltip'); if (!t2) return; t2.innerHTML = ''; lines().forEach((l, k) => { const n = document.createElement(k ? 'i' : 'b'); n.textContent = l; if (k) n.style.fontStyle = 'normal'; t2.append(n); }); t2.classList.remove('hidden-ui'); });
     cv.addEventListener('mouseleave', () => { const t2 = document.getElementById('tooltip'); if (t2) t2.classList.add('hidden-ui'); }); };
-  tip(hpC, () => ['Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp(), 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (yellow ring)'].concat(P.maxBreath && P.breath < P.maxBreath ? ['Air ' + Math.ceil(P.breath) + ' / ' + P.maxBreath + ' (white ring)'] : []));
+  tip(hpC, () => ['Health ' + Math.ceil(P.hp) + ' / ' + P.maxHp(), 'Stamina ' + Math.floor(P.stamina) + ' / ' + P.maxStamina() + ' (brass ring)'].concat(P.maxBreath && P.breath < P.maxBreath ? ['Air ' + Math.ceil(P.breath) + ' / ' + P.maxBreath + ' (white ring)'] : []));
   tip(mpC, () => ['Mana ' + Math.floor(P.mana) + ' / ' + (P.maxMana ? P.maxMana() : '')]);
   RW.v4hud = { crystal: hpC, mana: mpC, corner, wheelSocket(on) { if (!!on !== ext) paintCorner(on); }, wheelSpot() { const r = corner.getBoundingClientRect(), u = r.height / (CH * CS) || 1; return { x: r.left + (WH[0] + 0.5) * CS * u, y: r.bottom - (WH[1] + 0.5) * CS * u, r: WHR * CS * u }; } };   /* (this site) the wheel's hollow, in screen pixels */
 })(window.RW);

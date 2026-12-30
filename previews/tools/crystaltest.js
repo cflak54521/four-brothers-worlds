@@ -1,0 +1,11 @@
+// © 2026 Isaac Flake. All Rights Reserved.
+// the health crystal of v4hud.js alone: pictures while it breaks and heals, and how long one painting takes: node crystaltest.js OUT.png
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 420, height: 220 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.setContent('<body style="margin:0;background:#17161a"><div id="wrap" style="position:absolute;inset:0"><div id="hotbar" style="position:absolute;left:300px;bottom:10px;width:50px;height:50px"></div><div id="bars"></div></div>');
+  await p.evaluate(() => { let vt = 0, q = []; performance.real = performance.now.bind(performance); performance.now = () => vt; window.requestAnimationFrame = (f) => q.push(f); window.go = (s) => { const a = performance.real(); let n = 0; for (let i = 0; i < s * 25; i++) { vt += 40; const l = q; q = []; l.forEach((f) => f(vt)); n++; } return (performance.real() - a) / n; };
+    window.RW = { ui: {}, game: { playing: true }, player: { hp: 100, stamina: 90, maxHp: () => 100, maxStamina: () => 120, spells: [] } }; });
+  await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, '../../four-brothers-world-v4/v4hud.js'), 'utf8') });
+  const sh = []; const snap = async (hp, s) => { const ms = await p.evaluate(([h, s]) => { RW.player.hp = h; return go(s); }, [hp, s]); sh.push((await p.screenshot({ clip: { x: 0, y: 64, width: 156, height: 156 } })).toString('base64')); return ms; };
+  await snap(100, 1); await snap(80, .16); await snap(80, 2); await snap(55, .2); await snap(55, 2); await snap(25, 2); await snap(6, 2); await snap(0, 2); await snap(60, .3); await snap(100, .36); const ms = await snap(100, 3);
+  console.log('ms per painting', ms.toFixed(2)); await p.setViewportSize({ width: 4 * 330, height: 3 * 330 }); await p.setContent('<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,330px)">' + sh.map((x) => `<img width=312 style="image-rendering:pixelated;margin:9px" src="data:image/png;base64,${x}">`).join('')); await p.waitForTimeout(300); await p.screenshot({ path: process.argv[2] }); await b.close(); })();
