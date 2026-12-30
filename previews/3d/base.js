@@ -10,7 +10,7 @@ function noi(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.flo
 const ren = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15; ren.shadowMap.enabled = true; ren.shadowMap.type = T.BasicShadowMap;
 document.body.prepend(ren.domElement);
 const sc = new T.Scene(); sc.background = new T.Color(0x020203); sc.fog = new T.FogExp2(0x020304, .034);
-const cam = new T.PerspectiveCamera(55, 1, .1, 90);
+const cam = new T.PerspectiveCamera(55, 1, .05, 90);
 const size = () => { ren.setPixelRatio(1 / 2); ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 // every material gets small square dots of lighter and darker stone
 function mat(c, o = {}, grain = .5, fine = 9) { const m = new T.MeshStandardMaterial({ color: c, roughness: .92, flatShading: true, ...o });
