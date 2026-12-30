@@ -8,3 +8,5 @@
 - What is under the purple cloth in the shop: not decided yet ("surprise me", box 90). Now it only breathes and holds the cloth.
 - Whose wrecked ship you wake up in: not decided yet ("surprise me", box 100).
 - The ending of the story: secret (box 72), ideas in notes/story-draft.md.
+- THE WRECK YOU WAKE UP IN (built 2026-12-30, previews/3d/place-wreck.js, finale()): the ship is the shell of OMBRAK. After the Big Nokkit is dead the whole ship stands up on its legs with two pale eyes, throws you down and lifts its claw. The hunter falls between you, only a black shadow against the light (big hat, long coat, long hook), and hits the claw away. Your eyes close, you hear somebody carry you. So the scratching you hear in the ship before you break out was Ombrak's own legs under the floor. That also solves "whose ship": nobody's any more. Who the hunter is: not decided (he finds out much later, box 113).
+- Outside the wreck: first ten small Nokkits, then the Big Nokkit comes from behind (box 106: surprise him).
