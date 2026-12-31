@@ -47,7 +47,12 @@ S['wjump'] = [mixl((rate(load(G + 'splash-3'), .8), .9, 0), (rate(load(G + 'spla
 S['wdive'] = [mixl((lp(rate(load(G + 'splash-4'), .5), 1200), 1, 0), (rate(load(G + 'bubbles-2'), .6), .7, .15), (rate(load(G + 'bubbles-5'), .5), .5, .5))]
 S['splash'] = S['wfist']
 y = lp(rate(load(G + 'water_flow-3'), .5), 1400); n = int(5.5 * SR); y = y[:n + SR].copy(); f = np.linspace(0, 1, SR); y[:SR] = y[:SR] * f ** .5 + y[n:n + SR] * (1 - f) ** .5; y = y[:n]; S['rush'] = [y / abs(y).max() * .9]
-for k in ('crackw', 'growl', 'scream'): S.pop(k, None)
+# box 122: wood 35, roars 42
+def rat(x, hz):
+    t = np.arange(len(x)) / SR; return x * (.4 + .6 * np.abs(np.sin(np.pi * hz * t + 1.5 * np.sin(5 * t))) ** 1.4)
+S['crackw'] = [mixl((rate(load(G + f'ice-{i}'), .55 * q), 1, 0), (rate(load(I + f'impactWood_heavy_00{i}'), .7), .9, 0)) for i, q in [(1, 1), (2, 1), (3, 1), (4, 1.1)]]
+S['scream'] = [mixl((rat(rate(load(G + 'zombie-2'), .42 * q), 21), 1, 0)) for q in (1, .9)]
+S['growl'] = [mixl((rat(rate(load(G + f'zombie-{i}'), .42), 21), 1, 0)) for i in (4, 5, 3)]
 # the caves: something very big that breathes, wind over the hole
 def fade(x, a, b): x = x.copy(); n, m = int(a * SR), int(b * SR); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m); return x
 S['breath'] = [fade(lp(rate(load(G + 'snore-1'), .42), 700)[:int(5.6 * SR)], .5, .8), fade(lp(rate(load(G + 'snore-2'), .36), 600)[:int(5.6 * SR)], .5, .8)]; S['breath'] = [x / abs(x).max() * .9 for x in S['breath']]
