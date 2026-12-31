@@ -1,0 +1,39 @@
+# © 2026 Isaac Flake. All Rights Reserved.
+# builds 3d/sounds.js out of free recordings (CC0): python3 -I mksounds.py <package>/public/sounds OUT.js
+# source: npm game-sound-effects 0.2.6 (CC0: Kenney "Impact Sounds"/"RPG Audio", OpenGameArt, Freesound). Only stone, wood, water, steps
+import sys, subprocess, base64, json
+import numpy as np
+D, OUT = sys.argv[1], sys.argv[2]; SR = 32000
+def load(n):
+    b = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{D}/{n}.mp3', '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True).stdout
+    x = np.frombuffer(b, dtype='<i2').astype(float) / 32768; return x / (abs(x).max() + 1e-9)
+def rate(x, r): return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
+def lp(x, f):
+    s = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR); return np.fft.irfft(s / (1 + (q / f) ** 4) ** .5, len(x))
+def mixl(*L):   # (sound, loudness, starts at)
+    n = max(len(x) + int(a * SR) for x, v, a in L); o = np.zeros(n)
+    for x, v, a in L: i = int(a * SR); o[i:i + len(x)] += x * v
+    o = np.tanh(o * 1.25); k = min(len(o), int(.03 * SR)); o[-k:] *= np.linspace(1, 0, k); return o / abs(o).max() * .92
+I, G = 'impact-sounds/', 'opengameart/'; S = {}
+S['step'] = [mixl((rate(load(I + f'footstep_concrete_00{i}'), .72), .75, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .95), .8, 0), (rate(load(I + f'footstep_concrete_00{(i + 2) % 5}'), 1.1), .22, .045)) for i in range(5)]
+S['wstep'] = [mixl((rate(load(I + f'footstep_wood_00{i}'), .78), 1, 0), (lp(rate(load(I + f'impactPlank_medium_00{i}'), .8), 1800), .30, .01), (rate(load(I + f'footstep_concrete_00{i}'), .7), .28, 0)) for i in range(5)]
+S['hit'] = [mixl((rate(load(I + f'impactPunch_heavy_00{i}'), .82), .9, 0), (rate(load(I + f'impactMining_00{i}'), .85), .9, 0), (rate(load(I + f'footstep_concrete_00{i}'), .55), .8, 0), (rate(load(I + f'footstep_concrete_00{(i + 1) % 5}'), .9), .25, .13), (rate(load(I + f'footstep_concrete_00{(i + 3) % 5}'), 1.2), .14, .24)) for i in range(5)]
+S['boom'] = [mixl((rate(load(G + f'ground_slam-{i + 1}'), .55), .9, 0), (rate(load(I + f'impactMining_00{i}'), .5), 1, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .55), .9, .02), (rate(load(I + f'footstep_concrete_00{i}'), .6), .35, .22), (rate(load(I + f'footstep_concrete_00{(i + 2) % 5}'), .8), .22, .39), (rate(load(I + f'footstep_concrete_00{(i + 4) % 5}'), 1.0), .12, .6)) for i in range(5)]
+S['crack'] = [mixl((rate(load(I + f'impactMining_00{i}'), 1.2), .8, 0), (rate(load(I + f'footstep_concrete_00{i}'), .8), .9, 0), (rate(load(I + f'footstep_concrete_00{(i + 1) % 5}'), 1.2), .3, .09), (rate(load(I + f'footstep_concrete_00{(i + 2) % 5}'), 1.5), .2, .17)) for i in range(5)]
+S['crackw'] = [mixl((rate(load(G + f'wood_chop-{i + 2}'), .72), 1, 0), (rate(load(I + f'impactPlank_medium_00{i}'), .85), .8, .01), (rate(load(I + f'impactWood_heavy_00{i}'), .8), .7, 0), (rate(load(G + f'wood_chop-{(i + 1) % 4 + 2}'), 1.1), .35, .07), (rate(load(I + f'impactPlank_medium_00{(i + 2) % 5}'), 1.2), .25, .26)) for i in range(4)]
+dr = []
+for i in range(1, 4):
+    x = load(f'freesound/drip-{i + 1}'); p = int(np.argmax(abs(x))); y = x[max(0, p - 160):p + int(.55 * SR)] * 1.0; y = y * np.exp(-np.arange(len(y)) / SR / .22); y[:120] *= np.linspace(0, 1, 120)[:len(y)]; dr.append(mixl((y, 1, 0)))
+S['drip'] = dr
+S['creak'] = [mixl((lp(rate(load(f'rpg-audio/creak{i}'), r), 1500), 1, 0), (lp(rate(load(f'rpg-audio/creak{i % 3 + 1}'), r * .8), 900), .5, .1)) for i, r in [(1, .42), (2, .45), (3, .30), (2, .34)]]
+S['splash'] = [mixl((rate(load(G + f'splash-{i}'), r), 1, 0)) for i, r in [(1, .8), (2, .8), (5, .75), (3, .85)]]
+S['wade'] = [mixl((lp(rate(load(G + n), r), 3500), 1, 0)) for n, r in [('swim-1', .8), ('swim-1', .68), ('splash-4', .7), ('splash-1', .62)]]
+S['bub'] = [mixl((rate(load(G + f'bubbles-{i}'), .75), 1, 0)) for i in (2, 3, 5)]
+a, b = load(G + 'water_flow-3'), load(G + 'water_flow-2'); n = int(5.5 * SR); y = a[:n + SR] * .8 + rate(b, .7)[:n + SR] * .7; f = np.linspace(0, 1, SR); y[:SR] = y[:SR] * f ** .5 + y[n:n + SR] * (1 - f) ** .5; y = y[:n]; S['rush'] = [y / abs(y).max() * .9]
+out, tot = {}, 0
+for k, L in S.items():
+    out[k] = []
+    for x in L:
+        m = subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '64k', '-f', 'mp3', '-'], input=(x * 32767).astype('<i2').tobytes(), capture_output=True).stdout; tot += len(m); out[k].append(base64.b64encode(m).decode())
+    print(k, len(L), [round(len(x) / SR, 2) for x in L])
+open(OUT, 'w').write('// © 2026 Isaac Flake. All Rights Reserved.\n// recorded sounds (CC0, see tools/mksounds.py), as text\nwindow.SND = ' + json.dumps(out) + ';\n'); print(tot // 1024, 'KB')
