@@ -29,6 +29,10 @@ S['creak'] = [mixl((lp(rate(load(f'rpg-audio/creak{i}'), r), 1500), 1, 0), (lp(r
 S['splash'] = [mixl((rate(load(G + f'splash-{i}'), r), 1, 0)) for i, r in [(1, .8), (2, .8), (5, .75), (3, .85)]]
 S['wade'] = [mixl((lp(rate(load(G + n), r), 3500), 1, 0)) for n, r in [('swim-1', .8), ('swim-1', .68), ('splash-4', .7), ('splash-1', .62)]]
 S['bub'] = [mixl((rate(load(G + f'bubbles-{i}'), .75), 1, 0)) for i in (2, 3, 5)]
+def rattle(x, hz):
+    t = np.arange(len(x)) / SR; return x * (.35 + .65 * np.abs(np.sin(np.pi * hz * t + 1.5 * np.sin(5 * t))) ** 1.5)
+S['growl'] = [mixl((rattle(rate(load(G + f'roar-{i}'), r), 24), 1, 0), (lp(rate(load(I + f'impactMining_00{i % 5}'), .5), 700), .3, .15)) for i, r in [(2, .62), (4, .45), (5, .42)]]
+S['scream'] = [mixl((rattle(rate(load(G + f'roar-{i}'), r), 31), 1, 0), (rate(load(G + f'roar-{i}'), r * .7), .5, .05)) for i, r in [(1, .72), (3, .68)]]
 a, b = load(G + 'water_flow-3'), load(G + 'water_flow-2'); n = int(5.5 * SR); y = a[:n + SR] * .8 + rate(b, .7)[:n + SR] * .7; f = np.linspace(0, 1, SR); y[:SR] = y[:SR] * f ** .5 + y[n:n + SR] * (1 - f) ** .5; y = y[:n]; S['rush'] = [y / abs(y).max() * .9]
 out, tot = {}, 0
 for k, L in S.items():
