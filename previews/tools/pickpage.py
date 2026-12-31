@@ -13,15 +13,14 @@ nm = lambda s, r=1: rate(load(s), r)
 def fam(a, r=1, n=4, d=3): return [nm(I + f'{a}_{i:0{d}d}', r) for i in range(n)]
 def low(L, f): return [lp(x, f) for x in L]
 def add(A, B, v): return [mixl((a, 1, 0), (b, v, 0)) for a, b in zip(A, B)]
+def rat(x, hz):
+    t = np.arange(len(x)) / SR; return x * (.4 + .6 * np.abs(np.sin(np.pi * hz * t + 1.5 * np.sin(5 * t))) ** 1.4)
+def cut(x, s): x = x[:int(s * SR)].copy(); m = int(.3 * SR); x[-m:] *= np.linspace(1, 0, m); return x
 W = [
- ('Your steps', .5, [('Short stone', fam('footstep_concrete')), ('Deep and dull', fam('impactSoft_heavy', .9)), ('Crunching', fam('footstep_snow', .62)), ('Heavy boots', [nm(f'rpg-audio/footstep0{i}', .7) for i in range(4)]), ('Stone and crunch', add(fam('footstep_concrete', .6), fam('footstep_snow', .55), .5)), ('Very heavy thump', add(fam('impactSoft_heavy', .6), fam('footstep_concrete', .5), .5))]),
- ('Your punch hits a monster', .8, [('Plain punch', fam('impactPunch_heavy')), ('Pickaxe on rock', fam('impactMining')), ('Slam', [nm(G + f'ground_slam-{i}') for i in (1, 2, 3, 4)]), ('Slam and pickaxe', add([nm(G + f'ground_slam-{i}', .8) for i in (1, 2, 3, 4)], fam('impactMining', .9), .8)), ('Dull and heavy', add(fam('impactPunch_heavy', .65), fam('impactSoft_heavy', .7), .9)), ('Hard clack', add(fam('impactPlate_heavy', .7), fam('footstep_concrete', .7), .8))]),
- ('Walking through water', .6, [('Swim stroke', [nm(G + 'swim-1', r) for r in (1, .9, 1.1)]), ('Small splash', [nm(G + 'splash-1', r) for r in (1, .85, 1.1)]), ('Wet splash', [nm(G + 'splash-2', r) for r in (1, .85, .75)]), ('Deep splash', [nm(G + 'splash-4', r) for r in (1, .8, .7)]), ('Sharp splash', [nm(G + 'splash-5', r) for r in (1, .85, 1.1)])]),
- ('Water shooting out of the hole', 0, [('Stream', [nm(G + 'water_flow-1')]), ('River', [nm(G + 'water_flow-2')[:SR * 5]]), ('Strong river', [nm(G + 'water_flow-3')[:SR * 5]]), ('Deep and roaring', [lp(nm(G + 'water_flow-3', .5), 1400)[:SR * 5]])]),
- ('Wood breaks', .9, [('Chop', [nm(G + f'wood_chop-{i}') for i in (2, 3, 4, 5)]), ('Plank', fam('impactPlank_medium')), ('Heavy wood', fam('impactWood_heavy')), ('Chop and plank', add([nm(G + f'wood_chop-{i}', .8) for i in (2, 3, 4, 5)], fam('impactPlank_medium', .9), .8))]),
- ('Big Nokkit roars', 1.6, [('Roar 1, deep', [nm(G + 'roar-1', .7)]), ('Roar 2, deep', [nm(G + 'roar-2', .65)]), ('Roar 3, deep', [nm(G + 'roar-3', .7)]), ('Growl', [nm(G + 'roar-4', .5), nm(G + 'roar-5', .45)]), ('Roar 1, very deep', [nm(G + 'roar-1', .45)])]),
+ ('Wood breaks', .9, [('Twig, deep', [nm(G + f'twig_snap-{i}', r) for i, r in [(1, .5), (2, .45), (1, .4)]]), ('Ice, cracking', [nm(G + f'ice-{i}', .7) for i in (1, 2, 3, 4)]), ('Slow creak and snap', [mixl((nm('rpg-audio/creak1', .5), .8, 0), (nm(G + 'twig_snap-2', .5), 1, .9), (nm(G + 'wood_chop-3', .7), .6, .92))]), ('Splintering', [mixl(*[(nm(G + f'twig_snap-{q % 2 + 1}', .45 + q * .09), 1 - q * .12, q * .055) for q in range(6)]), mixl(*[(nm(G + f'twig_snap-{q % 2 + 1}', .85 - q * .07), .5 + q * .08, q * .07) for q in range(6)])]), ('Ice and heavy wood', [mixl((nm(G + f'ice-{i}', .55), 1, 0), (nm(I + f'impactWood_heavy_00{i}', .7), .9, 0)) for i in (1, 2, 3)]), ('Saw and snap', [mixl((cut(nm(G + 'sawing-1', .5), .8), .5, 0), (nm(G + 'twig_snap-1', .4), 1, .55), (nm(G + 'ice-3', .6), .7, .56))])]),
+ ('Big Nokkit roars', 1.8, [('Pig, very deep', [nm(G + 'pig-2', .33)]), ('Pig squeal, deep', [nm(G + 'pig-4', .42)]), ('Cow, deep and rattling', [rat(nm(G + 'cow-1', .4), 27)]), ('Horse, deep', [rat(nm(G + 'horse-1', .42), 33)]), ('Undead', [nm(G + 'zombie-1', .6)]), ('Undead, giant', [rat(nm(G + 'zombie-2', .42), 21)]), ('Thunder and pig', [mixl((nm(G + 'pig-3', .36), 1, .1), (cut(nm(G + 'thunder-1', .8), 3.4), .8, 0))]), ('Hiss and growl', [mixl((nm(G + 'hiss-1', .45), .6, 0), (rat(nm(G + 'zombie-4', .4), 25), 1, .2))]), ('Scream, deep', [rat(nm(G + 'scream-1', .4), 30)])]),
 ]
-data = []; k = 0
+data = []; k = 30
 for t, gap, L in W:
     row = []
     for n, xs in L:

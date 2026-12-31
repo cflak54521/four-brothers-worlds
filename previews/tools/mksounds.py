@@ -1,10 +1,11 @@
 # © 2026 Isaac Flake. All Rights Reserved.
 # builds 3d/sounds.js out of free recordings (CC0): python3 -I mksounds.py <package>/public/sounds OUT.js
 # source: npm game-sound-effects 0.2.6 (CC0: Kenney "Impact Sounds"/"RPG Audio", OpenGameArt, Freesound). Only stone, wood, water, steps
-import sys, subprocess, base64, json
+import sys, subprocess, base64, json, os
 import numpy as np
 D, OUT = sys.argv[1], sys.argv[2]; SR = 32000
 def load(n):
+    if not os.path.exists(f'{D}/{n}.mp3'): n = 'freesound/' + n.split('/')[1]
     b = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{D}/{n}.mp3', '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True).stdout
     x = np.frombuffer(b, dtype='<i2').astype(float) / 32768; return x / (abs(x).max() + 1e-9)
 def rate(x, r): return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
@@ -34,6 +35,24 @@ def rattle(x, hz):
 S['growl'] = [mixl((rattle(rate(load(G + f'roar-{i}'), r), 24), 1, 0), (lp(rate(load(I + f'impactMining_00{i % 5}'), .5), 700), .3, .15)) for i, r in [(2, .62), (4, .45), (5, .42)]]
 S['scream'] = [mixl((rattle(rate(load(G + f'roar-{i}'), r), 31), 1, 0), (rate(load(G + f'roar-{i}'), r * .7), .5, .05)) for i, r in [(1, .72), (3, .68)]]
 a, b = load(G + 'water_flow-3'), load(G + 'water_flow-2'); n = int(5.5 * SR); y = a[:n + SR] * .8 + rate(b, .7)[:n + SR] * .7; f = np.linspace(0, 1, SR); y[:SR] = y[:SR] * f ** .5 + y[n:n + SR] * (1 - f) ** .5; y = y[:n]; S['rush'] = [y / abs(y).max() * .9]
+# ---- his choices (box 121): steps 1, hits 11, walking in water 16, shooting out 21; wood and roars: none yet
+S['step'] = [mixl((load(I + f'footstep_concrete_00{i}'), .8, 0)) for i in range(5)]
+S['wstep'] = [mixl((load(I + f'footstep_concrete_00{i}'), .75, 0), (lp(rate(load(I + f'footstep_wood_00{i}'), .9), 900), .35, 0)) for i in range(5)]
+S['hit'] = [mixl((rate(load(I + f'impactPunch_heavy_00{i}'), .65), .9, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .7), .85, 0)) for i in range(5)]
+S['wade'] = [mixl((rate(load(G + 'splash-4'), r), .9, 0)) for r in (1, .85, .72, .92)]
+S['wrun'] = [mixl((rate(load(G + 'splash-4'), r), .8, 0), (rate(load(G + n), q), .55, .04)) for r, n, q in [(.8, 'splash-2', .85), (.7, 'splash-5', .8), (.9, 'splash-1', .75)]]
+S['wturn'] = [mixl((lp(rate(load(G + 'swim-1'), r), 3000), .8, 0)) for r in (.75, .62, .9)]
+S['wfist'] = [mixl((rate(load(G + 'splash-5'), r), .9, 0), (rate(load(G + 'splash-4'), .6), .6, .02)) for r in (.75, .65)]
+S['wjump'] = [mixl((rate(load(G + 'splash-3'), .8), .9, 0), (rate(load(G + 'splash-4'), .5), .8, 0))]
+S['wdive'] = [mixl((lp(rate(load(G + 'splash-4'), .5), 1200), 1, 0), (rate(load(G + 'bubbles-2'), .6), .7, .15), (rate(load(G + 'bubbles-5'), .5), .5, .5))]
+S['splash'] = S['wfist']
+y = lp(rate(load(G + 'water_flow-3'), .5), 1400); n = int(5.5 * SR); y = y[:n + SR].copy(); f = np.linspace(0, 1, SR); y[:SR] = y[:SR] * f ** .5 + y[n:n + SR] * (1 - f) ** .5; y = y[:n]; S['rush'] = [y / abs(y).max() * .9]
+for k in ('crackw', 'growl', 'scream'): S.pop(k, None)
+# the caves: something very big that breathes, wind over the hole
+def fade(x, a, b): x = x.copy(); n, m = int(a * SR), int(b * SR); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m); return x
+S['breath'] = [fade(lp(rate(load(G + 'snore-1'), .42), 700)[:int(5.6 * SR)], .5, .8), fade(lp(rate(load(G + 'snore-2'), .36), 600)[:int(5.6 * SR)], .5, .8)]; S['breath'] = [x / abs(x).max() * .9 for x in S['breath']]
+S['gust'] = [fade(mixl((rate(load(G + 'wind-3'), .6), 1, .2), (rate(load(G + 'wind-1'), .8)[:int(3 * SR)], .7, 0)), .7, .9)]
+S['wind'] = [fade(lp(rate(load(G + 'wind-4'), .7), 900)[:int(9 * SR)], 2, 3) * .9]
 out, tot = {}, 0
 for k, L in S.items():
     out[k] = []
