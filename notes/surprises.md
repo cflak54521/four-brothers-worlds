@@ -10,3 +10,6 @@
 - The ending of the story: secret (box 72), ideas in notes/story-draft.md.
 - THE WRECK YOU WAKE UP IN (built 2026-12-30, previews/3d/place-wreck.js, finale()): the ship is the shell of OMBRAK. After the Big Nokkit is dead the whole ship stands up on its legs with two pale eyes, throws you down and lifts its claw. The hunter falls between you, only a black shadow against the light (big hat, long coat, long hook), and hits the claw away. Your eyes close, you hear somebody carry you. So the scratching you hear in the ship before you break out was Ombrak's own legs under the floor. That also solves "whose ship": nobody's any more. Who the hunter is: not decided (he finds out much later, box 113).
 - Outside the wreck: first ten small Nokkits, then the Big Nokkit comes from behind (box 106: surprise him).
+
+## The first look at the town (12-31, box 126 "Surprise me"): NEVER TELL
+- The lift stops in complete darkness, all is silent. Then one small lamp lights up, held by a strange creature. Then the next, and the next, further and further back, until hundreds of lamps show the whole town: everybody stood there in the dark and waited. Only then you see the houses.

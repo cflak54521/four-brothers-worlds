@@ -15,6 +15,7 @@ def mixl(*L):   # (sound, loudness, starts at)
     n = max(len(x) + int(a * SR) for x, v, a in L); o = np.zeros(n)
     for x, v, a in L: i = int(a * SR); o[i:i + len(x)] += x * v
     o = np.tanh(o * 1.25); k = min(len(o), int(.03 * SR)); o[-k:] *= np.linspace(1, 0, k); return o / abs(o).max() * .92
+def fade2(x): x = x.copy() / (abs(x).max() + 1e-9); n = min(len(x) // 3, int(.12 * SR)); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); return x
 I, G = 'impact-sounds/', 'opengameart/'; S = {}
 S['step'] = [mixl((rate(load(I + f'footstep_concrete_00{i}'), .72), .75, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .95), .8, 0), (rate(load(I + f'footstep_concrete_00{(i + 2) % 5}'), 1.1), .22, .045)) for i in range(5)]
 S['wstep'] = [mixl((rate(load(I + f'footstep_wood_00{i}'), .78), 1, 0), (lp(rate(load(I + f'impactPlank_medium_00{i}'), .8), 1800), .30, .01), (rate(load(I + f'footstep_concrete_00{i}'), .7), .28, 0)) for i in range(5)]
@@ -53,6 +54,14 @@ def rat(x, hz):
 S['crackw'] = [mixl((rate(load(G + f'ice-{i}'), .55 * q), 1, 0), (rate(load(I + f'impactWood_heavy_00{i}'), .7), .9, 0)) for i, q in [(1, 1), (2, 1), (3, 1), (4, 1.1)]]
 S['scream'] = [mixl((rat(rate(load(G + 'zombie-2'), .42 * q), 21), 1, 0)) for q in (1, .9)]
 S['growl'] = [mixl((rat(rate(load(G + f'zombie-{i}'), .42), 21), 1, 0)) for i in (4, 5, 3)]
+# stone rubbing on stone: only soft dull knocks (the old worked-out sound was far too loud and harsh)
+S['grind'] = [mixl(*[(lp(rate(load(I + f'footstep_concrete_00{(i + q) % 5}'), .55 + .06 * q), 650), .8 - .12 * q, q * .11) for q in range(4)]) * .45 for i in range(3)]
+S['chain'] = [mixl((lp(rate(load(G + f'chain-{i}'), .55), 4200), .8, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .7), .5, .02)) * .7 for i in (2, 3, 4)]
+# his own breath: deep and hollow
+S['inh'] = [fade2(lp(rate(load(G + 'breath-3'), r), 1900)[:int(1.5 * SR)]) * .6 for r in (.80, .72)]
+S['exh'] = [fade2(lp(rate(load(G + 'breath-3'), r)[::-1].copy(), 1300)[-int(1.6 * SR):]) * .55 for r in (.70, .62)]
+S['gasp'] = [fade2(lp(rate(load(G + 'gasp-1'), r), 3000)[:int(1.5 * SR)]) * .85 for r in (.72, .62)]
+S['pant'] = [fade2(lp(rate(load(G + f'breath-{i}'), .55), 1700)) * .7 for i in (1, 2)]
 # the caves: something very big that breathes, wind over the hole
 def fade(x, a, b): x = x.copy(); n, m = int(a * SR), int(b * SR); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m); return x
 S['breath'] = [fade(lp(rate(load(G + 'snore-1'), .42), 700)[:int(5.6 * SR)], .5, .8), fade(lp(rate(load(G + 'snore-2'), .36), 600)[:int(5.6 * SR)], .5, .8)]; S['breath'] = [x / abs(x).max() * .9 for x in S['breath']]
