@@ -13,3 +13,7 @@
 
 ## The first look at the town (12-31, box 126 "Surprise me"): NEVER TELL
 - The lift stops in complete darkness, all is silent. Then one small lamp lights up, held by a strange creature. Then the next, and the next, further and further back, until hundreds of lamps show the whole town: everybody stood there in the dark and waited. Only then you see the houses.
+
+## Since 2027-01-01 (he asked for these himself, so he knows them)
+- previews/3d/place-end.js (END): bigger creature, its claw hits you, you lie there and see the hunter (real person, cloak as cloth, `mkHunter`) hold the second blow, cut, come to you and kneel. Times in END.T0.
+- previews/3d/place-lift.js: the lift now goes on into open air (DD 96, TT 33) and stops at a dock. Town = floors on chains, no wall/roof/ground to see. 13 animal people in 4 kinds (`KM`), click = they talk (`LINES`). Still a surprise: what the people mean with "they wait for you in the hanging ship" and who the hunter is.
