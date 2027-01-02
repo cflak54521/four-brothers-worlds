@@ -57,11 +57,13 @@ S['growl'] = [mixl((rat(rate(load(G + f'zombie-{i}'), .42), 21), 1, 0)) for i in
 # stone rubbing on stone: only soft dull knocks (the old worked-out sound was far too loud and harsh)
 S['grind'] = [mixl(*[(lp(rate(load(I + f'footstep_concrete_00{(i + q) % 5}'), .55 + .06 * q), 650), .8 - .12 * q, q * .11) for q in range(4)]) * .45 for i in range(3)]
 S['chain'] = [mixl((lp(rate(load(G + f'chain-{i}'), .55), 4200), .8, 0), (rate(load(I + f'impactSoft_heavy_00{i}'), .7), .5, .02)) * .7 for i in (2, 3, 4)]
-# his own breath: deep and hollow
-S['inh'] = [fade2(lp(rate(load(G + 'breath-3'), r), 1900)[:int(1.5 * SR)]) * .6 for r in (.80, .72)]
-S['exh'] = [fade2(lp(rate(load(G + 'breath-3'), r)[::-1].copy(), 1300)[-int(1.6 * SR):]) * .55 for r in (.70, .62)]
-S['gasp'] = [fade2(lp(rate(load(G + 'gasp-1'), r), 3000)[:int(1.5 * SR)]) * .85 for r in (.72, .62)]
-S['pant'] = [fade2(lp(rate(load(G + f'breath-{i}'), .55), 1700)) * .7 for i in (1, 2)]
+# his own breath: not a human one. Air that moves through hollow stone, with a little grit in it
+def puffs(n, r, f, d, up):
+    x = load(G + n); x = lp(rate(x, r), f); x = x[int(.3 * SR):int((.3 + d) * SR)].copy(); k = np.linspace(0, 1, len(x)); x *= (np.sin(np.pi * k ** (1.5 if up else .7)) ** 1.3); g = np.random.RandomState(7).rand(len(x)) ** 60 * 2.2; x = x / (abs(x).max() + 1e-9) + lp(g * np.sin(np.pi * k), 1500) * .5; return x / abs(x).max()
+S['inh'] = [puffs('wind-1', r, 620, 1.3, True) * .6 for r in (.9, .8)]
+S['exh'] = [puffs('wind-2', r, 430, 1.5, False) * .6 for r in (.7, .62)]
+S['gasp'] = [puffs('wind-3', r, 900, .9, True) * .7 for r in (1.0, .9)]
+S['pant'] = [puffs('wind-1', r, 700, .55, False) * .6 for r in (1.1, 1.0)]
 # the caves: something very big that breathes, wind over the hole
 def fade(x, a, b): x = x.copy(); n, m = int(a * SR), int(b * SR); x[:n] *= np.linspace(0, 1, n); x[-m:] *= np.linspace(1, 0, m); return x
 S['breath'] = [fade(lp(rate(load(G + 'snore-1'), .42), 700)[:int(5.6 * SR)], .5, .8), fade(lp(rate(load(G + 'snore-2'), .36), 600)[:int(5.6 * SR)], .5, .8)]; S['breath'] = [x / abs(x).max() * .9 for x in S['breath']]
